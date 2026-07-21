@@ -1,23 +1,75 @@
-import { createRouter, createWebHistory } from 'vue-router'
-import HomeView from '../views/HomeView.vue'
+import { createRouter, createWebHistory } from 'vue-router';
+
+import permisosService from '@/services/permisos.service';
+import Login from '@/views/login/Login.vue';
+import Menu from '@/views/menu/menu.vue';
+import GestionUsuarios from '@/views/gestionUsuarios/gestionUsuarios.vue';
+import GestionRol from '@/views/gestionRoles/GestionRol.vue';
+import GestionPermiso from '@/views/gestionPermisos/GestionPermiso.vue';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     {
       path: '/',
-      name: 'home',
-      component: HomeView,
+      name: 'login',
+      component: Login,
     },
     {
-      path: '/about',
-      name: 'about',
-      // route level code-splitting
-      // this generates a separate chunk (About.[hash].js) for this route
-      // which is lazy-loaded when the route is visited.
-      component: () => import('../views/AboutView.vue'),
+      path: '/menu',
+      name: 'menu',
+      component: Menu,
+      children: [
+        {
+          path: '',
+          redirect: { name: 'gestion-usuarios' },
+        },
+        {
+          path: 'gestion-usuarios',
+          name: 'gestion-usuarios',
+          component: GestionUsuarios,
+          meta: { clave: 'usuarios', permisoModulo: 'usuarios' },
+        },
+        {
+          path: 'gestion-roles',
+          name: 'gestion-roles',
+          component: GestionRol,
+          meta: { clave: 'roles', permisoModulo: 'roles' },
+        },
+        {
+          path: 'gestion-permisos',
+          name: 'gestion-permisos',
+          component: GestionPermiso,
+          meta: { clave: 'permisos', permisoModulo: 'permisos' },
+        },
+      ],
     },
   ],
-})
+});
 
-export default router
+/*  PROTECCIÓN DE RUTAS */
+router.beforeEach((to, from, next) => {
+  const token = sessionStorage.getItem('token');
+
+  // Si NO hay token y NO está intentando ir al login
+  if (!token && to.path !== '/') {
+    next('/'); // lo manda al login
+  }
+  // Si ya tiene token y quiere ir al login
+  else if (token && to.path === '/') {
+    next({ name: 'menu' }); // lo manda al dashboard
+  }
+  // Rutas con módulo requerido: basta con tener algún permiso de ese módulo para
+  // entrar (evita entrar escribiendo la URL a mano si no tiene ninguno). Qué se
+  // muestra dentro de la pantalla (tabla, botones) ya lo decide cada permiso puntual.
+  else if (to.meta.permisoModulo) {
+    if (!permisosService.puedeModulo(to.meta.permisoModulo as string)) {
+      next(false);
+    } else {
+      next();
+    }
+  } else {
+    next(); // deja pasar normalmente
+  }
+});
+export default router;

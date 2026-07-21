@@ -1,0 +1,75 @@
+import { EmpleadoRepository } from '../../empleado.repository';
+import { Empleado } from '../../domain/empleado';
+import connector from '../../../../common/persistence/persistence.mysql';
+
+export class EmpleadoRepositoryMySQL implements EmpleadoRepository {
+  async crearEmpleado(empleado: Empleado): Promise<number> {
+    const query = `insert into empleados
+      (id_tipo, id_cargo, nombre, apellido, dpi, nit, fecha_ingreso, salario_base)
+      values (?, ?, ?, ?, ?, ?, ?, ?)`;
+    const values = [
+      empleado.id_tipo,
+      empleado.id_cargo,
+      empleado.nombre,
+      empleado.apellido,
+      empleado.dpi ?? null,
+      empleado.nit ?? null,
+      empleado.fecha_ingreso ?? null,
+      empleado.salario_base,
+    ];
+    const [result]: any = await connector.query(query, values);
+    return result.insertId;
+  }
+  async obtenerEmpleados(): Promise<Empleado[]> {
+    const query = `SELECT
+      e.id_empleado, e.id_tipo, e.id_cargo, e.nombre, e.apellido, e.dpi, e.nit,
+      e.fecha_ingreso, e.salario_base, e.estado,
+      t.nombre AS tipo, c.nombre AS cargo
+      FROM empleados e
+      INNER JOIN tipos_empleado t ON e.id_tipo = t.id_tipo
+      INNER JOIN cargos c ON e.id_cargo = c.id_cargo`;
+    const [rows]: any = await connector.query(query);
+    return rows;
+  }
+  async obtenerEmpleadoPorId(id: number): Promise<Empleado | null> {
+    const query = `SELECT
+      e.id_empleado, e.id_tipo, e.id_cargo, e.nombre, e.apellido, e.dpi, e.nit,
+      e.fecha_ingreso, e.salario_base, e.estado,
+      t.nombre AS tipo, c.nombre AS cargo
+      FROM empleados e
+      INNER JOIN tipos_empleado t ON e.id_tipo = t.id_tipo
+      INNER JOIN cargos c ON e.id_cargo = c.id_cargo
+      WHERE e.id_empleado = ?`;
+    const [rows]: any = await connector.query(query, [id]);
+    if (rows.length === 0) {
+      return null;
+    }
+    return rows[0] as Empleado;
+  }
+  async desactivarEmpleado(id: number): Promise<void> {
+    const query = "update empleados set estado = 'inactivo' where id_empleado = ?";
+    await connector.query(query, [id]);
+  }
+  async activarEmpleado(id: number): Promise<void> {
+    const query = "update empleados set estado = 'activo' where id_empleado = ?";
+    await connector.query(query, [id]);
+  }
+  async actualizarEmpleado(id: number, empleado: Empleado): Promise<void> {
+    const query = `update empleados set
+      id_tipo = ?, id_cargo = ?, nombre = ?, apellido = ?, dpi = ?, nit = ?,
+      fecha_ingreso = ?, salario_base = ?
+      where id_empleado = ?`;
+    const values = [
+      empleado.id_tipo,
+      empleado.id_cargo,
+      empleado.nombre,
+      empleado.apellido,
+      empleado.dpi ?? null,
+      empleado.nit ?? null,
+      empleado.fecha_ingreso ?? null,
+      empleado.salario_base,
+      id,
+    ];
+    await connector.query(query, values);
+  }
+}

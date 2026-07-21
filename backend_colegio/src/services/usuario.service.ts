@@ -1,0 +1,212 @@
+import bcrypt from 'bcrypt';
+import { UsuarioServiceInterface } from './interfaces/usuario.service.interface';
+import { UsuarioRepository } from './repositories/usuario.repository';
+import { Usuario } from './repositories/domain/usuario';
+import { PermisoUsuario } from './repositories/domain/permisoUsuario';
+import { Permiso } from './repositories/domain/permiso';
+import { RolService } from './rol.service';
+
+export class UsuarioService implements UsuarioServiceInterface {
+  constructor(
+    private usuarioRepository: UsuarioRepository,
+    private rolService: RolService,
+  ) {}
+
+  async crearUsuario(
+    nombre_usuario: string,
+    password: string,
+    id_empleado: number,
+    email: string,
+    id_rol: number,
+  ): Promise<number> {
+    if (!nombre_usuario || !password || !id_empleado || !email || !id_rol) {
+      throw new Error('Faltan datos para crear el usuario');
+    }
+    if (password.length < 6) {
+      throw new Error('La contraseña debe tener al menos 6 caracteres');
+    }
+    const password_hash = await bcrypt.hash(password, 10);
+
+    const id = await this.usuarioRepository.crear({
+      id_empleado,
+      nombre_usuario,
+      password_hash,
+      email,
+    });
+    await this.usuarioRepository.asignarRolUsuario(id, id_rol);
+    return id;
+  }
+  async obtenerUsuarios(): Promise<Usuario[]> {
+    return this.usuarioRepository.obtenerUsuarios();
+  }
+  async obtenerUsuarioPorId(id: number): Promise<Usuario | null> {
+    if (!id) {
+      throw new Error('El id del usuario es requerido');
+    }
+    return this.usuarioRepository.obtenerUsuarioPorId(id);
+  }
+  async obtenerUsuarioPorNombre(nombre_usuario: string): Promise<Usuario | null> {
+    if (!nombre_usuario) {
+      throw new Error('El nombre del usuario es requerido');
+    }
+
+    const user = await this.usuarioRepository.obtenerUsuarioPorNombre(nombre_usuario);
+    if (!user) {
+      throw new Error('Usuario no encontrado');
+    }
+    return user;
+  }
+  async desactivarUsuario(id: number): Promise<void> {
+    return this.usuarioRepository.desactivarUsuario(id);
+  }
+  async activarUsuario(id: number): Promise<void> {
+    return this.usuarioRepository.activarUsuario(id);
+  }
+  async actualizarNombreUsuario(nombre: string, id: number): Promise<void> {
+    if (!nombre || !id) {
+      throw new Error('El nombre y el id del usuario son requeridos');
+    }
+    return this.usuarioRepository.actualizarNombreUsuario(nombre, id);
+  }
+  async asignarRolUsuario(id: number, idRol: number): Promise<void> {
+    if (!id || !idRol) {
+      throw new Error('El id del usuario y del rol son requeridos');
+    }
+    const usuarioExistente = await this.usuarioRepository.obtenerUsuarioPorId(id);
+    if (!usuarioExistente) {
+      throw new Error('Usuario no encontrado');
+    }
+    await this.usuarioRepository.asignarRolUsuario(id, idRol);
+  }
+  //Reinicio de contraseña desde usuario admin
+  async resetPassword(id: number, nuevaPassword: string) {
+    if (nuevaPassword.length < 6) {
+      throw new Error('Contraseña debe tener mínimo 6 caracteres');
+    }
+
+    const passwordHash = await bcrypt.hash(nuevaPassword, 10);
+
+    const usuarioexiste = await this.usuarioRepository.obtenerUsuarioPorId(id);
+    if (!usuarioexiste) {
+      throw new Error('Usuario no encontrado');
+    }
+
+    await this.usuarioRepository.resetPassword(id, passwordHash);
+
+    return {
+      message: 'Contraseña reseteada correctamente',
+    };
+  }
+  async obtenerPermisosEspecialesDeUsuario(id: number): Promise<PermisoUsuario[]> {
+    if (!id) {
+      throw new Error('El id del usuario es requerido');
+    }
+    const usuarioExistente = await this.usuarioRepository.obtenerUsuarioPorId(id);
+    if (!usuarioExistente) {
+      throw new Error('Usuario no encontrado');
+    }
+    return this.usuarioRepository.obtenerPermisosEspecialesDeUsuario(id);
+  }
+  async asignarPermisoEspecial(id: number, idPermiso: number, permitido: boolean): Promise<void> {
+    if (!id || !idPermiso) {
+      throw new Error('El id del usuario y del permiso son requeridos');
+    }
+    if (typeof permitido !== 'boolean') {
+      throw new Error('El campo permitido debe ser verdadero o falso');
+    }
+    const usuarioExistente = await this.usuarioRepository.obtenerUsuarioPorId(id);
+    if (!usuarioExistente) {
+      throw new Error('Usuario no encontrado');
+    }
+    await this.usuarioRepository.asignarPermisoEspecial(id, idPermiso, permitido);
+  }
+  async desactivarPermisoEspecial(id: number, idPermiso: number): Promise<void> {
+    if (!id || !idPermiso) {
+      throw new Error('El id del usuario y del permiso son requeridos');
+    }
+    const usuarioExistente = await this.usuarioRepository.obtenerUsuarioPorId(id);
+    if (!usuarioExistente) {
+      throw new Error('Usuario no encontrado');
+    }
+    await this.usuarioRepository.desactivarPermisoEspecial(id, idPermiso);
+  }
+  // Permisos del rol del usuario, con las excepciones (usuario_permiso) aplicadas encima:
+  // una excepción otorgada agrega el permiso aunque el rol no lo tenga, una revocada lo
+  // quita aunque el rol sí lo tenga. Una excepción con estado 'inactivo' ya no aplica.
+  async obtenerPermisosEfectivos(id: number): Promise<Permiso[]> {
+    if (!id) {
+      throw new Error('El id del usuario es requerido');
+    }
+    const usuario = await this.usuarioRepository.obtenerUsuarioPorId(id);
+    if (!usuario) {
+      throw new Error('Usuario no encontrado');
+    }
+
+    const permisosDelRol = usuario.id_rol
+      ? await this.rolService.obtenerPermisosDeRol(usuario.id_rol)
+      : [];
+    const excepciones = await this.usuarioRepository.obtenerPermisosEspecialesDeUsuario(id);
+
+    const permisosPorId = new Map<number, Permiso>(
+      permisosDelRol.map((permiso) => [permiso.id_permiso as number, permiso]),
+    );
+
+    for (const excepcion of excepciones) {
+      if (excepcion.estado === 'inactivo') {
+        continue;
+      }
+      if (excepcion.permitido) {
+        permisosPorId.set(excepcion.id_permiso, {
+          id_permiso: excepcion.id_permiso,
+          codigo: excepcion.codigo,
+          modulo: excepcion.modulo,
+          accion: excepcion.accion,
+          nombre: excepcion.nombre,
+          descripcion: excepcion.descripcion ?? '',
+          estado: 'activo',
+        });
+      } else {
+        permisosPorId.delete(excepcion.id_permiso);
+      }
+    }
+
+    return Array.from(permisosPorId.values()).filter((permiso) => permiso.estado === 'activo');
+  }
+  async cambiarPassword(
+  id:number,
+  passwordActual:string,
+  nuevaPassword:string
+){
+
+if(nuevaPassword.length < 6){
+  throw new Error("La nueva contraseña debe tener al menos 6 caracteres")
+}
+
+const passwordHashActual = await this.usuarioRepository.obtenerPasswordHashPorId(id)
+
+if(!passwordHashActual){
+  throw new Error("Usuario no encontrado")
+}
+
+const verificacion = await bcrypt.compare(
+  passwordActual,
+  passwordHashActual
+)
+
+if(!verificacion){
+  throw new Error("Contraseña actual incorrecta")
+}
+
+const passwordHash = await bcrypt.hash(nuevaPassword,10)
+
+await this.usuarioRepository.actualizarPassword(
+  id,
+  passwordHash
+)
+
+return{
+  message:"Contraseña actualizada correctamente"
+}
+
+}
+}

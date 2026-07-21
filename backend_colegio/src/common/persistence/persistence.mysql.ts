@@ -7,3 +7,5 @@ export default createPool({
   database: process.env.db_mysql_database,
   port: Number(process.env.db_mysql_port) || 3306,
 });
+
+

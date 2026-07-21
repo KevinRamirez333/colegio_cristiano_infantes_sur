@@ -3,13 +3,13 @@ process.env.APP_ENV = process.env.APP_ENV || 'configuration';
 
 import dotenv = require('dotenv');
 import cors from 'cors';
-import express = require('express');
-import { loadControllers } from 'awilix-express';
-import loadContainer from './container';
-
 dotenv.config({
   path: `${__dirname}/../config/${process.env.APP_ENV}.env`,
 });
+
+import express = require('express');
+import { loadControllers } from 'awilix-express';
+import loadContainer from './container';
 
 const app = express();
 app.use(cors());

@@ -1,0 +1,42 @@
+import { AutenticacionServiceInterface } from './interfaces/autenticacion.service.interface';
+import { UsuarioServiceInterface } from './interfaces/usuario.service.interface';
+import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
+
+export class AutenticacionService implements AutenticacionServiceInterface {
+  constructor(private usuarioService: UsuarioServiceInterface) {}
+  async login(
+    nombre_usuario: string,
+    password: string,
+  ): Promise<{ message: string; token: string } | null> {
+    if (!nombre_usuario || !password) {
+      throw new Error('Usuario y contraseña son requeridos');
+    }
+    const user = await this.usuarioService.obtenerUsuarioPorNombre(nombre_usuario);
+    if (!user) {
+      throw new Error('Usuario no encontrado');
+    }
+    if (!user.estado) {
+      throw new Error('Usuario inactivo');
+    }
+    const comparacionpassword = await bcrypt.compare(password, user.password_hash);
+    if (!comparacionpassword) {
+      throw new Error('Contraseña incorrecta');
+    }
+    // Generar token. "permisos" se agrega aquí cuando exista ese módulo.
+    const token = jwt.sign(
+      {
+        id_usuario: user.id_usuario,
+        usuario: user.nombre_usuario,
+        rol: user.rol ?? null,
+      },
+      process.env.JWT_SECRET as string,
+      { expiresIn: Number(process.env.JWT_EXPIRES) },
+    );
+
+    return {
+      token,
+      message: 'Login exitoso',
+    };
+  }
+}
