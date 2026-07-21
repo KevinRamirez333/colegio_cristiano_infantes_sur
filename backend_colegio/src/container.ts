@@ -11,6 +11,10 @@ import { PermisoRepositoryMySQL } from './services/repositories/implements/mysql
 import { PermisoService } from './services/permiso.service';
 import { EmpleadoRepositoryMySQL } from './services/repositories/implements/mysql/empleado.repository.mysql';
 import { EmpleadoService } from './services/empleado.service';
+import { TipoEmpleadoRepositoryMySQL } from './services/repositories/implements/mysql/tipoEmpleado.repository.mysql';
+import { TipoEmpleadoService } from './services/tipoEmpleado.service';
+import { CargoRepositoryMySQL } from './services/repositories/implements/mysql/cargo.repository.mysql';
+import { CargoService } from './services/cargo.service';
 
 export default (app: express.Application) => {
   const container = createContainer({
@@ -21,12 +25,16 @@ export default (app: express.Application) => {
     rolRepository: asClass(RolRepositoryMySQL).scoped(),
     permisoRepository: asClass(PermisoRepositoryMySQL).scoped(),
     empleadoRepository: asClass(EmpleadoRepositoryMySQL).scoped(),
+    tipoEmpleadoRepository: asClass(TipoEmpleadoRepositoryMySQL).scoped(),
+    cargoRepository: asClass(CargoRepositoryMySQL).scoped(),
 
     usuarioService: asClass(UsuarioService).scoped(),
     autenticacionService: asClass(AutenticacionService).scoped(),
     rolService: asClass(RolService).scoped(),
     permisoService: asClass(PermisoService).scoped(),
     empleadoService: asClass(EmpleadoService).scoped(),
+    tipoEmpleadoService: asClass(TipoEmpleadoService).scoped(),
+    cargoService: asClass(CargoService).scoped(),
   });
 
   app.use(scopePerRequest(container));

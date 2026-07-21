@@ -5,6 +5,7 @@ use colegio;
 CREATE TABLE tipos_empleado (
     id_tipo  INT AUTO_INCREMENT,
     nombre   VARCHAR(50) NOT NULL,   -- Administrativo | Docente | Operativo
+    estado   BOOLEAN NOT NULL DEFAULT TRUE,
     CONSTRAINT pk_tipo_empleado PRIMARY KEY (id_tipo),
     CONSTRAINT uq_tipo_empleado UNIQUE (nombre)
 );
@@ -13,9 +14,11 @@ CREATE TABLE tipos_empleado (
 CREATE TABLE cargos (
     id_cargo INT AUTO_INCREMENT,
     nombre   VARCHAR(50) NOT NULL,   -- Director | Subdirector | Secretario | Contador | Docente | Conserje | Guardián | Piloto …
+    estado   BOOLEAN NOT NULL DEFAULT TRUE,
     CONSTRAINT pk_cargo PRIMARY KEY (id_cargo),
     CONSTRAINT uq_cargo UNIQUE (nombre)
 );
+
 
 -- Requerimiento 21: Gestión de personal
 CREATE TABLE empleados (
@@ -28,7 +31,9 @@ CREATE TABLE empleados (
     nit           VARCHAR(20),
     fecha_ingreso DATE,
     salario_base  DECIMAL(12,2) NOT NULL DEFAULT 0,
-    estado        ENUM('activo','inactivo') NOT NULL DEFAULT 'activo',
+    -- BOOLEAN (no ENUM) para mantener el mismo tipo de "estado" que roles,
+    -- permisos, usuarios y usuario_permiso (1 = activo, 0 = inactivo).
+    estado        BOOLEAN NOT NULL DEFAULT TRUE,
     CONSTRAINT pk_empleado       PRIMARY KEY (id_empleado),
     CONSTRAINT fk_emp_tipo       FOREIGN KEY (id_tipo)  REFERENCES tipos_empleado(id_tipo),
     CONSTRAINT fk_emp_cargo      FOREIGN KEY (id_cargo) REFERENCES cargos(id_cargo)

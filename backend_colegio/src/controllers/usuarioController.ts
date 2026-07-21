@@ -48,29 +48,24 @@ export class UsuarioController {
     }
   }
   @PATCH()
-  @route('/desactivar/:id')
-  public async desactivarUsuario(req: Request, res: Response) {
+  @route('/:id/estado')
+  public async actualizarEstadoUsuario(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
-      await this.usuarioService.desactivarUsuario(id);
-      res.status(200).send({ message: 'Usuario desactivado exitosamente' });
+      const { activo } = req.body;
+      if (activo) {
+        await this.usuarioService.activarUsuario(id);
+        res.status(200).send({ message: 'Usuario activado exitosamente' });
+      } else {
+        await this.usuarioService.desactivarUsuario(id);
+        res.status(200).send({ message: 'Usuario desactivado exitosamente' });
+      }
     } catch (error: any) {
-      res.status(500).send('Error al desactivar el usuario');
+      res.status(500).send('Error al actualizar el estado del usuario');
     }
   }
   @PATCH()
-  @route('/activar/:id')
-  public async activarUsuario(req: Request, res: Response) {
-    try {
-      const id = Number(req.params.id);
-      await this.usuarioService.activarUsuario(id);
-      res.status(200).send({ message: 'Usuario activado exitosamente' });
-    } catch (error: any) {
-      res.status(500).send('Error al activar el usuario');
-    }
-  }
-  @PATCH()
-  @route('/actualizar-nombre/:id')
+  @route('/:id/nombre')
   public async actualizarNombreUsuario(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
@@ -82,7 +77,7 @@ export class UsuarioController {
     }
   }
   @PATCH()
-  @route('/actualizar-rol/:id')
+  @route('/:id/rol')
   public async actualizarRolUsuario(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
@@ -93,8 +88,8 @@ export class UsuarioController {
       res.status(500).send('Error al actualizar el rol del usuario');
     }
   }
-  @route('/reset-password/:id')
-  @PATCH()
+  @route('/:id/password')
+  @PUT()
   public async resetPassword(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
@@ -144,7 +139,7 @@ export class UsuarioController {
     }
   }
   @PATCH()
-  @route('/:id/permisos/:idPermiso/desactivar')
+  @route('/:id/permisos/:idPermiso/estado')
   public async desactivarPermisoEspecial(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
@@ -155,30 +150,28 @@ export class UsuarioController {
       res.status(500).send('Error al desactivar el permiso especial');
     }
   }
-  @route('/cambiar/password/:id')
-@PATCH()
-public async cambiarPassword(req: Request, res: Response) {
-try {
-const { PasswordActual, nuevaPassword } = req.body
-if (!PasswordActual || !nuevaPassword) {
-  return res.status(400).send({
-    message: "Contraseña actual y nueva son requeridas"
-  })
-}
-  const usuarioId = Number(req.params.id) // viene del JWT
+  @route('/:id/password')
+  @PATCH()
+  public async cambiarPassword(req: Request, res: Response) {
+    try {
+      const { PasswordActual, nuevaPassword } = req.body;
+      if (!PasswordActual || !nuevaPassword) {
+        return res.status(400).send({
+          message: 'Contraseña actual y nueva son requeridas',
+        });
+      }
+      const usuarioId = Number(req.params.id); // viene del JWT
 
-  const resultado = await this.usuarioService.cambiarPassword(
-    usuarioId,
-    PasswordActual,
-    nuevaPassword
-  )
-  
-  res.send(resultado)
-}
-  catch(error){
-    const err = error as Error;
-    res.status(500).send({message: err.message});
+      const resultado = await this.usuarioService.cambiarPassword(
+        usuarioId,
+        PasswordActual,
+        nuevaPassword,
+      );
+
+      res.send(resultado);
+    } catch (error) {
+      const err = error as Error;
+      res.status(500).send({ message: err.message });
+    }
   }
-  
-}
 }

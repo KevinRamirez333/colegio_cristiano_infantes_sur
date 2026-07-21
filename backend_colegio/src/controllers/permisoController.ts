@@ -57,26 +57,21 @@ export class PermisoController {
       res.status(500).send('Error al actualizar el permiso');
     }
   }
-  @route('/desactivar/:id')
+  @route('/:id/estado')
   @PATCH()
-  public async desactivarPermiso(req: any, res: any) {
+  public async actualizarEstadoPermiso(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
-      await this.permisoService.desactivarPermiso(id);
-      res.status(200).send('Permiso desactivado correctamente');
+      const { activo } = req.body;
+      if (activo) {
+        await this.permisoService.activarPermiso(id);
+        res.status(200).send('Permiso activado correctamente');
+      } else {
+        await this.permisoService.desactivarPermiso(id);
+        res.status(200).send('Permiso desactivado correctamente');
+      }
     } catch (error) {
-      res.status(500).send('Error al desactivar el permiso');
-    }
-  }
-  @route('/activar/:id')
-  @PATCH()
-  public async activarPermiso(req: any, res: any) {
-    try {
-      const id = parseInt(req.params.id);
-      await this.permisoService.activarPermiso(id);
-      res.status(200).send('Permiso activado correctamente');
-    } catch (error) {
-      res.status(500).send('Error al activar el permiso');
+      res.status(500).send('Error al actualizar el estado del permiso');
     }
   }
 }

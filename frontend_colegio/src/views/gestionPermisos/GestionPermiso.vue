@@ -134,8 +134,8 @@ async function alternarEstadoPermiso(permiso: Permiso) {
   error.value = '';
 
   try {
-    const accion = permiso.estado === 'activo' ? 'desactivar' : 'activar';
-    await api.patch(`/permisos/${accion}/${permiso.id_permiso}`);
+    const activo = permiso.estado !== 'activo';
+    await api.patch(`/permisos/${permiso.id_permiso}/estado`, { activo });
     await cargarPermisos();
   } catch (err) {
     error.value = 'No se pudo cambiar el estado del permiso';

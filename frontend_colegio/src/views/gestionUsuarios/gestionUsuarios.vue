@@ -161,7 +161,7 @@ async function onDesactivarPermisoEspecial(datos: DatosDesactivarPermisoEspecial
   errorPermisosEspeciales.value = null;
 
   try {
-    await api.patch(`/usuarios/${datos.id_usuario}/permisos/${datos.id_permiso}/desactivar`);
+    await api.patch(`/usuarios/${datos.id_usuario}/permisos/${datos.id_permiso}/estado`);
     await cargarPermisosEspeciales(datos.id_usuario);
   } catch (err) {
     errorPermisosEspeciales.value = 'No se pudo desactivar el permiso especial';
@@ -196,11 +196,11 @@ async function onEditarUsuario(datos: DatosEdicionUsuario) {
   guardandoEdicion.value = true;
 
   try {
-    await api.patch(`/usuarios/actualizar-nombre/${datos.id_usuario}`, {
+    await api.patch(`/usuarios/${datos.id_usuario}/nombre`, {
       nombre: datos.nombre_usuario,
     });
     if (datos.id_rol) {
-      await api.patch(`/usuarios/actualizar-rol/${datos.id_usuario}`, {
+      await api.patch(`/usuarios/${datos.id_usuario}/rol`, {
         id_rol: datos.id_rol,
       });
     }
@@ -219,8 +219,8 @@ async function alternarEstadoUsuario(usuario: Usuario) {
   error.value = '';
 
   try {
-    const accion = usuario.estado === 'activo' ? 'desactivar' : 'activar';
-    await api.patch(`/usuarios/${accion}/${usuario.id_usuario}`);
+    const activo = usuario.estado !== 'activo';
+    await api.patch(`/usuarios/${usuario.id_usuario}/estado`, { activo });
     await cargarUsuarios();
   } catch (err) {
     error.value = 'No se pudo cambiar el estado del usuario';
@@ -234,7 +234,7 @@ async function onRestablecerContrasena(datos: DatosRestablecerContrasena) {
   guardandoRestablecer.value = true;
 
   try {
-    await api.patch(`/usuarios/reset-password/${datos.id_usuario}`, {
+    await api.put(`/usuarios/${datos.id_usuario}/password`, {
       password: datos.password,
     });
     refRestablecerContrasena.value?.cerrar();

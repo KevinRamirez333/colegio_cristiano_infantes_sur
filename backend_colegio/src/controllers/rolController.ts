@@ -47,26 +47,21 @@ export class RolController {
       res.status(500).send('Error al actualizar el rol');
     }
   }
-  @route('/desactivar/:id')
+  @route('/:id/estado')
   @PATCH()
-  public async desactivarRol(req: any, res: any) {
+  public async actualizarEstadoRol(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
-      await this.rolService.desactivarRol(id);
-      res.status(200).send('Rol desactivado correctamente');
+      const { activo } = req.body;
+      if (activo) {
+        await this.rolService.activarRol(id);
+        res.status(200).send('Rol activado correctamente');
+      } else {
+        await this.rolService.desactivarRol(id);
+        res.status(200).send('Rol desactivado correctamente');
+      }
     } catch (error) {
-      res.status(500).send('Error al desactivar el rol');
-    }
-  }
-  @route('/activar/:id')
-  @PATCH()
-  public async activarRol(req: any, res: any) {
-    try {
-      const id = parseInt(req.params.id);
-      await this.rolService.activarRol(id);
-      res.status(200).send('Rol activado correctamente');
-    } catch (error) {
-      res.status(500).send('Error al activar el rol');
+      res.status(500).send('Error al actualizar el estado del rol');
     }
   }
   @route('/:id/permisos')

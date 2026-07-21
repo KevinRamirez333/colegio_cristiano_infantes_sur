@@ -39,7 +39,7 @@ async function onCambiarContrasena(datos: DatosCambiarPassword) {
   guardandoContrasena.value = true;
 
   try {
-    await api.patch(`/usuarios/cambiar/password/${datosSesion.id_usuario}`, {
+    await api.patch(`/usuarios/${datosSesion.id_usuario}/password`, {
       PasswordActual: datos.passwordActual,
       nuevaPassword: datos.passwordNueva,
     });

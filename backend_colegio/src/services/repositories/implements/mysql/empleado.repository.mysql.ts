@@ -23,7 +23,8 @@ export class EmpleadoRepositoryMySQL implements EmpleadoRepository {
   async obtenerEmpleados(): Promise<Empleado[]> {
     const query = `SELECT
       e.id_empleado, e.id_tipo, e.id_cargo, e.nombre, e.apellido, e.dpi, e.nit,
-      e.fecha_ingreso, e.salario_base, e.estado,
+      e.fecha_ingreso, e.salario_base,
+      CASE WHEN e.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
       t.nombre AS tipo, c.nombre AS cargo
       FROM empleados e
       INNER JOIN tipos_empleado t ON e.id_tipo = t.id_tipo
@@ -34,7 +35,8 @@ export class EmpleadoRepositoryMySQL implements EmpleadoRepository {
   async obtenerEmpleadoPorId(id: number): Promise<Empleado | null> {
     const query = `SELECT
       e.id_empleado, e.id_tipo, e.id_cargo, e.nombre, e.apellido, e.dpi, e.nit,
-      e.fecha_ingreso, e.salario_base, e.estado,
+      e.fecha_ingreso, e.salario_base,
+      CASE WHEN e.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
       t.nombre AS tipo, c.nombre AS cargo
       FROM empleados e
       INNER JOIN tipos_empleado t ON e.id_tipo = t.id_tipo
@@ -47,11 +49,11 @@ export class EmpleadoRepositoryMySQL implements EmpleadoRepository {
     return rows[0] as Empleado;
   }
   async desactivarEmpleado(id: number): Promise<void> {
-    const query = "update empleados set estado = 'inactivo' where id_empleado = ?";
+    const query = 'update empleados set estado = 0 where id_empleado = ?';
     await connector.query(query, [id]);
   }
   async activarEmpleado(id: number): Promise<void> {
-    const query = "update empleados set estado = 'activo' where id_empleado = ?";
+    const query = 'update empleados set estado = 1 where id_empleado = ?';
     await connector.query(query, [id]);
   }
   async actualizarEmpleado(id: number, empleado: Empleado): Promise<void> {

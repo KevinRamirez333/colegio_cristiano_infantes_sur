@@ -131,8 +131,8 @@ async function alternarEstadoRol(rol: Rol) {
   error.value = '';
 
   try {
-    const accion = rol.estado === 'activo' ? 'desactivar' : 'activar';
-    await api.patch(`/roles/${accion}/${rol.id_rol}`);
+    const activo = rol.estado !== 'activo';
+    await api.patch(`/roles/${rol.id_rol}/estado`, { activo });
     await cargarRoles();
   } catch (err) {
     error.value = 'No se pudo cambiar el estado del rol';

@@ -71,26 +71,21 @@ export class EmpleadoController {
       res.status(500).send('Error al actualizar el empleado');
     }
   }
-  @route('/desactivar/:id')
+  @route('/:id/estado')
   @PATCH()
-  public async desactivarEmpleado(req: any, res: any) {
+  public async actualizarEstadoEmpleado(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
-      await this.empleadoService.desactivarEmpleado(id);
-      res.status(200).send({ message: 'Empleado desactivado exitosamente' });
+      const { activo } = req.body;
+      if (activo) {
+        await this.empleadoService.activarEmpleado(id);
+        res.status(200).send({ message: 'Empleado activado exitosamente' });
+      } else {
+        await this.empleadoService.desactivarEmpleado(id);
+        res.status(200).send({ message: 'Empleado desactivado exitosamente' });
+      }
     } catch (error) {
-      res.status(500).send('Error al desactivar el empleado');
-    }
-  }
-  @route('/activar/:id')
-  @PATCH()
-  public async activarEmpleado(req: any, res: any) {
-    try {
-      const id = parseInt(req.params.id);
-      await this.empleadoService.activarEmpleado(id);
-      res.status(200).send({ message: 'Empleado activado exitosamente' });
-    } catch (error) {
-      res.status(500).send('Error al activar el empleado');
+      res.status(500).send('Error al actualizar el estado del empleado');
     }
   }
 }
