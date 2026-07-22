@@ -1,0 +1,32 @@
+/* Paleta institucional del colegio: sobreescribe las variables de color que
+   Bootstrap define por defecto en :root. Antes cada pantalla Gestion*.vue
+   redeclaraba este mismo bloque dentro de su propio ".pagina-x" para que sus
+   botones/badges/alertas usaran estos colores; al vivir una sola vez aquí,
+   cualquier componente (incluyendo los compartidos como AvisoExito/AvisoError/
+   ModalBase) hereda la paleta sin tener que redeclararla. */
+:root {
+  --bs-primary: #254e94;
+  --bs-primary-rgb: 37, 78, 148;
+  --bs-primary-text-emphasis: #254e94;
+  --bs-primary-bg-subtle: #eff6ff;
+  --bs-primary-border-subtle: rgba(37, 78, 148, 0.15);
+
+  --bs-dark: #1b3a6b;
+  --bs-dark-rgb: 27, 58, 107;
+
+  --bs-warning: #c8991a;
+  --bs-warning-rgb: 200, 153, 26;
+  --bs-warning-text-emphasis: #78350f;
+  --bs-warning-bg-subtle: #fffbeb;
+  --bs-warning-border-subtle: rgba(200, 153, 26, 0.3);
+
+  --bs-success: #16a34a;
+  --bs-success-rgb: 22, 163, 74;
+  --bs-success-text-emphasis: #15803d;
+  --bs-success-bg-subtle: #dcfce7;
+
+  --bs-danger: #dc2626;
+  --bs-danger-rgb: 220, 38, 38;
+  --bs-danger-text-emphasis: #991b1b;
+  --bs-danger-bg-subtle: #fee2e2;
+}

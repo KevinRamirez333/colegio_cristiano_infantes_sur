@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { reactive, watch } from 'vue';
-import AvisoError from '@/components/alertas/AvisoError.vue';
+import ModalBase from '@/components/modales/ModalBase.vue';
 import type { DatosEdicionRol, Rol } from './tipos';
-import { cerrarModal } from './utilidadesModal';
+import { cerrarModal } from '@/utils/modal';
 
 const props = withDefaults(
   defineProps<{
@@ -54,79 +54,41 @@ defineExpose({ cerrar });
 </script>
 
 <template>
-  <div class="modal fade" id="modalEditarRol" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content">
-        <div class="modal-header encabezado-oscuro">
-          <h2 class="fuente-marca fs-6 mb-0"><i class="bi bi-pencil-square"></i> Editar Rol</h2>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-        </div>
-
-        <div class="modal-body">
-          <AvisoError :mensaje="error" />
-
-          <div class="mb-3">
-            <label class="etiqueta-campo form-label">Nombre <span class="text-danger">*</span></label>
-            <input v-model="form.nombre" type="text" class="form-control" placeholder="ej: Administrador" />
-          </div>
-
-          <div class="mb-3">
-            <label class="etiqueta-campo form-label">Descripción <span class="text-danger">*</span></label>
-            <textarea
-              v-model="form.descripcion"
-              class="form-control"
-              rows="3"
-              placeholder="Describe brevemente las responsabilidades de este rol"
-            ></textarea>
-          </div>
-        </div>
-
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" :disabled="guardando">
-            Cancelar
-          </button>
-          <button type="button" class="btn btn-primary" :disabled="guardando" @click="guardar">
-            {{ guardando ? 'Guardando…' : 'Guardar Cambios' }}
-          </button>
-        </div>
-      </div>
+  <ModalBase
+    id="modalEditarRol"
+    icono="bi-pencil-square"
+    titulo="Editar Rol"
+    texto-guardar="Guardar Cambios"
+    :error="error"
+    :guardando="guardando"
+    @guardar="guardar"
+  >
+    <div class="mb-3">
+      <label class="etiqueta-campo form-label">Nombre <span class="text-danger">*</span></label>
+      <input v-model="form.nombre" type="text" class="form-control" placeholder="ej: Administrador" />
     </div>
-  </div>
+
+    <div class="mb-3">
+      <label class="etiqueta-campo form-label">Descripción <span class="text-danger">*</span></label>
+      <textarea
+        v-model="form.descripcion"
+        class="form-control"
+        rows="3"
+        placeholder="Describe brevemente las responsabilidades de este rol"
+      ></textarea>
+    </div>
+  </ModalBase>
 </template>
 
 <style scoped>
-/* Hereda los tokens --bs-primary / --bs-dark / --bs-warning remapeados en GestionRol.vue
-   (este modal siempre se monta dentro de .pagina-roles). Solo se redeclaran aquí las reglas
-   que Bootstrap resuelve por componente y que el aislamiento de <style scoped> no deja heredar. */
-.fuente-marca {
-  font-family: Merriweather, Georgia, serif;
-}
-
-.encabezado-oscuro {
-  background: var(--bs-dark);
-  color: #fff;
-  border-bottom: 3px solid var(--bs-warning);
-}
-
+/* Header/footer y sus estilos ahora los resuelve ModalBase.vue. Aquí solo queda
+   lo específico del contenido de este formulario. */
 .etiqueta-campo {
   font-size: 0.76rem;
   font-weight: 600;
   color: var(--bs-dark);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-}
-
-.btn-primary {
-  --bs-btn-bg: var(--bs-primary);
-  --bs-btn-border-color: var(--bs-primary);
-  --bs-btn-hover-bg: var(--bs-dark);
-  --bs-btn-hover-border-color: var(--bs-dark);
-}
-
-.btn-outline-secondary {
-  --bs-btn-color: var(--bs-dark);
-  --bs-btn-hover-bg: var(--bs-dark);
-  --bs-btn-hover-border-color: var(--bs-dark);
 }
 
 .form-control:focus {

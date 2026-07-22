@@ -8,7 +8,7 @@ import permisosService from '@/services/permisos.service';
 import AvisoExito from '@/components/alertas/AvisoExito.vue';
 import CambiarContraseñaUsuario from '../gestionUsuarios/CambiarContraseñaUsuario.vue';
 import type { DatosCambiarPassword } from '../gestionUsuarios/tipos';
-import { abrirModal } from './utilidadesModal';
+import { abrirModal } from '@/utils/modal';
 
 const router = useRouter();
 const route = useRoute();

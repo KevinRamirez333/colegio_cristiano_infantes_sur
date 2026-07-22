@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import AvisoError from '@/components/alertas/AvisoError.vue';
+import ModalBase from '@/components/modales/ModalBase.vue';
 import type { DatosPermisosRol, Permiso, Rol } from './tipos';
-import { cerrarModal } from './utilidadesModal';
+import { cerrarModal } from '@/utils/modal';
 
 const props = withDefaults(
   defineProps<{
@@ -78,75 +78,54 @@ defineExpose({ cerrar });
 </script>
 
 <template>
-  <div class="modal fade" id="modalPermisosRol" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-      <div class="modal-content">
-        <div class="modal-header encabezado-oscuro">
-          <h2 class="fuente-marca fs-6 mb-0"><i class="bi bi-shield-lock me-2"></i>Permisos del Rol</h2>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body">
-          <AvisoError :mensaje="error" />
+  <ModalBase
+    id="modalPermisosRol"
+    icono="bi-shield-lock"
+    titulo="Permisos del Rol"
+    tamano="grande"
+    texto-guardar="Guardar Permisos"
+    :error="error"
+    :guardando="guardando"
+    :deshabilitar-guardar="cargando"
+    @guardar="guardar"
+  >
+    <div class="mb-3">
+      <label class="etiqueta-campo form-label">Rol</label>
+      <p class="form-control-plaintext fw-semibold text-dark mb-0">{{ rol?.nombre }}</p>
+    </div>
 
-          <div class="mb-3">
-            <label class="etiqueta-campo form-label">Rol</label>
-            <p class="form-control-plaintext fw-semibold text-dark mb-0">{{ rol?.nombre }}</p>
-          </div>
-
-          <div v-if="cargando" class="text-center text-secondary py-4">Cargando permisos…</div>
-          <div v-else-if="grupos.length === 0" class="text-center text-secondary py-4">
-            No hay permisos activos en el catálogo.
-          </div>
-          <div v-else>
-            <div v-for="grupo in grupos" :key="grupo.modulo" class="mb-3">
-              <h3 class="titulo-modulo mb-2">{{ grupo.modulo }}</h3>
-              <div class="row row-cols-1 row-cols-md-2 g-2">
-                <div class="col" v-for="permiso in grupo.permisos" :key="permiso.id_permiso">
-                  <div class="form-check">
-                    <input
-                      :id="`permiso-rol-${permiso.id_permiso}`"
-                      class="form-check-input"
-                      type="checkbox"
-                      :checked="estaSeleccionado(permiso.id_permiso)"
-                      @change="alternar(permiso.id_permiso)"
-                    />
-                    <label class="form-check-label" :for="`permiso-rol-${permiso.id_permiso}`">
-                      {{ permiso.accion }}
-                      <code class="d-block codigo-permiso">{{ permiso.codigo }}</code>
-                    </label>
-                  </div>
-                </div>
-              </div>
+    <div v-if="cargando" class="text-center text-secondary py-4">Cargando permisos…</div>
+    <div v-else-if="grupos.length === 0" class="text-center text-secondary py-4">
+      No hay permisos activos en el catálogo.
+    </div>
+    <div v-else>
+      <div v-for="grupo in grupos" :key="grupo.modulo" class="mb-3">
+        <h3 class="titulo-modulo mb-2">{{ grupo.modulo }}</h3>
+        <div class="row row-cols-1 row-cols-md-2 g-2">
+          <div class="col" v-for="permiso in grupo.permisos" :key="permiso.id_permiso">
+            <div class="form-check">
+              <input
+                :id="`permiso-rol-${permiso.id_permiso}`"
+                class="form-check-input"
+                type="checkbox"
+                :checked="estaSeleccionado(permiso.id_permiso)"
+                @change="alternar(permiso.id_permiso)"
+              />
+              <label class="form-check-label" :for="`permiso-rol-${permiso.id_permiso}`">
+                {{ permiso.accion }}
+                <code class="d-block codigo-permiso">{{ permiso.codigo }}</code>
+              </label>
             </div>
           </div>
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" :disabled="guardando">
-            Cancelar
-          </button>
-          <button type="button" class="btn btn-primary" :disabled="guardando || cargando" @click="guardar">
-            {{ guardando ? 'Guardando…' : 'Guardar Permisos' }}
-          </button>
-        </div>
       </div>
     </div>
-  </div>
+  </ModalBase>
 </template>
 
 <style scoped>
-/* Hereda los tokens --bs-primary / --bs-dark / --bs-warning remapeados en GestionRol.vue
-   (este modal siempre se monta dentro de .pagina-roles). Solo se redeclaran aquí las reglas
-   que Bootstrap resuelve por componente y que el aislamiento de <style scoped> no deja heredar. */
-.fuente-marca {
-  font-family: Merriweather, Georgia, serif;
-}
-
-.encabezado-oscuro {
-  background: var(--bs-dark);
-  color: #fff;
-  border-bottom: 3px solid var(--bs-warning);
-}
-
+/* Header/footer y sus estilos ahora los resuelve ModalBase.vue. Aquí solo queda
+   lo específico del contenido de este formulario. */
 .etiqueta-campo {
   font-size: 0.76rem;
   font-weight: 600;
@@ -173,23 +152,5 @@ defineExpose({ cerrar });
 .form-check-input:checked {
   background-color: var(--bs-primary);
   border-color: var(--bs-primary);
-}
-
-.btn-primary {
-  --bs-btn-bg: var(--bs-primary);
-  --bs-btn-border-color: var(--bs-primary);
-  --bs-btn-hover-bg: var(--bs-dark);
-  --bs-btn-hover-border-color: var(--bs-dark);
-}
-
-.btn-outline-secondary {
-  --bs-btn-color: var(--bs-dark);
-  --bs-btn-hover-bg: var(--bs-dark);
-  --bs-btn-hover-border-color: var(--bs-dark);
-}
-
-.form-control:focus {
-  border-color: var(--bs-primary);
-  box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.15);
 }
 </style>

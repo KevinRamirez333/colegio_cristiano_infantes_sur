@@ -7,7 +7,7 @@ withDefaults(
   defineProps<{
     mensaje?: string | null;
     // 'pagina': banner con ícono, usado en el cuerpo de las pantallas Gestion*.vue.
-    // 'modal': texto compacto, usado dentro del body de los modales Crear*/Editar*.
+    // 'modal': texto compacto, usado dentro del body de los modales Crear/Editar.
     variante?: 'pagina' | 'modal';
   }>(),
   {

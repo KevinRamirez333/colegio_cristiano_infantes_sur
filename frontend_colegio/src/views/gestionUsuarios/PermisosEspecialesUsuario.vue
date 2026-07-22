@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
-import AvisoError from '@/components/alertas/AvisoError.vue';
+import ModalBase from '@/components/modales/ModalBase.vue';
 import type {
   DatosAsignarPermisoEspecial,
   DatosDesactivarPermisoEspecial,
@@ -8,7 +8,7 @@ import type {
   PermisoEspecialUsuario,
   Usuario,
 } from './tipos';
-import { cerrarModal } from './utilidadesModal';
+import { cerrarModal } from '@/utils/modal';
 
 const props = withDefaults(
   defineProps<{
@@ -97,141 +97,123 @@ defineExpose({ cerrar });
 </script>
 
 <template>
-  <div class="modal fade" id="modalPermisosEspecialesUsuario" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-      <div class="modal-content">
-        <div class="modal-header encabezado-oscuro">
-          <h2 class="fuente-marca fs-6 mb-0"><i class="bi bi-shield-lock me-2"></i>Permisos Especiales del Usuario</h2>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body">
-          <AvisoError :mensaje="error" />
+  <ModalBase
+    id="modalPermisosEspecialesUsuario"
+    icono="bi-shield-lock"
+    titulo="Permisos Especiales del Usuario"
+    tamano="grande"
+    :error="error"
+    ocultar-accion-guardar
+  >
+    <div class="mb-3">
+      <label class="etiqueta-campo form-label">Usuario</label>
+      <p class="form-control-plaintext fw-semibold text-dark mb-0">
+        {{ usuario?.nombre_usuario }} ({{ usuario?.nombre }} {{ usuario?.apellido }})
+      </p>
+    </div>
 
-          <div class="mb-3">
-            <label class="etiqueta-campo form-label">Usuario</label>
-            <p class="form-control-plaintext fw-semibold text-dark mb-0">
-              {{ usuario?.nombre_usuario }} ({{ usuario?.nombre }} {{ usuario?.apellido }})
-            </p>
+    <div v-if="cargando" class="text-center text-secondary py-4">Cargando permisos especiales…</div>
+    <template v-else>
+      <div class="table-responsive mb-4">
+        <table class="table table-sm table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Acción</th>
+              <th>Permitido</th>
+              <th class="text-center">Acciones</th>
+            </tr>
+          </thead>
+          <tbody v-if="especialesActivos.length === 0">
+            <tr>
+              <td colspan="4" class="text-center text-secondary py-3">
+                Este usuario no tiene excepciones de permisos.
+              </td>
+            </tr>
+          </tbody>
+          <tbody v-else>
+            <tr v-for="permiso in especialesActivos" :key="permiso.id_permiso">
+              <td><code class="codigo-permiso">{{ permiso.codigo }}</code></td>
+              <td>{{ permiso.accion }}</td>
+              <td>
+                <span
+                  class="badge rounded-pill"
+                  :class="permiso.permitido ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
+                >
+                  {{ permiso.permitido ? 'OTORGADO' : 'REVOCADO' }}
+                </span>
+              </td>
+              <td class="text-center">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Revocar"
+                  :disabled="idDesactivando === permiso.id_permiso"
+                  @click="desactivar(permiso.id_permiso)"
+                >
+                  <i class="bi bi-slash-circle"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="agregar-excepcion p-3 rounded-3">
+        <h3 class="titulo-seccion mb-2">Agregar excepción</h3>
+        <div class="row g-2 align-items-end">
+          <div class="col-12 col-md-5">
+            <label class="etiqueta-campo form-label">Permiso</label>
+            <input
+              v-model="textoPermisoBuscado"
+              list="listaPermisosDisponibles"
+              type="text"
+              class="form-control"
+              placeholder="Escribe para buscar un permiso…"
+              autocomplete="off"
+            />
+            <datalist id="listaPermisosDisponibles">
+              <option
+                v-for="permiso in catalogoDisponible"
+                :key="permiso.id_permiso"
+                :value="`${permiso.codigo} — ${permiso.nombre}`"
+              />
+            </datalist>
           </div>
-
-          <div v-if="cargando" class="text-center text-secondary py-4">Cargando permisos especiales…</div>
-          <template v-else>
-            <div class="table-responsive mb-4">
-              <table class="table table-sm table-hover align-middle mb-0">
-                <thead>
-                  <tr>
-                    <th>Código</th>
-                    <th>Acción</th>
-                    <th>Permitido</th>
-                    <th class="text-center">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody v-if="especialesActivos.length === 0">
-                  <tr>
-                    <td colspan="4" class="text-center text-secondary py-3">
-                      Este usuario no tiene excepciones de permisos.
-                    </td>
-                  </tr>
-                </tbody>
-                <tbody v-else>
-                  <tr v-for="permiso in especialesActivos" :key="permiso.id_permiso">
-                    <td><code class="codigo-permiso">{{ permiso.codigo }}</code></td>
-                    <td>{{ permiso.accion }}</td>
-                    <td>
-                      <span
-                        class="badge rounded-pill"
-                        :class="permiso.permitido ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
-                      >
-                        {{ permiso.permitido ? 'OTORGADO' : 'REVOCADO' }}
-                      </span>
-                    </td>
-                    <td class="text-center">
-                      <button
-                        type="button"
-                        class="btn btn-sm btn-outline-secondary"
-                        title="Revocar"
-                        :disabled="idDesactivando === permiso.id_permiso"
-                        @click="desactivar(permiso.id_permiso)"
-                      >
-                        <i class="bi bi-slash-circle"></i>
-                      </button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+          <div class="col-8 col-md-4">
+            <div class="form-check form-switch">
+              <input
+                id="switchPermitido"
+                v-model="formNuevo.permitido"
+                class="form-check-input"
+                type="checkbox"
+                role="switch"
+              />
+              <label class="form-check-label small" for="switchPermitido">
+                {{ formNuevo.permitido ? '¿Permitido? Sí (otorga)' : '¿Permitido? No (revoca)' }}
+              </label>
             </div>
-
-            <div class="agregar-excepcion p-3 rounded-3">
-              <h3 class="titulo-seccion mb-2">Agregar excepción</h3>
-              <div class="row g-2 align-items-end">
-                <div class="col-12 col-md-5">
-                  <label class="etiqueta-campo form-label">Permiso</label>
-                  <input
-                    v-model="textoPermisoBuscado"
-                    list="listaPermisosDisponibles"
-                    type="text"
-                    class="form-control"
-                    placeholder="Escribe para buscar un permiso…"
-                    autocomplete="off"
-                  />
-                  <datalist id="listaPermisosDisponibles">
-                    <option
-                      v-for="permiso in catalogoDisponible"
-                      :key="permiso.id_permiso"
-                      :value="`${permiso.codigo} — ${permiso.nombre}`"
-                    />
-                  </datalist>
-                </div>
-                <div class="col-8 col-md-4">
-                  <div class="form-check form-switch">
-                    <input
-                      id="switchPermitido"
-                      v-model="formNuevo.permitido"
-                      class="form-check-input"
-                      type="checkbox"
-                      role="switch"
-                    />
-                    <label class="form-check-label small" for="switchPermitido">
-                      {{ formNuevo.permitido ? '¿Permitido? Sí (otorga)' : '¿Permitido? No (revoca)' }}
-                    </label>
-                  </div>
-                </div>
-                <div class="col-4 col-md-3 text-md-end">
-                  <button
-                    type="button"
-                    class="btn btn-primary w-100"
-                    :disabled="!formNuevo.idPermiso || guardando"
-                    @click="asignar"
-                  >
-                    {{ guardando ? 'Asignando…' : 'Asignar' }}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </template>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>
+          </div>
+          <div class="col-4 col-md-3 text-md-end">
+            <button
+              type="button"
+              class="btn btn-primary w-100"
+              :disabled="!formNuevo.idPermiso || guardando"
+              @click="asignar"
+            >
+              {{ guardando ? 'Asignando…' : 'Asignar' }}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
-  </div>
+    </template>
+  </ModalBase>
 </template>
 
 <style scoped>
-/* Hereda los tokens --bs-primary / --bs-dark / --bs-warning remapeados en gestionUsuarios.vue
-   (este modal siempre se monta dentro de .pagina-usuarios). Solo se redeclaran aquí las reglas
-   que Bootstrap resuelve por componente y que el aislamiento de <style scoped> no deja heredar. */
-.fuente-marca {
-  font-family: Merriweather, Georgia, serif;
-}
-
-.encabezado-oscuro {
-  background: var(--bs-dark);
-  color: #fff;
-  border-bottom: 3px solid var(--bs-warning);
-}
-
+/* Header/footer y sus estilos ahora los resuelve ModalBase.vue. .btn-primary y
+   .btn-outline-secondary sí siguen aquí: a diferencia de los demás modales, este
+   los usa dentro del cuerpo (botones "Asignar" y "Revocar"), no en el footer. */
 .etiqueta-campo {
   font-size: 0.76rem;
   font-weight: 600;

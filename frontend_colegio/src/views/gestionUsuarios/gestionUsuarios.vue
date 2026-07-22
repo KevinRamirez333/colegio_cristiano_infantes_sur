@@ -4,6 +4,7 @@ import api from '@/services/api';
 import permisosService from '@/services/permisos.service';
 import AvisoExito from '@/components/alertas/AvisoExito.vue';
 import AvisoError from '@/components/alertas/AvisoError.vue';
+import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import CrearUsuario from './CrearUsuario.vue';
 import EditarUsuario from './EditarUsuario.vue';
 import RestablecerContraseñaUsuarios from './RestablecerContraseñaUsuarios.vue';
@@ -20,7 +21,7 @@ import type {
   RolDisponible,
   Usuario,
 } from './tipos';
-import { abrirModal } from './utilidadesModal';
+import { abrirModal } from '@/utils/modal';
 
 
 
@@ -308,24 +309,7 @@ async function onRestablecerContrasena(datos: DatosRestablecerContrasena) {
       </div>
 
       <template v-else>
-      <div class="row row-cols-2 row-cols-md-4 g-3 mb-4">
-        <div class="col" v-for="tarjeta in tarjetasEstadisticas" :key="tarjeta.etiqueta">
-          <div class="card shadow-sm h-100">
-            <div class="card-body d-flex align-items-center gap-3">
-              <div
-                class="icono-estadistica d-flex align-items-center justify-content-center flex-shrink-0 rounded-3"
-                :class="tarjeta.clase"
-              >
-                <i class="bi" :class="tarjeta.icono"></i>
-              </div>
-              <div>
-                <div class="numero-estadistica">{{ tarjeta.valor }}</div>
-                <div class="small text-secondary">{{ tarjeta.etiqueta }}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <TarjetasEstadisticas :tarjetas="tarjetasEstadisticas" :columnas-md="4" />
 
       <div class="card shadow-sm overflow-hidden">
         <div class="table-responsive">
@@ -472,35 +456,10 @@ async function onRestablecerContrasena(datos: DatosRestablecerContrasena) {
 </template>
 
 <style scoped>
-/* Remapea los tokens de color de Bootstrap a la paleta institucional:
-   badges, alertas y botones los heredan automáticamente (también dentro
-   de los modales hijos, montados como descendientes de .pagina-usuarios). */
+/* La paleta institucional (--bs-primary/--bs-dark/etc.) ya no se redeclara
+   aquí: vive una sola vez en src/assets/tema.css (:root) y se hereda.
+   --morado sí es específico de esta pantalla (icono de "Roles en Uso"). */
 .pagina-usuarios {
-  --bs-primary: #254e94;
-  --bs-primary-rgb: 37, 78, 148;
-  --bs-primary-text-emphasis: #254e94;
-  --bs-primary-bg-subtle: #eff6ff;
-  --bs-primary-border-subtle: rgba(37, 78, 148, 0.15);
-
-  --bs-dark: #1b3a6b;
-  --bs-dark-rgb: 27, 58, 107;
-
-  --bs-warning: #c8991a;
-  --bs-warning-rgb: 200, 153, 26;
-  --bs-warning-text-emphasis: #78350f;
-  --bs-warning-bg-subtle: #fffbeb;
-  --bs-warning-border-subtle: rgba(200, 153, 26, 0.3);
-
-  --bs-success: #16a34a;
-  --bs-success-rgb: 22, 163, 74;
-  --bs-success-text-emphasis: #15803d;
-  --bs-success-bg-subtle: #dcfce7;
-
-  --bs-danger: #dc2626;
-  --bs-danger-rgb: 220, 38, 38;
-  --bs-danger-text-emphasis: #991b1b;
-  --bs-danger-bg-subtle: #fee2e2;
-
   --morado: #7c3aed;
 
   font-family: 'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -539,21 +498,14 @@ async function onRestablecerContrasena(datos: DatosRestablecerContrasena) {
   border: none;
 }
 
-.icono-estadistica {
-  width: 40px;
-  height: 40px;
-  font-size: 1.05rem;
-}
-.icono-estadistica.icono-morado {
+/* "Roles en Uso" es la única tarjeta con un color fuera de la paleta institucional
+   (morado). TarjetasEstadisticas.vue solo sabe pintar la clase que le pasan, así
+   que la regla vive aquí y usa :deep() para alcanzar el ícono dentro del
+   componente hijo (:deep() es la forma estándar en Vue de que un <style scoped>
+   del padre afecte al DOM interno de un componente que renderiza). */
+:deep(.icono-morado) {
   background: rgba(124, 58, 237, 0.1);
   color: var(--morado);
-}
-
-.numero-estadistica {
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: var(--bs-dark);
-  line-height: 1;
 }
 
 .codigo-usuario {
