@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
+import AvisoError from '@/components/alertas/AvisoError.vue';
 import type {
   DatosAsignarPermisoEspecial,
   DatosDesactivarPermisoEspecial,
@@ -104,7 +105,7 @@ defineExpose({ cerrar });
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
-          <div v-if="error" class="alert alert-danger py-2 small">{{ error }}</div>
+          <AvisoError :mensaje="error" />
 
           <div class="mb-3">
             <label class="etiqueta-campo form-label">Usuario</label>

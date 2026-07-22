@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue';
+import AvisoError from '@/components/alertas/AvisoError.vue';
 import type { DatosCambiarPassword } from './tipos';
 import { cerrarModal } from './utilidadesModal';
 
@@ -72,9 +73,7 @@ defineExpose({ cerrar });
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
-          <div v-if="errorLocal || error" class="alert alert-danger py-2 small">
-            {{ errorLocal ?? error }}
-          </div>
+          <AvisoError :mensaje="errorLocal ?? error" />
 
           <div class="mb-3">
             <label class="etiqueta-campo form-label">Usuario</label>

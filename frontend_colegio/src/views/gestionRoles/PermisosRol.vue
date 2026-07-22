@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import AvisoError from '@/components/alertas/AvisoError.vue';
 import type { DatosPermisosRol, Permiso, Rol } from './tipos';
 import { cerrarModal } from './utilidadesModal';
 
@@ -85,7 +86,7 @@ defineExpose({ cerrar });
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
-          <div v-if="error" class="alert alert-danger py-2 small">{{ error }}</div>
+          <AvisoError :mensaje="error" />
 
           <div class="mb-3">
             <label class="etiqueta-campo form-label">Rol</label>

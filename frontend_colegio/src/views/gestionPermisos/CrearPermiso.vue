@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, reactive } from 'vue';
+import AvisoError from '@/components/alertas/AvisoError.vue';
 import type { DatosNuevoPermiso } from './tipos';
 import { cerrarModal } from './utilidadesModal';
 
@@ -72,7 +73,7 @@ defineExpose({ cerrar });
         </div>
 
         <div class="modal-body">
-          <div v-if="error" class="alert alert-danger py-2 small">{{ error }}</div>
+          <AvisoError :mensaje="error" />
 
           <div class="mb-3">
             <label class="etiqueta-campo form-label">Código <span class="text-danger">*</span></label>

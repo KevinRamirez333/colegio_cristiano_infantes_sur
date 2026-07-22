@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import api from '@/services/api';
 import permisosService from '@/services/permisos.service';
 import AvisoExito from '@/components/alertas/AvisoExito.vue';
+import AvisoError from '@/components/alertas/AvisoError.vue';
 import CrearUsuario from './CrearUsuario.vue';
 import EditarUsuario from './EditarUsuario.vue';
 import RestablecerContraseñaUsuarios from './RestablecerContraseñaUsuarios.vue';
@@ -300,10 +301,7 @@ async function onRestablecerContrasena(datos: DatosRestablecerContrasena) {
         </button>
       </div>
 
-      <div v-if="error" class="alert alert-danger d-flex align-items-center gap-2 py-2" role="alert">
-        <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
-        <span>{{ error }}</span>
-      </div>
+      <AvisoError :mensaje="error" variante="pagina" />
 
       <div v-if="!permisosService.puede('usuarios', 'ver')" class="alert alert-secondary">
         No tienes permiso para ver el listado de usuarios.

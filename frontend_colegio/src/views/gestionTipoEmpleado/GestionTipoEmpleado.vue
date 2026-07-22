@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import api from '@/services/api';
 import permisosService from '@/services/permisos.service';
+import AvisoExito from '@/components/alertas/AvisoExito.vue';
+import AvisoError from '@/components/alertas/AvisoError.vue';
 import CrearTipoEmpleado from './CrearTipoEmpleado.vue';
 import EditarTipoEmpleado from './EditarTipoEmpleado.vue';
 import type { DatosEdicionTipoEmpleado, DatosNuevoTipoEmpleado, TipoEmpleado } from './tipos';
@@ -42,20 +44,7 @@ const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
 
-const mensajeExito = ref('');
-let temporizadorExito: ReturnType<typeof setTimeout> | null = null;
-
-function mostrarMensajeExito(mensaje: string) {
-  mensajeExito.value = mensaje;
-  if (temporizadorExito) clearTimeout(temporizadorExito);
-  temporizadorExito = setTimeout(() => {
-    mensajeExito.value = '';
-  }, 3000);
-}
-
-onUnmounted(() => {
-  if (temporizadorExito) clearTimeout(temporizadorExito);
-});
+const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
 const tiposFiltrados = computed(() =>
   tiposEmpleado.value.filter((t) => {
@@ -89,7 +78,7 @@ async function onGuardarTipoEmpleado(datos: DatosNuevoTipoEmpleado) {
     });
     refCrearTipoEmpleado.value?.cerrar();
     await cargarTiposEmpleado();
-    mostrarMensajeExito('Tipo de empleado creado correctamente');
+    refAvisoExito.value?.mostrar('Tipo de empleado creado correctamente');
   } catch (err) {
     errorCreacion.value = 'No se pudo guardar el tipo de empleado';
   } finally {
@@ -107,7 +96,7 @@ async function onEditarTipoEmpleado(datos: DatosEdicionTipoEmpleado) {
     });
     refEditarTipoEmpleado.value?.cerrar();
     await cargarTiposEmpleado();
-    mostrarMensajeExito('Tipo de empleado actualizado correctamente');
+    refAvisoExito.value?.mostrar('Tipo de empleado actualizado correctamente');
   } catch (err) {
     errorEdicion.value = 'No se pudo actualizar el tipo de empleado';
   } finally {
@@ -133,16 +122,7 @@ async function alternarEstadoTipoEmpleado(tipo: TipoEmpleado) {
 
 <template>
   <div class="pagina-tipos-empleado min-vh-100 bg-light">
-    <transition name="aviso-exito">
-      <div
-        v-if="mensajeExito"
-        class="aviso-exito position-fixed top-0 end-0 m-3 bg-success text-white shadow rounded-3 d-flex align-items-center gap-2 py-2 px-3 fw-semibold small"
-        role="status"
-        aria-live="polite"
-      >
-        <i class="bi bi-check-circle-fill"></i>{{ mensajeExito }}
-      </div>
-    </transition>
+    <AvisoExito ref="refAvisoExito" />
 
     <div class="container-fluid p-4">
       <div class="mb-4">
@@ -177,10 +157,7 @@ async function alternarEstadoTipoEmpleado(tipo: TipoEmpleado) {
         </button>
       </div>
 
-      <div v-if="error" class="alert alert-danger d-flex align-items-center gap-2 py-2" role="alert">
-        <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
-        <span>{{ error }}</span>
-      </div>
+      <AvisoError :mensaje="error" variante="pagina" />
 
       <div v-if="!permisosService.puede('tipos de empleado', 'ver')" class="alert alert-secondary">
         No tienes permiso para ver el listado de tipos de empleado.
@@ -375,19 +352,5 @@ async function alternarEstadoTipoEmpleado(tipo: TipoEmpleado) {
   font-weight: 700;
   color: var(--bs-dark);
   line-height: 1;
-}
-
-.aviso-exito {
-  z-index: 1090;
-}
-
-.aviso-exito-enter-active,
-.aviso-exito-leave-active {
-  transition: opacity 0.25s ease, transform 0.25s ease;
-}
-.aviso-exito-enter-from,
-.aviso-exito-leave-to {
-  opacity: 0;
-  transform: translateY(-8px);
 }
 </style>

@@ -5,6 +5,7 @@ import api from '@/services/api';
 import logoColegio from '@/assets/logo_colegio.jpeg';
 import sesionService from '@/services/sesion.service';
 import permisosService from '@/services/permisos.service';
+import AvisoError from '@/components/alertas/AvisoError.vue';
 
 const nombre_usuario = ref('');
 const password = ref('');
@@ -106,14 +107,7 @@ const togglePassword = () => {
               Ingrese sus credenciales para acceder al sistema.
             </p>
 
-            <div
-              v-if="error"
-              class="alert alert-danger d-flex align-items-center gap-2 py-2"
-              role="alert"
-            >
-              <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
-              <span>{{ error }}</span>
-            </div>
+            <AvisoError :mensaje="error" variante="pagina" />
 
             <div class="mb-3">
               <label for="usuario" class="form-label etiqueta-login text-uppercase small fw-bold"
