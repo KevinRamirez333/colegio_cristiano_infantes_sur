@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, reactive } from 'vue';
-import type { DatosNuevoUsuario, RolDisponible } from './tipos';
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import type { DatosNuevoUsuario, EmpleadoDisponible, RolDisponible } from './tipos';
 import { cerrarModal } from './utilidadesModal';
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     roles?: RolDisponible[];
+    empleados?: EmpleadoDisponible[];
     guardando?: boolean;
     error?: string | null;
   }>(),
   {
     roles: () => [],
+    empleados: () => [],
     guardando: false,
     error: null,
   },
@@ -27,6 +29,22 @@ const form = reactive({
   password: '',
   idRol: null as number | null,
 });
+const textoEmpleadoBuscado = ref('');
+
+// El <input> con <datalist> deja escribir y filtrar entre muchos empleados sin
+// necesidad de un componente de búsqueda propio. Cuando el texto coincide
+// exactamente con una opción de la lista (el usuario la escribió o la eligió
+// del desplegable nativo), se resuelve el id_empleado correspondiente.
+function textoDeEmpleado(empleado: EmpleadoDisponible) {
+  return `${empleado.nombre} ${empleado.apellido} — #${empleado.id_empleado}`;
+}
+
+const empleadosDisponibles = computed(() => props.empleados);
+
+watch(textoEmpleadoBuscado, (texto) => {
+  const empleado = empleadosDisponibles.value.find((e) => textoDeEmpleado(e) === texto);
+  form.idEmpleado = empleado ? empleado.id_empleado : null;
+});
 
 function limpiarFormulario() {
   form.idEmpleado = null;
@@ -34,6 +52,7 @@ function limpiarFormulario() {
   form.email = '';
   form.password = '';
   form.idRol = null;
+  textoEmpleadoBuscado.value = '';
 }
 
 function guardar() {
@@ -77,13 +96,22 @@ defineExpose({ cerrar });
           <div v-if="error" class="alert alert-danger py-2 small">{{ error }}</div>
 
           <div class="mb-3">
-            <label class="etiqueta-campo form-label">ID de Empleado <span class="text-danger">*</span></label>
+            <label class="etiqueta-campo form-label">Empleado <span class="text-danger">*</span></label>
             <input
-              v-model.number="form.idEmpleado"
-              type="number"
+              v-model="textoEmpleadoBuscado"
+              list="listaEmpleadosDisponibles"
+              type="text"
               class="form-control"
-              placeholder="ej: 12"
+              placeholder="Escribe para buscar un empleado…"
+              autocomplete="off"
             />
+            <datalist id="listaEmpleadosDisponibles">
+              <option
+                v-for="empleado in empleadosDisponibles"
+                :key="empleado.id_empleado"
+                :value="textoDeEmpleado(empleado)"
+              />
+            </datalist>
           </div>
 
           <div class="mb-3">

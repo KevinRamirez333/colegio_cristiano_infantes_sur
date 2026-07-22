@@ -145,6 +145,35 @@ ALTER TABLE usuario_permiso
 
 insert into tipos_empleado (nombre) values ('ADMINISTRATIVO');
 insert into cargos (nombre) values ('DOCENTE');
+
+-- ================================================
+-- Permisos: módulos Cargos, Tipos de Empleado y Empleados
+-- ================================================
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('CARGOS.VER', 'Cargos', 'Ver', 'Ver_Cargos', 'Permite ver el listado de cargos.'),
+('CARGOS.CREAR', 'Cargos', 'Crear', 'Crear_Cargos', 'Permite crear cargos.'),
+('CARGOS.EDITAR', 'Cargos', 'Editar', 'Editar_Cargos', 'Permite editar cargos.'),
+('CARGOS.ACTIVAR', 'Cargos', 'Activar', 'Activar_Cargos', 'Permite activar cargos.'),
+('CARGOS.DESACTIVAR', 'Cargos', 'Desactivar', 'Desactivar_Cargos', 'Permite desactivar cargos.'),
+
+('TIPOS_EMPLEADO.VER', 'Tipos de Empleado', 'Ver', 'Ver_TiposEmpleado', 'Permite ver el listado de tipos de empleado.'),
+('TIPOS_EMPLEADO.CREAR', 'Tipos de Empleado', 'Crear', 'Crear_TiposEmpleado', 'Permite crear tipos de empleado.'),
+('TIPOS_EMPLEADO.EDITAR', 'Tipos de Empleado', 'Editar', 'Editar_TiposEmpleado', 'Permite editar tipos de empleado.'),
+('TIPOS_EMPLEADO.ACTIVAR', 'Tipos de Empleado', 'Activar', 'Activar_TiposEmpleado', 'Permite activar tipos de empleado.'),
+('TIPOS_EMPLEADO.DESACTIVAR', 'Tipos de Empleado', 'Desactivar', 'Desactivar_TiposEmpleado', 'Permite desactivar tipos de empleado.'),
+
+('EMPLEADOS.VER', 'Empleados', 'Ver', 'Ver_Empleados', 'Permite ver el listado de empleados.'),
+('EMPLEADOS.CREAR', 'Empleados', 'Crear', 'Crear_Empleados', 'Permite crear empleados.'),
+('EMPLEADOS.EDITAR', 'Empleados', 'Editar', 'Editar_Empleados', 'Permite editar empleados.'),
+('EMPLEADOS.ACTIVAR', 'Empleados', 'Activar', 'Activar_Empleados', 'Permite activar empleados.'),
+('EMPLEADOS.DESACTIVAR', 'Empleados', 'Desactivar', 'Desactivar_Empleados', 'Permite desactivar empleados.');
+
+-- Se otorgan al rol ADMINISTRADOR, igual que el resto de permisos del sistema.
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo in ('Cargos', 'Tipos de Empleado', 'Empleados')
+where r.nombre = 'ADMINISTRADOR';
 insert into empleados (id_tipo, id_cargo,nombre, apellido,dpi,nit,fecha_ingreso,salario_base) values
 (1,1,'Kevin', 'Ramirez', '3209506460502', '111037338', '2026-06-29', '3500');
 

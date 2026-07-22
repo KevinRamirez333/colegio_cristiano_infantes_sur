@@ -17,6 +17,15 @@ export interface RolDisponible {
   estado: 'activo' | 'inactivo';
 }
 
+/** Forma que expone GET /empleados (solo lo que necesita el buscador de este módulo). */
+export interface EmpleadoDisponible {
+  id_empleado: number;
+  nombre: string;
+  apellido: string;
+  dpi: string | null;
+  estado: 'activo' | 'inactivo';
+}
+
 /** Datos que emite el modal de creación (CrearUsuario.vue). */
 export interface DatosNuevoUsuario {
   id_empleado: number | null;

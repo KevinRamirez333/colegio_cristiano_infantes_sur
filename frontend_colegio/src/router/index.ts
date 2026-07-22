@@ -6,6 +6,9 @@ import Menu from '@/views/menu/menu.vue';
 import GestionUsuarios from '@/views/gestionUsuarios/gestionUsuarios.vue';
 import GestionRol from '@/views/gestionRoles/GestionRol.vue';
 import GestionPermiso from '@/views/gestionPermisos/GestionPermiso.vue';
+import GestionCargo from '@/views/gestionCargos/GestionCargo.vue';
+import GestionTipoEmpleado from '@/views/gestionTipoEmpleado/GestionTipoEmpleado.vue';
+import GestionEmpleado from '@/views/gestionEmpleados/GestionEmpleado.vue';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -41,6 +44,24 @@ const router = createRouter({
           name: 'gestion-permisos',
           component: GestionPermiso,
           meta: { clave: 'permisos', permisoModulo: 'permisos' },
+        },
+        {
+          path: 'gestion-cargos',
+          name: 'gestion-cargos',
+          component: GestionCargo,
+          meta: { clave: 'cargos', permisoModulo: 'cargos' },
+        },
+        {
+          path: 'gestion-tipos-empleado',
+          name: 'gestion-tipos-empleado',
+          component: GestionTipoEmpleado,
+          meta: { clave: 'tipos-empleado', permisoModulo: 'tipos de empleado' },
+        },
+        {
+          path: 'gestion-empleados',
+          name: 'gestion-empleados',
+          component: GestionEmpleado,
+          meta: { clave: 'empleados', permisoModulo: 'empleados' },
         },
       ],
     },

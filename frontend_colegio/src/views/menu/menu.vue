@@ -58,6 +58,16 @@ const rutaPorClave: Record<string, string> = {
   usuarios: 'gestion-usuarios',
   roles: 'gestion-roles',
   permisos: 'gestion-permisos',
+  cargos: 'gestion-cargos',
+  'tipos-empleado': 'gestion-tipos-empleado',
+  empleados: 'gestion-empleados',
+};
+
+// El permiso de un enlace normalmente coincide con su clave, salvo cuando el
+// módulo de permisos usa un nombre con espacios (ver bd_colegio.sql / permisos.service.ts).
+// Solo hace falta listar aquí las claves que difieren de su permisoModulo.
+const permisoModuloPorClave: Record<string, string> = {
+  'tipos-empleado': 'tipos de empleado',
 };
 
 // El enlace activo se calcula a partir de la ruta actual (meta.clave),
@@ -67,16 +77,31 @@ const enlaceActivo = computed(() => (route.meta.clave as string) ?? '');
 // Solo se filtran por permiso los enlaces que ya tienen una ruta real conectada
 // (rutaPorClave); los demás son secciones aún no implementadas y siguen visibles
 // como vista previa de los módulos planeados.
+function puedeVerEnlace(clave: string): boolean {
+  return !rutaPorClave[clave] || permisosService.puedeModulo(permisoModuloPorClave[clave] ?? clave);
+}
+
 const seccionesMenuVisibles = computed(() =>
   seccionesMenu
     .map((seccion) => ({
       ...seccion,
-      enlaces: seccion.enlaces.filter(
-        (enlace) => !rutaPorClave[enlace.clave] || permisosService.puedeModulo(enlace.clave),
-      ),
+      enlaces: seccion.enlaces
+        .map((enlace) =>
+          enlace.subenlaces
+            ? { ...enlace, subenlaces: enlace.subenlaces.filter((sub) => puedeVerEnlace(sub.clave)) }
+            : enlace,
+        )
+        .filter((enlace) => (enlace.subenlaces ? enlace.subenlaces.length > 0 : puedeVerEnlace(enlace.clave))),
     }))
     .filter((seccion) => seccion.enlaces.length > 0),
 );
+
+// Un grupo con sub-enlaces (p. ej. "Gestión de Empleados") se muestra ya desplegado
+// si la ruta activa es una de sus hijas, para que al recargar la página en Cargos
+// o Empleados no quede el submenú colapsado sin ninguna pista visual de dónde está.
+function grupoAbierto(enlace: EnlaceMenu): boolean {
+  return enlace.subenlaces?.some((sub) => sub.clave === enlaceActivo.value) ?? false;
+}
 
 const seleccionarEnlace = (clave: string) => {
   const nombreRuta = rutaPorClave[clave];
@@ -92,7 +117,25 @@ const logout = () => {
   router.push('/');
 };
 
-const seccionesMenu = [
+interface SubenlaceMenu {
+  clave: string;
+  texto: string;
+  icono: string;
+}
+
+interface EnlaceMenu {
+  clave: string;
+  texto: string;
+  icono: string;
+  subenlaces?: SubenlaceMenu[];
+}
+
+interface SeccionMenu {
+  titulo: string;
+  enlaces: EnlaceMenu[];
+}
+
+const seccionesMenu: SeccionMenu[] = [
   {
     titulo: 'Gestión Académica',
     enlaces: [
@@ -135,7 +178,16 @@ const seccionesMenu = [
   {
     titulo: 'Nómina y Gestión de Personal',
     enlaces: [
-      { clave: 'empleados', texto: 'Gestión de empleados', icono: 'bi-person-badge' },
+      {
+        clave: 'empleados-grupo',
+        texto: 'Gestión de empleados',
+        icono: 'bi-person-badge',
+        subenlaces: [
+          { clave: 'cargos', texto: 'Cargos', icono: 'bi-briefcase' },
+          { clave: 'tipos-empleado', texto: 'Tipos de Empleado', icono: 'bi-person-lines-fill' },
+          { clave: 'empleados', texto: 'Empleados', icono: 'bi-person-badge' },
+        ],
+      },
       { clave: 'catedraticos', texto: 'Gestión de catedráticos', icono: 'bi-person-workspace' },
       { clave: 'salarios', texto: 'Salarios', icono: 'bi-cash-coin' },
       { clave: 'adelantos', texto: 'Adelantos', icono: 'bi-plus-circle' },
@@ -194,18 +246,49 @@ const seccionesMenu = [
           <div :id="`seccion-${indice}`" class="accordion-collapse collapse" data-bs-parent="#acordeonMenu">
             <div class="accordion-body p-0">
               <div class="list-group list-group-flush lista-enlaces">
-                <a
-                  v-for="enlace in seccion.enlaces"
-                  :key="enlace.clave"
-                  href="#"
-                  class="enlace-menu list-group-item list-group-item-action d-flex align-items-center gap-2 fw-semibold small text-decoration-none"
-                  :class="{ active: enlaceActivo === enlace.clave }"
-                  :aria-current="enlaceActivo === enlace.clave ? 'page' : undefined"
-                  @click.prevent="seleccionarEnlace(enlace.clave)"
-                >
-                  <i class="bi icono-enlace flex-shrink-0 text-center" :class="enlace.icono" aria-hidden="true"></i>
-                  <span>{{ enlace.texto }}</span>
-                </a>
+                <template v-for="enlace in seccion.enlaces" :key="enlace.clave">
+                  <a
+                    v-if="!enlace.subenlaces"
+                    href="#"
+                    class="enlace-menu list-group-item list-group-item-action d-flex align-items-center gap-2 fw-semibold small text-decoration-none"
+                    :class="{ active: enlaceActivo === enlace.clave }"
+                    :aria-current="enlaceActivo === enlace.clave ? 'page' : undefined"
+                    @click.prevent="seleccionarEnlace(enlace.clave)"
+                  >
+                    <i class="bi icono-enlace flex-shrink-0 text-center" :class="enlace.icono" aria-hidden="true"></i>
+                    <span>{{ enlace.texto }}</span>
+                  </a>
+
+                  <template v-else>
+                    <button
+                      type="button"
+                      class="enlace-menu enlace-grupo list-group-item list-group-item-action d-flex align-items-center gap-2 fw-semibold small border-0 w-100"
+                      :class="{ collapsed: !grupoAbierto(enlace) }"
+                      data-bs-toggle="collapse"
+                      :data-bs-target="`#subgrupo-${enlace.clave}`"
+                      :aria-expanded="grupoAbierto(enlace)"
+                      :aria-controls="`subgrupo-${enlace.clave}`"
+                    >
+                      <i class="bi icono-enlace flex-shrink-0 text-center" :class="enlace.icono" aria-hidden="true"></i>
+                      <span class="flex-grow-1 text-start">{{ enlace.texto }}</span>
+                      <i class="bi bi-chevron-down icono-flecha flex-shrink-0" aria-hidden="true"></i>
+                    </button>
+                    <div :id="`subgrupo-${enlace.clave}`" class="collapse" :class="{ show: grupoAbierto(enlace) }">
+                      <a
+                        v-for="sub in enlace.subenlaces"
+                        :key="sub.clave"
+                        href="#"
+                        class="enlace-menu enlace-submenu list-group-item list-group-item-action d-flex align-items-center gap-2 fw-semibold small text-decoration-none"
+                        :class="{ active: enlaceActivo === sub.clave }"
+                        :aria-current="enlaceActivo === sub.clave ? 'page' : undefined"
+                        @click.prevent="seleccionarEnlace(sub.clave)"
+                      >
+                        <i class="bi icono-enlace flex-shrink-0 text-center" :class="sub.icono" aria-hidden="true"></i>
+                        <span>{{ sub.texto }}</span>
+                      </a>
+                    </div>
+                  </template>
+                </template>
               </div>
             </div>
           </div>
@@ -335,6 +418,24 @@ const seccionesMenu = [
 
 .enlace-menu.active {
   border-left-color: var(--dorado);
+}
+
+.enlace-grupo {
+  cursor: pointer;
+}
+
+.icono-flecha {
+  font-size: 0.7rem;
+  transition: transform 0.2s ease;
+}
+
+.enlace-grupo.collapsed .icono-flecha {
+  transform: rotate(-90deg);
+}
+
+.enlace-submenu {
+  padding-left: 2.6rem;
+  font-size: 0.85em;
 }
 
 .icono-enlace {

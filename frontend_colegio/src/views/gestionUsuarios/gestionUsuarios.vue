@@ -13,6 +13,7 @@ import type {
   DatosEdicionUsuario,
   DatosNuevoUsuario,
   DatosRestablecerContrasena,
+  EmpleadoDisponible,
   Permiso,
   PermisoEspecialUsuario,
   RolDisponible,
@@ -26,6 +27,7 @@ const usuarios = ref<Usuario[]>([]);
 const cargando = ref(false);
 const error = ref('');
 const rolesDisponibles = ref<RolDisponible[]>([]);
+const empleadosDisponibles = ref<EmpleadoDisponible[]>([]);
 
 async function cargarUsuarios() {
   cargando.value = true;
@@ -50,11 +52,23 @@ async function cargarRolesDisponibles() {
   }
 }
 
+async function cargarEmpleadosDisponibles() {
+  try {
+    const response = await api.get('/empleados');
+    empleadosDisponibles.value = (response.data as EmpleadoDisponible[]).filter(
+      (empleado) => empleado.estado === 'activo',
+    );
+  } catch (err) {
+    // El buscador de empleado simplemente queda vacío; no bloquea el resto de la pantalla.
+  }
+}
+
 onMounted(() => {
   if (permisosService.puede('usuarios', 'ver')) {
     cargarUsuarios();
   }
   cargarRolesDisponibles();
+  cargarEmpleadosDisponibles();
 });
 
 const busqueda = ref('');
@@ -421,6 +435,7 @@ async function onRestablecerContrasena(datos: DatosRestablecerContrasena) {
     <CrearUsuario
       ref="refCrearUsuario"
       :roles="rolesDisponibles"
+      :empleados="empleadosDisponibles"
       :guardando="guardandoCreacion"
       :error="errorCreacion"
       @guardar="onGuardarUsuario"
