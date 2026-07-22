@@ -5,6 +5,7 @@ import permisosService from '@/services/permisos.service';
 import AvisoExito from '@/components/alertas/AvisoExito.vue';
 import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
+import TablaListado from '@/components/tablas/TablaListado.vue';
 import CrearEmpleado from './CrearEmpleado.vue';
 import EditarEmpleado from './EditarEmpleado.vue';
 import type {
@@ -210,90 +211,71 @@ async function alternarEstadoEmpleado(empleado: Empleado) {
       <template v-else>
       <TarjetasEstadisticas :tarjetas="tarjetasEstadisticas" />
 
-      <div class="card shadow-sm overflow-hidden">
-        <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
-            <thead>
-              <tr>
-                <th>Nombre completo</th>
-                <th>DPI</th>
-                <th>Tipo</th>
-                <th>Cargo</th>
-                <th>Salario Base</th>
-                <th>Estado</th>
-                <th class="text-center">Acciones</th>
-              </tr>
-            </thead>
-            <tbody v-if="cargando">
-              <tr>
-                <td colspan="7" class="text-center text-secondary py-4">Cargando empleados…</td>
-              </tr>
-            </tbody>
-            <tbody v-else-if="empleadosFiltrados.length === 0">
-              <tr>
-                <td colspan="7" class="text-center text-secondary py-4">No se encontraron empleados.</td>
-              </tr>
-            </tbody>
-            <tbody v-else>
-              <tr v-for="empleado in empleadosFiltrados" :key="empleado.id_empleado">
-                <td class="fw-semibold text-dark">{{ empleado.nombre }} {{ empleado.apellido }}</td>
-                <td>{{ empleado.dpi || '—' }}</td>
-                <td>
-                  <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis border border-primary-subtle">
-                    {{ empleado.tipo }}
-                  </span>
-                </td>
-                <td>{{ empleado.cargo }}</td>
-                <td>Q{{ Number(empleado.salario_base).toFixed(2) }}</td>
-                <td>
-                  <span
-                    class="badge rounded-pill"
-                    :class="empleado.estado === 'activo' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
-                  >
-                    {{ empleado.estado === 'activo' ? 'ACTIVO' : 'INACTIVO' }}
-                  </span>
-                </td>
-                <td class="text-center">
-                  <div class="btn-group" role="group">
-                    <button
-                      v-if="permisosService.puede('empleados', 'editar')"
-                      type="button"
-                      class="btn btn-sm btn-outline-secondary"
-                      title="Editar"
-                      @click="abrirEdicion(empleado)"
-                    >
-                      <i class="bi bi-pencil"></i>
-                    </button>
-                    <button
-                      v-if="permisosService.puede('empleados', empleado.estado === 'activo' ? 'desactivar' : 'activar')"
-                      type="button"
-                      class="btn btn-sm btn-outline-secondary"
-                      :title="empleado.estado === 'activo' ? 'Desactivar' : 'Activar'"
-                      :disabled="idCambiandoEstado === empleado.id_empleado"
-                      @click="alternarEstadoEmpleado(empleado)"
-                    >
-                      <i class="bi" :class="empleado.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="card-footer d-flex justify-content-between align-items-center">
-          <span class="small text-secondary">
-            {{ empleadosFiltrados.length }} de {{ empleados.length }} empleados · Activos:
-            {{ totalActivos }} · Inactivos: {{ totalInactivos }}
-          </span>
-          <nav aria-label="Paginación de empleados">
-            <ul class="pagination pagination-sm mb-0">
-              <li class="page-item"><a class="page-link" href="#">‹</a></li>
-              <li class="page-item active"><a class="page-link" href="#">1</a></li>
-              <li class="page-item"><a class="page-link" href="#">›</a></li>
-            </ul>
-          </nav>
-        </div>
-      </div>
+      <TablaListado
+        :items="empleadosFiltrados"
+        :cargando="cargando"
+        :cantidad-columnas="7"
+        nombre-entidad-plural="empleados"
+        :total-sin-filtrar="empleados.length"
+        :total-activos="totalActivos"
+        :total-inactivos="totalInactivos"
+      >
+        <template #encabezado>
+          <tr>
+            <th>Nombre completo</th>
+            <th>DPI</th>
+            <th>Tipo</th>
+            <th>Cargo</th>
+            <th>Salario Base</th>
+            <th>Estado</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </template>
+        <template #fila="{ item: empleado }">
+          <tr>
+            <td class="fw-semibold text-dark">{{ empleado.nombre }} {{ empleado.apellido }}</td>
+            <td>{{ empleado.dpi || '—' }}</td>
+            <td>
+              <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis border border-primary-subtle">
+                {{ empleado.tipo }}
+              </span>
+            </td>
+            <td>{{ empleado.cargo }}</td>
+            <td>Q{{ Number(empleado.salario_base).toFixed(2) }}</td>
+            <td>
+              <span
+                class="badge rounded-pill"
+                :class="empleado.estado === 'activo' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
+              >
+                {{ empleado.estado === 'activo' ? 'ACTIVO' : 'INACTIVO' }}
+              </span>
+            </td>
+            <td class="text-center">
+              <div class="btn-group" role="group">
+                <button
+                  v-if="permisosService.puede('empleados', 'editar')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Editar"
+                  @click="abrirEdicion(empleado)"
+                >
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button
+                  v-if="permisosService.puede('empleados', empleado.estado === 'activo' ? 'desactivar' : 'activar')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  :title="empleado.estado === 'activo' ? 'Desactivar' : 'Activar'"
+                  :disabled="idCambiandoEstado === empleado.id_empleado"
+                  @click="alternarEstadoEmpleado(empleado)"
+                >
+                  <i class="bi" :class="empleado.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </template>
+      </TablaListado>
       </template>
     </div>
 

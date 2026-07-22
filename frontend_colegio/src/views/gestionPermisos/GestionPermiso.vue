@@ -5,6 +5,7 @@ import permisosService from '@/services/permisos.service';
 import AvisoExito from '@/components/alertas/AvisoExito.vue';
 import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
+import TablaListado from '@/components/tablas/TablaListado.vue';
 import CrearPermiso from './CrearPermiso.vue';
 import EditarPermiso from './EditarPermiso.vue';
 import type { DatosEdicionPermiso, DatosNuevoPermiso, Permiso } from './tipos';
@@ -181,84 +182,65 @@ async function alternarEstadoPermiso(permiso: Permiso) {
       <template v-else>
       <TarjetasEstadisticas :tarjetas="tarjetasEstadisticas" />
 
-      <div class="card shadow-sm overflow-hidden">
-        <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
-            <thead>
-              <tr>
-                <th>Código</th>
-                <th>Módulo</th>
-                <th>Acción</th>
-                <th>Nombre</th>
-                <th>Estado</th>
-                <th class="text-center">Acciones</th>
-              </tr>
-            </thead>
-            <tbody v-if="cargando">
-              <tr>
-                <td colspan="6" class="text-center text-secondary py-4">Cargando permisos…</td>
-              </tr>
-            </tbody>
-            <tbody v-else-if="permisosFiltrados.length === 0">
-              <tr>
-                <td colspan="6" class="text-center text-secondary py-4">No se encontraron permisos.</td>
-              </tr>
-            </tbody>
-            <tbody v-else>
-              <tr v-for="permiso in permisosFiltrados" :key="permiso.id_permiso">
-                <td><code>{{ permiso.codigo }}</code></td>
-                <td>{{ permiso.modulo }}</td>
-                <td>{{ permiso.accion }}</td>
-                <td class="fw-semibold text-dark">{{ permiso.nombre }}</td>
-                <td>
-                  <span
-                    class="badge rounded-pill"
-                    :class="permiso.estado === 'activo' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
-                  >
-                    {{ permiso.estado === 'activo' ? 'ACTIVO' : 'INACTIVO' }}
-                  </span>
-                </td>
-                <td class="text-center">
-                  <div class="btn-group" role="group">
-                    <button
-                      v-if="permisosService.puede('permisos', 'editar')"
-                      type="button"
-                      class="btn btn-sm btn-outline-secondary"
-                      title="Editar"
-                      @click="abrirEdicion(permiso)"
-                    >
-                      <i class="bi bi-pencil"></i>
-                    </button>
-                    <button
-                      v-if="permisosService.puede('permisos', permiso.estado === 'activo' ? 'desactivar' : 'activar')"
-                      type="button"
-                      class="btn btn-sm btn-outline-secondary"
-                      :title="permiso.estado === 'activo' ? 'Desactivar' : 'Activar'"
-                      :disabled="idCambiandoEstado === permiso.id_permiso"
-                      @click="alternarEstadoPermiso(permiso)"
-                    >
-                      <i class="bi" :class="permiso.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="card-footer d-flex justify-content-between align-items-center">
-          <span class="small text-secondary">
-            {{ permisosFiltrados.length }} de {{ permisos.length }} permisos · Activos:
-            {{ totalActivos }} · Inactivos: {{ totalInactivos }}
-          </span>
-          <nav aria-label="Paginación de permisos">
-            <ul class="pagination pagination-sm mb-0">
-              <li class="page-item"><a class="page-link" href="#">‹</a></li>
-              <li class="page-item active"><a class="page-link" href="#">1</a></li>
-              <li class="page-item"><a class="page-link" href="#">›</a></li>
-            </ul>
-          </nav>
-        </div>
-      </div>
+      <TablaListado
+        :items="permisosFiltrados"
+        :cargando="cargando"
+        :cantidad-columnas="6"
+        nombre-entidad-plural="permisos"
+        :total-sin-filtrar="permisos.length"
+        :total-activos="totalActivos"
+        :total-inactivos="totalInactivos"
+      >
+        <template #encabezado>
+          <tr>
+            <th>Código</th>
+            <th>Módulo</th>
+            <th>Acción</th>
+            <th>Nombre</th>
+            <th>Estado</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </template>
+        <template #fila="{ item: permiso }">
+          <tr>
+            <td><code>{{ permiso.codigo }}</code></td>
+            <td>{{ permiso.modulo }}</td>
+            <td>{{ permiso.accion }}</td>
+            <td class="fw-semibold text-dark">{{ permiso.nombre }}</td>
+            <td>
+              <span
+                class="badge rounded-pill"
+                :class="permiso.estado === 'activo' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
+              >
+                {{ permiso.estado === 'activo' ? 'ACTIVO' : 'INACTIVO' }}
+              </span>
+            </td>
+            <td class="text-center">
+              <div class="btn-group" role="group">
+                <button
+                  v-if="permisosService.puede('permisos', 'editar')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Editar"
+                  @click="abrirEdicion(permiso)"
+                >
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button
+                  v-if="permisosService.puede('permisos', permiso.estado === 'activo' ? 'desactivar' : 'activar')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  :title="permiso.estado === 'activo' ? 'Desactivar' : 'Activar'"
+                  :disabled="idCambiandoEstado === permiso.id_permiso"
+                  @click="alternarEstadoPermiso(permiso)"
+                >
+                  <i class="bi" :class="permiso.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </template>
+      </TablaListado>
       </template>
     </div>
 

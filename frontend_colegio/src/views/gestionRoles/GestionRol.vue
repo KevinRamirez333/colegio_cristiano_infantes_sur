@@ -5,6 +5,7 @@ import permisosService from '@/services/permisos.service';
 import AvisoExito from '@/components/alertas/AvisoExito.vue';
 import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
+import TablaListado from '@/components/tablas/TablaListado.vue';
 import CrearRol from './CrearRol.vue';
 import EditarRol from './EditarRol.vue';
 import PermisosRol from './PermisosRol.vue';
@@ -217,89 +218,70 @@ async function onGuardarPermisosRol(datos: DatosPermisosRol) {
       <template v-else>
       <TarjetasEstadisticas :tarjetas="tarjetasEstadisticas" />
 
-      <div class="card shadow-sm overflow-hidden">
-        <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
-            <thead>
-              <tr>
-                <th>Nombre</th>
-                <th>Descripción</th>
-                <th>Estado</th>
-                <th class="text-center">Acciones</th>
-              </tr>
-            </thead>
-            <tbody v-if="cargando">
-              <tr>
-                <td colspan="4" class="text-center text-secondary py-4">Cargando roles…</td>
-              </tr>
-            </tbody>
-            <tbody v-else-if="rolesFiltrados.length === 0">
-              <tr>
-                <td colspan="4" class="text-center text-secondary py-4">No se encontraron roles.</td>
-              </tr>
-            </tbody>
-            <tbody v-else>
-              <tr v-for="rol in rolesFiltrados" :key="rol.id_rol">
-                <td class="fw-semibold text-dark">{{ rol.nombre }}</td>
-                <td>{{ rol.descripcion }}</td>
-                <td>
-                  <span
-                    class="badge rounded-pill"
-                    :class="rol.estado === 'activo' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
-                  >
-                    {{ rol.estado === 'activo' ? 'ACTIVO' : 'INACTIVO' }}
-                  </span>
-                </td>
-                <td class="text-center">
-                  <div class="btn-group" role="group">
-                    <button
-                      v-if="permisosService.puede('roles', 'editar')"
-                      type="button"
-                      class="btn btn-sm btn-outline-secondary"
-                      title="Editar"
-                      @click="abrirEdicion(rol)"
-                    >
-                      <i class="bi bi-pencil"></i>
-                    </button>
-                    <button
-                      v-if="permisosService.puede('roles', rol.estado === 'activo' ? 'desactivar' : 'activar')"
-                      type="button"
-                      class="btn btn-sm btn-outline-secondary"
-                      :title="rol.estado === 'activo' ? 'Desactivar' : 'Activar'"
-                      :disabled="idCambiandoEstado === rol.id_rol"
-                      @click="alternarEstadoRol(rol)"
-                    >
-                      <i class="bi" :class="rol.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
-                    </button>
-                    <button
-                      v-if="permisosService.puede('roles', 'gestionar permisos')"
-                      type="button"
-                      class="btn btn-sm btn-outline-secondary"
-                      title="Permisos del rol"
-                      @click="abrirPermisosRol(rol)"
-                    >
-                      <i class="bi bi-key"></i>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="card-footer d-flex justify-content-between align-items-center">
-          <span class="small text-secondary">
-            {{ rolesFiltrados.length }} de {{ roles.length }} roles · Activos:
-            {{ totalActivos }} · Inactivos: {{ totalInactivos }}
-          </span>
-          <nav aria-label="Paginación de roles">
-            <ul class="pagination pagination-sm mb-0">
-              <li class="page-item"><a class="page-link" href="#">‹</a></li>
-              <li class="page-item active"><a class="page-link" href="#">1</a></li>
-              <li class="page-item"><a class="page-link" href="#">›</a></li>
-            </ul>
-          </nav>
-        </div>
-      </div>
+      <TablaListado
+        :items="rolesFiltrados"
+        :cargando="cargando"
+        :cantidad-columnas="4"
+        nombre-entidad-plural="roles"
+        :total-sin-filtrar="roles.length"
+        :total-activos="totalActivos"
+        :total-inactivos="totalInactivos"
+      >
+        <template #encabezado>
+          <tr>
+            <th>Nombre</th>
+            <th>Descripción</th>
+            <th>Estado</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </template>
+        <template #fila="{ item: rol }">
+          <tr>
+            <td class="fw-semibold text-dark">{{ rol.nombre }}</td>
+            <td>{{ rol.descripcion }}</td>
+            <td>
+              <span
+                class="badge rounded-pill"
+                :class="rol.estado === 'activo' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
+              >
+                {{ rol.estado === 'activo' ? 'ACTIVO' : 'INACTIVO' }}
+              </span>
+            </td>
+            <td class="text-center">
+              <div class="btn-group" role="group">
+                <button
+                  v-if="permisosService.puede('roles', 'editar')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Editar"
+                  @click="abrirEdicion(rol)"
+                >
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button
+                  v-if="permisosService.puede('roles', rol.estado === 'activo' ? 'desactivar' : 'activar')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  :title="rol.estado === 'activo' ? 'Desactivar' : 'Activar'"
+                  :disabled="idCambiandoEstado === rol.id_rol"
+                  @click="alternarEstadoRol(rol)"
+                >
+                  <i class="bi" :class="rol.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
+                </button>
+                <button
+                  v-if="permisosService.puede('roles', 'gestionar permisos')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Permisos del rol"
+                  @click="abrirPermisosRol(rol)"
+                >
+                  <i class="bi bi-key"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </template>
+      </TablaListado>
       </template>
     </div>
 

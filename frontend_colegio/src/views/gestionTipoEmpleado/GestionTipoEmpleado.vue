@@ -5,6 +5,7 @@ import permisosService from '@/services/permisos.service';
 import AvisoExito from '@/components/alertas/AvisoExito.vue';
 import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
+import TablaListado from '@/components/tablas/TablaListado.vue';
 import CrearTipoEmpleado from './CrearTipoEmpleado.vue';
 import EditarTipoEmpleado from './EditarTipoEmpleado.vue';
 import type { DatosEdicionTipoEmpleado, DatosNuevoTipoEmpleado, TipoEmpleado } from './tipos';
@@ -167,78 +168,59 @@ async function alternarEstadoTipoEmpleado(tipo: TipoEmpleado) {
       <template v-else>
       <TarjetasEstadisticas :tarjetas="tarjetasEstadisticas" />
 
-      <div class="card shadow-sm overflow-hidden">
-        <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
-            <thead>
-              <tr>
-                <th>Nombre</th>
-                <th>Estado</th>
-                <th class="text-center">Acciones</th>
-              </tr>
-            </thead>
-            <tbody v-if="cargando">
-              <tr>
-                <td colspan="3" class="text-center text-secondary py-4">Cargando tipos de empleado…</td>
-              </tr>
-            </tbody>
-            <tbody v-else-if="tiposFiltrados.length === 0">
-              <tr>
-                <td colspan="3" class="text-center text-secondary py-4">No se encontraron tipos de empleado.</td>
-              </tr>
-            </tbody>
-            <tbody v-else>
-              <tr v-for="tipo in tiposFiltrados" :key="tipo.id_tipo">
-                <td class="fw-semibold text-dark">{{ tipo.nombre }}</td>
-                <td>
-                  <span
-                    class="badge rounded-pill"
-                    :class="tipo.estado === 'activo' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
-                  >
-                    {{ tipo.estado === 'activo' ? 'ACTIVO' : 'INACTIVO' }}
-                  </span>
-                </td>
-                <td class="text-center">
-                  <div class="btn-group" role="group">
-                    <button
-                      v-if="permisosService.puede('tipos de empleado', 'editar')"
-                      type="button"
-                      class="btn btn-sm btn-outline-secondary"
-                      title="Editar"
-                      @click="abrirEdicion(tipo)"
-                    >
-                      <i class="bi bi-pencil"></i>
-                    </button>
-                    <button
-                      v-if="permisosService.puede('tipos de empleado', tipo.estado === 'activo' ? 'desactivar' : 'activar')"
-                      type="button"
-                      class="btn btn-sm btn-outline-secondary"
-                      :title="tipo.estado === 'activo' ? 'Desactivar' : 'Activar'"
-                      :disabled="idCambiandoEstado === tipo.id_tipo"
-                      @click="alternarEstadoTipoEmpleado(tipo)"
-                    >
-                      <i class="bi" :class="tipo.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="card-footer d-flex justify-content-between align-items-center">
-          <span class="small text-secondary">
-            {{ tiposFiltrados.length }} de {{ tiposEmpleado.length }} tipos de empleado · Activos:
-            {{ totalActivos }} · Inactivos: {{ totalInactivos }}
-          </span>
-          <nav aria-label="Paginación de tipos de empleado">
-            <ul class="pagination pagination-sm mb-0">
-              <li class="page-item"><a class="page-link" href="#">‹</a></li>
-              <li class="page-item active"><a class="page-link" href="#">1</a></li>
-              <li class="page-item"><a class="page-link" href="#">›</a></li>
-            </ul>
-          </nav>
-        </div>
-      </div>
+      <TablaListado
+        :items="tiposFiltrados"
+        :cargando="cargando"
+        :cantidad-columnas="3"
+        nombre-entidad-plural="tipos de empleado"
+        :total-sin-filtrar="tiposEmpleado.length"
+        :total-activos="totalActivos"
+        :total-inactivos="totalInactivos"
+      >
+        <template #encabezado>
+          <tr>
+            <th>Nombre</th>
+            <th>Estado</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </template>
+        <template #fila="{ item: tipo }">
+          <tr>
+            <td class="fw-semibold text-dark">{{ tipo.nombre }}</td>
+            <td>
+              <span
+                class="badge rounded-pill"
+                :class="tipo.estado === 'activo' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
+              >
+                {{ tipo.estado === 'activo' ? 'ACTIVO' : 'INACTIVO' }}
+              </span>
+            </td>
+            <td class="text-center">
+              <div class="btn-group" role="group">
+                <button
+                  v-if="permisosService.puede('tipos de empleado', 'editar')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Editar"
+                  @click="abrirEdicion(tipo)"
+                >
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button
+                  v-if="permisosService.puede('tipos de empleado', tipo.estado === 'activo' ? 'desactivar' : 'activar')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  :title="tipo.estado === 'activo' ? 'Desactivar' : 'Activar'"
+                  :disabled="idCambiandoEstado === tipo.id_tipo"
+                  @click="alternarEstadoTipoEmpleado(tipo)"
+                >
+                  <i class="bi" :class="tipo.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </template>
+      </TablaListado>
       </template>
     </div>
 

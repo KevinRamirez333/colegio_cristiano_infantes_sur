@@ -5,6 +5,7 @@ import permisosService from '@/services/permisos.service';
 import AvisoExito from '@/components/alertas/AvisoExito.vue';
 import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
+import TablaListado from '@/components/tablas/TablaListado.vue';
 import CrearUsuario from './CrearUsuario.vue';
 import EditarUsuario from './EditarUsuario.vue';
 import RestablecerContraseñaUsuarios from './RestablecerContraseñaUsuarios.vue';
@@ -311,106 +312,87 @@ async function onRestablecerContrasena(datos: DatosRestablecerContrasena) {
       <template v-else>
       <TarjetasEstadisticas :tarjetas="tarjetasEstadisticas" :columnas-md="4" />
 
-      <div class="card shadow-sm overflow-hidden">
-        <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
-            <thead>
-              <tr>
-                <th>Usuario</th>
-                <th>Nombre completo</th>
-                <th>Correo electrónico</th>
-                <th>Rol</th>
-                <th>Estado</th>
-                <th class="text-center">Acciones</th>
-              </tr>
-            </thead>
-            <tbody v-if="cargando">
-              <tr>
-                <td colspan="6" class="text-center text-secondary py-4">Cargando usuarios…</td>
-              </tr>
-            </tbody>
-            <tbody v-else-if="usuariosFiltrados.length === 0">
-              <tr>
-                <td colspan="6" class="text-center text-secondary py-4">No se encontraron usuarios.</td>
-              </tr>
-            </tbody>
-            <tbody v-else>
-              <tr v-for="usuario in usuariosFiltrados" :key="usuario.id_usuario">
-                <td><span class="codigo-usuario">{{ usuario.nombre_usuario }}</span></td>
-                <td class="fw-semibold text-dark">{{ usuario.nombre }} {{ usuario.apellido }}</td>
-                <td>{{ usuario.email }}</td>
-                <td>
-                  <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis border border-primary-subtle">
-                    {{ usuario.rol }}
-                  </span>
-                </td>
-                <td>
-                  <span
-                    class="badge rounded-pill"
-                    :class="usuario.estado === 'activo' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
-                  >
-                    {{ usuario.estado === 'activo' ? 'ACTIVO' : 'INACTIVO' }}
-                  </span>
-                </td>
-                <td class="text-center">
-                  <div class="btn-group" role="group">
-                    <button
-                      v-if="permisosService.puede('usuarios', 'editar')"
-                      type="button"
-                      class="btn btn-sm btn-outline-secondary"
-                      title="Editar"
-                      @click="abrirEdicion(usuario)"
-                    >
-                      <i class="bi bi-pencil"></i>
-                    </button>
-                    <button
-                      v-if="permisosService.puede('usuarios', usuario.estado === 'activo' ? 'desactivar' : 'activar')"
-                      type="button"
-                      class="btn btn-sm btn-outline-secondary"
-                      :title="usuario.estado === 'activo' ? 'Desactivar' : 'Activar'"
-                      :disabled="idCambiandoEstado === usuario.id_usuario"
-                      @click="alternarEstadoUsuario(usuario)"
-                    >
-                      <i class="bi" :class="usuario.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
-                    </button>
-                    <button
-                      v-if="permisosService.puede('usuarios', 'cambiar contraseña')"
-                      type="button"
-                      class="btn btn-sm btn-outline-secondary"
-                      title="Restablecer contraseña"
-                      @click="abrirRestablecer(usuario)"
-                    >
-                      <i class="bi bi-key"></i>
-                    </button>
-                    <button
-                      v-if="permisosService.puede('usuarios', 'gestionar permisos')"
-                      type="button"
-                      class="btn btn-sm btn-outline-secondary"
-                      title="Permisos especiales"
-                      @click="abrirPermisosEspeciales(usuario)"
-                    >
-                      <i class="bi bi-shield-lock"></i>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="card-footer d-flex justify-content-between align-items-center">
-          <span class="small text-secondary">
-            {{ usuariosFiltrados.length }} de {{ usuarios.length }} usuarios · Activos:
-            {{ totalActivos }} · Inactivos: {{ totalInactivos }}
-          </span>
-          <nav aria-label="Paginación de usuarios">
-            <ul class="pagination pagination-sm mb-0">
-              <li class="page-item"><a class="page-link" href="#">‹</a></li>
-              <li class="page-item active"><a class="page-link" href="#">1</a></li>
-              <li class="page-item"><a class="page-link" href="#">›</a></li>
-            </ul>
-          </nav>
-        </div>
-      </div>
+      <TablaListado
+        :items="usuariosFiltrados"
+        :cargando="cargando"
+        :cantidad-columnas="6"
+        nombre-entidad-plural="usuarios"
+        :total-sin-filtrar="usuarios.length"
+        :total-activos="totalActivos"
+        :total-inactivos="totalInactivos"
+      >
+        <template #encabezado>
+          <tr>
+            <th>Usuario</th>
+            <th>Nombre completo</th>
+            <th>Correo electrónico</th>
+            <th>Rol</th>
+            <th>Estado</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </template>
+        <template #fila="{ item: usuario }">
+          <tr>
+            <td><span class="codigo-usuario">{{ usuario.nombre_usuario }}</span></td>
+            <td class="fw-semibold text-dark">{{ usuario.nombre }} {{ usuario.apellido }}</td>
+            <td>{{ usuario.email }}</td>
+            <td>
+              <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis border border-primary-subtle">
+                {{ usuario.rol }}
+              </span>
+            </td>
+            <td>
+              <span
+                class="badge rounded-pill"
+                :class="usuario.estado === 'activo' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
+              >
+                {{ usuario.estado === 'activo' ? 'ACTIVO' : 'INACTIVO' }}
+              </span>
+            </td>
+            <td class="text-center">
+              <div class="btn-group" role="group">
+                <button
+                  v-if="permisosService.puede('usuarios', 'editar')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Editar"
+                  @click="abrirEdicion(usuario)"
+                >
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button
+                  v-if="permisosService.puede('usuarios', usuario.estado === 'activo' ? 'desactivar' : 'activar')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  :title="usuario.estado === 'activo' ? 'Desactivar' : 'Activar'"
+                  :disabled="idCambiandoEstado === usuario.id_usuario"
+                  @click="alternarEstadoUsuario(usuario)"
+                >
+                  <i class="bi" :class="usuario.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
+                </button>
+                <button
+                  v-if="permisosService.puede('usuarios', 'cambiar contraseña')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Restablecer contraseña"
+                  @click="abrirRestablecer(usuario)"
+                >
+                  <i class="bi bi-key"></i>
+                </button>
+                <button
+                  v-if="permisosService.puede('usuarios', 'gestionar permisos')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Permisos especiales"
+                  @click="abrirPermisosEspeciales(usuario)"
+                >
+                  <i class="bi bi-shield-lock"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </template>
+      </TablaListado>
       </template>
     </div>
 
