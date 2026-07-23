@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { reactive, watch } from 'vue';
+import { reactive, ref, watch } from 'vue';
+import api from '@/services/api';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { CargoDisponible, DatosEdicionEmpleado, Empleado, TipoEmpleadoDisponible } from './tipos';
 import { cerrarModal } from '@/utils/modal';
@@ -8,13 +9,11 @@ const props = withDefaults(
   defineProps<{
     empleado: Empleado | null;
     tipos?: TipoEmpleadoDisponible[];
-    cargos?: CargoDisponible[];
     guardando?: boolean;
     error?: string | null;
   }>(),
   {
     tipos: () => [],
-    cargos: () => [],
     guardando: false,
     error: null,
   },
@@ -35,6 +34,38 @@ const form = reactive({
   salarioBase: null as number | null,
 });
 
+// Solo se muestran los cargos vinculados al tipo de empleado elegido (ver
+// GestionTipoEmpleado.vue → "Cargos vinculados").
+const cargosDelTipo = ref<CargoDisponible[]>([]);
+
+async function cargarCargosDelTipo(idTipo: number | null, cargoActualId?: number | null, cargoActualNombre?: string | null) {
+  cargosDelTipo.value = [];
+  if (!idTipo) {
+    return;
+  }
+  try {
+    const response = await api.get(`/tipos-empleado/${idTipo}/cargos`);
+    const activos = (response.data as CargoDisponible[]).filter((c) => c.estado === 'activo');
+    // El cargo actual del empleado puede no estar vinculado a su tipo todavía
+    // (datos cargados antes de que existiera esta vinculación): se agrega igual
+    // como opción para no perder la selección existente al editar.
+    if (cargoActualId && !activos.some((c) => c.id_cargo === cargoActualId)) {
+      activos.push({ id_cargo: cargoActualId, nombre: cargoActualNombre ?? '', estado: 'activo' });
+    }
+    cargosDelTipo.value = activos;
+  } catch (err) {
+    // El selector de cargo simplemente queda vacío; no bloquea el resto del formulario.
+  }
+}
+
+// @change en el <select>, no un watch sobre form.idTipo: así solo reacciona cuando
+// el usuario cambia el tipo a mano, sin dispararse cuando la precarga de abajo
+// asigna form.idTipo por script al abrir el modal con un empleado distinto.
+function onCambiarTipo() {
+  form.idCargo = null;
+  cargarCargosDelTipo(form.idTipo);
+}
+
 // Precarga el formulario cada vez que se selecciona un empleado distinto para editar.
 // fecha_ingreso llega como fecha/hora completa (el driver de MySQL serializa DATE como
 // Date), por eso se recorta a los primeros 10 caracteres (yyyy-MM-dd) que espera <input type="date">.
@@ -49,6 +80,7 @@ watch(
     form.nit = empleado?.nit ?? '';
     form.fechaIngreso = empleado?.fecha_ingreso ? String(empleado.fecha_ingreso).slice(0, 10) : '';
     form.salarioBase = empleado?.salario_base ?? null;
+    cargarCargosDelTipo(empleado?.id_tipo ?? null, empleado?.id_cargo, empleado?.cargo);
   },
   { immediate: true },
 );
@@ -99,7 +131,7 @@ defineExpose({ cerrar });
 
       <div class="col-md-6">
         <label class="etiqueta-campo form-label">Tipo de Empleado <span class="text-danger">*</span></label>
-        <select v-model="form.idTipo" class="form-select">
+        <select v-model="form.idTipo" class="form-select" @change="onCambiarTipo">
           <option :value="null" disabled>Selecciona un tipo…</option>
           <option v-for="tipo in tipos" :key="tipo.id_tipo" :value="tipo.id_tipo">
             {{ tipo.nombre }}
@@ -108,12 +140,17 @@ defineExpose({ cerrar });
       </div>
       <div class="col-md-6">
         <label class="etiqueta-campo form-label">Cargo <span class="text-danger">*</span></label>
-        <select v-model="form.idCargo" class="form-select">
-          <option :value="null" disabled>Selecciona un cargo…</option>
-          <option v-for="cargo in cargos" :key="cargo.id_cargo" :value="cargo.id_cargo">
+        <select v-model="form.idCargo" class="form-select" :disabled="!form.idTipo">
+          <option :value="null" disabled>
+            {{ form.idTipo ? 'Selecciona un cargo…' : 'Primero selecciona un tipo de empleado…' }}
+          </option>
+          <option v-for="cargo in cargosDelTipo" :key="cargo.id_cargo" :value="cargo.id_cargo">
             {{ cargo.nombre }}
           </option>
         </select>
+        <div v-if="form.idTipo && cargosDelTipo.length === 0" class="form-text">
+          Este tipo de empleado no tiene cargos vinculados. Ve a Tipos de Empleado para vincular alguno.
+        </div>
       </div>
 
       <div class="col-md-6">

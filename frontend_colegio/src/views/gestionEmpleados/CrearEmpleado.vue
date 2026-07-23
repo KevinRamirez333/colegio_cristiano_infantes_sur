@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, reactive } from 'vue';
+import { onMounted, onUnmounted, reactive, ref } from 'vue';
+import api from '@/services/api';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { CargoDisponible, DatosNuevoEmpleado, TipoEmpleadoDisponible } from './tipos';
 import { cerrarModal } from '@/utils/modal';
@@ -7,13 +8,11 @@ import { cerrarModal } from '@/utils/modal';
 withDefaults(
   defineProps<{
     tipos?: TipoEmpleadoDisponible[];
-    cargos?: CargoDisponible[];
     guardando?: boolean;
     error?: string | null;
   }>(),
   {
     tipos: () => [],
-    cargos: () => [],
     guardando: false,
     error: null,
   },
@@ -34,6 +33,30 @@ const form = reactive({
   salarioBase: null as number | null,
 });
 
+// Solo se muestran los cargos vinculados al tipo de empleado elegido (ver
+// GestionTipoEmpleado.vue → "Cargos vinculados"). Se recarga cada vez que el
+// usuario cambia el tipo desde el <select> (@change, no un watch: así no se
+// dispara al precargar el formulario en el modal de edición).
+const cargosDelTipo = ref<CargoDisponible[]>([]);
+
+async function cargarCargosDelTipo(idTipo: number | null) {
+  cargosDelTipo.value = [];
+  if (!idTipo) {
+    return;
+  }
+  try {
+    const response = await api.get(`/tipos-empleado/${idTipo}/cargos`);
+    cargosDelTipo.value = (response.data as CargoDisponible[]).filter((c) => c.estado === 'activo');
+  } catch (err) {
+    // El selector de cargo simplemente queda vacío; no bloquea el resto del formulario.
+  }
+}
+
+function onCambiarTipo() {
+  form.idCargo = null;
+  cargarCargosDelTipo(form.idTipo);
+}
+
 function limpiarFormulario() {
   form.idTipo = null;
   form.idCargo = null;
@@ -43,6 +66,7 @@ function limpiarFormulario() {
   form.nit = '';
   form.fechaIngreso = '';
   form.salarioBase = null;
+  cargosDelTipo.value = [];
 }
 
 function guardar() {
@@ -98,7 +122,7 @@ defineExpose({ cerrar });
 
       <div class="col-md-6">
         <label class="etiqueta-campo form-label">Tipo de Empleado <span class="text-danger">*</span></label>
-        <select v-model="form.idTipo" class="form-select">
+        <select v-model="form.idTipo" class="form-select" @change="onCambiarTipo">
           <option :value="null" disabled>Selecciona un tipo…</option>
           <option v-for="tipo in tipos" :key="tipo.id_tipo" :value="tipo.id_tipo">
             {{ tipo.nombre }}
@@ -107,12 +131,17 @@ defineExpose({ cerrar });
       </div>
       <div class="col-md-6">
         <label class="etiqueta-campo form-label">Cargo <span class="text-danger">*</span></label>
-        <select v-model="form.idCargo" class="form-select">
-          <option :value="null" disabled>Selecciona un cargo…</option>
-          <option v-for="cargo in cargos" :key="cargo.id_cargo" :value="cargo.id_cargo">
+        <select v-model="form.idCargo" class="form-select" :disabled="!form.idTipo">
+          <option :value="null" disabled>
+            {{ form.idTipo ? 'Selecciona un cargo…' : 'Primero selecciona un tipo de empleado…' }}
+          </option>
+          <option v-for="cargo in cargosDelTipo" :key="cargo.id_cargo" :value="cargo.id_cargo">
             {{ cargo.nombre }}
           </option>
         </select>
+        <div v-if="form.idTipo && cargosDelTipo.length === 0" class="form-text">
+          Este tipo de empleado no tiene cargos vinculados. Ve a Tipos de Empleado para vincular alguno.
+        </div>
       </div>
 
       <div class="col-md-6">

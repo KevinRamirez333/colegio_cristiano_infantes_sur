@@ -38,12 +38,25 @@ CREATE TABLE empleados (
     CONSTRAINT fk_emp_tipo       FOREIGN KEY (id_tipo)  REFERENCES tipos_empleado(id_tipo),
     CONSTRAINT fk_emp_cargo      FOREIGN KEY (id_cargo) REFERENCES cargos(id_cargo)
 );
+-- Tabla auxiliar: sello que identifica a un empleado como catedrático
+-- Patrón: herencia por tabla auxiliar.  Solo los empleados de tipo 'Docente'
+-- deben tener registro aquí.  Permite que asignaciones y recepción referencien
+-- exclusivamente a docentes sin aceptar por error a personal operativo.
+-- Si en el futuro los docentes necesitan atributos propios (título, especialidad)
+-- se agregan aquí sin afectar la tabla empleados.
+
 
 CREATE TABLE catedraticos (
     id_empleado INT NOT NULL,
     CONSTRAINT pk_catedratico  PRIMARY KEY (id_empleado),
     CONSTRAINT fk_cat_empleado FOREIGN KEY (id_empleado) REFERENCES empleados(id_empleado)
 );
+
+-- catedraticos ya existía sin `estado` (creada antes de decidir no eliminar
+-- físicamente la marca de catedrático); se agrega la columna aparte, igual
+-- que permisos/usuario_permiso.
+ALTER TABLE catedraticos
+    ADD COLUMN estado BOOLEAN NOT NULL DEFAULT TRUE;
 
 CREATE TABLE roles (
     id_rol      INT AUTO_INCREMENT,
@@ -185,7 +198,32 @@ select * from usuarios;
 
 select * from usuarios;
 
+-- ================================================
+-- Vinculación many-to-many: Tipos de Empleado <-> Cargos
+-- ================================================
+-- Igual que usuario_permiso, no se elimina físicamente el vínculo al
+-- "quitar" un cargo desde el frontend: "quitar" solo pone estado = 0, y
+-- se puede reactivar (INSERT ... ON DUPLICATE KEY UPDATE estado = 1) sin
+-- volver a buscarlo.
+CREATE TABLE tipo_empleado_cargo (
+    id_tipo  INT NOT NULL,
+    id_cargo INT NOT NULL,
+    estado   BOOLEAN NOT NULL DEFAULT TRUE,
 
+    CONSTRAINT pk_tipo_empleado_cargo PRIMARY KEY (id_tipo, id_cargo),
+    CONSTRAINT fk_tec_tipo  FOREIGN KEY (id_tipo)  REFERENCES tipos_empleado(id_tipo),
+    CONSTRAINT fk_tec_cargo FOREIGN KEY (id_cargo) REFERENCES cargos(id_cargo)
+);
+
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('TIPOS_EMPLEADO.GESTIONAR.CARGOS', 'Tipos de Empleado', 'Gestionar cargos',
+ 'GestionarCargos_TiposEmpleado', 'Permite ver y vincular los cargos de un tipo de empleado.');
+
+-- Se otorga al rol ADMINISTRADOR, igual que el resto de permisos del sistema.
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso from roles r
+join permisos p on p.codigo = 'TIPOS_EMPLEADO.GESTIONAR.CARGOS'
+where r.nombre = 'ADMINISTRADOR';
 
 
 

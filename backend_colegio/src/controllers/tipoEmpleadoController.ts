@@ -1,4 +1,4 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, PUT, route } from 'awilix-express';
 import { TipoEmpleadoServiceInterface } from '../services/interfaces/tipoEmpleado.service.interface';
 import { TipoEmpleado } from '../services/repositories/domain/tipoEmpleado';
 
@@ -66,6 +66,46 @@ export class TipoEmpleadoController {
       }
     } catch (error) {
       res.status(500).send('Error al actualizar el estado del tipo de empleado');
+    }
+  }
+  @route('/:id/cargos')
+  @GET()
+  public async obtenerCargosDeTipo(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const cargos = await this.tipoEmpleadoService.obtenerCargosDeTipo(id);
+      res.status(200).send(cargos);
+    } catch (error) {
+      res.status(500).send('Error al obtener los cargos del tipo de empleado');
+    }
+  }
+  @route('/:id/cargos/:idCargo')
+  @PUT()
+  public async asignarCargoATipo(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const idCargo = parseInt(req.params.idCargo);
+      await this.tipoEmpleadoService.asignarCargoATipo(id, idCargo);
+      res.status(200).send({ message: 'Cargo asignado correctamente al tipo de empleado' });
+    } catch (error) {
+      // A diferencia de los demás catch de este archivo, aquí sí se manda el
+      // mensaje real: asignarCargoATipo puede fallar por una regla de negocio
+      // (el cargo ya pertenece a otro tipo), no solo por un error de servidor,
+      // y el frontend necesita mostrar ese motivo específico al usuario.
+      const err = error as Error;
+      res.status(500).send({ message: err.message });
+    }
+  }
+  @route('/:id/cargos/:idCargo/estado')
+  @PATCH()
+  public async desactivarCargoDeTipo(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const idCargo = parseInt(req.params.idCargo);
+      await this.tipoEmpleadoService.desactivarCargoDeTipo(id, idCargo);
+      res.status(200).send({ message: 'Cargo desactivado correctamente del tipo de empleado' });
+    } catch (error) {
+      res.status(500).send('Error al desactivar el cargo del tipo de empleado');
     }
   }
 }

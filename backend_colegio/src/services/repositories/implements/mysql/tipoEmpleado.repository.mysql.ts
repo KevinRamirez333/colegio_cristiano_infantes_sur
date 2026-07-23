@@ -1,5 +1,6 @@
 import { TipoEmpleadoRepository } from '../../tipoEmpleado.repository';
 import { TipoEmpleado } from '../../domain/tipoEmpleado';
+import { CargoTipoEmpleado } from '../../domain/cargoTipoEmpleado';
 import connector from '../../../../common/persistence/persistence.mysql';
 
 export class TipoEmpleadoRepositoryMySQL implements TipoEmpleadoRepository {
@@ -36,5 +37,37 @@ export class TipoEmpleadoRepositoryMySQL implements TipoEmpleadoRepository {
   async desactivarTipoEmpleado(id: number): Promise<void> {
     const query = 'update tipos_empleado set estado = 0 where id_tipo = ?';
     await connector.query(query, [id]);
+  }
+  async obtenerCargosDeTipo(idTipo: number): Promise<CargoTipoEmpleado[]> {
+    const query = `SELECT c.id_cargo, c.nombre,
+      CASE WHEN tec.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
+      FROM tipo_empleado_cargo tec
+      INNER JOIN cargos c ON tec.id_cargo = c.id_cargo
+      WHERE tec.id_tipo = ?`;
+    const [rows]: any = await connector.query(query, [idTipo]);
+    return rows;
+  }
+  async asignarCargoATipo(idTipo: number, idCargo: number): Promise<void> {
+    const query = `insert into tipo_empleado_cargo (id_tipo, id_cargo) values (?, ?)
+      on duplicate key update estado = 1`;
+    await connector.query(query, [idTipo, idCargo]);
+  }
+  async desactivarCargoDeTipo(idTipo: number, idCargo: number): Promise<void> {
+    const query = 'update tipo_empleado_cargo set estado = 0 where id_tipo = ? and id_cargo = ?';
+    await connector.query(query, [idTipo, idCargo]);
+  }
+  async obtenerVinculoActivoDeCargo(
+    idCargo: number,
+  ): Promise<{ id_tipo: number; nombreTipo: string } | null> {
+    const query = `SELECT tec.id_tipo, t.nombre AS nombreTipo
+      FROM tipo_empleado_cargo tec
+      INNER JOIN tipos_empleado t ON tec.id_tipo = t.id_tipo
+      WHERE tec.id_cargo = ? AND tec.estado = 1
+      LIMIT 1`;
+    const [rows]: any = await connector.query(query, [idCargo]);
+    if (rows.length === 0) {
+      return null;
+    }
+    return rows[0];
   }
 }

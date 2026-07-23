@@ -8,7 +8,16 @@ import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CrearTipoEmpleado from './CrearTipoEmpleado.vue';
 import EditarTipoEmpleado from './EditarTipoEmpleado.vue';
-import type { DatosEdicionTipoEmpleado, DatosNuevoTipoEmpleado, TipoEmpleado } from './tipos';
+import CargosDeTipoEmpleado from './CargosDeTipoEmpleado.vue';
+import type {
+  CargoDisponible,
+  CargoTipoEmpleado,
+  DatosAsignarCargo,
+  DatosDesactivarCargo,
+  DatosEdicionTipoEmpleado,
+  DatosNuevoTipoEmpleado,
+  TipoEmpleado,
+} from './tipos';
 import { abrirModal } from '@/utils/modal';
 
 const tiposEmpleado = ref<TipoEmpleado[]>([]);
@@ -45,6 +54,14 @@ const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
+const tipoParaCargos = ref<TipoEmpleado | null>(null);
+const refCargosDeTipoEmpleado = ref<InstanceType<typeof CargosDeTipoEmpleado> | null>(null);
+const catalogoCargos = ref<CargoDisponible[]>([]);
+const cargosVinculadosTipo = ref<CargoTipoEmpleado[]>([]);
+const cargandoCargosVinculados = ref(false);
+const guardandoCargoVinculado = ref(false);
+const idDesactivandoCargo = ref<number | null>(null);
+const errorCargosVinculados = ref<string | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -118,6 +135,60 @@ async function alternarEstadoTipoEmpleado(tipo: TipoEmpleado) {
     error.value = 'No se pudo cambiar el estado del tipo de empleado';
   } finally {
     idCambiandoEstado.value = null;
+  }
+}
+
+function abrirCargosDeTipo(tipo: TipoEmpleado) {
+  tipoParaCargos.value = tipo;
+  abrirModal('modalCargosDeTipoEmpleado');
+  cargarCargosVinculados(tipo.id_tipo);
+}
+
+async function cargarCargosVinculados(idTipo: number) {
+  cargandoCargosVinculados.value = true;
+  errorCargosVinculados.value = null;
+
+  try {
+    const [resCatalogo, resVinculados] = await Promise.all([
+      api.get('/cargos'),
+      api.get(`/tipos-empleado/${idTipo}/cargos`),
+    ]);
+    catalogoCargos.value = resCatalogo.data;
+    cargosVinculadosTipo.value = resVinculados.data;
+  } catch (err) {
+    errorCargosVinculados.value = 'No se pudieron cargar los cargos vinculados';
+  } finally {
+    cargandoCargosVinculados.value = false;
+  }
+}
+
+async function onAsignarCargo(datos: DatosAsignarCargo) {
+  errorCargosVinculados.value = null;
+  guardandoCargoVinculado.value = true;
+
+  try {
+    await api.put(`/tipos-empleado/${datos.id_tipo}/cargos/${datos.id_cargo}`);
+    await cargarCargosVinculados(datos.id_tipo);
+  } catch (err: any) {
+    // El backend manda un motivo específico aquí (ej. "el cargo ya está vinculado
+    // a otro tipo"), no solo un error genérico de servidor; se muestra tal cual.
+    errorCargosVinculados.value = err.response?.data?.message ?? 'No se pudo vincular el cargo';
+  } finally {
+    guardandoCargoVinculado.value = false;
+  }
+}
+
+async function onDesactivarCargo(datos: DatosDesactivarCargo) {
+  idDesactivandoCargo.value = datos.id_cargo;
+  errorCargosVinculados.value = null;
+
+  try {
+    await api.patch(`/tipos-empleado/${datos.id_tipo}/cargos/${datos.id_cargo}/estado`);
+    await cargarCargosVinculados(datos.id_tipo);
+  } catch (err) {
+    errorCargosVinculados.value = 'No se pudo desvincular el cargo';
+  } finally {
+    idDesactivandoCargo.value = null;
   }
 }
 </script>
@@ -216,6 +287,15 @@ async function alternarEstadoTipoEmpleado(tipo: TipoEmpleado) {
                 >
                   <i class="bi" :class="tipo.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
+                <button
+                  v-if="permisosService.puede('tipos de empleado', 'gestionar cargos')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Cargos vinculados"
+                  @click="abrirCargosDeTipo(tipo)"
+                >
+                  <i class="bi bi-briefcase"></i>
+                </button>
               </div>
             </td>
           </tr>
@@ -237,6 +317,19 @@ async function alternarEstadoTipoEmpleado(tipo: TipoEmpleado) {
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarTipoEmpleado"
+    />
+
+    <CargosDeTipoEmpleado
+      ref="refCargosDeTipoEmpleado"
+      :tipo-empleado="tipoParaCargos"
+      :catalogo="catalogoCargos"
+      :vinculados="cargosVinculadosTipo"
+      :cargando="cargandoCargosVinculados"
+      :guardando="guardandoCargoVinculado"
+      :id-desactivando="idDesactivandoCargo"
+      :error="errorCargosVinculados"
+      @asignar="onAsignarCargo"
+      @desactivar="onDesactivarCargo"
     />
   </div>
 </template>

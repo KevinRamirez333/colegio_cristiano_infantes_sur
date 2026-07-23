@@ -8,20 +8,13 @@ import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CrearEmpleado from './CrearEmpleado.vue';
 import EditarEmpleado from './EditarEmpleado.vue';
-import type {
-  CargoDisponible,
-  DatosEdicionEmpleado,
-  DatosNuevoEmpleado,
-  Empleado,
-  TipoEmpleadoDisponible,
-} from './tipos';
+import type { DatosEdicionEmpleado, DatosNuevoEmpleado, Empleado, TipoEmpleadoDisponible } from './tipos';
 import { abrirModal } from '@/utils/modal';
 
 const empleados = ref<Empleado[]>([]);
 const cargando = ref(false);
 const error = ref('');
 const tiposDisponibles = ref<TipoEmpleadoDisponible[]>([]);
-const cargosDisponibles = ref<CargoDisponible[]>([]);
 
 async function cargarEmpleados() {
   cargando.value = true;
@@ -46,21 +39,11 @@ async function cargarTiposDisponibles() {
   }
 }
 
-async function cargarCargosDisponibles() {
-  try {
-    const response = await api.get('/cargos');
-    cargosDisponibles.value = (response.data as CargoDisponible[]).filter((c) => c.estado === 'activo');
-  } catch (err) {
-    // El selector de cargo simplemente queda vacío; no bloquea el resto de la pantalla.
-  }
-}
-
 onMounted(() => {
   if (permisosService.puede('empleados', 'ver')) {
     cargarEmpleados();
   }
   cargarTiposDisponibles();
-  cargarCargosDisponibles();
 });
 
 const busqueda = ref('');
@@ -282,7 +265,6 @@ async function alternarEstadoEmpleado(empleado: Empleado) {
     <CrearEmpleado
       ref="refCrearEmpleado"
       :tipos="tiposDisponibles"
-      :cargos="cargosDisponibles"
       :guardando="guardandoCreacion"
       :error="errorCreacion"
       @guardar="onGuardarEmpleado"
@@ -292,7 +274,6 @@ async function alternarEstadoEmpleado(empleado: Empleado) {
       ref="refEditarEmpleado"
       :empleado="empleadoSeleccionado"
       :tipos="tiposDisponibles"
-      :cargos="cargosDisponibles"
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarEmpleado"
