@@ -15,6 +15,8 @@ import { TipoEmpleadoRepositoryMySQL } from './services/repositories/implements/
 import { TipoEmpleadoService } from './services/tipoEmpleado.service';
 import { CargoRepositoryMySQL } from './services/repositories/implements/mysql/cargo.repository.mysql';
 import { CargoService } from './services/cargo.service';
+import { CatedraticoRepositoryMySQL } from './services/repositories/implements/mysql/catedratico.repository.mysql';
+import { CatedraticoService } from './services/catedratico.service';
 
 export default (app: express.Application) => {
   const container = createContainer({
@@ -27,6 +29,7 @@ export default (app: express.Application) => {
     empleadoRepository: asClass(EmpleadoRepositoryMySQL).scoped(),
     tipoEmpleadoRepository: asClass(TipoEmpleadoRepositoryMySQL).scoped(),
     cargoRepository: asClass(CargoRepositoryMySQL).scoped(),
+    catedraticoRepository: asClass(CatedraticoRepositoryMySQL).scoped(),
 
     usuarioService: asClass(UsuarioService).scoped(),
     autenticacionService: asClass(AutenticacionService).scoped(),
@@ -35,6 +38,7 @@ export default (app: express.Application) => {
     empleadoService: asClass(EmpleadoService).scoped(),
     tipoEmpleadoService: asClass(TipoEmpleadoService).scoped(),
     cargoService: asClass(CargoService).scoped(),
+    catedraticoService: asClass(CatedraticoService).scoped(),
   });
 
   app.use(scopePerRequest(container));

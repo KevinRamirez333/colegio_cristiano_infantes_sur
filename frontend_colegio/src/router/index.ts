@@ -9,6 +9,7 @@ import GestionPermiso from '@/views/gestionPermisos/GestionPermiso.vue';
 import GestionCargo from '@/views/gestionCargos/GestionCargo.vue';
 import GestionTipoEmpleado from '@/views/gestionTipoEmpleado/GestionTipoEmpleado.vue';
 import GestionEmpleado from '@/views/gestionEmpleados/GestionEmpleado.vue';
+import GestionCatedratico from '@/views/gestionCatedraticos/GestionCatedratico.vue';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -62,6 +63,12 @@ const router = createRouter({
           name: 'gestion-empleados',
           component: GestionEmpleado,
           meta: { clave: 'empleados', permisoModulo: 'empleados' },
+        },
+        {
+          path: 'gestion-catedraticos',
+          name: 'gestion-catedraticos',
+          component: GestionCatedratico,
+          meta: { clave: 'catedraticos', permisoModulo: 'catedraticos' },
         },
       ],
     },

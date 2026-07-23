@@ -225,6 +225,23 @@ select r.id_rol, p.id_permiso from roles r
 join permisos p on p.codigo = 'TIPOS_EMPLEADO.GESTIONAR.CARGOS'
 where r.nombre = 'ADMINISTRADOR';
 
+-- ================================================
+-- Permisos: módulo Catedraticos
+-- ================================================
+-- Sin Crear ni Editar: un catedrático no se crea directo, se marca/desmarca
+-- desde su propio registro de empleado.
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('CATEDRATICOS.VER', 'Catedraticos', 'Ver', 'Ver_Catedraticos', 'Permite ver el listado de catedráticos.'),
+('CATEDRATICOS.ACTIVAR', 'Catedraticos', 'Activar', 'Activar_Catedraticos', 'Permite marcar a un empleado como catedrático.'),
+('CATEDRATICOS.DESACTIVAR', 'Catedraticos', 'Desactivar', 'Desactivar_Catedraticos', 'Permite desmarcar a un empleado como catedrático.');
+
+-- Se otorgan al rol ADMINISTRADOR, igual que el resto de permisos del sistema.
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo = 'Catedraticos'
+where r.nombre = 'ADMINISTRADOR';
+
 
 
 

@@ -146,6 +146,7 @@ async function alternarEstadoEmpleado(empleado: Empleado) {
     idCambiandoEstado.value = null;
   }
 }
+
 </script>
 
 <template>

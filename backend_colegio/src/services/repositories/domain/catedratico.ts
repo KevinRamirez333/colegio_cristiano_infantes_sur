@@ -1,8 +1,9 @@
 export interface Catedratico {
   id_empleado: number;
-  estado?: 'activo' | 'inactivo';
-  nombre?: string;
-  apellido?: string;
-  cargo?: string;
-  tipo?: string;
+  nombre: string;
+  apellido: string;
+  dpi: string | null;
+  tipo: string;
+  cargo: string;
+  estado: 'activo' | 'inactivo';
 }
