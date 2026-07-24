@@ -62,6 +62,8 @@ const rutaPorClave: Record<string, string> = {
   'tipos-empleado': 'gestion-tipos-empleado',
   empleados: 'gestion-empleados',
   catedraticos: 'gestion-catedraticos',
+  'ciclo-escolar': 'gestion-ciclo-escolar',
+  salarios: 'gestion-salarios',
 };
 
 // El permiso de un enlace normalmente coincide con su clave, salvo cuando el
@@ -69,6 +71,7 @@ const rutaPorClave: Record<string, string> = {
 // Solo hace falta listar aquí las claves que difieren de su permisoModulo.
 const permisoModuloPorClave: Record<string, string> = {
   'tipos-empleado': 'tipos de empleado',
+  'ciclo-escolar': 'Ciclo Escolar',
 };
 
 // El enlace activo se calcula a partir de la ruta actual (meta.clave),
@@ -227,6 +230,22 @@ const seccionesMenu: SeccionMenu[] = [
           Colegio Cristiano<br />Infantes del Sur
           <span class="d-block fw-semibold">Sistema Administrativo</span>
         </div>
+      </div>
+
+      <!-- Ciclo Escolar queda fuera de cualquier sección/acordeón: es un concepto
+           transversal del que dependen varios módulos (Grados, Secciones, Planillas…),
+           no algo propio de un solo grupo. -->
+      <div v-if="puedeVerEnlace('ciclo-escolar')" class="list-group list-group-flush lista-enlaces border-bottom">
+        <a
+          href="#"
+          class="enlace-menu list-group-item list-group-item-action d-flex align-items-center gap-2 fw-semibold small text-decoration-none"
+          :class="{ active: enlaceActivo === 'ciclo-escolar' }"
+          :aria-current="enlaceActivo === 'ciclo-escolar' ? 'page' : undefined"
+          @click.prevent="seleccionarEnlace('ciclo-escolar')"
+        >
+          <i class="bi icono-enlace flex-shrink-0 text-center bi-calendar-range" aria-hidden="true"></i>
+          <span>Ciclo Escolar</span>
+        </a>
       </div>
 
       <nav id="acordeonMenu" class="navegacion-menu accordion accordion-flush flex-grow-1 overflow-y-auto">

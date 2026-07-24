@@ -10,6 +10,8 @@ import GestionCargo from '@/views/gestionCargos/GestionCargo.vue';
 import GestionTipoEmpleado from '@/views/gestionTipoEmpleado/GestionTipoEmpleado.vue';
 import GestionEmpleado from '@/views/gestionEmpleados/GestionEmpleado.vue';
 import GestionCatedratico from '@/views/gestionCatedraticos/GestionCatedratico.vue';
+import GestionCicloEscolar from '@/views/gestionCicloEscolar/GestionCicloEscolar.vue';
+import GestionSalario from '@/views/gestionSalarios/GestionSalario.vue';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -69,6 +71,18 @@ const router = createRouter({
           name: 'gestion-catedraticos',
           component: GestionCatedratico,
           meta: { clave: 'catedraticos', permisoModulo: 'catedraticos' },
+        },
+        {
+          path: 'gestion-ciclo-escolar',
+          name: 'gestion-ciclo-escolar',
+          component: GestionCicloEscolar,
+          meta: { clave: 'ciclo-escolar', permisoModulo: 'Ciclo Escolar' },
+        },
+        {
+          path: 'gestion-salarios',
+          name: 'gestion-salarios',
+          component: GestionSalario,
+          meta: { clave: 'salarios', permisoModulo: 'salarios' },
         },
       ],
     },

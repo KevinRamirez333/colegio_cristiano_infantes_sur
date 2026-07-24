@@ -17,6 +17,12 @@ import { CargoRepositoryMySQL } from './services/repositories/implements/mysql/c
 import { CargoService } from './services/cargo.service';
 import { CatedraticoRepositoryMySQL } from './services/repositories/implements/mysql/catedratico.repository.mysql';
 import { CatedraticoService } from './services/catedratico.service';
+import { PlanillaRepositoryMySQL } from './services/repositories/implements/mysql/planilla.repository.mysql';
+import { PlanillaService } from './services/planilla.service';
+import { CicloEscolarRepositoryMySQL } from './services/repositories/implements/mysql/cicloEscolar.repository.mysql';
+import { CicloEscolarService } from './services/cicloEscolar.service';
+import { AdelantoRepositoryMySQL } from './services/repositories/implements/mysql/adelanto.repository.mysql';
+import { AdelantoService } from './services/adelanto.service';
 
 export default (app: express.Application) => {
   const container = createContainer({
@@ -30,6 +36,9 @@ export default (app: express.Application) => {
     tipoEmpleadoRepository: asClass(TipoEmpleadoRepositoryMySQL).scoped(),
     cargoRepository: asClass(CargoRepositoryMySQL).scoped(),
     catedraticoRepository: asClass(CatedraticoRepositoryMySQL).scoped(),
+    planillaRepository: asClass(PlanillaRepositoryMySQL).scoped(),
+    cicloEscolarRepository: asClass(CicloEscolarRepositoryMySQL).scoped(),
+    adelantoRepository: asClass(AdelantoRepositoryMySQL).scoped(),
 
     usuarioService: asClass(UsuarioService).scoped(),
     autenticacionService: asClass(AutenticacionService).scoped(),
@@ -39,6 +48,9 @@ export default (app: express.Application) => {
     tipoEmpleadoService: asClass(TipoEmpleadoService).scoped(),
     cargoService: asClass(CargoService).scoped(),
     catedraticoService: asClass(CatedraticoService).scoped(),
+    planillaService: asClass(PlanillaService).scoped(),
+    cicloEscolarService: asClass(CicloEscolarService).scoped(),
+    adelantoService: asClass(AdelantoService).scoped(),
   });
 
   app.use(scopePerRequest(container));

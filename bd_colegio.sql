@@ -1,5 +1,20 @@
 create database colegio;
 use colegio;
+CREATE TABLE ciclo_escolar (
+    id_ciclo    INT AUTO_INCREMENT,
+    anio        INT          NOT NULL,
+    descripcion VARCHAR(100),
+    fecha_inicio DATE        NOT NULL,
+    fecha_fin    DATE        NOT NULL,
+    -- BOOLEAN (no ENUM) para seguir el mismo patrón de `estado` que el resto
+    -- del sistema (roles, permisos, empleados, planillas, ...): TRUE = activo,
+    -- FALSE = cerrado. Solo puede haber un ciclo activo a la vez; eso lo
+    -- garantiza el backend (al activar/reabrir uno, cierra los demás), no una
+    -- restricción de la tabla.
+    estado       BOOLEAN NOT NULL DEFAULT TRUE,
+    CONSTRAINT pk_ciclo PRIMARY KEY (id_ciclo),
+    CONSTRAINT uq_anio  UNIQUE (anio)
+);
 
 -- Tipo general del empleado
 CREATE TABLE tipos_empleado (
@@ -149,6 +164,53 @@ CREATE TABLE usuario_permiso (
     CONSTRAINT fk_up_permiso
         FOREIGN KEY (id_permiso) REFERENCES permisos(id_permiso)
 );
+-- Requerimiento 22: Salarios de empleados
+CREATE TABLE planillas (
+    id_planilla INT AUTO_INCREMENT,
+    id_ciclo    INT    NOT NULL,
+    mes         TINYINT NOT NULL CHECK (mes BETWEEN 1 AND 12),
+    anio        INT    NOT NULL,
+    fecha_pago  DATE   NOT NULL,
+    CONSTRAINT pk_planilla   PRIMARY KEY (id_planilla),
+    CONSTRAINT fk_plan_ciclo FOREIGN KEY (id_ciclo) REFERENCES ciclo_escolar(id_ciclo),
+    CONSTRAINT uq_planilla   UNIQUE (id_ciclo, mes, anio)
+);
+
+CREATE TABLE detalle_planilla (
+    id_detalle      INT AUTO_INCREMENT,
+    id_planilla     INT          NOT NULL,
+    id_empleado     INT          NOT NULL,
+    salario_base    DECIMAL(12,2) NOT NULL,
+    adelantos       DECIMAL(12,2) NOT NULL DEFAULT 0,
+    salario_liquido DECIMAL(12,2) NOT NULL,
+    CONSTRAINT pk_det_planilla  PRIMARY KEY (id_detalle),
+    CONSTRAINT fk_dp_planilla   FOREIGN KEY (id_planilla) REFERENCES planillas(id_planilla),
+    CONSTRAINT fk_dp_empleado   FOREIGN KEY (id_empleado) REFERENCES empleados(id_empleado)
+);
+
+-- planillas ya existía sin `estado` (creada antes de decidir no eliminar
+-- físicamente los registros); se agrega la columna aparte, igual que
+-- roles/permisos/empleados, para poder anular una planilla sin borrarla.
+ALTER TABLE planillas
+    ADD COLUMN estado BOOLEAN NOT NULL DEFAULT TRUE;
+
+-- Requerimiento 23: Gestión de adelantos
+-- estado incluye 'anulado' como tercer estado del ciclo de vida (no un simple
+-- activo/inactivo booleano): una vez anulado no es reversible, a diferencia
+-- de 'descontado' que tampoco vuelve a 'pendiente' pero sí se alcanza de
+-- forma natural cuando saldo_pendiente llega a 0.
+CREATE TABLE adelantos (
+    id_adelanto     INT AUTO_INCREMENT,
+    id_empleado     INT          NOT NULL,
+    id_ciclo        INT          NOT NULL,
+    fecha           DATE         NOT NULL,
+    monto_total     DECIMAL(12,2) NOT NULL,
+    saldo_pendiente DECIMAL(12,2) NOT NULL,
+    estado          ENUM('pendiente','descontado','anulado') NOT NULL DEFAULT 'pendiente',
+    CONSTRAINT pk_adelanto      PRIMARY KEY (id_adelanto),
+    CONSTRAINT fk_adel_empleado FOREIGN KEY (id_empleado) REFERENCES empleados(id_empleado),
+    CONSTRAINT fk_adel_ciclo    FOREIGN KEY (id_ciclo)    REFERENCES ciclo_escolar(id_ciclo)
+);
 
 -- usuario_permiso ya existía sin `estado` (creada antes de decidir no
 -- eliminar físicamente las excepciones); se agrega la columna aparte.
@@ -242,8 +304,61 @@ from roles r
 join permisos p on p.modulo = 'Catedraticos'
 where r.nombre = 'ADMINISTRADOR';
 
+-- ================================================
+-- Permisos: módulo Salarios (planillas)
+-- ================================================
+-- Sin Editar: el detalle generado no se edita en esta etapa (eso llega con
+-- el módulo de Adelantos, que se implementa aparte).
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('SALARIOS.VER', 'Salarios', 'Ver', 'Ver_Salarios', 'Permite ver el listado de planillas y su detalle.'),
+('SALARIOS.CREAR', 'Salarios', 'Crear', 'Crear_Salarios', 'Permite generar una nueva planilla mensual.'),
+('SALARIOS.ACTIVAR', 'Salarios', 'Activar', 'Activar_Salarios', 'Permite reactivar una planilla anulada.'),
+('SALARIOS.DESACTIVAR', 'Salarios', 'Desactivar', 'Desactivar_Salarios', 'Permite anular una planilla.');
 
+-- Se otorgan al rol ADMINISTRADOR, igual que el resto de permisos del sistema.
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo = 'Salarios'
+where r.nombre = 'ADMINISTRADOR';
 
+-- ================================================
+-- Permisos: módulo Ciclo Escolar
+-- ================================================
+-- Cerrar/Reabrir en vez de Activar/Desactivar: es el vocabulario de negocio
+-- correcto para un ciclo escolar (se cierra al terminar el año), aunque
+-- técnicamente sea el mismo mecanismo de `estado` que el resto del sistema.
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('CICLO_ESCOLAR.VER', 'Ciclo Escolar', 'Ver', 'Ver_CicloEscolar', 'Permite ver el listado de ciclos escolares.'),
+('CICLO_ESCOLAR.CREAR', 'Ciclo Escolar', 'Crear', 'Crear_CicloEscolar', 'Permite crear ciclos escolares.'),
+('CICLO_ESCOLAR.EDITAR', 'Ciclo Escolar', 'Editar', 'Editar_CicloEscolar', 'Permite editar ciclos escolares.'),
+('CICLO_ESCOLAR.CERRAR', 'Ciclo Escolar', 'Cerrar', 'Cerrar_CicloEscolar', 'Permite cerrar un ciclo escolar.'),
+('CICLO_ESCOLAR.REABRIR', 'Ciclo Escolar', 'Reabrir', 'Reabrir_CicloEscolar', 'Permite reabrir un ciclo escolar cerrado.');
+
+-- Se otorgan al rol ADMINISTRADOR, igual que el resto de permisos del sistema.
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo = 'Ciclo Escolar'
+where r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos: módulo Adelantos
+-- ================================================
+-- Sin Activar/Reabrir: anular un adelanto no es reversible (a diferencia de
+-- desactivar/activar en el resto del sistema).
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('ADELANTOS.VER', 'Adelantos', 'Ver', 'Ver_Adelantos', 'Permite ver el listado de adelantos.'),
+('ADELANTOS.CREAR', 'Adelantos', 'Crear', 'Crear_Adelantos', 'Permite crear un adelanto para un empleado.'),
+('ADELANTOS.EDITAR', 'Adelantos', 'Editar', 'Editar_Adelantos', 'Permite editar un adelanto sin abonos aplicados.'),
+('ADELANTOS.ANULAR', 'Adelantos', 'Anular', 'Anular_Adelantos', 'Permite anular un adelanto.');
+
+-- Se otorgan al rol ADMINISTRADOR, igual que el resto de permisos del sistema.
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo = 'Adelantos'
+where r.nombre = 'ADMINISTRADOR';
 
 
 
