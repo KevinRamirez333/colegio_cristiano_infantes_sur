@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, watch } from 'vue';
+import { onMounted, onUnmounted, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { DatosEdicionUsuario, RolDisponible, Usuario } from './tipos';
 import { cerrarModal } from '@/utils/modal';
@@ -27,15 +27,28 @@ const form = reactive({
   idRol: null as number | null,
 });
 
+function cargarFormulario(usuario: Usuario | null) {
+  form.nombreUsuario = usuario?.nombre_usuario ?? '';
+  form.idRol = usuario?.id_rol ?? null;
+}
+
 // Precarga el formulario cada vez que se selecciona un usuario distinto para editar.
-watch(
-  () => props.usuario,
-  (usuario) => {
-    form.nombreUsuario = usuario?.nombre_usuario ?? '';
-    form.idRol = usuario?.id_rol ?? null;
-  },
-  { immediate: true },
-);
+watch(() => props.usuario, cargarFormulario, { immediate: true });
+
+// Si se reabre el modal para el mismo usuario (misma referencia, el watch de arriba
+// no se dispara), se vuelve a cargar desde props.usuario para descartar cualquier
+// cambio sin guardar de una apertura anterior.
+function recargarAlAbrir() {
+  cargarFormulario(props.usuario);
+}
+let elementoModal: HTMLElement | null = null;
+onMounted(() => {
+  elementoModal = document.getElementById('modalEditarUsuario');
+  elementoModal?.addEventListener('show.bs.modal', recargarAlAbrir);
+});
+onUnmounted(() => {
+  elementoModal?.removeEventListener('show.bs.modal', recargarAlAbrir);
+});
 
 function guardar() {
   if (!props.usuario) {

@@ -15,6 +15,7 @@ CREATE TABLE ciclo_escolar (
     CONSTRAINT pk_ciclo PRIMARY KEY (id_ciclo),
     CONSTRAINT uq_anio  UNIQUE (anio)
 );
+select * from permisos;
 
 -- Tipo general del empleado
 CREATE TABLE tipos_empleado (
@@ -42,9 +43,11 @@ CREATE TABLE empleados (
     id_cargo      INT          NOT NULL,    -- FK → cargos
     nombre        VARCHAR(100) NOT NULL,
     apellido      VARCHAR(100) NOT NULL,
-    dpi           VARCHAR(20)  UNIQUE,
-    nit           VARCHAR(20),
-    fecha_ingreso DATE,
+    dpi           VARCHAR(20)  NOT NULL UNIQUE,
+    nit           VARCHAR(20)  UNIQUE,
+    direccion     VARCHAR(200) NOT NULL DEFAULT '',
+    telefono      VARCHAR(20)  NOT NULL DEFAULT '',
+    fecha_ingreso DATE NOT NULL,
     salario_base  DECIMAL(12,2) NOT NULL DEFAULT 0,
     -- BOOLEAN (no ENUM) para mantener el mismo tipo de "estado" que roles,
     -- permisos, usuarios y usuario_permiso (1 = activo, 0 = inactivo).
@@ -216,7 +219,20 @@ CREATE TABLE adelantos (
 -- eliminar físicamente las excepciones); se agrega la columna aparte.
 ALTER TABLE usuario_permiso
     ADD COLUMN estado BOOLEAN NOT NULL DEFAULT TRUE;
-
+    
+-- Requerimiento 2: Gestión de estudiantes	
+drop table alumnos;
+CREATE TABLE alumnos (
+    id_alumno        VARCHAR(20) NOT NULL,
+    nombre           VARCHAR(100) NOT NULL,
+    apellido         VARCHAR(100) NOT NULL,
+    cui              VARCHAR(20)  UNIQUE,
+    fecha_nacimiento DATE,
+    genero           ENUM('M','F'),
+    direccion        VARCHAR(150),
+    estado           boolean  NOT NULL DEFAULT TRUE,
+    CONSTRAINT pk_alumno PRIMARY KEY (id_alumno)
+);
 
 insert into tipos_empleado (nombre) values ('ADMINISTRATIVO');
 insert into cargos (nombre) values ('DOCENTE');
@@ -360,5 +376,42 @@ from roles r
 join permisos p on p.modulo = 'Adelantos'
 where r.nombre = 'ADMINISTRADOR';
 
+-- ================================================
+-- Empleados: dirección y teléfono
+-- ================================================
+ALTER TABLE empleados
+    ADD COLUMN direccion VARCHAR(200) NOT NULL DEFAULT '',
+    ADD COLUMN telefono  VARCHAR(20)  NOT NULL DEFAULT '';
 
+-- ================================================
+-- Empleados: dpi y fecha_ingreso obligatorios, nit único
+-- ================================================
+-- Se verificó primero que no hubiera NITs ni DPIs duplicados, y que ningún
+-- empleado tuviera dpi o fecha_ingreso nulos/vacíos (si hubiera quedado
+-- alguno, estos ALTER no se aplican hasta corregir el dato a mano).
+-- El índice UNIQUE de dpi ya existía desde el CREATE TABLE original (nombre
+-- de índice `dpi`); MODIFY COLUMN no lo toca, solo agrega NOT NULL.
+ALTER TABLE empleados
+    ADD CONSTRAINT uq_empleado_nit UNIQUE (nit);
+ALTER TABLE empleados
+    MODIFY COLUMN dpi VARCHAR(20) NOT NULL;
+ALTER TABLE empleados
+    MODIFY COLUMN fecha_ingreso DATE NOT NULL;
+
+-- ================================================
+-- Permisos: módulo Alumnos
+-- ================================================
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('ALUMNOS.VER', 'Alumnos', 'Ver', 'Ver_Alumnos', 'Permite ver el listado de alumnos.'),
+('ALUMNOS.CREAR', 'Alumnos', 'Crear', 'Crear_Alumnos', 'Permite crear alumnos.'),
+('ALUMNOS.EDITAR', 'Alumnos', 'Editar', 'Editar_Alumnos', 'Permite editar alumnos.'),
+('ALUMNOS.ACTIVAR', 'Alumnos', 'Activar', 'Activar_Alumnos', 'Permite activar alumnos.'),
+('ALUMNOS.DESACTIVAR', 'Alumnos', 'Desactivar', 'Desactivar_Alumnos', 'Permite desactivar alumnos.');
+
+-- Se otorgan al rol ADMINISTRADOR, igual que el resto de permisos del sistema.
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo = 'Alumnos'
+where r.nombre = 'ADMINISTRADOR';
 

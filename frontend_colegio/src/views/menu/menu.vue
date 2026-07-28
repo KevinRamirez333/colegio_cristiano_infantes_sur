@@ -64,6 +64,8 @@ const rutaPorClave: Record<string, string> = {
   catedraticos: 'gestion-catedraticos',
   'ciclo-escolar': 'gestion-ciclo-escolar',
   salarios: 'gestion-salarios',
+  adelantos: 'gestion-adelantos',
+  alumnos: 'gestion-alumnos',
 };
 
 // El permiso de un enlace normalmente coincide con su clave, salvo cuando el
@@ -143,7 +145,7 @@ const seccionesMenu: SeccionMenu[] = [
   {
     titulo: 'Gestión Académica',
     enlaces: [
-      { clave: 'estudiantes', texto: 'Gestión de estudiantes', icono: 'bi-mortarboard' },
+      { clave: 'alumnos', texto: 'Gestión de estudiantes', icono: 'bi-mortarboard' },
       { clave: 'padres-encargados', texto: 'Gestión de padres o encargados', icono: 'bi-people' },
       { clave: 'calificaciones', texto: 'Control de calificaciones', icono: 'bi-journal-check' },
       { clave: 'suspensiones', texto: 'Control de suspensiones', icono: 'bi-exclamation-octagon' },

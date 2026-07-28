@@ -12,6 +12,8 @@ import GestionEmpleado from '@/views/gestionEmpleados/GestionEmpleado.vue';
 import GestionCatedratico from '@/views/gestionCatedraticos/GestionCatedratico.vue';
 import GestionCicloEscolar from '@/views/gestionCicloEscolar/GestionCicloEscolar.vue';
 import GestionSalario from '@/views/gestionSalarios/GestionSalario.vue';
+import GestionAdelanto from '@/views/gestionAdelantos/GestionAdelanto.vue';
+import GestionAlumno from '@/views/gestionAlumnos/GestionAlumno.vue';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -83,6 +85,18 @@ const router = createRouter({
           name: 'gestion-salarios',
           component: GestionSalario,
           meta: { clave: 'salarios', permisoModulo: 'salarios' },
+        },
+        {
+          path: 'gestion-adelantos',
+          name: 'gestion-adelantos',
+          component: GestionAdelanto,
+          meta: { clave: 'adelantos', permisoModulo: 'adelantos' },
+        },
+        {
+          path: 'gestion-alumnos',
+          name: 'gestion-alumnos',
+          component: GestionAlumno,
+          meta: { clave: 'alumnos', permisoModulo: 'alumnos' },
         },
       ],
     },

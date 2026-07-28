@@ -82,7 +82,13 @@ const tarjetasEstadisticas = computed(() => [
   { etiqueta: 'Total de Tipos', valor: tiposEmpleado.value.length, icono: 'bi-person-lines-fill', clase: 'bg-warning-subtle text-warning-emphasis' },
 ]);
 
+function abrirCreacion() {
+  errorCreacion.value = null;
+  abrirModal('modalCrearTipoEmpleado');
+}
+
 function abrirEdicion(tipo: TipoEmpleado) {
+  errorEdicion.value = null;
   tipoSeleccionado.value = tipo;
   abrirModal('modalEditarTipoEmpleado');
 }
@@ -139,6 +145,7 @@ async function alternarEstadoTipoEmpleado(tipo: TipoEmpleado) {
 }
 
 function abrirCargosDeTipo(tipo: TipoEmpleado) {
+  errorCargosVinculados.value = null;
   tipoParaCargos.value = tipo;
   abrirModal('modalCargosDeTipoEmpleado');
   cargarCargosVinculados(tipo.id_tipo);
@@ -224,7 +231,7 @@ async function onDesactivarCargo(datos: DatosDesactivarCargo) {
           v-if="permisosService.puede('tipos de empleado', 'crear')"
           type="button"
           class="btn btn-primary"
-          @click="abrirModal('modalCrearTipoEmpleado')"
+          @click="abrirCreacion"
         >
           <i class="bi bi-plus-lg me-1"></i>Nuevo Tipo de Empleado
         </button>

@@ -23,6 +23,8 @@ import { CicloEscolarRepositoryMySQL } from './services/repositories/implements/
 import { CicloEscolarService } from './services/cicloEscolar.service';
 import { AdelantoRepositoryMySQL } from './services/repositories/implements/mysql/adelanto.repository.mysql';
 import { AdelantoService } from './services/adelanto.service';
+import { AlumnoRepositoryMySQL } from './services/repositories/implements/mysql/alumno.repository.mysql';
+import { AlumnoService } from './services/alumno.service';
 
 export default (app: express.Application) => {
   const container = createContainer({
@@ -39,6 +41,7 @@ export default (app: express.Application) => {
     planillaRepository: asClass(PlanillaRepositoryMySQL).scoped(),
     cicloEscolarRepository: asClass(CicloEscolarRepositoryMySQL).scoped(),
     adelantoRepository: asClass(AdelantoRepositoryMySQL).scoped(),
+    alumnoRepository: asClass(AlumnoRepositoryMySQL).scoped(),
 
     usuarioService: asClass(UsuarioService).scoped(),
     autenticacionService: asClass(AutenticacionService).scoped(),
@@ -51,6 +54,7 @@ export default (app: express.Application) => {
     planillaService: asClass(PlanillaService).scoped(),
     cicloEscolarService: asClass(CicloEscolarService).scoped(),
     adelantoService: asClass(AdelantoService).scoped(),
+    alumnoService: asClass(AlumnoService).scoped(),
   });
 
   app.use(scopePerRequest(container));

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, watch } from 'vue';
+import { onMounted, onUnmounted, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { Cargo, DatosEdicionCargo } from './tipos';
 import { cerrarModal } from '@/utils/modal';
@@ -24,14 +24,27 @@ const form = reactive({
   nombre: '',
 });
 
+function cargarFormulario(cargo: Cargo | null) {
+  form.nombre = cargo?.nombre ?? '';
+}
+
 // Precarga el formulario cada vez que se selecciona un cargo distinto para editar.
-watch(
-  () => props.cargo,
-  (cargo) => {
-    form.nombre = cargo?.nombre ?? '';
-  },
-  { immediate: true },
-);
+watch(() => props.cargo, cargarFormulario, { immediate: true });
+
+// Si se reabre el modal para el mismo cargo (misma referencia, el watch de arriba
+// no se dispara), se vuelve a cargar desde props.cargo para descartar cualquier
+// cambio sin guardar de una apertura anterior.
+function recargarAlAbrir() {
+  cargarFormulario(props.cargo);
+}
+let elementoModal: HTMLElement | null = null;
+onMounted(() => {
+  elementoModal = document.getElementById('modalEditarCargo');
+  elementoModal?.addEventListener('show.bs.modal', recargarAlAbrir);
+});
+onUnmounted(() => {
+  elementoModal?.removeEventListener('show.bs.modal', recargarAlAbrir);
+});
 
 function guardar() {
   if (!props.cargo) {

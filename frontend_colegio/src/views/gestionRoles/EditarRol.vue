@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, watch } from 'vue';
+import { onMounted, onUnmounted, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { DatosEdicionRol, Rol } from './tipos';
 import { cerrarModal } from '@/utils/modal';
@@ -25,15 +25,28 @@ const form = reactive({
   descripcion: '',
 });
 
+function cargarFormulario(rol: Rol | null) {
+  form.nombre = rol?.nombre ?? '';
+  form.descripcion = rol?.descripcion ?? '';
+}
+
 // Precarga el formulario cada vez que se selecciona un rol distinto para editar.
-watch(
-  () => props.rol,
-  (rol) => {
-    form.nombre = rol?.nombre ?? '';
-    form.descripcion = rol?.descripcion ?? '';
-  },
-  { immediate: true },
-);
+watch(() => props.rol, cargarFormulario, { immediate: true });
+
+// Si se reabre el modal para el mismo rol (misma referencia, el watch de arriba
+// no se dispara), se vuelve a cargar desde props.rol para descartar cualquier
+// cambio sin guardar de una apertura anterior.
+function recargarAlAbrir() {
+  cargarFormulario(props.rol);
+}
+let elementoModal: HTMLElement | null = null;
+onMounted(() => {
+  elementoModal = document.getElementById('modalEditarRol');
+  elementoModal?.addEventListener('show.bs.modal', recargarAlAbrir);
+});
+onUnmounted(() => {
+  elementoModal?.removeEventListener('show.bs.modal', recargarAlAbrir);
+});
 
 function guardar() {
   if (!props.rol) {

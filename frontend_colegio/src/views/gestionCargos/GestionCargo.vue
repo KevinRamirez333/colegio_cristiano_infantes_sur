@@ -65,7 +65,13 @@ const tarjetasEstadisticas = computed(() => [
   { etiqueta: 'Total de Cargos', valor: cargos.value.length, icono: 'bi-briefcase', clase: 'bg-warning-subtle text-warning-emphasis' },
 ]);
 
+function abrirCreacion() {
+  errorCreacion.value = null;
+  abrirModal('modalCrearCargo');
+}
+
 function abrirEdicion(cargo: Cargo) {
+  errorEdicion.value = null;
   cargoSeleccionado.value = cargo;
   abrirModal('modalEditarCargo');
 }
@@ -153,7 +159,7 @@ async function alternarEstadoCargo(cargo: Cargo) {
           v-if="permisosService.puede('cargos', 'crear')"
           type="button"
           class="btn btn-primary"
-          @click="abrirModal('modalCrearCargo')"
+          @click="abrirCreacion"
         >
           <i class="bi bi-plus-lg me-1"></i>Nuevo Cargo
         </button>

@@ -1,0 +1,311 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import api from '@/services/api';
+import permisosService from '@/services/permisos.service';
+import AvisoExito from '@/components/alertas/AvisoExito.vue';
+import AvisoError from '@/components/alertas/AvisoError.vue';
+import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
+import TablaListado from '@/components/tablas/TablaListado.vue';
+import CrearAlumno from './CrearAlumno.vue';
+import EditarAlumno from './EditarAlumno.vue';
+import type { Alumno, DatosEdicionAlumno, DatosNuevoAlumno } from './tipos';
+import { abrirModal } from '@/utils/modal';
+
+const alumnos = ref<Alumno[]>([]);
+const cargando = ref(false);
+const error = ref('');
+
+async function cargarAlumnos() {
+  cargando.value = true;
+  error.value = '';
+
+  try {
+    const response = await api.get('/alumnos');
+    alumnos.value = response.data;
+  } catch (err) {
+    error.value = 'No se pudieron cargar los estudiantes';
+  } finally {
+    cargando.value = false;
+  }
+}
+
+onMounted(() => {
+  if (permisosService.puede('alumnos', 'ver')) {
+    cargarAlumnos();
+  }
+});
+
+const busqueda = ref('');
+const filtroEstado = ref('');
+const alumnoSeleccionado = ref<Alumno | null>(null);
+const refCrearAlumno = ref<InstanceType<typeof CrearAlumno> | null>(null);
+const refEditarAlumno = ref<InstanceType<typeof EditarAlumno> | null>(null);
+const guardandoCreacion = ref(false);
+const errorCreacion = ref<string | null>(null);
+const guardandoEdicion = ref(false);
+const errorEdicion = ref<string | null>(null);
+const idCambiandoEstado = ref<string | null>(null);
+
+const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
+
+const alumnosFiltrados = computed(() =>
+  alumnos.value.filter((a) => {
+    const texto = `${a.nombre} ${a.apellido} ${a.cui ?? ''} ${a.id_alumno}`.toLowerCase();
+    const coincideTexto = texto.includes(busqueda.value.toLowerCase());
+    const coincideEstado = !filtroEstado.value || a.estado === filtroEstado.value;
+    return coincideTexto && coincideEstado;
+  }),
+);
+
+const totalActivos = computed(() => alumnos.value.filter((a) => a.estado === 'activo').length);
+const totalInactivos = computed(() => alumnos.value.filter((a) => a.estado === 'inactivo').length);
+
+const tarjetasEstadisticas = computed(() => [
+  { etiqueta: 'Estudiantes Activos', valor: totalActivos.value, icono: 'bi-check-circle', clase: 'bg-success-subtle text-success' },
+  { etiqueta: 'Estudiantes Inactivos', valor: totalInactivos.value, icono: 'bi-slash-circle', clase: 'bg-danger-subtle text-danger' },
+  { etiqueta: 'Total de Estudiantes', valor: alumnos.value.length, icono: 'bi-mortarboard', clase: 'bg-warning-subtle text-warning-emphasis' },
+]);
+
+function abrirCreacion() {
+  errorCreacion.value = null;
+  abrirModal('modalCrearAlumno');
+}
+
+function abrirEdicion(alumno: Alumno) {
+  errorEdicion.value = null;
+  alumnoSeleccionado.value = alumno;
+  abrirModal('modalEditarAlumno');
+}
+
+async function onGuardarAlumno(datos: DatosNuevoAlumno) {
+  errorCreacion.value = null;
+  guardandoCreacion.value = true;
+
+  try {
+    await api.post('/alumnos', {
+      id_alumno: datos.id_alumno,
+      nombre: datos.nombre,
+      apellido: datos.apellido,
+      cui: datos.cui || null,
+      fecha_nacimiento: datos.fecha_nacimiento || null,
+      genero: datos.genero || null,
+      direccion: datos.direccion || null,
+    });
+    refCrearAlumno.value?.cerrar();
+    await cargarAlumnos();
+    refAvisoExito.value?.mostrar('Estudiante creado correctamente');
+  } catch (err: any) {
+    errorCreacion.value = err.response?.data?.message ?? 'No se pudo guardar el estudiante';
+  } finally {
+    guardandoCreacion.value = false;
+  }
+}
+
+async function onEditarAlumno(datos: DatosEdicionAlumno) {
+  errorEdicion.value = null;
+  guardandoEdicion.value = true;
+
+  try {
+    await api.patch(`/alumnos/${datos.id_alumno}`, {
+      nombre: datos.nombre,
+      apellido: datos.apellido,
+      cui: datos.cui || null,
+      fecha_nacimiento: datos.fecha_nacimiento || null,
+      genero: datos.genero || null,
+      direccion: datos.direccion || null,
+    });
+    refEditarAlumno.value?.cerrar();
+    await cargarAlumnos();
+    refAvisoExito.value?.mostrar('Estudiante actualizado correctamente');
+  } catch (err: any) {
+    errorEdicion.value = err.response?.data?.message ?? 'No se pudo actualizar el estudiante';
+  } finally {
+    guardandoEdicion.value = false;
+  }
+}
+
+async function alternarEstadoAlumno(alumno: Alumno) {
+  idCambiandoEstado.value = alumno.id_alumno;
+  error.value = '';
+
+  try {
+    const activo = alumno.estado !== 'activo';
+    await api.patch(`/alumnos/${alumno.id_alumno}/estado`, { activo });
+    await cargarAlumnos();
+  } catch (err) {
+    error.value = 'No se pudo cambiar el estado del estudiante';
+  } finally {
+    idCambiandoEstado.value = null;
+  }
+}
+</script>
+
+<template>
+  <div class="pagina-alumnos min-vh-100 bg-light">
+    <AvisoExito ref="refAvisoExito" />
+
+    <div class="container-fluid p-4">
+      <div class="mb-4">
+        <h1 class="fuente-marca fs-4 text-dark mb-1">Gestión de Estudiantes</h1>
+        <p class="text-secondary mb-0">Crear, modificar y desactivar los estudiantes del colegio.</p>
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div v-if="permisosService.puede('alumnos', 'ver')" class="d-flex flex-wrap gap-2">
+          <div class="input-group" style="max-width: 280px">
+            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+            <input
+              v-model="busqueda"
+              type="text"
+              class="form-control"
+              placeholder="Buscar por nombre, CUI o código…"
+            />
+          </div>
+          <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
+            <option value="">Todos los estados</option>
+            <option value="activo">Activos</option>
+            <option value="inactivo">Inactivos</option>
+          </select>
+        </div>
+        <button
+          v-if="permisosService.puede('alumnos', 'crear')"
+          type="button"
+          class="btn btn-primary"
+          @click="abrirCreacion"
+        >
+          <i class="bi bi-plus-lg me-1"></i>Nuevo Estudiante
+        </button>
+      </div>
+
+      <AvisoError :mensaje="error" variante="pagina" />
+
+      <div v-if="!permisosService.puede('alumnos', 'ver')" class="alert alert-secondary">
+        No tienes permiso para ver el listado de estudiantes.
+      </div>
+
+      <template v-else>
+      <TarjetasEstadisticas :tarjetas="tarjetasEstadisticas" />
+
+      <TablaListado
+        :items="alumnosFiltrados"
+        :cargando="cargando"
+        :cantidad-columnas="8"
+        nombre-entidad-plural="estudiantes"
+        :total-sin-filtrar="alumnos.length"
+        :total-activos="totalActivos"
+        :total-inactivos="totalInactivos"
+      >
+        <template #encabezado>
+          <tr>
+            <th>Código Personal</th>
+            <th>Nombre completo</th>
+            <th>CUI</th>
+            <th>Fecha Nacimiento</th>
+            <th>Género</th>
+            <th>Dirección</th>
+            <th>Estado</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </template>
+        <template #fila="{ item: alumno }">
+          <tr>
+            <td class="fw-semibold text-dark">{{ alumno.id_alumno }}</td>
+            <td>{{ alumno.nombre }} {{ alumno.apellido }}</td>
+            <td>{{ alumno.cui || '—' }}</td>
+            <td>{{ alumno.fecha_nacimiento ? String(alumno.fecha_nacimiento).slice(0, 10) : '—' }}</td>
+            <td>{{ alumno.genero === 'M' ? 'Masculino' : alumno.genero === 'F' ? 'Femenino' : '—' }}</td>
+            <td>{{ alumno.direccion || '—' }}</td>
+            <td>
+              <span
+                class="badge rounded-pill"
+                :class="alumno.estado === 'activo' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
+              >
+                {{ alumno.estado === 'activo' ? 'ACTIVO' : 'INACTIVO' }}
+              </span>
+            </td>
+            <td class="text-center">
+              <div class="btn-group" role="group">
+                <button
+                  v-if="permisosService.puede('alumnos', 'editar')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Editar"
+                  @click="abrirEdicion(alumno)"
+                >
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button
+                  v-if="permisosService.puede('alumnos', alumno.estado === 'activo' ? 'desactivar' : 'activar')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  :title="alumno.estado === 'activo' ? 'Desactivar' : 'Activar'"
+                  :disabled="idCambiandoEstado === alumno.id_alumno"
+                  @click="alternarEstadoAlumno(alumno)"
+                >
+                  <i class="bi" :class="alumno.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </template>
+      </TablaListado>
+      </template>
+    </div>
+
+    <CrearAlumno
+      ref="refCrearAlumno"
+      :guardando="guardandoCreacion"
+      :error="errorCreacion"
+      @guardar="onGuardarAlumno"
+    />
+
+    <EditarAlumno
+      ref="refEditarAlumno"
+      :alumno="alumnoSeleccionado"
+      :guardando="guardandoEdicion"
+      :error="errorEdicion"
+      @guardar="onEditarAlumno"
+    />
+  </div>
+</template>
+
+<style scoped>
+/* La paleta institucional (--bs-primary/--bs-dark/etc.) ya no se redeclara
+   aquí: vive una sola vez en src/assets/tema.css (:root) y se hereda. */
+.pagina-alumnos {
+  font-family: 'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #1f2937;
+}
+
+.fuente-marca {
+  font-family: Merriweather, Georgia, serif;
+}
+
+.pagina-alumnos .btn-primary {
+  --bs-btn-bg: var(--bs-primary);
+  --bs-btn-border-color: var(--bs-primary);
+  --bs-btn-hover-bg: var(--bs-dark);
+  --bs-btn-hover-border-color: var(--bs-dark);
+}
+
+.pagina-alumnos .btn-outline-secondary {
+  --bs-btn-color: var(--bs-dark);
+  --bs-btn-hover-bg: var(--bs-dark);
+  --bs-btn-hover-border-color: var(--bs-dark);
+}
+
+.pagina-alumnos .form-control:focus,
+.pagina-alumnos .form-select:focus {
+  border-color: var(--bs-primary);
+  box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.15);
+}
+
+.pagina-alumnos thead th {
+  background: var(--bs-dark);
+  color: #fff;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: none;
+}
+</style>

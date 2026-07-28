@@ -77,7 +77,13 @@ const tarjetasEstadisticas = computed(() => [
   { etiqueta: 'Total de Empleados', valor: empleados.value.length, icono: 'bi-person-badge', clase: 'bg-warning-subtle text-warning-emphasis' },
 ]);
 
+function abrirCreacion() {
+  errorCreacion.value = null;
+  abrirModal('modalCrearEmpleado');
+}
+
 function abrirEdicion(empleado: Empleado) {
+  errorEdicion.value = null;
   empleadoSeleccionado.value = empleado;
   abrirModal('modalEditarEmpleado');
 }
@@ -94,14 +100,16 @@ async function onGuardarEmpleado(datos: DatosNuevoEmpleado) {
       apellido: datos.apellido,
       dpi: datos.dpi || null,
       nit: datos.nit || null,
+      direccion: datos.direccion,
+      telefono: datos.telefono,
       fecha_ingreso: datos.fecha_ingreso || null,
       salario_base: datos.salario_base,
     });
     refCrearEmpleado.value?.cerrar();
     await cargarEmpleados();
     refAvisoExito.value?.mostrar('Empleado creado correctamente');
-  } catch (err) {
-    errorCreacion.value = 'No se pudo guardar el empleado';
+  } catch (err: any) {
+    errorCreacion.value = err.response?.data?.message ?? 'No se pudo guardar el empleado';
   } finally {
     guardandoCreacion.value = false;
   }
@@ -119,14 +127,16 @@ async function onEditarEmpleado(datos: DatosEdicionEmpleado) {
       apellido: datos.apellido,
       dpi: datos.dpi || null,
       nit: datos.nit || null,
+      direccion: datos.direccion,
+      telefono: datos.telefono,
       fecha_ingreso: datos.fecha_ingreso || null,
       salario_base: datos.salario_base,
     });
     refEditarEmpleado.value?.cerrar();
     await cargarEmpleados();
     refAvisoExito.value?.mostrar('Empleado actualizado correctamente');
-  } catch (err) {
-    errorEdicion.value = 'No se pudo actualizar el empleado';
+  } catch (err: any) {
+    errorEdicion.value = err.response?.data?.message ?? 'No se pudo actualizar el empleado';
   } finally {
     guardandoEdicion.value = false;
   }
@@ -180,7 +190,7 @@ async function alternarEstadoEmpleado(empleado: Empleado) {
           v-if="permisosService.puede('empleados', 'crear')"
           type="button"
           class="btn btn-primary"
-          @click="abrirModal('modalCrearEmpleado')"
+          @click="abrirCreacion"
         >
           <i class="bi bi-plus-lg me-1"></i>Nuevo Empleado
         </button>
@@ -198,7 +208,7 @@ async function alternarEstadoEmpleado(empleado: Empleado) {
       <TablaListado
         :items="empleadosFiltrados"
         :cargando="cargando"
-        :cantidad-columnas="7"
+        :cantidad-columnas="8"
         nombre-entidad-plural="empleados"
         :total-sin-filtrar="empleados.length"
         :total-activos="totalActivos"
@@ -208,6 +218,7 @@ async function alternarEstadoEmpleado(empleado: Empleado) {
           <tr>
             <th>Nombre completo</th>
             <th>DPI</th>
+            <th>Teléfono</th>
             <th>Tipo</th>
             <th>Cargo</th>
             <th>Salario Base</th>
@@ -219,6 +230,7 @@ async function alternarEstadoEmpleado(empleado: Empleado) {
           <tr>
             <td class="fw-semibold text-dark">{{ empleado.nombre }} {{ empleado.apellido }}</td>
             <td>{{ empleado.dpi || '—' }}</td>
+            <td>{{ empleado.telefono }}</td>
             <td>
               <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis border border-primary-subtle">
                 {{ empleado.tipo }}

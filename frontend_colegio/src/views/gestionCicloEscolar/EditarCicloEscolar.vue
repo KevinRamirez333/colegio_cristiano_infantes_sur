@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, watch } from 'vue';
+import { onMounted, onUnmounted, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { CicloEscolar, DatosEdicionCicloEscolar } from './tipos';
 import { cerrarModal } from '@/utils/modal';
@@ -27,20 +27,33 @@ const form = reactive({
   fechaFin: '',
 });
 
-// Precarga el formulario cada vez que se selecciona un ciclo distinto para editar.
 // fecha_inicio/fecha_fin llegan como fecha/hora completa (el driver de MySQL serializa
 // DATE como Date), por eso se recortan a los primeros 10 caracteres (yyyy-MM-dd) que
 // espera <input type="date">.
-watch(
-  () => props.ciclo,
-  (ciclo) => {
-    form.anio = ciclo?.anio ?? null;
-    form.descripcion = ciclo?.descripcion ?? '';
-    form.fechaInicio = ciclo?.fecha_inicio ? String(ciclo.fecha_inicio).slice(0, 10) : '';
-    form.fechaFin = ciclo?.fecha_fin ? String(ciclo.fecha_fin).slice(0, 10) : '';
-  },
-  { immediate: true },
-);
+function cargarFormulario(ciclo: CicloEscolar | null) {
+  form.anio = ciclo?.anio ?? null;
+  form.descripcion = ciclo?.descripcion ?? '';
+  form.fechaInicio = ciclo?.fecha_inicio ? String(ciclo.fecha_inicio).slice(0, 10) : '';
+  form.fechaFin = ciclo?.fecha_fin ? String(ciclo.fecha_fin).slice(0, 10) : '';
+}
+
+// Precarga el formulario cada vez que se selecciona un ciclo distinto para editar.
+watch(() => props.ciclo, cargarFormulario, { immediate: true });
+
+// Si se reabre el modal para el mismo ciclo (misma referencia, el watch de arriba
+// no se dispara), se vuelve a cargar desde props.ciclo para descartar cualquier
+// cambio sin guardar de una apertura anterior.
+function recargarAlAbrir() {
+  cargarFormulario(props.ciclo);
+}
+let elementoModal: HTMLElement | null = null;
+onMounted(() => {
+  elementoModal = document.getElementById('modalEditarCicloEscolar');
+  elementoModal?.addEventListener('show.bs.modal', recargarAlAbrir);
+});
+onUnmounted(() => {
+  elementoModal?.removeEventListener('show.bs.modal', recargarAlAbrir);
+});
 
 function guardar() {
   if (!props.ciclo) {

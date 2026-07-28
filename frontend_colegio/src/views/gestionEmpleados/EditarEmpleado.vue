@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue';
+import { onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import api from '@/services/api';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { CargoDisponible, DatosEdicionEmpleado, Empleado, TipoEmpleadoDisponible } from './tipos';
@@ -30,6 +30,8 @@ const form = reactive({
   apellido: '',
   dpi: '',
   nit: '',
+  direccion: '',
+  telefono: '',
   fechaIngreso: '',
   salarioBase: null as number | null,
 });
@@ -66,24 +68,39 @@ function onCambiarTipo() {
   cargarCargosDelTipo(form.idTipo);
 }
 
-// Precarga el formulario cada vez que se selecciona un empleado distinto para editar.
 // fecha_ingreso llega como fecha/hora completa (el driver de MySQL serializa DATE como
 // Date), por eso se recorta a los primeros 10 caracteres (yyyy-MM-dd) que espera <input type="date">.
-watch(
-  () => props.empleado,
-  (empleado) => {
-    form.idTipo = empleado?.id_tipo ?? null;
-    form.idCargo = empleado?.id_cargo ?? null;
-    form.nombre = empleado?.nombre ?? '';
-    form.apellido = empleado?.apellido ?? '';
-    form.dpi = empleado?.dpi ?? '';
-    form.nit = empleado?.nit ?? '';
-    form.fechaIngreso = empleado?.fecha_ingreso ? String(empleado.fecha_ingreso).slice(0, 10) : '';
-    form.salarioBase = empleado?.salario_base ?? null;
-    cargarCargosDelTipo(empleado?.id_tipo ?? null, empleado?.id_cargo, empleado?.cargo);
-  },
-  { immediate: true },
-);
+function cargarFormulario(empleado: Empleado | null) {
+  form.idTipo = empleado?.id_tipo ?? null;
+  form.idCargo = empleado?.id_cargo ?? null;
+  form.nombre = empleado?.nombre ?? '';
+  form.apellido = empleado?.apellido ?? '';
+  form.dpi = empleado?.dpi ?? '';
+  form.nit = empleado?.nit ?? '';
+  form.direccion = empleado?.direccion ?? '';
+  form.telefono = empleado?.telefono ?? '';
+  form.fechaIngreso = empleado?.fecha_ingreso ? String(empleado.fecha_ingreso).slice(0, 10) : '';
+  form.salarioBase = empleado?.salario_base ?? null;
+  cargarCargosDelTipo(empleado?.id_tipo ?? null, empleado?.id_cargo, empleado?.cargo);
+}
+
+// Precarga el formulario cada vez que se selecciona un empleado distinto para editar.
+watch(() => props.empleado, cargarFormulario, { immediate: true });
+
+// Si se reabre el modal para el mismo empleado (misma referencia, el watch de arriba
+// no se dispara), se vuelve a cargar desde props.empleado para descartar cualquier
+// cambio sin guardar de una apertura anterior.
+function recargarAlAbrir() {
+  cargarFormulario(props.empleado);
+}
+let elementoModal: HTMLElement | null = null;
+onMounted(() => {
+  elementoModal = document.getElementById('modalEditarEmpleado');
+  elementoModal?.addEventListener('show.bs.modal', recargarAlAbrir);
+});
+onUnmounted(() => {
+  elementoModal?.removeEventListener('show.bs.modal', recargarAlAbrir);
+});
 
 function guardar() {
   if (!props.empleado) {
@@ -97,6 +114,8 @@ function guardar() {
     apellido: form.apellido,
     dpi: form.dpi,
     nit: form.nit,
+    direccion: form.direccion,
+    telefono: form.telefono,
     fecha_ingreso: form.fechaIngreso,
     salario_base: form.salarioBase,
   });
@@ -154,16 +173,32 @@ defineExpose({ cerrar });
       </div>
 
       <div class="col-md-6">
-        <label class="etiqueta-campo form-label">DPI</label>
-        <input v-model="form.dpi" type="text" class="form-control" placeholder="ej: 1234567890101" />
+        <label class="etiqueta-campo form-label">DPI <span class="text-danger">*</span></label>
+        <input
+          v-model="form.dpi"
+          type="text"
+          inputmode="numeric"
+          maxlength="13"
+          class="form-control"
+          placeholder="13 dígitos, ej: 1234567890101"
+        />
       </div>
       <div class="col-md-6">
         <label class="etiqueta-campo form-label">NIT</label>
-        <input v-model="form.nit" type="text" class="form-control" placeholder="ej: 123456-7" />
+        <input v-model="form.nit" type="text" class="form-control" placeholder="Opcional. ej: 123456-7" />
       </div>
 
       <div class="col-md-6">
-        <label class="etiqueta-campo form-label">Fecha de Ingreso</label>
+        <label class="etiqueta-campo form-label">Dirección <span class="text-danger">*</span></label>
+        <input v-model="form.direccion" type="text" class="form-control" placeholder="ej: 3a avenida 5-10 zona 1" />
+      </div>
+      <div class="col-md-6">
+        <label class="etiqueta-campo form-label">Teléfono <span class="text-danger">*</span></label>
+        <input v-model="form.telefono" type="text" class="form-control" placeholder="ej: 5555-5555" />
+      </div>
+
+      <div class="col-md-6">
+        <label class="etiqueta-campo form-label">Fecha de Ingreso <span class="text-danger">*</span></label>
         <input v-model="form.fechaIngreso" type="date" class="form-control" />
       </div>
       <div class="col-md-6">

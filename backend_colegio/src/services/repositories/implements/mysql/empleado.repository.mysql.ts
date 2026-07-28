@@ -5,8 +5,8 @@ import connector from '../../../../common/persistence/persistence.mysql';
 export class EmpleadoRepositoryMySQL implements EmpleadoRepository {
   async crearEmpleado(empleado: Empleado): Promise<number> {
     const query = `insert into empleados
-      (id_tipo, id_cargo, nombre, apellido, dpi, nit, fecha_ingreso, salario_base)
-      values (?, ?, ?, ?, ?, ?, ?, ?)`;
+      (id_tipo, id_cargo, nombre, apellido, dpi, nit, direccion, telefono, fecha_ingreso, salario_base)
+      values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
     const values = [
       empleado.id_tipo,
       empleado.id_cargo,
@@ -14,6 +14,8 @@ export class EmpleadoRepositoryMySQL implements EmpleadoRepository {
       empleado.apellido,
       empleado.dpi ?? null,
       empleado.nit ?? null,
+      empleado.direccion,
+      empleado.telefono,
       empleado.fecha_ingreso ?? null,
       empleado.salario_base,
     ];
@@ -23,6 +25,7 @@ export class EmpleadoRepositoryMySQL implements EmpleadoRepository {
   async obtenerEmpleados(): Promise<Empleado[]> {
     const query = `SELECT
       e.id_empleado, e.id_tipo, e.id_cargo, e.nombre, e.apellido, e.dpi, e.nit,
+      e.direccion, e.telefono,
       e.fecha_ingreso, e.salario_base,
       CASE WHEN e.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
       t.nombre AS tipo, c.nombre AS cargo
@@ -35,6 +38,7 @@ export class EmpleadoRepositoryMySQL implements EmpleadoRepository {
   async obtenerEmpleadoPorId(id: number): Promise<Empleado | null> {
     const query = `SELECT
       e.id_empleado, e.id_tipo, e.id_cargo, e.nombre, e.apellido, e.dpi, e.nit,
+      e.direccion, e.telefono,
       e.fecha_ingreso, e.salario_base,
       CASE WHEN e.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
       t.nombre AS tipo, c.nombre AS cargo
@@ -59,7 +63,7 @@ export class EmpleadoRepositoryMySQL implements EmpleadoRepository {
   async actualizarEmpleado(id: number, empleado: Empleado): Promise<void> {
     const query = `update empleados set
       id_tipo = ?, id_cargo = ?, nombre = ?, apellido = ?, dpi = ?, nit = ?,
-      fecha_ingreso = ?, salario_base = ?
+      direccion = ?, telefono = ?, fecha_ingreso = ?, salario_base = ?
       where id_empleado = ?`;
     const values = [
       empleado.id_tipo,
@@ -68,6 +72,8 @@ export class EmpleadoRepositoryMySQL implements EmpleadoRepository {
       empleado.apellido,
       empleado.dpi ?? null,
       empleado.nit ?? null,
+      empleado.direccion,
+      empleado.telefono,
       empleado.fecha_ingreso ?? null,
       empleado.salario_base,
       id,

@@ -7,6 +7,8 @@ export interface Empleado {
   apellido: string;
   dpi: string | null;
   nit: string | null;
+  direccion: string;
+  telefono: string;
   fecha_ingreso: string | null;
   salario_base: number;
   estado: 'activo' | 'inactivo';
@@ -36,6 +38,8 @@ export interface DatosNuevoEmpleado {
   apellido: string;
   dpi: string;
   nit: string;
+  direccion: string;
+  telefono: string;
   fecha_ingreso: string;
   salario_base: number | null;
 }
@@ -49,6 +53,8 @@ export interface DatosEdicionEmpleado {
   apellido: string;
   dpi: string;
   nit: string;
+  direccion: string;
+  telefono: string;
   fecha_ingreso: string;
   salario_base: number | null;
 }

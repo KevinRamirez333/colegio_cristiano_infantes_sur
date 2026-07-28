@@ -29,6 +29,8 @@ const form = reactive({
   apellido: '',
   dpi: '',
   nit: '',
+  direccion: '',
+  telefono: '',
   fechaIngreso: '',
   salarioBase: null as number | null,
 });
@@ -64,6 +66,8 @@ function limpiarFormulario() {
   form.apellido = '';
   form.dpi = '';
   form.nit = '';
+  form.direccion = '';
+  form.telefono = '';
   form.fechaIngreso = '';
   form.salarioBase = null;
   cargosDelTipo.value = [];
@@ -77,6 +81,8 @@ function guardar() {
     apellido: form.apellido,
     dpi: form.dpi,
     nit: form.nit,
+    direccion: form.direccion,
+    telefono: form.telefono,
     fecha_ingreso: form.fechaIngreso,
     salario_base: form.salarioBase,
   });
@@ -145,16 +151,32 @@ defineExpose({ cerrar });
       </div>
 
       <div class="col-md-6">
-        <label class="etiqueta-campo form-label">DPI</label>
-        <input v-model="form.dpi" type="text" class="form-control" placeholder="ej: 1234567890101" />
+        <label class="etiqueta-campo form-label">DPI <span class="text-danger">*</span></label>
+        <input
+          v-model="form.dpi"
+          type="text"
+          inputmode="numeric"
+          maxlength="13"
+          class="form-control"
+          placeholder="13 dígitos, ej: 1234567890101"
+        />
       </div>
       <div class="col-md-6">
         <label class="etiqueta-campo form-label">NIT</label>
-        <input v-model="form.nit" type="text" class="form-control" placeholder="ej: 123456-7" />
+        <input v-model="form.nit" type="text" class="form-control" placeholder="Opcional. ej: 123456-7" />
       </div>
 
       <div class="col-md-6">
-        <label class="etiqueta-campo form-label">Fecha de Ingreso</label>
+        <label class="etiqueta-campo form-label">Dirección <span class="text-danger">*</span></label>
+        <input v-model="form.direccion" type="text" class="form-control" placeholder="ej: 3a avenida 5-10 zona 1" />
+      </div>
+      <div class="col-md-6">
+        <label class="etiqueta-campo form-label">Teléfono <span class="text-danger">*</span></label>
+        <input v-model="form.telefono" type="text" class="form-control" placeholder="ej: 5555-5555" />
+      </div>
+
+      <div class="col-md-6">
+        <label class="etiqueta-campo form-label">Fecha de Ingreso <span class="text-danger">*</span></label>
         <input v-model="form.fechaIngreso" type="date" class="form-control" />
       </div>
       <div class="col-md-6">

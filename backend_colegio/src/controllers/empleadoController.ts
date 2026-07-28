@@ -32,8 +32,18 @@ export class EmpleadoController {
   @POST()
   public async crearEmpleado(req: any, res: any) {
     try {
-      const { id_tipo, id_cargo, nombre, apellido, dpi, nit, fecha_ingreso, salario_base } =
-        req.body;
+      const {
+        id_tipo,
+        id_cargo,
+        nombre,
+        apellido,
+        dpi,
+        nit,
+        direccion,
+        telefono,
+        fecha_ingreso,
+        salario_base,
+      } = req.body;
       const id = await this.empleadoService.crearEmpleado({
         id_tipo,
         id_cargo,
@@ -41,12 +51,15 @@ export class EmpleadoController {
         apellido,
         dpi,
         nit,
+        direccion,
+        telefono,
         fecha_ingreso,
         salario_base,
       } as Empleado);
       res.status(201).send({ id_empleado: id, message: 'Empleado creado exitosamente' });
-    } catch (error: any) {
-      res.status(500).send('Error al crear el empleado');
+    } catch (error) {
+      const err = error as Error;
+      res.status(500).send({ message: err.message });
     }
   }
   @route('/:id')
@@ -54,8 +67,18 @@ export class EmpleadoController {
   public async actualizarEmpleado(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
-      const { id_tipo, id_cargo, nombre, apellido, dpi, nit, fecha_ingreso, salario_base } =
-        req.body;
+      const {
+        id_tipo,
+        id_cargo,
+        nombre,
+        apellido,
+        dpi,
+        nit,
+        direccion,
+        telefono,
+        fecha_ingreso,
+        salario_base,
+      } = req.body;
       await this.empleadoService.actualizarEmpleado(id, {
         id_tipo,
         id_cargo,
@@ -63,12 +86,15 @@ export class EmpleadoController {
         apellido,
         dpi,
         nit,
+        direccion,
+        telefono,
         fecha_ingreso,
         salario_base,
       } as Empleado);
       res.status(200).send({ message: 'Empleado actualizado exitosamente' });
     } catch (error) {
-      res.status(500).send('Error al actualizar el empleado');
+      const err = error as Error;
+      res.status(500).send({ message: err.message });
     }
   }
   @route('/:id/estado')

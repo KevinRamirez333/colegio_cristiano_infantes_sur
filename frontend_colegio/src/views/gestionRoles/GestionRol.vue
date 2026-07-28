@@ -74,7 +74,13 @@ const tarjetasEstadisticas = computed(() => [
   { etiqueta: 'Total de Roles', valor: roles.value.length, icono: 'bi-shield-check', clase: 'bg-warning-subtle text-warning-emphasis' },
 ]);
 
+function abrirCreacion() {
+  errorCreacion.value = null;
+  abrirModal('modalCrearRol');
+}
+
 function abrirEdicion(rol: Rol) {
+  errorEdicion.value = null;
   rolSeleccionado.value = rol;
   abrirModal('modalEditarRol');
 }
@@ -133,6 +139,7 @@ async function alternarEstadoRol(rol: Rol) {
 }
 
 function abrirPermisosRol(rol: Rol) {
+  errorPermisosRol.value = null;
   rolParaPermisos.value = rol;
   abrirModal('modalPermisosRol');
   cargarPermisosRol(rol.id_rol);
@@ -203,7 +210,7 @@ async function onGuardarPermisosRol(datos: DatosPermisosRol) {
           v-if="permisosService.puede('roles', 'crear')"
           type="button"
           class="btn btn-primary"
-          @click="abrirModal('modalCrearRol')"
+          @click="abrirCreacion"
         >
           <i class="bi bi-plus-lg me-1"></i>Nuevo Rol
         </button>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, watch } from 'vue';
+import { onMounted, onUnmounted, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { DatosEdicionPermiso, Permiso } from './tipos';
 import { cerrarModal } from '@/utils/modal';
@@ -27,17 +27,30 @@ const form = reactive({
   descripcion: '',
 });
 
+function cargarFormulario(permiso: Permiso | null) {
+  form.modulo = permiso?.modulo ?? '';
+  form.accion = permiso?.accion ?? '';
+  form.nombre = permiso?.nombre ?? '';
+  form.descripcion = permiso?.descripcion ?? '';
+}
+
 // Precarga el formulario cada vez que se selecciona un permiso distinto para editar.
-watch(
-  () => props.permiso,
-  (permiso) => {
-    form.modulo = permiso?.modulo ?? '';
-    form.accion = permiso?.accion ?? '';
-    form.nombre = permiso?.nombre ?? '';
-    form.descripcion = permiso?.descripcion ?? '';
-  },
-  { immediate: true },
-);
+watch(() => props.permiso, cargarFormulario, { immediate: true });
+
+// Si se reabre el modal para el mismo permiso (misma referencia, el watch de arriba
+// no se dispara), se vuelve a cargar desde props.permiso para descartar cualquier
+// cambio sin guardar de una apertura anterior.
+function recargarAlAbrir() {
+  cargarFormulario(props.permiso);
+}
+let elementoModal: HTMLElement | null = null;
+onMounted(() => {
+  elementoModal = document.getElementById('modalEditarPermiso');
+  elementoModal?.addEventListener('show.bs.modal', recargarAlAbrir);
+});
+onUnmounted(() => {
+  elementoModal?.removeEventListener('show.bs.modal', recargarAlAbrir);
+});
 
 function guardar() {
   if (!props.permiso) {

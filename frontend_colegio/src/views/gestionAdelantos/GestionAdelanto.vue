@@ -1,0 +1,373 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import api from '@/services/api';
+import permisosService from '@/services/permisos.service';
+import AvisoExito from '@/components/alertas/AvisoExito.vue';
+import AvisoError from '@/components/alertas/AvisoError.vue';
+import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
+import TablaListado from '@/components/tablas/TablaListado.vue';
+import CrearAdelanto from './CrearAdelanto.vue';
+import EditarAdelanto from './EditarAdelanto.vue';
+import AnularAdelanto from './AnularAdelanto.vue';
+import type { Adelanto, DatosEdicionAdelanto, DatosNuevoAdelanto, EmpleadoDisponible } from './tipos';
+import { abrirModal } from '@/utils/modal';
+
+const adelantos = ref<Adelanto[]>([]);
+const empleadosDisponibles = ref<EmpleadoDisponible[]>([]);
+const cargando = ref(false);
+const error = ref('');
+
+async function cargarAdelantos() {
+  cargando.value = true;
+  error.value = '';
+
+  try {
+    const response = await api.get('/adelantos');
+    adelantos.value = response.data;
+  } catch (err) {
+    error.value = 'No se pudieron cargar los adelantos';
+  } finally {
+    cargando.value = false;
+  }
+}
+
+// Catálogo para el buscador de empleado de los modales de crear/editar. Si falla,
+// esos selectores quedan vacíos; el resto de la pantalla sigue funcionando.
+async function cargarEmpleadosDisponibles() {
+  try {
+    const response = await api.get('/empleados');
+    empleadosDisponibles.value = (response.data as EmpleadoDisponible[]).filter(
+      (empleado) => empleado.estado === 'activo',
+    );
+  } catch (err) {
+    empleadosDisponibles.value = [];
+  }
+}
+
+onMounted(() => {
+  if (permisosService.puede('adelantos', 'ver')) {
+    cargarAdelantos();
+  }
+  cargarEmpleadosDisponibles();
+});
+
+const busqueda = ref('');
+const filtroEstado = ref('');
+
+const refCrearAdelanto = ref<InstanceType<typeof CrearAdelanto> | null>(null);
+const guardandoCreacion = ref(false);
+const errorCreacion = ref<string | null>(null);
+
+const adelantoSeleccionado = ref<Adelanto | null>(null);
+const refEditarAdelanto = ref<InstanceType<typeof EditarAdelanto> | null>(null);
+const guardandoEdicion = ref(false);
+const errorEdicion = ref<string | null>(null);
+
+const adelantoAAnular = ref<Adelanto | null>(null);
+const refAnularAdelanto = ref<InstanceType<typeof AnularAdelanto> | null>(null);
+const anulando = ref(false);
+const errorAnular = ref<string | null>(null);
+
+const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
+
+const adelantosFiltrados = computed(() =>
+  adelantos.value.filter((a) => {
+    const texto = `${a.nombre} ${a.apellido}`.toLowerCase();
+    const coincideTexto = texto.includes(busqueda.value.toLowerCase());
+    const coincideEstado = !filtroEstado.value || a.estado === filtroEstado.value;
+    return coincideTexto && coincideEstado;
+  }),
+);
+
+const totalPendientes = computed(() => adelantos.value.filter((a) => a.estado === 'pendiente').length);
+const totalDescontados = computed(() => adelantos.value.filter((a) => a.estado === 'descontado').length);
+const totalAnulados = computed(() => adelantos.value.filter((a) => a.estado === 'anulado').length);
+
+// TablaListado solo tiene noción de "activos/inactivos" (dos estados); un adelanto
+// tiene tres. Se mapea "activo" = todavía vigente (pendiente o descontado, no
+// cancelado) e "inactivo" = anulado, para reutilizar el mismo pie de tabla. El
+// desglose real de los tres estados se ve arriba, en las tarjetas.
+const totalVigentes = computed(() => adelantos.value.length - totalAnulados.value);
+
+const tarjetasEstadisticas = computed(() => [
+  { etiqueta: 'Pendientes', valor: totalPendientes.value, icono: 'bi-hourglass-split', clase: 'bg-warning-subtle text-warning-emphasis' },
+  { etiqueta: 'Descontados', valor: totalDescontados.value, icono: 'bi-check-circle', clase: 'bg-success-subtle text-success' },
+  { etiqueta: 'Anulados', valor: totalAnulados.value, icono: 'bi-slash-circle', clase: 'bg-danger-subtle text-danger' },
+  { etiqueta: 'Total de Adelantos', valor: adelantos.value.length, icono: 'bi-plus-circle', clase: 'bg-primary-subtle text-primary-emphasis' },
+]);
+
+function puedeEditar(adelanto: Adelanto) {
+  return adelanto.estado === 'pendiente' && Number(adelanto.saldo_pendiente) === Number(adelanto.monto_total);
+}
+
+function abrirEdicion(adelanto: Adelanto) {
+  adelantoSeleccionado.value = adelanto;
+  abrirModal('modalEditarAdelanto');
+}
+
+function abrirAnular(adelanto: Adelanto) {
+  errorAnular.value = null;
+  adelantoAAnular.value = adelanto;
+  abrirModal('modalAnularAdelanto');
+}
+
+async function onGuardarAdelanto(datos: DatosNuevoAdelanto) {
+  errorCreacion.value = null;
+
+  if (!datos.id_empleado || !datos.monto_total || datos.monto_total <= 0 || !datos.fecha) {
+    errorCreacion.value = 'Completa el empleado, un monto mayor a 0 y la fecha';
+    return;
+  }
+
+  guardandoCreacion.value = true;
+
+  try {
+    await api.post('/adelantos', {
+      id_empleado: datos.id_empleado,
+      monto_total: datos.monto_total,
+      fecha: datos.fecha,
+    });
+    refCrearAdelanto.value?.cerrar();
+    await cargarAdelantos();
+    refAvisoExito.value?.mostrar('Adelanto creado correctamente');
+  } catch (err: any) {
+    errorCreacion.value = err.response?.data?.message ?? 'No se pudo crear el adelanto';
+  } finally {
+    guardandoCreacion.value = false;
+  }
+}
+
+async function onEditarAdelanto(datos: DatosEdicionAdelanto) {
+  errorEdicion.value = null;
+
+  if (!datos.id_empleado || !datos.monto_total || datos.monto_total <= 0 || !datos.fecha) {
+    errorEdicion.value = 'Completa el empleado, un monto mayor a 0 y la fecha';
+    return;
+  }
+
+  guardandoEdicion.value = true;
+
+  try {
+    await api.patch(`/adelantos/${datos.id_adelanto}`, {
+      id_empleado: datos.id_empleado,
+      monto_total: datos.monto_total,
+      fecha: datos.fecha,
+    });
+    refEditarAdelanto.value?.cerrar();
+    await cargarAdelantos();
+    refAvisoExito.value?.mostrar('Adelanto actualizado correctamente');
+  } catch (err: any) {
+    errorEdicion.value = err.response?.data?.message ?? 'No se pudo actualizar el adelanto';
+  } finally {
+    guardandoEdicion.value = false;
+  }
+}
+
+async function onConfirmarAnular() {
+  if (!adelantoAAnular.value) {
+    return;
+  }
+  errorAnular.value = null;
+  anulando.value = true;
+
+  try {
+    await api.patch(`/adelantos/${adelantoAAnular.value.id_adelanto}/estado`, { activo: false });
+    refAnularAdelanto.value?.cerrar();
+    await cargarAdelantos();
+    refAvisoExito.value?.mostrar('Adelanto anulado correctamente');
+  } catch (err: any) {
+    errorAnular.value = err.response?.data?.message ?? 'No se pudo anular el adelanto';
+  } finally {
+    anulando.value = false;
+  }
+}
+</script>
+
+<template>
+  <div class="pagina-adelantos min-vh-100 bg-light">
+    <AvisoExito ref="refAvisoExito" />
+
+    <div class="container-fluid p-4">
+      <div class="mb-4">
+        <h1 class="fuente-marca fs-4 text-dark mb-1">Gestión de Adelantos</h1>
+        <p class="text-secondary mb-0">Registrar adelantos de salario y darles seguimiento hasta que se descuenten.</p>
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div v-if="permisosService.puede('adelantos', 'ver')" class="d-flex flex-wrap gap-2">
+          <div class="input-group" style="max-width: 280px">
+            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+            <input
+              v-model="busqueda"
+              type="text"
+              class="form-control"
+              placeholder="Buscar por empleado…"
+            />
+          </div>
+          <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
+            <option value="">Todos los estados</option>
+            <option value="pendiente">Pendientes</option>
+            <option value="descontado">Descontados</option>
+            <option value="anulado">Anulados</option>
+          </select>
+        </div>
+        <button
+          v-if="permisosService.puede('adelantos', 'crear')"
+          type="button"
+          class="btn btn-primary"
+          @click="abrirModal('modalCrearAdelanto')"
+        >
+          <i class="bi bi-plus-lg me-1"></i>Nuevo Adelanto
+        </button>
+      </div>
+
+      <AvisoError :mensaje="error" variante="pagina" />
+
+      <div v-if="!permisosService.puede('adelantos', 'ver')" class="alert alert-secondary">
+        No tienes permiso para ver el listado de adelantos.
+      </div>
+
+      <template v-else>
+      <TarjetasEstadisticas :tarjetas="tarjetasEstadisticas" :columnas-md="4" />
+
+      <TablaListado
+        :items="adelantosFiltrados"
+        :cargando="cargando"
+        :cantidad-columnas="6"
+        nombre-entidad-plural="adelantos"
+        :total-sin-filtrar="adelantos.length"
+        :total-activos="totalVigentes"
+        :total-inactivos="totalAnulados"
+      >
+        <template #encabezado>
+          <tr>
+            <th>Empleado</th>
+            <th>Fecha</th>
+            <th class="text-end">Monto Total</th>
+            <th class="text-end">Saldo Pendiente</th>
+            <th>Estado</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </template>
+        <template #fila="{ item: adelanto }">
+          <tr>
+            <td class="fw-semibold text-dark">{{ adelanto.nombre }} {{ adelanto.apellido }}</td>
+            <td>{{ String(adelanto.fecha).slice(0, 10) }}</td>
+            <td class="text-end">Q{{ Number(adelanto.monto_total).toFixed(2) }}</td>
+            <td class="text-end">Q{{ Number(adelanto.saldo_pendiente).toFixed(2) }}</td>
+            <td>
+              <span
+                class="badge rounded-pill"
+                :class="{
+                  'bg-warning-subtle text-warning-emphasis': adelanto.estado === 'pendiente',
+                  'bg-success-subtle text-success': adelanto.estado === 'descontado',
+                  'bg-danger-subtle text-danger': adelanto.estado === 'anulado',
+                }"
+              >
+                {{ adelanto.estado.toUpperCase() }}
+              </span>
+            </td>
+            <td class="text-center">
+              <div class="btn-group" role="group">
+                <button
+                  v-if="permisosService.puede('adelantos', 'editar') && puedeEditar(adelanto)"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Editar"
+                  @click="abrirEdicion(adelanto)"
+                >
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button
+                  v-if="permisosService.puede('adelantos', 'editar') && !puedeEditar(adelanto) && adelanto.estado !== 'anulado'"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  disabled
+                  title="Ya tiene abonos aplicados, no se puede editar"
+                >
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button
+                  v-if="permisosService.puede('adelantos', 'anular') && adelanto.estado !== 'anulado'"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Anular"
+                  @click="abrirAnular(adelanto)"
+                >
+                  <i class="bi bi-slash-circle"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </template>
+      </TablaListado>
+      </template>
+    </div>
+
+    <CrearAdelanto
+      ref="refCrearAdelanto"
+      :empleados="empleadosDisponibles"
+      :guardando="guardandoCreacion"
+      :error="errorCreacion"
+      @guardar="onGuardarAdelanto"
+    />
+
+    <EditarAdelanto
+      ref="refEditarAdelanto"
+      :adelanto="adelantoSeleccionado"
+      :empleados="empleadosDisponibles"
+      :guardando="guardandoEdicion"
+      :error="errorEdicion"
+      @guardar="onEditarAdelanto"
+    />
+
+    <AnularAdelanto
+      ref="refAnularAdelanto"
+      :adelanto="adelantoAAnular"
+      :guardando="anulando"
+      :error="errorAnular"
+      @confirmar="onConfirmarAnular"
+    />
+  </div>
+</template>
+
+<style scoped>
+/* La paleta institucional (--bs-primary/--bs-dark/etc.) ya no se redeclara
+   aquí: vive una sola vez en src/assets/tema.css (:root) y se hereda. */
+.pagina-adelantos {
+  font-family: 'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #1f2937;
+}
+
+.fuente-marca {
+  font-family: Merriweather, Georgia, serif;
+}
+
+.pagina-adelantos .btn-primary {
+  --bs-btn-bg: var(--bs-primary);
+  --bs-btn-border-color: var(--bs-primary);
+  --bs-btn-hover-bg: var(--bs-dark);
+  --bs-btn-hover-border-color: var(--bs-dark);
+}
+
+.pagina-adelantos .btn-outline-secondary {
+  --bs-btn-color: var(--bs-dark);
+  --bs-btn-hover-bg: var(--bs-dark);
+  --bs-btn-hover-border-color: var(--bs-dark);
+}
+
+.pagina-adelantos .form-control:focus,
+.pagina-adelantos .form-select:focus {
+  border-color: var(--bs-primary);
+  box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.15);
+}
+
+.pagina-adelantos thead th {
+  background: var(--bs-dark);
+  color: #fff;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: none;
+}
+</style>

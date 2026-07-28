@@ -72,7 +72,13 @@ const tarjetasEstadisticas = computed(() => [
   { etiqueta: 'Total de Permisos', valor: permisos.value.length, icono: 'bi-key', clase: 'bg-warning-subtle text-warning-emphasis' },
 ]);
 
+function abrirCreacion() {
+  errorCreacion.value = null;
+  abrirModal('modalCrearPermiso');
+}
+
 function abrirEdicion(permiso: Permiso) {
+  errorEdicion.value = null;
   permisoSeleccionado.value = permiso;
   abrirModal('modalEditarPermiso');
 }
@@ -167,7 +173,7 @@ async function alternarEstadoPermiso(permiso: Permiso) {
           v-if="permisosService.puede('permisos', 'crear')"
           type="button"
           class="btn btn-primary"
-          @click="abrirModal('modalCrearPermiso')"
+          @click="abrirCreacion"
         >
           <i class="bi bi-plus-lg me-1"></i>Nuevo Permiso
         </button>

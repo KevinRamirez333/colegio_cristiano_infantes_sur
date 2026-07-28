@@ -123,17 +123,25 @@ const tarjetasEstadisticas = computed(() => [
   { etiqueta: 'Total de Usuarios', valor: usuarios.value.length, icono: 'bi-people', clase: 'bg-warning-subtle text-warning-emphasis' },
 ]);
 
+function abrirCreacion() {
+  errorCreacion.value = null;
+  abrirModal('modalCrearUsuario');
+}
+
 function abrirEdicion(usuario: Usuario) {
+  errorEdicion.value = null;
   usuarioSeleccionado.value = usuario;
   abrirModal('modalEditarUsuario');
 }
 
 function abrirRestablecer(usuario: Usuario) {
+  errorRestablecer.value = null;
   usuarioParaRestablecer.value = usuario;
   abrirModal('modalRestablecerContrasena');
 }
 
 function abrirPermisosEspeciales(usuario: Usuario) {
+  errorPermisosEspeciales.value = null;
   usuarioParaPermisosEspeciales.value = usuario;
   abrirModal('modalPermisosEspecialesUsuario');
   cargarPermisosEspeciales(usuario.id_usuario);
@@ -297,7 +305,7 @@ async function onRestablecerContrasena(datos: DatosRestablecerContrasena) {
           v-if="permisosService.puede('usuarios', 'crear')"
           type="button"
           class="btn btn-primary"
-          @click="abrirModal('modalCrearUsuario')"
+          @click="abrirCreacion"
         >
           <i class="bi bi-plus-lg me-1"></i>Nuevo Usuario
         </button>
