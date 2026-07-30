@@ -8,8 +8,18 @@ import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CrearAlumno from './CrearAlumno.vue';
 import EditarAlumno from './EditarAlumno.vue';
-import type { Alumno, DatosEdicionAlumno, DatosNuevoAlumno } from './tipos';
+import EncargadosDeAlumno from './EncargadosDeAlumno.vue';
+import type {
+  Alumno,
+  DatosDesvincularEncargado,
+  DatosEdicionAlumno,
+  DatosNuevoAlumno,
+  DatosVincularEncargado,
+  EncargadoDeAlumno,
+  EncargadoDisponible,
+} from './tipos';
 import { abrirModal } from '@/utils/modal';
+import { formatearFecha } from '@/utils/formatearFecha';
 
 const alumnos = ref<Alumno[]>([]);
 const cargando = ref(false);
@@ -45,6 +55,14 @@ const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<string | null>(null);
+const alumnoParaEncargados = ref<Alumno | null>(null);
+const refEncargadosDeAlumno = ref<InstanceType<typeof EncargadosDeAlumno> | null>(null);
+const catalogoEncargados = ref<EncargadoDisponible[]>([]);
+const encargadosVinculadosAlumno = ref<EncargadoDeAlumno[]>([]);
+const cargandoEncargadosVinculados = ref(false);
+const guardandoEncargadoVinculado = ref(false);
+const idDesvinculandoEncargado = ref<number | null>(null);
+const errorEncargadosVinculados = ref<string | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -138,6 +156,61 @@ async function alternarEstadoAlumno(alumno: Alumno) {
     idCambiandoEstado.value = null;
   }
 }
+
+function abrirEncargadosDeAlumno(alumno: Alumno) {
+  errorEncargadosVinculados.value = null;
+  alumnoParaEncargados.value = alumno;
+  abrirModal('modalEncargadosDeAlumno');
+  cargarEncargadosVinculados(alumno.id_alumno);
+}
+
+async function cargarEncargadosVinculados(idAlumno: string) {
+  cargandoEncargadosVinculados.value = true;
+  errorEncargadosVinculados.value = null;
+
+  try {
+    const [resCatalogo, resVinculados] = await Promise.all([
+      api.get('/encargados'),
+      api.get(`/alumnos/${idAlumno}/encargados`),
+    ]);
+    catalogoEncargados.value = resCatalogo.data;
+    encargadosVinculadosAlumno.value = resVinculados.data;
+  } catch (err) {
+    errorEncargadosVinculados.value = 'No se pudieron cargar los encargados vinculados';
+  } finally {
+    cargandoEncargadosVinculados.value = false;
+  }
+}
+
+async function onVincularEncargado(datos: DatosVincularEncargado) {
+  errorEncargadosVinculados.value = null;
+  guardandoEncargadoVinculado.value = true;
+
+  try {
+    await api.put(`/alumnos/${datos.id_alumno}/encargados/${datos.id_encargado}`);
+    await Promise.all([cargarEncargadosVinculados(datos.id_alumno), cargarAlumnos()]);
+    refAvisoExito.value?.mostrar('Encargado vinculado correctamente');
+  } catch (err: any) {
+    errorEncargadosVinculados.value = err.response?.data?.message ?? 'No se pudo vincular el encargado';
+  } finally {
+    guardandoEncargadoVinculado.value = false;
+  }
+}
+
+async function onDesvincularEncargado(datos: DatosDesvincularEncargado) {
+  idDesvinculandoEncargado.value = datos.id_encargado;
+  errorEncargadosVinculados.value = null;
+
+  try {
+    await api.patch(`/alumnos/${datos.id_alumno}/encargados/${datos.id_encargado}/estado`);
+    await Promise.all([cargarEncargadosVinculados(datos.id_alumno), cargarAlumnos()]);
+    refAvisoExito.value?.mostrar('Encargado desvinculado correctamente');
+  } catch (err) {
+    errorEncargadosVinculados.value = 'No se pudo desvincular el encargado';
+  } finally {
+    idDesvinculandoEncargado.value = null;
+  }
+}
 </script>
 
 <template>
@@ -189,7 +262,7 @@ async function alternarEstadoAlumno(alumno: Alumno) {
       <TablaListado
         :items="alumnosFiltrados"
         :cargando="cargando"
-        :cantidad-columnas="8"
+        :cantidad-columnas="9"
         nombre-entidad-plural="estudiantes"
         :total-sin-filtrar="alumnos.length"
         :total-activos="totalActivos"
@@ -203,6 +276,7 @@ async function alternarEstadoAlumno(alumno: Alumno) {
             <th>Fecha Nacimiento</th>
             <th>Género</th>
             <th>Dirección</th>
+            <th>Encargados</th>
             <th>Estado</th>
             <th class="text-center">Acciones</th>
           </tr>
@@ -212,9 +286,10 @@ async function alternarEstadoAlumno(alumno: Alumno) {
             <td class="fw-semibold text-dark">{{ alumno.id_alumno }}</td>
             <td>{{ alumno.nombre }} {{ alumno.apellido }}</td>
             <td>{{ alumno.cui || '—' }}</td>
-            <td>{{ alumno.fecha_nacimiento ? String(alumno.fecha_nacimiento).slice(0, 10) : '—' }}</td>
+            <td>{{ alumno.fecha_nacimiento ? formatearFecha(String(alumno.fecha_nacimiento)) : '—' }}</td>
             <td>{{ alumno.genero === 'M' ? 'Masculino' : alumno.genero === 'F' ? 'Femenino' : '—' }}</td>
             <td>{{ alumno.direccion || '—' }}</td>
+            <td>{{ alumno.encargados || '—' }}</td>
             <td>
               <span
                 class="badge rounded-pill"
@@ -244,6 +319,15 @@ async function alternarEstadoAlumno(alumno: Alumno) {
                 >
                   <i class="bi" :class="alumno.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
+                <button
+                  v-if="permisosService.puede('alumnos', 'gestionar encargados')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Encargados"
+                  @click="abrirEncargadosDeAlumno(alumno)"
+                >
+                  <i class="bi bi-people"></i>
+                </button>
               </div>
             </td>
           </tr>
@@ -265,6 +349,19 @@ async function alternarEstadoAlumno(alumno: Alumno) {
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarAlumno"
+    />
+
+    <EncargadosDeAlumno
+      ref="refEncargadosDeAlumno"
+      :alumno="alumnoParaEncargados"
+      :catalogo="catalogoEncargados"
+      :vinculados="encargadosVinculadosAlumno"
+      :cargando="cargandoEncargadosVinculados"
+      :guardando="guardandoEncargadoVinculado"
+      :id-desactivando="idDesvinculandoEncargado"
+      :error="errorEncargadosVinculados"
+      @vincular="onVincularEncargado"
+      @desvincular="onDesvincularEncargado"
     />
   </div>
 </template>

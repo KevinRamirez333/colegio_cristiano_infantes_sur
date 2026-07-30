@@ -66,6 +66,7 @@ const rutaPorClave: Record<string, string> = {
   salarios: 'gestion-salarios',
   adelantos: 'gestion-adelantos',
   alumnos: 'gestion-alumnos',
+  'padres-encargados': 'gestion-encargados',
 };
 
 // El permiso de un enlace normalmente coincide con su clave, salvo cuando el
@@ -74,6 +75,7 @@ const rutaPorClave: Record<string, string> = {
 const permisoModuloPorClave: Record<string, string> = {
   'tipos-empleado': 'tipos de empleado',
   'ciclo-escolar': 'Ciclo Escolar',
+  'padres-encargados': 'encargados',
 };
 
 // El enlace activo se calcula a partir de la ruta actual (meta.clave),

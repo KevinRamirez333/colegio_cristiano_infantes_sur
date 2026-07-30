@@ -1,4 +1,4 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, PUT, route } from 'awilix-express';
 import { AlumnoServiceInterface } from '../services/interfaces/alumno.service.interface';
 import { Alumno } from '../services/repositories/domain/alumno';
 
@@ -83,6 +83,42 @@ export class AlumnoController {
       }
     } catch (error) {
       res.status(500).send('Error al actualizar el estado del alumno');
+    }
+  }
+  @route('/:id/encargados')
+  @GET()
+  public async obtenerEncargadosDeAlumno(req: any, res: any) {
+    try {
+      const id = req.params.id;
+      const encargados = await this.alumnoService.obtenerEncargadosDeAlumno(id);
+      res.status(200).send(encargados);
+    } catch (error) {
+      res.status(500).send('Error al obtener los encargados del alumno');
+    }
+  }
+  @route('/:id/encargados/:idEncargado')
+  @PUT()
+  public async vincularEncargadoAAlumno(req: any, res: any) {
+    try {
+      const id = req.params.id;
+      const idEncargado = parseInt(req.params.idEncargado);
+      await this.alumnoService.vincularEncargadoAAlumno(id, idEncargado);
+      res.status(200).send({ message: 'Encargado vinculado correctamente al alumno' });
+    } catch (error) {
+      const err = error as Error;
+      res.status(500).send({ message: err.message });
+    }
+  }
+  @route('/:id/encargados/:idEncargado/estado')
+  @PATCH()
+  public async desvincularEncargadoDeAlumno(req: any, res: any) {
+    try {
+      const id = req.params.id;
+      const idEncargado = parseInt(req.params.idEncargado);
+      await this.alumnoService.desvincularEncargadoDeAlumno(id, idEncargado);
+      res.status(200).send({ message: 'Encargado desvinculado correctamente del alumno' });
+    } catch (error) {
+      res.status(500).send('Error al desvincular el encargado del alumno');
     }
   }
 }

@@ -1,0 +1,67 @@
+import { EncargadoRepository } from '../../encargado.repository';
+import { Encargado } from '../../domain/encargado';
+import { AlumnoDeEncargado } from '../../domain/alumnoDeEncargado';
+import connector from '../../../../common/persistence/persistence.mysql';
+
+export class EncargadoRepositoryMySQL implements EncargadoRepository {
+  async crearEncargado(encargado: Encargado): Promise<number> {
+    const query = 'insert into encargados (nombre, apellido, telefono, direccion) values (?, ?, ?, ?)';
+    const [result]: any = await connector.query(query, [
+      encargado.nombre,
+      encargado.apellido,
+      encargado.telefono ?? null,
+      encargado.direccion ?? null,
+    ]);
+    return result.insertId;
+  }
+  async obtenerEncargados(): Promise<Encargado[]> {
+    const query = `SELECT e.id_encargado, e.nombre, e.apellido, e.telefono, e.direccion,
+      CASE WHEN e.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
+      (SELECT GROUP_CONCAT(CONCAT(al.nombre, ' ', al.apellido) SEPARATOR ', ')
+       FROM alumno_encargado ae JOIN alumnos al ON al.id_alumno = ae.id_alumno
+       WHERE ae.id_encargado = e.id_encargado AND ae.estado = 1) AS alumnos
+      FROM encargados e`;
+    const [rows]: any = await connector.query(query);
+    return rows;
+  }
+  async obtenerEncargadoPorId(id: number): Promise<Encargado | null> {
+    const query = `SELECT e.id_encargado, e.nombre, e.apellido, e.telefono, e.direccion,
+      CASE WHEN e.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
+      (SELECT GROUP_CONCAT(CONCAT(al.nombre, ' ', al.apellido) SEPARATOR ', ')
+       FROM alumno_encargado ae JOIN alumnos al ON al.id_alumno = ae.id_alumno
+       WHERE ae.id_encargado = e.id_encargado AND ae.estado = 1) AS alumnos
+      FROM encargados e WHERE e.id_encargado = ?`;
+    const [rows]: any = await connector.query(query, [id]);
+    if (rows.length === 0) {
+      return null;
+    }
+    return rows[0] as Encargado;
+  }
+  async actualizarEncargado(id: number, encargado: Encargado): Promise<void> {
+    const query = 'update encargados set nombre = ?, apellido = ?, telefono = ?, direccion = ? where id_encargado = ?';
+    await connector.query(query, [
+      encargado.nombre,
+      encargado.apellido,
+      encargado.telefono ?? null,
+      encargado.direccion ?? null,
+      id,
+    ]);
+  }
+  async activarEncargado(id: number): Promise<void> {
+    const query = 'update encargados set estado = 1 where id_encargado = ?';
+    await connector.query(query, [id]);
+  }
+  async desactivarEncargado(id: number): Promise<void> {
+    const query = 'update encargados set estado = 0 where id_encargado = ?';
+    await connector.query(query, [id]);
+  }
+  async obtenerAlumnosDeEncargado(idEncargado: number): Promise<AlumnoDeEncargado[]> {
+    const query = `SELECT al.id_alumno, al.nombre, al.apellido,
+      CASE WHEN ae.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
+      FROM alumno_encargado ae
+      INNER JOIN alumnos al ON al.id_alumno = ae.id_alumno
+      WHERE ae.id_encargado = ?`;
+    const [rows]: any = await connector.query(query, [idEncargado]);
+    return rows;
+  }
+}

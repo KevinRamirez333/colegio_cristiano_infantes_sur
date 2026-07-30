@@ -1,0 +1,398 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import api from '@/services/api';
+import permisosService from '@/services/permisos.service';
+import AvisoExito from '@/components/alertas/AvisoExito.vue';
+import AvisoError from '@/components/alertas/AvisoError.vue';
+import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
+import TablaListado from '@/components/tablas/TablaListado.vue';
+import CrearEncargado from './CrearEncargado.vue';
+import EditarEncargado from './EditarEncargado.vue';
+import AlumnosDeEncargado from './AlumnosDeEncargado.vue';
+import type {
+  AlumnoDeEncargado,
+  AlumnoDisponible,
+  DatosDesvincularAlumno,
+  DatosEdicionEncargado,
+  DatosNuevoEncargado,
+  DatosVincularAlumno,
+  Encargado,
+} from './tipos';
+import { abrirModal } from '@/utils/modal';
+
+const encargados = ref<Encargado[]>([]);
+const cargando = ref(false);
+const error = ref('');
+
+async function cargarEncargados() {
+  cargando.value = true;
+  error.value = '';
+
+  try {
+    const response = await api.get('/encargados');
+    encargados.value = response.data;
+  } catch (err) {
+    error.value = 'No se pudieron cargar los encargados';
+  } finally {
+    cargando.value = false;
+  }
+}
+
+onMounted(() => {
+  if (permisosService.puede('encargados', 'ver')) {
+    cargarEncargados();
+  }
+});
+
+const busqueda = ref('');
+const filtroEstado = ref('');
+const encargadoSeleccionado = ref<Encargado | null>(null);
+const refCrearEncargado = ref<InstanceType<typeof CrearEncargado> | null>(null);
+const refEditarEncargado = ref<InstanceType<typeof EditarEncargado> | null>(null);
+const guardandoCreacion = ref(false);
+const errorCreacion = ref<string | null>(null);
+const guardandoEdicion = ref(false);
+const errorEdicion = ref<string | null>(null);
+const idCambiandoEstado = ref<number | null>(null);
+const encargadoParaAlumnos = ref<Encargado | null>(null);
+const refAlumnosDeEncargado = ref<InstanceType<typeof AlumnosDeEncargado> | null>(null);
+const catalogoAlumnos = ref<AlumnoDisponible[]>([]);
+const alumnosVinculadosEncargado = ref<AlumnoDeEncargado[]>([]);
+const cargandoAlumnosVinculados = ref(false);
+const guardandoAlumnoVinculado = ref(false);
+const idDesvinculandoAlumno = ref<string | null>(null);
+const errorAlumnosVinculados = ref<string | null>(null);
+
+const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
+
+const encargadosFiltrados = computed(() =>
+  encargados.value.filter((e) => {
+    const texto = `${e.nombre} ${e.apellido}`.toLowerCase();
+    const coincideTexto = texto.includes(busqueda.value.toLowerCase());
+    const coincideEstado = !filtroEstado.value || e.estado === filtroEstado.value;
+    return coincideTexto && coincideEstado;
+  }),
+);
+
+const totalActivos = computed(() => encargados.value.filter((e) => e.estado === 'activo').length);
+const totalInactivos = computed(() => encargados.value.filter((e) => e.estado === 'inactivo').length);
+
+const tarjetasEstadisticas = computed(() => [
+  { etiqueta: 'Encargados Activos', valor: totalActivos.value, icono: 'bi-check-circle', clase: 'bg-success-subtle text-success' },
+  { etiqueta: 'Encargados Inactivos', valor: totalInactivos.value, icono: 'bi-slash-circle', clase: 'bg-danger-subtle text-danger' },
+  { etiqueta: 'Total de Encargados', valor: encargados.value.length, icono: 'bi-people', clase: 'bg-warning-subtle text-warning-emphasis' },
+]);
+
+function abrirCreacion() {
+  errorCreacion.value = null;
+  abrirModal('modalCrearEncargado');
+}
+
+function abrirEdicion(encargado: Encargado) {
+  errorEdicion.value = null;
+  encargadoSeleccionado.value = encargado;
+  abrirModal('modalEditarEncargado');
+}
+
+async function onGuardarEncargado(datos: DatosNuevoEncargado) {
+  errorCreacion.value = null;
+  guardandoCreacion.value = true;
+
+  try {
+    await api.post('/encargados', {
+      nombre: datos.nombre,
+      apellido: datos.apellido,
+      telefono: datos.telefono || null,
+      direccion: datos.direccion || null,
+    });
+    refCrearEncargado.value?.cerrar();
+    await cargarEncargados();
+    refAvisoExito.value?.mostrar('Encargado creado correctamente');
+  } catch (err: any) {
+    errorCreacion.value = err.response?.data?.message ?? 'No se pudo guardar el encargado';
+  } finally {
+    guardandoCreacion.value = false;
+  }
+}
+
+async function onEditarEncargado(datos: DatosEdicionEncargado) {
+  errorEdicion.value = null;
+  guardandoEdicion.value = true;
+
+  try {
+    await api.patch(`/encargados/${datos.id_encargado}`, {
+      nombre: datos.nombre,
+      apellido: datos.apellido,
+      telefono: datos.telefono || null,
+      direccion: datos.direccion || null,
+    });
+    refEditarEncargado.value?.cerrar();
+    await cargarEncargados();
+    refAvisoExito.value?.mostrar('Encargado actualizado correctamente');
+  } catch (err: any) {
+    errorEdicion.value = err.response?.data?.message ?? 'No se pudo actualizar el encargado';
+  } finally {
+    guardandoEdicion.value = false;
+  }
+}
+
+async function alternarEstadoEncargado(encargado: Encargado) {
+  idCambiandoEstado.value = encargado.id_encargado;
+  error.value = '';
+
+  try {
+    const activo = encargado.estado !== 'activo';
+    await api.patch(`/encargados/${encargado.id_encargado}/estado`, { activo });
+    await cargarEncargados();
+  } catch (err) {
+    error.value = 'No se pudo cambiar el estado del encargado';
+  } finally {
+    idCambiandoEstado.value = null;
+  }
+}
+
+function abrirAlumnosDeEncargado(encargado: Encargado) {
+  errorAlumnosVinculados.value = null;
+  encargadoParaAlumnos.value = encargado;
+  abrirModal('modalAlumnosDeEncargado');
+  cargarAlumnosVinculados(encargado.id_encargado);
+}
+
+async function cargarAlumnosVinculados(idEncargado: number) {
+  cargandoAlumnosVinculados.value = true;
+  errorAlumnosVinculados.value = null;
+
+  try {
+    const [resCatalogo, resVinculados] = await Promise.all([
+      api.get('/alumnos'),
+      api.get(`/encargados/${idEncargado}/alumnos`),
+    ]);
+    catalogoAlumnos.value = resCatalogo.data;
+    alumnosVinculadosEncargado.value = resVinculados.data;
+  } catch (err) {
+    errorAlumnosVinculados.value = 'No se pudieron cargar los alumnos vinculados';
+  } finally {
+    cargandoAlumnosVinculados.value = false;
+  }
+}
+
+async function onVincularAlumno(datos: DatosVincularAlumno) {
+  errorAlumnosVinculados.value = null;
+  guardandoAlumnoVinculado.value = true;
+
+  try {
+    await api.put(`/alumnos/${datos.id_alumno}/encargados/${datos.id_encargado}`);
+    await Promise.all([cargarAlumnosVinculados(datos.id_encargado), cargarEncargados()]);
+    refAvisoExito.value?.mostrar('Alumno vinculado correctamente');
+  } catch (err: any) {
+    errorAlumnosVinculados.value = err.response?.data?.message ?? 'No se pudo vincular el alumno';
+  } finally {
+    guardandoAlumnoVinculado.value = false;
+  }
+}
+
+async function onDesvincularAlumno(datos: DatosDesvincularAlumno) {
+  idDesvinculandoAlumno.value = datos.id_alumno;
+  errorAlumnosVinculados.value = null;
+
+  try {
+    await api.patch(`/alumnos/${datos.id_alumno}/encargados/${datos.id_encargado}/estado`);
+    await Promise.all([cargarAlumnosVinculados(datos.id_encargado), cargarEncargados()]);
+    refAvisoExito.value?.mostrar('Alumno desvinculado correctamente');
+  } catch (err) {
+    errorAlumnosVinculados.value = 'No se pudo desvincular el alumno';
+  } finally {
+    idDesvinculandoAlumno.value = null;
+  }
+}
+</script>
+
+<template>
+  <div class="pagina-encargados min-vh-100 bg-light">
+    <AvisoExito ref="refAvisoExito" />
+
+    <div class="container-fluid p-4">
+      <div class="mb-4">
+        <h1 class="fuente-marca fs-4 text-dark mb-1">Gestión de Padres o Encargados</h1>
+        <p class="text-secondary mb-0">Crear, modificar y desactivar los encargados de los estudiantes.</p>
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div v-if="permisosService.puede('encargados', 'ver')" class="d-flex flex-wrap gap-2">
+          <div class="input-group" style="max-width: 280px">
+            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+            <input
+              v-model="busqueda"
+              type="text"
+              class="form-control"
+              placeholder="Buscar por nombre o apellido…"
+            />
+          </div>
+          <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
+            <option value="">Todos los estados</option>
+            <option value="activo">Activos</option>
+            <option value="inactivo">Inactivos</option>
+          </select>
+        </div>
+        <button
+          v-if="permisosService.puede('encargados', 'crear')"
+          type="button"
+          class="btn btn-primary"
+          @click="abrirCreacion"
+        >
+          <i class="bi bi-plus-lg me-1"></i>Nuevo Encargado
+        </button>
+      </div>
+
+      <AvisoError :mensaje="error" variante="pagina" />
+
+      <div v-if="!permisosService.puede('encargados', 'ver')" class="alert alert-secondary">
+        No tienes permiso para ver el listado de encargados.
+      </div>
+
+      <template v-else>
+      <TarjetasEstadisticas :tarjetas="tarjetasEstadisticas" />
+
+      <TablaListado
+        :items="encargadosFiltrados"
+        :cargando="cargando"
+        :cantidad-columnas="7"
+        nombre-entidad-plural="encargados"
+        :total-sin-filtrar="encargados.length"
+        :total-activos="totalActivos"
+        :total-inactivos="totalInactivos"
+      >
+        <template #encabezado>
+          <tr>
+            <th>Nombre</th>
+            <th>Apellido</th>
+            <th>Teléfono</th>
+            <th>Dirección</th>
+            <th>Alumnos</th>
+            <th>Estado</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </template>
+        <template #fila="{ item: encargado }">
+          <tr>
+            <td class="fw-semibold text-dark">{{ encargado.nombre }}</td>
+            <td>{{ encargado.apellido }}</td>
+            <td>{{ encargado.telefono || '—' }}</td>
+            <td>{{ encargado.direccion || '—' }}</td>
+            <td>{{ encargado.alumnos || '—' }}</td>
+            <td>
+              <span
+                class="badge rounded-pill"
+                :class="encargado.estado === 'activo' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
+              >
+                {{ encargado.estado === 'activo' ? 'ACTIVO' : 'INACTIVO' }}
+              </span>
+            </td>
+            <td class="text-center">
+              <div class="btn-group" role="group">
+                <button
+                  v-if="permisosService.puede('encargados', 'editar')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Editar"
+                  @click="abrirEdicion(encargado)"
+                >
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button
+                  v-if="permisosService.puede('encargados', encargado.estado === 'activo' ? 'desactivar' : 'activar')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  :title="encargado.estado === 'activo' ? 'Desactivar' : 'Activar'"
+                  :disabled="idCambiandoEstado === encargado.id_encargado"
+                  @click="alternarEstadoEncargado(encargado)"
+                >
+                  <i class="bi" :class="encargado.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
+                </button>
+                <button
+                  v-if="permisosService.puede('encargados', 'gestionar alumnos')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Alumnos vinculados"
+                  @click="abrirAlumnosDeEncargado(encargado)"
+                >
+                  <i class="bi bi-mortarboard"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </template>
+      </TablaListado>
+      </template>
+    </div>
+
+    <CrearEncargado
+      ref="refCrearEncargado"
+      :guardando="guardandoCreacion"
+      :error="errorCreacion"
+      @guardar="onGuardarEncargado"
+    />
+
+    <EditarEncargado
+      ref="refEditarEncargado"
+      :encargado="encargadoSeleccionado"
+      :guardando="guardandoEdicion"
+      :error="errorEdicion"
+      @guardar="onEditarEncargado"
+    />
+
+    <AlumnosDeEncargado
+      ref="refAlumnosDeEncargado"
+      :encargado="encargadoParaAlumnos"
+      :catalogo="catalogoAlumnos"
+      :vinculados="alumnosVinculadosEncargado"
+      :cargando="cargandoAlumnosVinculados"
+      :guardando="guardandoAlumnoVinculado"
+      :id-desactivando="idDesvinculandoAlumno"
+      :error="errorAlumnosVinculados"
+      @vincular="onVincularAlumno"
+      @desvincular="onDesvincularAlumno"
+    />
+  </div>
+</template>
+
+<style scoped>
+/* La paleta institucional (--bs-primary/--bs-dark/etc.) ya no se redeclara
+   aquí: vive una sola vez en src/assets/tema.css (:root) y se hereda. */
+.pagina-encargados {
+  font-family: 'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #1f2937;
+}
+
+.fuente-marca {
+  font-family: Merriweather, Georgia, serif;
+}
+
+.pagina-encargados .btn-primary {
+  --bs-btn-bg: var(--bs-primary);
+  --bs-btn-border-color: var(--bs-primary);
+  --bs-btn-hover-bg: var(--bs-dark);
+  --bs-btn-hover-border-color: var(--bs-dark);
+}
+
+.pagina-encargados .btn-outline-secondary {
+  --bs-btn-color: var(--bs-dark);
+  --bs-btn-hover-bg: var(--bs-dark);
+  --bs-btn-hover-border-color: var(--bs-dark);
+}
+
+.pagina-encargados .form-control:focus,
+.pagina-encargados .form-select:focus {
+  border-color: var(--bs-primary);
+  box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.15);
+}
+
+.pagina-encargados thead th {
+  background: var(--bs-dark);
+  color: #fff;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: none;
+}
+</style>

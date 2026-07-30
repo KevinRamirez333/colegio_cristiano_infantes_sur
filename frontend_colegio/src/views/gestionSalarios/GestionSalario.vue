@@ -11,6 +11,7 @@ import DetalleSalario from './DetalleSalario.vue';
 import { NOMBRES_MESES } from '@/utils/meses';
 import type { CicloEscolarOpcion, DatosNuevaPlanilla, Planilla, PlanillaConDetalle } from './tipos';
 import { abrirModal } from '@/utils/modal';
+import { formatearFecha } from '@/utils/formatearFecha';
 
 const planillas = ref<Planilla[]>([]);
 const ciclos = ref<CicloEscolarOpcion[]>([]);
@@ -210,7 +211,7 @@ async function verDetalle(planilla: Planilla) {
           <tr>
             <td class="fw-semibold text-dark">{{ NOMBRES_MESES[planilla.mes - 1] }}</td>
             <td>{{ planilla.anio }}</td>
-            <td>{{ String(planilla.fecha_pago).slice(0, 10) }}</td>
+            <td>{{ formatearFecha(String(planilla.fecha_pago)) }}</td>
             <td>
               <span
                 class="badge rounded-pill"

@@ -234,6 +234,22 @@ CREATE TABLE alumnos (
     CONSTRAINT pk_alumno PRIMARY KEY (id_alumno)
 );
 
+-- Requerimiento 3: Gestión de padres o encargados
+CREATE TABLE encargados (
+    id_encargado INT AUTO_INCREMENT,
+    nombre       VARCHAR(100) NOT NULL,
+    apellido     VARCHAR(100) NOT NULL,
+    telefono     VARCHAR(20),
+    direccion       VARCHAR(150),
+    CONSTRAINT pk_encargado PRIMARY KEY (id_encargado)
+);
+CREATE TABLE alumno_encargado (
+    id_alumno    varchar(20) NOT NULL,
+    id_encargado INT NOT NULL,
+    CONSTRAINT pk_alumno_encargado PRIMARY KEY (id_alumno, id_encargado),
+    CONSTRAINT fk_ae_alumno        FOREIGN KEY (id_alumno)    REFERENCES alumnos(id_alumno),
+    CONSTRAINT fk_ae_encargado     FOREIGN KEY (id_encargado) REFERENCES encargados(id_encargado)
+);
 insert into tipos_empleado (nombre) values ('ADMINISTRATIVO');
 insert into cargos (nombre) values ('DOCENTE');
 
@@ -413,5 +429,62 @@ insert into rol_permiso (id_rol, id_permiso)
 select r.id_rol, p.id_permiso
 from roles r
 join permisos p on p.modulo = 'Alumnos'
+where r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Encargados: columna estado
+-- ================================================
+-- encargados ya existía sin `estado` (creada antes de decidir no eliminar
+-- físicamente los registros); se agrega la columna aparte, igual que se hizo
+-- con catedraticos/permisos/usuario_permiso.
+ALTER TABLE encargados
+    ADD COLUMN estado BOOLEAN NOT NULL DEFAULT TRUE;
+
+-- ================================================
+-- Permisos: módulo Encargados
+-- ================================================
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('ENCARGADOS.VER', 'Encargados', 'Ver', 'Ver_Encargados', 'Permite ver el listado de encargados.'),
+('ENCARGADOS.CREAR', 'Encargados', 'Crear', 'Crear_Encargados', 'Permite crear encargados.'),
+('ENCARGADOS.EDITAR', 'Encargados', 'Editar', 'Editar_Encargados', 'Permite editar encargados.'),
+('ENCARGADOS.ACTIVAR', 'Encargados', 'Activar', 'Activar_Encargados', 'Permite activar encargados.'),
+('ENCARGADOS.DESACTIVAR', 'Encargados', 'Desactivar', 'Desactivar_Encargados', 'Permite desactivar encargados.');
+
+-- Se otorgan al rol ADMINISTRADOR, igual que el resto de permisos del sistema.
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo = 'Encargados'
+where r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Vínculo Alumno-Encargado: estado e índice
+-- ================================================
+-- alumno_encargado ya existía sin `estado`; se agrega aparte, igual que
+-- catedraticos/encargados. El vínculo nunca se borra físicamente, solo se
+-- desactiva (estado = 0) y puede reactivarse (ON DUPLICATE KEY UPDATE).
+ALTER TABLE alumno_encargado
+    ADD COLUMN estado BOOLEAN NOT NULL DEFAULT TRUE;
+
+-- La PK compuesta (id_alumno, id_encargado) ya resuelve "encargados de este
+-- alumno" (WHERE id_alumno = ?). "Alumnos de este encargado"
+-- (WHERE id_encargado = ?) y el GROUP_CONCAT agregado en encargados sí
+-- necesitan un índice cuya columna líder sea id_encargado, pero NO hace falta
+-- crearlo: InnoDB ya generó uno implícito (fk_ae_encargado) al definir la
+-- FOREIGN KEY sobre id_encargado en el CREATE TABLE original. Un
+-- CREATE INDEX adicional aquí sería un duplicado exacto sin beneficio.
+
+-- ================================================
+-- Permisos: vínculo Alumno-Encargado
+-- ================================================
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('ALUMNOS.GESTIONAR.ENCARGADOS', 'Alumnos', 'Gestionar encargados', 'Gestionar_Encargados_Alumno', 'Permite vincular y desvincular encargados de un alumno.'),
+('ENCARGADOS.GESTIONAR.ALUMNOS', 'Encargados', 'Gestionar alumnos', 'Gestionar_Alumnos_Encargado', 'Permite vincular y desvincular alumnos de un encargado.');
+
+-- Se otorgan al rol ADMINISTRADOR, igual que el resto de permisos del sistema.
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.codigo in ('ALUMNOS.GESTIONAR.ENCARGADOS', 'ENCARGADOS.GESTIONAR.ALUMNOS')
 where r.nombre = 'ADMINISTRADOR';
 

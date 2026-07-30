@@ -7,4 +7,5 @@ export interface Alumno {
   genero?: 'M' | 'F' | null;
   direccion?: string | null;
   estado?: 'activo' | 'inactivo';
+  encargados?: string | null;
 }

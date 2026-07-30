@@ -1,6 +1,7 @@
 import { AlumnoServiceInterface } from './interfaces/alumno.service.interface';
 import { AlumnoRepository } from './repositories/alumno.repository';
 import { Alumno } from './repositories/domain/alumno';
+import { EncargadoDeAlumno } from './repositories/domain/encargadoDeAlumno';
 
 export class AlumnoService implements AlumnoServiceInterface {
   constructor(private alumnoRepository: AlumnoRepository) {}
@@ -76,5 +77,35 @@ export class AlumnoService implements AlumnoServiceInterface {
       }
       throw error;
     }
+  }
+  async obtenerEncargadosDeAlumno(idAlumno: string): Promise<EncargadoDeAlumno[]> {
+    if (!idAlumno) {
+      throw new Error('El id del estudiante es requerido');
+    }
+    const alumnoExistente = await this.alumnoRepository.obtenerAlumnoPorId(idAlumno);
+    if (!alumnoExistente) {
+      throw new Error('Estudiante no encontrado');
+    }
+    return await this.alumnoRepository.obtenerEncargadosDeAlumno(idAlumno);
+  }
+  async vincularEncargadoAAlumno(idAlumno: string, idEncargado: number): Promise<void> {
+    if (!idAlumno || !idEncargado) {
+      throw new Error('El id del estudiante y del encargado son requeridos');
+    }
+    const alumnoExistente = await this.alumnoRepository.obtenerAlumnoPorId(idAlumno);
+    if (!alumnoExistente) {
+      throw new Error('Estudiante no encontrado');
+    }
+    await this.alumnoRepository.vincularEncargadoAAlumno(idAlumno, idEncargado);
+  }
+  async desvincularEncargadoDeAlumno(idAlumno: string, idEncargado: number): Promise<void> {
+    if (!idAlumno || !idEncargado) {
+      throw new Error('El id del estudiante y del encargado son requeridos');
+    }
+    const alumnoExistente = await this.alumnoRepository.obtenerAlumnoPorId(idAlumno);
+    if (!alumnoExistente) {
+      throw new Error('Estudiante no encontrado');
+    }
+    await this.alumnoRepository.desvincularEncargadoDeAlumno(idAlumno, idEncargado);
   }
 }

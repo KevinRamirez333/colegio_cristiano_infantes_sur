@@ -11,6 +11,7 @@ import EditarAdelanto from './EditarAdelanto.vue';
 import AnularAdelanto from './AnularAdelanto.vue';
 import type { Adelanto, DatosEdicionAdelanto, DatosNuevoAdelanto, EmpleadoDisponible } from './tipos';
 import { abrirModal } from '@/utils/modal';
+import { formatearFecha } from '@/utils/formatearFecha';
 
 const adelantos = ref<Adelanto[]>([]);
 const empleadosDisponibles = ref<EmpleadoDisponible[]>([]);
@@ -252,7 +253,7 @@ async function onConfirmarAnular() {
         <template #fila="{ item: adelanto }">
           <tr>
             <td class="fw-semibold text-dark">{{ adelanto.nombre }} {{ adelanto.apellido }}</td>
-            <td>{{ String(adelanto.fecha).slice(0, 10) }}</td>
+            <td>{{ formatearFecha(String(adelanto.fecha)) }}</td>
             <td class="text-end">Q{{ Number(adelanto.monto_total).toFixed(2) }}</td>
             <td class="text-end">Q{{ Number(adelanto.saldo_pendiente).toFixed(2) }}</td>
             <td>

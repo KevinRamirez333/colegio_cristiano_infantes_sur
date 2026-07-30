@@ -1,5 +1,6 @@
 import { AlumnoRepository } from '../../alumno.repository';
 import { Alumno } from '../../domain/alumno';
+import { EncargadoDeAlumno } from '../../domain/encargadoDeAlumno';
 import connector from '../../../../common/persistence/persistence.mysql';
 
 export class AlumnoRepositoryMySQL implements AlumnoRepository {
@@ -21,18 +22,24 @@ export class AlumnoRepositoryMySQL implements AlumnoRepository {
   }
   async obtenerAlumnos(): Promise<Alumno[]> {
     const query = `SELECT
-      id_alumno, nombre, apellido, cui, fecha_nacimiento, genero, direccion,
-      CASE WHEN estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
-      FROM alumnos`;
+      a.id_alumno, a.nombre, a.apellido, a.cui, a.fecha_nacimiento, a.genero, a.direccion,
+      CASE WHEN a.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
+      (SELECT GROUP_CONCAT(CONCAT(e.nombre, ' ', e.apellido) SEPARATOR ', ')
+       FROM alumno_encargado ae JOIN encargados e ON e.id_encargado = ae.id_encargado
+       WHERE ae.id_alumno = a.id_alumno AND ae.estado = 1) AS encargados
+      FROM alumnos a`;
     const [rows]: any = await connector.query(query);
     return rows;
   }
   async obtenerAlumnoPorId(id: string): Promise<Alumno | null> {
     const query = `SELECT
-      id_alumno, nombre, apellido, cui, fecha_nacimiento, genero, direccion,
-      CASE WHEN estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
-      FROM alumnos
-      WHERE id_alumno = ?`;
+      a.id_alumno, a.nombre, a.apellido, a.cui, a.fecha_nacimiento, a.genero, a.direccion,
+      CASE WHEN a.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
+      (SELECT GROUP_CONCAT(CONCAT(e.nombre, ' ', e.apellido) SEPARATOR ', ')
+       FROM alumno_encargado ae JOIN encargados e ON e.id_encargado = ae.id_encargado
+       WHERE ae.id_alumno = a.id_alumno AND ae.estado = 1) AS encargados
+      FROM alumnos a
+      WHERE a.id_alumno = ?`;
     const [rows]: any = await connector.query(query, [id]);
     if (rows.length === 0) {
       return null;
@@ -61,5 +68,23 @@ export class AlumnoRepositoryMySQL implements AlumnoRepository {
       id,
     ];
     await connector.query(query, values);
+  }
+  async obtenerEncargadosDeAlumno(idAlumno: string): Promise<EncargadoDeAlumno[]> {
+    const query = `SELECT e.id_encargado, e.nombre, e.apellido, e.telefono,
+      CASE WHEN ae.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
+      FROM alumno_encargado ae
+      INNER JOIN encargados e ON e.id_encargado = ae.id_encargado
+      WHERE ae.id_alumno = ?`;
+    const [rows]: any = await connector.query(query, [idAlumno]);
+    return rows;
+  }
+  async vincularEncargadoAAlumno(idAlumno: string, idEncargado: number): Promise<void> {
+    const query = `insert into alumno_encargado (id_alumno, id_encargado, estado) values (?, ?, 1)
+      on duplicate key update estado = 1`;
+    await connector.query(query, [idAlumno, idEncargado]);
+  }
+  async desvincularEncargadoDeAlumno(idAlumno: string, idEncargado: number): Promise<void> {
+    const query = 'update alumno_encargado set estado = 0 where id_alumno = ? and id_encargado = ?';
+    await connector.query(query, [idAlumno, idEncargado]);
   }
 }
