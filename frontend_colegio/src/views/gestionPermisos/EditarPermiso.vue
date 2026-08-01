@@ -90,11 +90,11 @@ defineExpose({ cerrar });
     <div class="row g-2">
       <div class="col-6 mb-3">
         <label class="etiqueta-campo form-label">Módulo <span class="text-danger">*</span></label>
-        <input v-model="form.modulo" type="text" class="form-control" placeholder="ej: usuarios" />
+        <input v-model="form.modulo" type="text" class="form-control" placeholder="ej: usuarios" disabled />
       </div>
       <div class="col-6 mb-3">
         <label class="etiqueta-campo form-label">Acción <span class="text-danger">*</span></label>
-        <input v-model="form.accion" type="text" class="form-control" placeholder="ej: crear" />
+        <input v-model="form.accion" type="text" class="form-control" placeholder="ej: crear" disabled />
       </div>
     </div>
 

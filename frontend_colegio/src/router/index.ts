@@ -10,11 +10,14 @@ import GestionCargo from '@/views/gestionCargos/GestionCargo.vue';
 import GestionTipoEmpleado from '@/views/gestionTipoEmpleado/GestionTipoEmpleado.vue';
 import GestionEmpleado from '@/views/gestionEmpleados/GestionEmpleado.vue';
 import GestionCatedratico from '@/views/gestionCatedraticos/GestionCatedratico.vue';
+import GestionMateria from '@/views/gestionMaterias/GestionMateria.vue';
+import GestionLibro from '@/views/gestionLibros/GestionLibro.vue';
 import GestionCicloEscolar from '@/views/gestionCicloEscolar/GestionCicloEscolar.vue';
 import GestionSalario from '@/views/gestionSalarios/GestionSalario.vue';
 import GestionAdelanto from '@/views/gestionAdelantos/GestionAdelanto.vue';
 import GestionAlumno from '@/views/gestionAlumnos/GestionAlumno.vue';
 import GestionEncargado from '@/views/gestionEncargados/GestionEncargado.vue';
+import GestionSuspension from '@/views/gestionSuspensiones/GestionSuspension.vue';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -76,6 +79,18 @@ const router = createRouter({
           meta: { clave: 'catedraticos', permisoModulo: 'catedraticos' },
         },
         {
+          path: 'gestion-materias',
+          name: 'gestion-materias',
+          component: GestionMateria,
+          meta: { clave: 'materias', permisoModulo: 'materias' },
+        },
+        {
+          path: 'gestion-libros',
+          name: 'gestion-libros',
+          component: GestionLibro,
+          meta: { clave: 'libros', permisoModulo: 'libros' },
+        },
+        {
           path: 'gestion-ciclo-escolar',
           name: 'gestion-ciclo-escolar',
           component: GestionCicloEscolar,
@@ -104,6 +119,12 @@ const router = createRouter({
           name: 'gestion-encargados',
           component: GestionEncargado,
           meta: { clave: 'padres-encargados', permisoModulo: 'encargados' },
+        },
+        {
+          path: 'gestion-suspensiones',
+          name: 'gestion-suspensiones',
+          component: GestionSuspension,
+          meta: { clave: 'suspensiones', permisoModulo: 'suspensiones' },
         },
       ],
     },

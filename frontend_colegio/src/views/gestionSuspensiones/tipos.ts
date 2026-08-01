@@ -1,0 +1,42 @@
+/** Forma que expone GET /suspensiones. El ciclo escolar lo resuelve el backend
+ *  automáticamente (siempre es el ciclo activo al momento de crear), así que
+ *  no aparece aquí ni se pide en los formularios. */
+export interface Suspension {
+  id_suspension: number;
+  id_alumno: string;
+  nombre: string;
+  apellido: string;
+  motivo: string;
+  fecha_inicio: string;
+  fecha_fin: string;
+  observaciones: string | null;
+  estado: 'activa' | 'anulada';
+}
+
+/** Alumno tal como lo expone GET /alumnos (solo lo que necesita el buscador de este módulo). */
+export interface AlumnoDisponible {
+  id_alumno: string;
+  nombre: string;
+  apellido: string;
+  estado: 'activo' | 'inactivo';
+}
+
+/** Datos que emite el modal de creación (CrearSuspension.vue). */
+export interface DatosNuevaSuspension {
+  id_alumno: string;
+  motivo: string;
+  fecha_inicio: string;
+  fecha_fin: string;
+  observaciones: string;
+}
+
+/** Datos que emite el modal de edición (EditarSuspension.vue). No incluye id_alumno:
+ *  el alumno de una suspensión no se reasigna, si hace falta cambiar de alumno hay
+ *  que anular esta suspensión y crear una nueva. */
+export interface DatosEdicionSuspension {
+  id_suspension: number;
+  motivo: string;
+  fecha_inicio: string;
+  fecha_fin: string;
+  observaciones: string;
+}

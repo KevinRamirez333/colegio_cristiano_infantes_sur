@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { CargoDisponible, CargoTipoEmpleado, DatosAsignarCargo, DatosDesactivarCargo, TipoEmpleado } from './tipos';
 import { cerrarModal } from '@/utils/modal';
+import { crearBuscadorListado } from '@/utils/buscadorListado';
 
 const props = withDefaults(
   defineProps<{
@@ -27,9 +28,6 @@ const emit = defineEmits<{
   desactivar: [datos: DatosDesactivarCargo];
 }>();
 
-const idCargoElegido = ref<number | null>(null);
-const textoCargoBuscado = ref('');
-
 // Solo se puede elegir del catálogo un cargo activo que el tipo de empleado no
 // tenga ya vinculado. Si tuvo un vínculo y quedó inactivo, sigue apareciendo
 // aquí: volver a elegirlo desde este selector es lo que lo reactiva.
@@ -48,10 +46,12 @@ const vinculadosActivos = computed(() => props.vinculados.filter((v) => v.estado
 
 // El nombre del cargo es único en la BD (uq_cargo), así que sirve como texto de
 // búsqueda sin riesgo de ambigüedad entre dos opciones iguales.
-watch(textoCargoBuscado, (texto) => {
-  const cargo = catalogoDisponible.value.find((c) => c.nombre === texto);
-  idCargoElegido.value = cargo ? cargo.id_cargo : null;
-});
+const {
+  textoBuscado: textoCargoBuscado,
+  idElegido: idCargoElegido,
+  opcionesFiltradas,
+  limpiar: limpiarBusquedaCargo,
+} = crearBuscadorListado(catalogoDisponible, (c) => c.id_cargo, (c) => c.nombre);
 
 function asignar() {
   if (!props.tipoEmpleado || !idCargoElegido.value) {
@@ -61,8 +61,7 @@ function asignar() {
     id_tipo: props.tipoEmpleado.id_tipo,
     id_cargo: idCargoElegido.value,
   });
-  idCargoElegido.value = null;
-  textoCargoBuscado.value = '';
+  limpiarBusquedaCargo();
 }
 
 function desactivar(idCargo: number) {
@@ -143,7 +142,7 @@ defineExpose({ cerrar });
               autocomplete="off"
             />
             <datalist id="listaCargosDisponibles">
-              <option v-for="cargo in catalogoDisponible" :key="cargo.id_cargo" :value="cargo.nombre" />
+              <option v-for="cargo in opcionesFiltradas" :key="cargo.id_cargo" :value="cargo.nombre" />
             </datalist>
           </div>
           <div class="col-4 col-md-3 text-md-end">

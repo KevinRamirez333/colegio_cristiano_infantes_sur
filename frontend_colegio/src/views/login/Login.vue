@@ -41,7 +41,7 @@ const login = async () => {
   }
 };
 
-const togglePassword = () => {
+const   MostrarPassword = () => {
   showPassword.value = !showPassword.value;
 };
 </script>
@@ -147,7 +147,7 @@ const togglePassword = () => {
                 <button
                   type="button"
                   class="btn btn-outline-secondary"
-                  @click="togglePassword"
+                  @click="MostrarPassword"
                   :aria-label="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
                 >
                   <i :class="showPassword ? 'bi bi-eye-slash' : 'bi bi-eye'" aria-hidden="true"></i>
@@ -167,7 +167,7 @@ const togglePassword = () => {
             </button>
 
             <p class="text-secondary text-center small mt-4 mb-0">
-              © 2025 Colegio Cristiano Infantes del Sur· Todos los derechos reservados
+              © 2026 Colegio Cristiano Infantes del Sur· Todos los derechos reservados
             </p>
           </form>
         </section>

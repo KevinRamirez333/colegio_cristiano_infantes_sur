@@ -92,10 +92,9 @@ export class UsuarioRepositoryMySQL implements UsuarioRepository {
       SET password_hash = ?
       WHERE id_usuario = ?
       `;
-    console.log('Reset password de usuario con id:', id);
-    console.log('Nuevo hash de contraseña:', passwordHash);
-    const result = await connector.query(query, [passwordHash, id]);
-    console.log('Resultado de la actualización de contraseña:', result);
+
+    await connector.query(query, [passwordHash, id]);
+
   }
   async actualizarPassword(id: number, passwordHash: string): Promise<void> {
     const query = `

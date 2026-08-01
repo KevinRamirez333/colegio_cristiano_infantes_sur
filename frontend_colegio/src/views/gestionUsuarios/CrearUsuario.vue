@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, reactive } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { DatosNuevoUsuario, EmpleadoDisponible, RolDisponible } from './tipos';
 import { cerrarModal } from '@/utils/modal';
+import { crearBuscadorListado } from '@/utils/buscadorListado';
 
 const props = withDefaults(
   defineProps<{
@@ -24,13 +25,11 @@ const emit = defineEmits<{
 }>();
 
 const form = reactive({
-  idEmpleado: null as number | null,
   nombreUsuario: '',
   email: '',
   password: '',
   idRol: null as number | null,
 });
-const textoEmpleadoBuscado = ref('');
 
 // El <input> con <datalist> deja escribir y filtrar entre muchos empleados sin
 // necesidad de un componente de búsqueda propio. Cuando el texto coincide
@@ -42,23 +41,24 @@ function textoDeEmpleado(empleado: EmpleadoDisponible) {
 
 const empleadosDisponibles = computed(() => props.empleados);
 
-watch(textoEmpleadoBuscado, (texto) => {
-  const empleado = empleadosDisponibles.value.find((e) => textoDeEmpleado(e) === texto);
-  form.idEmpleado = empleado ? empleado.id_empleado : null;
-});
+const {
+  textoBuscado: textoEmpleadoBuscado,
+  idElegido: idEmpleadoElegido,
+  opcionesFiltradas,
+  limpiar: limpiarBusquedaEmpleado,
+} = crearBuscadorListado(empleadosDisponibles, (e) => e.id_empleado, textoDeEmpleado);
 
 function limpiarFormulario() {
-  form.idEmpleado = null;
   form.nombreUsuario = '';
   form.email = '';
   form.password = '';
   form.idRol = null;
-  textoEmpleadoBuscado.value = '';
+  limpiarBusquedaEmpleado();
 }
 
 function guardar() {
   emit('guardar', {
-    id_empleado: form.idEmpleado,
+    id_empleado: idEmpleadoElegido.value,
     nombre_usuario: form.nombreUsuario,
     email: form.email,
     password: form.password,
@@ -106,7 +106,7 @@ defineExpose({ cerrar });
       />
       <datalist id="listaEmpleadosDisponibles">
         <option
-          v-for="empleado in empleadosDisponibles"
+          v-for="empleado in opcionesFiltradas"
           :key="empleado.id_empleado"
           :value="textoDeEmpleado(empleado)"
         />

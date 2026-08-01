@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, reactive } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { DatosNuevoAdelanto, EmpleadoDisponible } from './tipos';
 import { cerrarModal } from '@/utils/modal';
+import { crearBuscadorListado } from '@/utils/buscadorListado';
 
 const props = withDefaults(
   defineProps<{
@@ -22,11 +23,9 @@ const emit = defineEmits<{
 }>();
 
 const form = reactive({
-  idEmpleado: null as number | null,
   montoTotal: null as number | null,
   fecha: '',
 });
-const textoEmpleadoBuscado = ref('');
 
 // El <input> con <datalist> deja escribir y filtrar entre muchos empleados sin
 // necesidad de un componente de búsqueda propio (mismo patrón que CrearUsuario.vue).
@@ -36,21 +35,22 @@ function textoDeEmpleado(empleado: EmpleadoDisponible) {
 
 const empleadosDisponibles = computed(() => props.empleados);
 
-watch(textoEmpleadoBuscado, (texto) => {
-  const empleado = empleadosDisponibles.value.find((e) => textoDeEmpleado(e) === texto);
-  form.idEmpleado = empleado ? empleado.id_empleado : null;
-});
+const {
+  textoBuscado: textoEmpleadoBuscado,
+  idElegido: idEmpleadoElegido,
+  opcionesFiltradas,
+  limpiar: limpiarBusquedaEmpleado,
+} = crearBuscadorListado(empleadosDisponibles, (e) => e.id_empleado, textoDeEmpleado);
 
 function limpiarFormulario() {
-  form.idEmpleado = null;
   form.montoTotal = null;
   form.fecha = '';
-  textoEmpleadoBuscado.value = '';
+  limpiarBusquedaEmpleado();
 }
 
 function guardar() {
   emit('guardar', {
-    id_empleado: form.idEmpleado,
+    id_empleado: idEmpleadoElegido.value,
     monto_total: form.montoTotal,
     fecha: form.fecha,
   });
@@ -96,7 +96,7 @@ defineExpose({ cerrar });
       />
       <datalist id="listaEmpleadosParaAdelanto">
         <option
-          v-for="empleado in empleadosDisponibles"
+          v-for="empleado in opcionesFiltradas"
           :key="empleado.id_empleado"
           :value="textoDeEmpleado(empleado)"
         />

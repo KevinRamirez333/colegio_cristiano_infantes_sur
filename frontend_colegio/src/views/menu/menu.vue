@@ -62,11 +62,14 @@ const rutaPorClave: Record<string, string> = {
   'tipos-empleado': 'gestion-tipos-empleado',
   empleados: 'gestion-empleados',
   catedraticos: 'gestion-catedraticos',
+  materias: 'gestion-materias',
+  libros: 'gestion-libros',
   'ciclo-escolar': 'gestion-ciclo-escolar',
   salarios: 'gestion-salarios',
   adelantos: 'gestion-adelantos',
   alumnos: 'gestion-alumnos',
   'padres-encargados': 'gestion-encargados',
+  suspensiones: 'gestion-suspensiones',
 };
 
 // El permiso de un enlace normalmente coincide con su clave, salvo cuando el

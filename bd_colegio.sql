@@ -253,6 +253,40 @@ CREATE TABLE alumno_encargado (
 insert into tipos_empleado (nombre) values ('ADMINISTRATIVO');
 insert into cargos (nombre) values ('DOCENTE');
 
+
+-- Requerimiento 9: Gestión de materias (catálogo maestro)
+CREATE TABLE materias (
+    id_materia INT AUTO_INCREMENT,
+    nombre     VARCHAR(100) NOT NULL,
+    estado           boolean  NOT NULL DEFAULT TRUE,
+    CONSTRAINT pk_materia PRIMARY KEY (id_materia),
+    CONSTRAINT uq_materia UNIQUE (nombre)
+);
+CREATE TABLE libros (
+    id_libro    INT AUTO_INCREMENT,
+    nombre      VARCHAR(100)  NOT NULL,
+    descripcion VARCHAR(200),
+    monto       DECIMAL(12,2) NOT NULL DEFAULT 0,
+    existencias INT           NOT NULL DEFAULT 0,
+    estado           boolean  NOT NULL DEFAULT TRUE,
+    CONSTRAINT pk_libro PRIMARY KEY (id_libro)
+);
+ALTER TABLE libros ADD CONSTRAINT uq_libro UNIQUE (nombre);
+
+CREATE TABLE suspensiones (
+    id_suspension INT AUTO_INCREMENT,
+    id_alumno     VARCHAR(20)  NOT NULL,
+    id_ciclo      INT NOT NULL,
+    motivo        VARCHAR(200),
+    fecha_inicio  DATE NOT NULL,
+    fecha_fin     DATE NOT NULL,
+    observaciones VARCHAR(255),
+    estado        boolean NOT NULL DEFAULT TRUE,
+    CONSTRAINT pk_suspension PRIMARY KEY (id_suspension),
+    CONSTRAINT fk_susp_alumno FOREIGN KEY (id_alumno) REFERENCES alumnos(id_alumno),
+    CONSTRAINT fk_susp_ciclo FOREIGN KEY (id_ciclo) REFERENCES ciclo_escolar(id_ciclo)
+);
+
 -- ================================================
 -- Permisos: módulos Cargos, Tipos de Empleado y Empleados
 -- ================================================
@@ -486,5 +520,56 @@ insert into rol_permiso (id_rol, id_permiso)
 select r.id_rol, p.id_permiso
 from roles r
 join permisos p on p.codigo in ('ALUMNOS.GESTIONAR.ENCARGADOS', 'ENCARGADOS.GESTIONAR.ALUMNOS')
+where r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos: módulo Materias
+-- ================================================
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('MATERIAS.VER', 'Materias', 'Ver', 'Ver_Materias', 'Permite ver el listado de materias.'),
+('MATERIAS.CREAR', 'Materias', 'Crear', 'Crear_Materias', 'Permite crear materias.'),
+('MATERIAS.EDITAR', 'Materias', 'Editar', 'Editar_Materias', 'Permite editar materias.'),
+('MATERIAS.ACTIVAR', 'Materias', 'Activar', 'Activar_Materias', 'Permite activar materias.'),
+('MATERIAS.DESACTIVAR', 'Materias', 'Desactivar', 'Desactivar_Materias', 'Permite desactivar materias.');
+
+-- Se otorgan al rol ADMINISTRADOR, igual que el resto de permisos del sistema.
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo = 'Materias'
+where r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos: módulo Libros
+-- ================================================
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('LIBROS.VER', 'Libros', 'Ver', 'Ver_Libros', 'Permite ver el listado de libros.'),
+('LIBROS.CREAR', 'Libros', 'Crear', 'Crear_Libros', 'Permite crear libros.'),
+('LIBROS.EDITAR', 'Libros', 'Editar', 'Editar_Libros', 'Permite editar libros.'),
+('LIBROS.ACTIVAR', 'Libros', 'Activar', 'Activar_Libros', 'Permite activar libros.'),
+('LIBROS.DESACTIVAR', 'Libros', 'Desactivar', 'Desactivar_Libros', 'Permite desactivar libros.');
+
+-- Se otorgan al rol ADMINISTRADOR, igual que el resto de permisos del sistema.
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo = 'Libros'
+where r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos: módulo Suspensiones
+-- ================================================
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('SUSPENSIONES.VER', 'Suspensiones', 'Ver', 'Ver_Suspensiones', 'Permite ver el listado de suspensiones.'),
+('SUSPENSIONES.CREAR', 'Suspensiones', 'Crear', 'Crear_Suspensiones', 'Permite crear suspensiones.'),
+('SUSPENSIONES.EDITAR', 'Suspensiones', 'Editar', 'Editar_Suspensiones', 'Permite editar suspensiones.'),
+('SUSPENSIONES.ACTIVAR', 'Suspensiones', 'Activar', 'Activar_Suspensiones', 'Permite activar suspensiones.'),
+('SUSPENSIONES.ANULAR', 'Suspensiones', 'Anular', 'Anular_Suspensiones', 'Permite anular suspensiones.');
+
+-- Se otorgan al rol ADMINISTRADOR, igual que el resto de permisos del sistema.
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo = 'Suspensiones'
 where r.nombre = 'ADMINISTRADOR';
 

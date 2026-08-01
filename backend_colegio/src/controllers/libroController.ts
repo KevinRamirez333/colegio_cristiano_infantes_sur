@@ -1,0 +1,73 @@
+import { GET, PATCH, POST, route } from 'awilix-express';
+import { LibroServiceInterface } from '../services/interfaces/libro.service.interface';
+import { Libro } from '../services/repositories/domain/libro';
+
+@route('/libros')
+export class LibroController {
+  constructor(private libroService: LibroServiceInterface) {}
+  @GET()
+  public async obtenerLibros(req: any, res: any) {
+    try {
+      const libros = await this.libroService.obtenerLibros();
+      res.status(200).send(libros);
+    } catch (error) {
+      res.status(500).send('Error al obtener los libros');
+    }
+  }
+  @route('/:id')
+  @GET()
+  public async obtenerLibroPorId(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const libro = await this.libroService.obtenerLibroPorId(id);
+      if (libro) {
+        res.status(200).send(libro);
+      } else if (libro === null) {
+        res.status(404).send({ message: 'Libro no encontrado' });
+      }
+    } catch (error) {
+      res.status(500).send('Error al obtener el libro');
+    }
+  }
+  @POST()
+  public async crearLibro(req: any, res: any) {
+    try {
+      const { nombre, descripcion, monto, existencias } = req.body;
+      const id = await this.libroService.crearLibro({ nombre, descripcion, monto, existencias } as Libro);
+      res.status(201).send({ id_libro: id, message: 'Libro creado exitosamente' });
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+  @route('/:id')
+  @PATCH()
+  public async actualizarLibro(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const { nombre, descripcion, monto, existencias } = req.body;
+      await this.libroService.actualizarLibro(id, { nombre, descripcion, monto, existencias } as Libro);
+      res.status(200).send({ message: 'Libro actualizado exitosamente' });
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+  @route('/:id/estado')
+  @PATCH()
+  public async actualizarEstadoLibro(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const { activo } = req.body;
+      if (activo) {
+        await this.libroService.activarLibro(id);
+        res.status(200).send({ message: 'Libro activado exitosamente' });
+      } else {
+        await this.libroService.desactivarLibro(id);
+        res.status(200).send({ message: 'Libro desactivado exitosamente' });
+      }
+    } catch (error) {
+      res.status(500).send('Error al actualizar el estado del libro');
+    }
+  }
+}

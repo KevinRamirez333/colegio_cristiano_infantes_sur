@@ -1,0 +1,73 @@
+import { GET, PATCH, POST, route } from 'awilix-express';
+import { MateriaServiceInterface } from '../services/interfaces/materia.service.interface';
+import { Materia } from '../services/repositories/domain/materia';
+
+@route('/materias')
+export class MateriaController {
+  constructor(private materiaService: MateriaServiceInterface) {}
+  @GET()
+  public async obtenerMaterias(req: any, res: any) {
+    try {
+      const materias = await this.materiaService.obtenerMaterias();
+      res.status(200).send(materias);
+    } catch (error) {
+      res.status(500).send('Error al obtener las materias');
+    }
+  }
+  @route('/:id')
+  @GET()
+  public async obtenerMateriaPorId(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const materia = await this.materiaService.obtenerMateriaPorId(id);
+      if (materia) {
+        res.status(200).send(materia);
+      } else if (materia === null) {
+        res.status(404).send({ message: 'Materia no encontrada' });
+      }
+    } catch (error) {
+      res.status(500).send('Error al obtener la materia');
+    }
+  }
+  @POST()
+  public async crearMateria(req: any, res: any) {
+    try {
+      const { nombre } = req.body;
+      const id = await this.materiaService.crearMateria({ nombre } as Materia);
+      res.status(201).send({ id_materia: id, message: 'Materia creada exitosamente' });
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+  @route('/:id')
+  @PATCH()
+  public async actualizarMateria(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const { nombre } = req.body;
+      await this.materiaService.actualizarMateria(id, { nombre } as Materia);
+      res.status(200).send({ message: 'Materia actualizada exitosamente' });
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+  @route('/:id/estado')
+  @PATCH()
+  public async actualizarEstadoMateria(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const { activo } = req.body;
+      if (activo) {
+        await this.materiaService.activarMateria(id);
+        res.status(200).send({ message: 'Materia activada exitosamente' });
+      } else {
+        await this.materiaService.desactivarMateria(id);
+        res.status(200).send({ message: 'Materia desactivada exitosamente' });
+      }
+    } catch (error) {
+      res.status(500).send('Error al actualizar el estado de la materia');
+    }
+  }
+}

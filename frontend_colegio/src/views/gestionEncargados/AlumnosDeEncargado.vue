@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { AlumnoDeEncargado, AlumnoDisponible, DatosDesvincularAlumno, DatosVincularAlumno, Encargado } from './tipos';
 import { cerrarModal } from '@/utils/modal';
+import { crearBuscadorListado } from '@/utils/buscadorListado';
 
 const props = withDefaults(
   defineProps<{
@@ -27,9 +28,6 @@ const emit = defineEmits<{
   desvincular: [datos: DatosDesvincularAlumno];
 }>();
 
-const idAlumnoElegido = ref<string | null>(null);
-const textoAlumnoBuscado = ref('');
-
 // El código personal ya es visible y significativo para el usuario en Gestión de Alumnos, así
 // que se usa como desambiguador cuando dos alumnos comparten nombre y apellido.
 function textoOpcion(alumno: AlumnoDisponible | AlumnoDeEncargado) {
@@ -48,10 +46,12 @@ const catalogoDisponible = computed(() =>
 
 const vinculadosActivos = computed(() => props.vinculados.filter((v) => v.estado === 'activo'));
 
-watch(textoAlumnoBuscado, (texto) => {
-  const alumno = catalogoDisponible.value.find((a) => textoOpcion(a) === texto);
-  idAlumnoElegido.value = alumno ? alumno.id_alumno : null;
-});
+const {
+  textoBuscado: textoAlumnoBuscado,
+  idElegido: idAlumnoElegido,
+  opcionesFiltradas,
+  limpiar: limpiarBusquedaAlumno,
+} = crearBuscadorListado(catalogoDisponible, (a) => a.id_alumno, textoOpcion);
 
 function vincular() {
   if (!props.encargado || !idAlumnoElegido.value) {
@@ -61,8 +61,7 @@ function vincular() {
     id_alumno: idAlumnoElegido.value,
     id_encargado: props.encargado.id_encargado,
   });
-  idAlumnoElegido.value = null;
-  textoAlumnoBuscado.value = '';
+  limpiarBusquedaAlumno();
 }
 
 function desvincular(idAlumno: string) {
@@ -147,7 +146,7 @@ defineExpose({ cerrar });
               autocomplete="off"
             />
             <datalist id="listaAlumnosDisponibles">
-              <option v-for="alumno in catalogoDisponible" :key="alumno.id_alumno" :value="textoOpcion(alumno)" />
+              <option v-for="alumno in opcionesFiltradas" :key="alumno.id_alumno" :value="textoOpcion(alumno)" />
             </datalist>
             <div v-if="textoAlumnoBuscado && !idAlumnoElegido" class="form-text">
               ¿No encuentras al alumno? Créalo primero en Gestión de Estudiantes.

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { Alumno, DatosDesvincularEncargado, DatosVincularEncargado, EncargadoDeAlumno, EncargadoDisponible } from './tipos';
 import { cerrarModal } from '@/utils/modal';
+import { crearBuscadorListado } from '@/utils/buscadorListado';
 
 const props = withDefaults(
   defineProps<{
@@ -27,9 +28,6 @@ const emit = defineEmits<{
   desvincular: [datos: DatosDesvincularEncargado];
 }>();
 
-const idEncargadoElegido = ref<number | null>(null);
-const textoEncargadoBuscado = ref('');
-
 // El nombre completo de un encargado NO es único (a diferencia de un cargo), así que el texto de
 // cada opción del datalist agrega el id entre paréntesis solo para desambiguar en el buscador.
 function textoOpcion(encargado: EncargadoDisponible | EncargadoDeAlumno) {
@@ -48,10 +46,12 @@ const catalogoDisponible = computed(() =>
 
 const vinculadosActivos = computed(() => props.vinculados.filter((v) => v.estado === 'activo'));
 
-watch(textoEncargadoBuscado, (texto) => {
-  const encargado = catalogoDisponible.value.find((e) => textoOpcion(e) === texto);
-  idEncargadoElegido.value = encargado ? encargado.id_encargado : null;
-});
+const {
+  textoBuscado: textoEncargadoBuscado,
+  idElegido: idEncargadoElegido,
+  opcionesFiltradas,
+  limpiar: limpiarBusquedaEncargado,
+} = crearBuscadorListado(catalogoDisponible, (e) => e.id_encargado, textoOpcion);
 
 function vincular() {
   if (!props.alumno || !idEncargadoElegido.value) {
@@ -61,8 +61,7 @@ function vincular() {
     id_alumno: props.alumno.id_alumno,
     id_encargado: idEncargadoElegido.value,
   });
-  idEncargadoElegido.value = null;
-  textoEncargadoBuscado.value = '';
+  limpiarBusquedaEncargado();
 }
 
 function desvincular(idEncargado: number) {
@@ -147,7 +146,7 @@ defineExpose({ cerrar });
               autocomplete="off"
             />
             <datalist id="listaEncargadosDisponibles">
-              <option v-for="encargado in catalogoDisponible" :key="encargado.id_encargado" :value="textoOpcion(encargado)" />
+              <option v-for="encargado in opcionesFiltradas" :key="encargado.id_encargado" :value="textoOpcion(encargado)" />
             </datalist>
             <div v-if="textoEncargadoBuscado && !idEncargadoElegido" class="form-text">
               ¿No encuentras al encargado? Créalo primero en Gestión de Padres o Encargados.

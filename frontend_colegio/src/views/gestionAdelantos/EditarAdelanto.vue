@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { Adelanto, DatosEdicionAdelanto, EmpleadoDisponible } from './tipos';
 import { cerrarModal } from '@/utils/modal';
+import { crearBuscadorListado } from '@/utils/buscadorListado';
 
 const props = withDefaults(
   defineProps<{
@@ -23,11 +24,9 @@ const emit = defineEmits<{
 }>();
 
 const form = reactive({
-  idEmpleado: null as number | null,
   montoTotal: null as number | null,
   fecha: '',
 });
-const textoEmpleadoBuscado = ref('');
 
 function textoDeEmpleado(empleado: { nombre: string; apellido: string; id_empleado: number }) {
   return `${empleado.nombre} ${empleado.apellido} — #${empleado.id_empleado}`;
@@ -35,15 +34,15 @@ function textoDeEmpleado(empleado: { nombre: string; apellido: string; id_emplea
 
 const empleadosDisponibles = computed(() => props.empleados);
 
-watch(textoEmpleadoBuscado, (texto) => {
-  const empleado = empleadosDisponibles.value.find((e) => textoDeEmpleado(e) === texto);
-  form.idEmpleado = empleado ? empleado.id_empleado : null;
-});
+const {
+  textoBuscado: textoEmpleadoBuscado,
+  idElegido: idEmpleadoElegido,
+  opcionesFiltradas,
+} = crearBuscadorListado(empleadosDisponibles, (e) => e.id_empleado, textoDeEmpleado);
 
 // fecha llega como fecha/hora completa (el driver de MySQL serializa DATE como Date),
 // por eso se recorta a los primeros 10 caracteres (yyyy-MM-dd) que espera <input type="date">.
 function cargarFormulario(adelanto: Adelanto | null) {
-  form.idEmpleado = adelanto?.id_empleado ?? null;
   form.montoTotal = adelanto ? Number(adelanto.monto_total) : null;
   form.fecha = adelanto?.fecha ? String(adelanto.fecha).slice(0, 10) : '';
   textoEmpleadoBuscado.value = adelanto ? textoDeEmpleado(adelanto) : '';
@@ -73,7 +72,7 @@ function guardar() {
   }
   emit('guardar', {
     id_adelanto: props.adelanto.id_adelanto,
-    id_empleado: form.idEmpleado,
+    id_empleado: idEmpleadoElegido.value,
     monto_total: form.montoTotal,
     fecha: form.fecha,
   });
@@ -108,7 +107,7 @@ defineExpose({ cerrar });
       />
       <datalist id="listaEmpleadosParaEditarAdelanto">
         <option
-          v-for="empleado in empleadosDisponibles"
+          v-for="empleado in opcionesFiltradas"
           :key="empleado.id_empleado"
           :value="textoDeEmpleado(empleado)"
         />

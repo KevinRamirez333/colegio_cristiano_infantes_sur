@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, reactive } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type {
   DatosAsignarPermisoEspecial,
@@ -9,6 +9,7 @@ import type {
   Usuario,
 } from './tipos';
 import { cerrarModal } from '@/utils/modal';
+import { crearBuscadorListado } from '@/utils/buscadorListado';
 
 const props = withDefaults(
   defineProps<{
@@ -34,10 +35,8 @@ const emit = defineEmits<{
 }>();
 
 const formNuevo = reactive({
-  idPermiso: null as number | null,
   permitido: true,
 });
-const textoPermisoBuscado = ref('');
 
 // Solo se puede elegir del catálogo un permiso que el usuario no tenga ya como excepción
 // activa. Si tuvo una excepción y quedó inactiva, sigue apareciendo aquí: volver a
@@ -63,23 +62,24 @@ function textoDePermiso(permiso: Permiso) {
   return `${permiso.codigo} — ${permiso.nombre}`;
 }
 
-watch(textoPermisoBuscado, (texto) => {
-  const permiso = catalogoDisponible.value.find((p) => textoDePermiso(p) === texto);
-  formNuevo.idPermiso = permiso ? permiso.id_permiso : null;
-});
+const {
+  textoBuscado: textoPermisoBuscado,
+  idElegido: idPermisoElegido,
+  opcionesFiltradas,
+  limpiar: limpiarBusquedaPermiso,
+} = crearBuscadorListado(catalogoDisponible, (p) => p.id_permiso, textoDePermiso);
 
 function asignar() {
-  if (!props.usuario || !formNuevo.idPermiso) {
+  if (!props.usuario || !idPermisoElegido.value) {
     return;
   }
   emit('asignar', {
     id_usuario: props.usuario.id_usuario,
-    id_permiso: formNuevo.idPermiso,
+    id_permiso: idPermisoElegido.value,
     permitido: formNuevo.permitido,
   });
-  formNuevo.idPermiso = null;
   formNuevo.permitido = true;
-  textoPermisoBuscado.value = '';
+  limpiarBusquedaPermiso();
 }
 
 function desactivar(idPermiso: number) {
@@ -174,7 +174,7 @@ defineExpose({ cerrar });
             />
             <datalist id="listaPermisosDisponibles">
               <option
-                v-for="permiso in catalogoDisponible"
+                v-for="permiso in opcionesFiltradas"
                 :key="permiso.id_permiso"
                 :value="`${permiso.codigo} — ${permiso.nombre}`"
               />
@@ -198,7 +198,7 @@ defineExpose({ cerrar });
             <button
               type="button"
               class="btn btn-primary w-100"
-              :disabled="!formNuevo.idPermiso || guardando"
+              :disabled="!idPermisoElegido || guardando"
               @click="asignar"
             >
               {{ guardando ? 'Asignando…' : 'Asignar' }}
