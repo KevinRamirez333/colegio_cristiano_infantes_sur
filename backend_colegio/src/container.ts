@@ -33,6 +33,10 @@ import { LibroRepositoryMySQL } from './services/repositories/implements/mysql/l
 import { LibroService } from './services/libro.service';
 import { SuspensionRepositoryMySQL } from './services/repositories/implements/mysql/suspension.repository.mysql';
 import { SuspensionService } from './services/suspension.service';
+import { DocumentoRepositoryMySQL } from './services/repositories/implements/mysql/documento.repository.mysql';
+import { DocumentoService } from './services/documento.service';
+import { EntregaDocumentoRepositoryMySQL } from './services/repositories/implements/mysql/entregaDocumento.repository.mysql';
+import { EntregaDocumentoService } from './services/entregaDocumento.service';
 
 export default (app: express.Application) => {
   const container = createContainer({
@@ -54,6 +58,8 @@ export default (app: express.Application) => {
     materiaRepository: asClass(MateriaRepositoryMySQL).scoped(),
     libroRepository: asClass(LibroRepositoryMySQL).scoped(),
     suspensionRepository: asClass(SuspensionRepositoryMySQL).scoped(),
+    documentoRepository: asClass(DocumentoRepositoryMySQL).scoped(),
+    entregaDocumentoRepository: asClass(EntregaDocumentoRepositoryMySQL).scoped(),
 
     usuarioService: asClass(UsuarioService).scoped(),
     autenticacionService: asClass(AutenticacionService).scoped(),
@@ -71,6 +77,8 @@ export default (app: express.Application) => {
     materiaService: asClass(MateriaService).scoped(),
     libroService: asClass(LibroService).scoped(),
     suspensionService: asClass(SuspensionService).scoped(),
+    documentoService: asClass(DocumentoService).scoped(),
+    entregaDocumentoService: asClass(EntregaDocumentoService).scoped(),
   });
 
   app.use(scopePerRequest(container));

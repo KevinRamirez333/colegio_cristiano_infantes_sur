@@ -70,6 +70,8 @@ const rutaPorClave: Record<string, string> = {
   alumnos: 'gestion-alumnos',
   'padres-encargados': 'gestion-encargados',
   suspensiones: 'gestion-suspensiones',
+  documentos: 'gestion-documentos',
+  'entregas-documentos': 'gestion-entregas-documentos',
 };
 
 // El permiso de un enlace normalmente coincide con su clave, salvo cuando el
@@ -79,6 +81,7 @@ const permisoModuloPorClave: Record<string, string> = {
   'tipos-empleado': 'tipos de empleado',
   'ciclo-escolar': 'Ciclo Escolar',
   'padres-encargados': 'encargados',
+  'entregas-documentos': 'Entregas de Documentos',
 };
 
 // El enlace activo se calcula a partir de la ruta actual (meta.clave),
@@ -154,7 +157,15 @@ const seccionesMenu: SeccionMenu[] = [
       { clave: 'padres-encargados', texto: 'Gestión de padres o encargados', icono: 'bi-people' },
       { clave: 'calificaciones', texto: 'Control de calificaciones', icono: 'bi-journal-check' },
       { clave: 'suspensiones', texto: 'Control de suspensiones', icono: 'bi-exclamation-octagon' },
-      { clave: 'documentacion-academica', texto: 'Entrega de documentación académica', icono: 'bi-file-earmark-text' },
+      {
+        clave: 'documentacion-grupo',
+        texto: 'Entrega de documentación académica',
+        icono: 'bi-file-earmark-text',
+        subenlaces: [
+          { clave: 'documentos', texto: 'Documentos Academicos ', icono: 'bi-journal-bookmark' },
+          { clave: 'entregas-documentos', texto: 'Entregas de Documentos Academicos', icono: 'bi-clipboard-check' },
+        ],
+      },
     ],
   },
   {

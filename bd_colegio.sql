@@ -287,6 +287,26 @@ CREATE TABLE suspensiones (
     CONSTRAINT fk_susp_ciclo FOREIGN KEY (id_ciclo) REFERENCES ciclo_escolar(id_ciclo)
 );
 
+CREATE TABLE documentos_entrega (
+    id_documento INT AUTO_INCREMENT,
+    nombre       VARCHAR(100) NOT NULL,
+    descripcion  VARCHAR(200),
+    CONSTRAINT pk_documento PRIMARY KEY (id_documento)
+);
+
+CREATE TABLE entrega_documentos (
+    id_entrega    INT AUTO_INCREMENT,
+    id_alumno     varchar(20)  NOT NULL,
+    id_documento  INT  NOT NULL,
+    id_ciclo      INT  NOT NULL,
+    fecha_entrega DATE,
+    estado        ENUM('pendiente','entregado','incompleto') NOT NULL DEFAULT 'pendiente',
+    CONSTRAINT pk_entrega        PRIMARY KEY (id_entrega),
+    CONSTRAINT fk_entrega_alumno FOREIGN KEY (id_alumno)    REFERENCES alumnos(id_alumno),
+    CONSTRAINT fk_entrega_doc    FOREIGN KEY (id_documento) REFERENCES documentos_entrega(id_documento),
+    CONSTRAINT fk_entrega_ciclo  FOREIGN KEY (id_ciclo)     REFERENCES ciclo_escolar(id_ciclo)
+);
+
 -- ================================================
 -- Permisos: módulos Cargos, Tipos de Empleado y Empleados
 -- ================================================
@@ -572,4 +592,45 @@ select r.id_rol, p.id_permiso
 from roles r
 join permisos p on p.modulo = 'Suspensiones'
 where r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Documentación Académica: catálogo de Documentos y Entregas
+-- ================================================
+-- documentos_entrega pasa a manejar estado activo/inactivo igual que el
+-- resto de catálogos maestros (materias, libros, etc.), en vez de
+-- eliminarse físicamente.
+ALTER TABLE documentos_entrega
+    ADD COLUMN estado BOOLEAN NOT NULL DEFAULT TRUE;
+
+ALTER TABLE documentos_entrega
+    ADD CONSTRAINT uq_documento_entrega UNIQUE (nombre);
+
+-- Evita que un mismo alumno tenga dos registros de entrega para el mismo
+-- documento en el mismo ciclo: ese caso se edita, no se duplica.
+ALTER TABLE entrega_documentos
+    ADD CONSTRAINT uq_entrega_alumno_doc_ciclo UNIQUE (id_alumno, id_documento, id_ciclo);
+
+-- ================================================
+-- Permisos: módulos Documentos y Entregas de Documentos
+-- ================================================
+-- El módulo "Entregas de Documentos" no lleva ACTIVAR/DESACTIVAR porque su
+-- estado es el enum pendiente/entregado/incompleto, no un booleano on/off.
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('DOCUMENTOS.VER', 'Documentos', 'Ver', 'Ver_Documentos', 'Permite ver el listado de documentos.'),
+('DOCUMENTOS.CREAR', 'Documentos', 'Crear', 'Crear_Documentos', 'Permite crear documentos.'),
+('DOCUMENTOS.EDITAR', 'Documentos', 'Editar', 'Editar_Documentos', 'Permite editar documentos.'),
+('DOCUMENTOS.ACTIVAR', 'Documentos', 'Activar', 'Activar_Documentos', 'Permite activar documentos.'),
+('DOCUMENTOS.DESACTIVAR', 'Documentos', 'Desactivar', 'Desactivar_Documentos', 'Permite desactivar documentos.'),
+
+('ENTREGAS_DOCUMENTOS.VER', 'Entregas de Documentos', 'Ver', 'Ver_EntregasDocumentos', 'Permite ver el listado de entregas de documentos.'),
+('ENTREGAS_DOCUMENTOS.CREAR', 'Entregas de Documentos', 'Crear', 'Crear_EntregasDocumentos', 'Permite crear entregas de documentos.'),
+('ENTREGAS_DOCUMENTOS.EDITAR', 'Entregas de Documentos', 'Editar', 'Editar_EntregasDocumentos', 'Permite editar entregas de documentos.');
+
+-- Se otorgan al rol ADMINISTRADOR, igual que el resto de permisos del sistema.
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo in ('Documentos', 'Entregas de Documentos')
+where r.nombre = 'ADMINISTRADOR';
+
 

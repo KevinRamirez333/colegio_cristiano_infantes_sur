@@ -22,7 +22,16 @@ const props = defineProps<{
   totalSinFiltrar: number;
   totalActivos: number;
   totalInactivos: number;
+  // La mayoría de catálogos son binarios (activo/inactivo), pero algunos listados
+  // (ej. entregas de documentos, con estado pendiente/entregado/incompleto) reutilizan
+  // estos mismos contadores con otro significado; estas etiquetas permiten que el pie
+  // de tabla lo refleje sin tocar el resto del componente.
+  etiquetaActivos?: string;
+  etiquetaInactivos?: string;
 }>();
+
+const etiquetaActivos = props.etiquetaActivos ?? 'Activos';
+const etiquetaInactivos = props.etiquetaInactivos ?? 'Inactivos';
 
 // defineSlots tipa los slots: #encabezado no recibe datos (solo contenido fijo,
 // el <tr><th>...</th></tr> de cada pantalla); #fila SÍ recibe datos (scoped slot):
@@ -67,8 +76,8 @@ const mensajeVacio = computed(() => `No se encontraron ${props.nombreEntidadPlur
     </div>
     <div class="card-footer d-flex justify-content-between align-items-center">
       <span class="small text-secondary">
-        {{ items.length }} de {{ totalSinFiltrar }} {{ nombreEntidadPlural }} · Activos:
-        {{ totalActivos }} · Inactivos: {{ totalInactivos }}
+        {{ items.length }} de {{ totalSinFiltrar }} {{ nombreEntidadPlural }} · {{ etiquetaActivos }}:
+        {{ totalActivos }} · {{ etiquetaInactivos }}: {{ totalInactivos }}
       </span>
       <nav :aria-label="`Paginación de ${nombreEntidadPlural}`">
         <ul class="pagination pagination-sm mb-0">

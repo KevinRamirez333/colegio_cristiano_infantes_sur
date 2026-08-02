@@ -18,6 +18,8 @@ import GestionAdelanto from '@/views/gestionAdelantos/GestionAdelanto.vue';
 import GestionAlumno from '@/views/gestionAlumnos/GestionAlumno.vue';
 import GestionEncargado from '@/views/gestionEncargados/GestionEncargado.vue';
 import GestionSuspension from '@/views/gestionSuspensiones/GestionSuspension.vue';
+import GestionDocumento from '@/views/gestionDocumentos/GestionDocumento.vue';
+import GestionEntregaDocumento from '@/views/gestionEntregaDocumentos/GestionEntregaDocumento.vue';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -125,6 +127,18 @@ const router = createRouter({
           name: 'gestion-suspensiones',
           component: GestionSuspension,
           meta: { clave: 'suspensiones', permisoModulo: 'suspensiones' },
+        },
+        {
+          path: 'gestion-documentos',
+          name: 'gestion-documentos',
+          component: GestionDocumento,
+          meta: { clave: 'documentos', permisoModulo: 'Documentos' },
+        },
+        {
+          path: 'gestion-entregas-documentos',
+          name: 'gestion-entregas-documentos',
+          component: GestionEntregaDocumento,
+          meta: { clave: 'entregas-documentos', permisoModulo: 'Entregas de Documentos' },
         },
       ],
     },
