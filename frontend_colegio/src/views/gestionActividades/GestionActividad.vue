@@ -1,0 +1,317 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import api from '@/services/api';
+import permisosService from '@/services/permisos.service';
+import AvisoExito from '@/components/alertas/AvisoExito.vue';
+import AvisoError from '@/components/alertas/AvisoError.vue';
+import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
+import TablaListado from '@/components/tablas/TablaListado.vue';
+import CrearActividad from './CrearActividad.vue';
+import EditarActividad from './EditarActividad.vue';
+import type { Actividad, DatosEdicionActividad, DatosNuevaActividad } from './tipos';
+import { abrirModal } from '@/utils/modal';
+import { formatearFecha } from '@/utils/formatearFecha';
+
+const actividades = ref<Actividad[]>([]);
+const cargando = ref(false);
+const error = ref('');
+
+async function cargarActividades() {
+  cargando.value = true;
+  error.value = '';
+
+  try {
+    const response = await api.get('/actividades');
+    actividades.value = response.data;
+  } catch (err) {
+    error.value = 'No se pudieron cargar las actividades';
+  } finally {
+    cargando.value = false;
+  }
+}
+
+onMounted(() => {
+  if (permisosService.puede('actividades', 'ver')) {
+    cargarActividades();
+  }
+});
+
+const busqueda = ref('');
+const filtroTipo = ref('');
+const filtroEstado = ref('');
+const actividadSeleccionada = ref<Actividad | null>(null);
+const refCrearActividad = ref<InstanceType<typeof CrearActividad> | null>(null);
+const refEditarActividad = ref<InstanceType<typeof EditarActividad> | null>(null);
+const guardandoCreacion = ref(false);
+const errorCreacion = ref<string | null>(null);
+const guardandoEdicion = ref(false);
+const errorEdicion = ref<string | null>(null);
+const idCambiandoEstado = ref<number | null>(null);
+
+const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
+
+const actividadesFiltradas = computed(() =>
+  actividades.value.filter((a) => {
+    const coincideTexto = a.nombre.toLowerCase().includes(busqueda.value.toLowerCase());
+    const coincideTipo = !filtroTipo.value || a.tipo === filtroTipo.value;
+    const coincideEstado = !filtroEstado.value || a.estado === filtroEstado.value;
+    return coincideTexto && coincideTipo && coincideEstado;
+  }),
+);
+
+const totalActivas = computed(() => actividades.value.filter((a) => a.estado === 'activa').length);
+const totalAnuladas = computed(() => actividades.value.filter((a) => a.estado === 'anulada').length);
+
+const tarjetasEstadisticas = computed(() => [
+  { etiqueta: 'Actividades Activas', valor: totalActivas.value, icono: 'bi-check-circle', clase: 'bg-success-subtle text-success' },
+  { etiqueta: 'Actividades Anuladas', valor: totalAnuladas.value, icono: 'bi-slash-circle', clase: 'bg-secondary-subtle text-secondary' },
+  { etiqueta: 'Total de Actividades', valor: actividades.value.length, icono: 'bi-stars', clase: 'bg-warning-subtle text-warning-emphasis' },
+]);
+
+function abrirCreacion() {
+  errorCreacion.value = null;
+  abrirModal('modalCrearActividad');
+}
+
+function abrirEdicion(actividad: Actividad) {
+  errorEdicion.value = null;
+  actividadSeleccionada.value = actividad;
+  abrirModal('modalEditarActividad');
+}
+
+async function onGuardarActividad(datos: DatosNuevaActividad) {
+  errorCreacion.value = null;
+  guardandoCreacion.value = true;
+
+  try {
+    await api.post('/actividades', {
+      nombre: datos.nombre,
+      descripcion: datos.descripcion,
+      tipo: datos.tipo,
+      monto: datos.monto,
+      fecha_actividad: datos.fecha_actividad,
+      hora_inicio: datos.hora_inicio,
+    });
+    refCrearActividad.value?.cerrar();
+    await cargarActividades();
+    refAvisoExito.value?.mostrar('Actividad creada correctamente');
+  } catch (err: any) {
+    errorCreacion.value = err.response?.data?.message ?? 'No se pudo guardar la actividad';
+  } finally {
+    guardandoCreacion.value = false;
+  }
+}
+
+async function onEditarActividad(datos: DatosEdicionActividad) {
+  errorEdicion.value = null;
+  guardandoEdicion.value = true;
+
+  try {
+    await api.patch(`/actividades/${datos.id_actividad}`, {
+      nombre: datos.nombre,
+      descripcion: datos.descripcion,
+      tipo: datos.tipo,
+      monto: datos.monto,
+      fecha_actividad: datos.fecha_actividad,
+      hora_inicio: datos.hora_inicio,
+    });
+    refEditarActividad.value?.cerrar();
+    await cargarActividades();
+    refAvisoExito.value?.mostrar('Actividad actualizada correctamente');
+  } catch (err: any) {
+    errorEdicion.value = err.response?.data?.message ?? 'No se pudo actualizar la actividad';
+  } finally {
+    guardandoEdicion.value = false;
+  }
+}
+
+async function alternarEstadoActividad(actividad: Actividad) {
+  idCambiandoEstado.value = actividad.id_actividad;
+  error.value = '';
+
+  try {
+    const activo = actividad.estado !== 'activa';
+    await api.patch(`/actividades/${actividad.id_actividad}/estado`, { activo });
+    await cargarActividades();
+  } catch (err) {
+    error.value = 'No se pudo cambiar el estado de la actividad';
+  } finally {
+    idCambiandoEstado.value = null;
+  }
+}
+</script>
+
+<template>
+  <div class="pagina-actividades min-vh-100 bg-light">
+    <AvisoExito ref="refAvisoExito" />
+
+    <div class="container-fluid p-4">
+      <div class="mb-4">
+        <h1 class="fuente-marca fs-4 text-dark mb-1">Gestión de Actividades</h1>
+        <p class="text-secondary mb-0">Registrar, modificar y anular las actividades del centro educativo.</p>
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div v-if="permisosService.puede('actividades', 'ver')" class="d-flex flex-wrap gap-2">
+          <div class="input-group" style="max-width: 280px">
+            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+            <input
+              v-model="busqueda"
+              type="text"
+              class="form-control"
+              placeholder="Buscar por nombre…"
+            />
+          </div>
+          <select v-model="filtroTipo" class="form-select" style="max-width: 180px">
+            <option value="">Todos los tipos</option>
+            <option value="académica">Académica</option>
+            <option value="cultural">Cultural</option>
+            <option value="deportiva">Deportiva</option>
+          </select>
+          <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
+            <option value="">Todos los estados</option>
+            <option value="activa">Activas</option>
+            <option value="anulada">Anuladas</option>
+          </select>
+        </div>
+        <button
+          v-if="permisosService.puede('actividades', 'crear')"
+          type="button"
+          class="btn btn-primary"
+          @click="abrirCreacion"
+        >
+          <i class="bi bi-plus-lg me-1"></i>Nueva Actividad
+        </button>
+      </div>
+
+      <AvisoError :mensaje="error" variante="pagina" />
+
+      <div v-if="!permisosService.puede('actividades', 'ver')" class="alert alert-secondary">
+        No tienes permiso para ver el listado de actividades.
+      </div>
+
+      <template v-else>
+      <TarjetasEstadisticas :tarjetas="tarjetasEstadisticas" />
+
+      <TablaListado
+        :items="actividadesFiltradas"
+        :cargando="cargando"
+        :cantidad-columnas="6"
+        nombre-entidad-plural="actividades"
+        :total-sin-filtrar="actividades.length"
+        :total-activos="totalActivas"
+        :total-inactivos="totalAnuladas"
+      >
+        <template #encabezado>
+          <tr>
+            <th>Nombre</th>
+            <th>Tipo</th>
+            <th class="text-end">Monto</th>
+            <th>Fecha</th>
+            <th>Estado</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </template>
+        <template #fila="{ item: actividad }">
+          <tr>
+            <td class="fw-semibold text-dark">{{ actividad.nombre }}</td>
+            <td class="text-capitalize">{{ actividad.tipo }}</td>
+            <td class="text-end">Q{{ Number(actividad.monto).toFixed(2) }}</td>
+            <td>
+              <div>{{ formatearFecha(actividad.fecha_actividad ?? '') || '—' }}</div>
+              <div v-if="actividad.hora_inicio" class="small text-secondary">{{ actividad.hora_inicio }}</div>
+            </td>
+            <td>
+              <span
+                class="badge rounded-pill"
+                :class="actividad.estado === 'activa' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'"
+              >
+                {{ actividad.estado === 'activa' ? 'ACTIVA' : 'ANULADA' }}
+              </span>
+            </td>
+            <td class="text-center">
+              <div class="btn-group" role="group">
+                <button
+                  v-if="permisosService.puede('actividades', 'editar') && actividad.estado === 'activa'"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Editar"
+                  @click="abrirEdicion(actividad)"
+                >
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button
+                  v-if="permisosService.puede('actividades', actividad.estado === 'activa' ? 'anular' : 'activar')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  :title="actividad.estado === 'activa' ? 'Anular' : 'Activar'"
+                  :disabled="idCambiandoEstado === actividad.id_actividad"
+                  @click="alternarEstadoActividad(actividad)"
+                >
+                  <i class="bi" :class="actividad.estado === 'activa' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </template>
+      </TablaListado>
+      </template>
+    </div>
+
+    <CrearActividad
+      ref="refCrearActividad"
+      :guardando="guardandoCreacion"
+      :error="errorCreacion"
+      @guardar="onGuardarActividad"
+    />
+
+    <EditarActividad
+      ref="refEditarActividad"
+      :actividad="actividadSeleccionada"
+      :guardando="guardandoEdicion"
+      :error="errorEdicion"
+      @guardar="onEditarActividad"
+    />
+  </div>
+</template>
+
+<style scoped>
+/* La paleta institucional (--bs-primary/--bs-dark/etc.) ya no se redeclara
+   aquí: vive una sola vez en src/assets/tema.css (:root) y se hereda. */
+.pagina-actividades {
+  font-family: 'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #1f2937;
+}
+
+.fuente-marca {
+  font-family: Merriweather, Georgia, serif;
+}
+
+.pagina-actividades .btn-primary {
+  --bs-btn-bg: var(--bs-primary);
+  --bs-btn-border-color: var(--bs-primary);
+  --bs-btn-hover-bg: var(--bs-dark);
+  --bs-btn-hover-border-color: var(--bs-dark);
+}
+
+.pagina-actividades .btn-outline-secondary {
+  --bs-btn-color: var(--bs-dark);
+  --bs-btn-hover-bg: var(--bs-dark);
+  --bs-btn-hover-border-color: var(--bs-dark);
+}
+
+.pagina-actividades .form-control:focus,
+.pagina-actividades .form-select:focus {
+  border-color: var(--bs-primary);
+  box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.15);
+}
+
+.pagina-actividades thead th {
+  background: var(--bs-dark);
+  color: #fff;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: none;
+}
+</style>

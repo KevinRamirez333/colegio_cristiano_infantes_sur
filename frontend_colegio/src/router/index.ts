@@ -11,6 +11,7 @@ import GestionTipoEmpleado from '@/views/gestionTipoEmpleado/GestionTipoEmpleado
 import GestionEmpleado from '@/views/gestionEmpleados/GestionEmpleado.vue';
 import GestionCatedratico from '@/views/gestionCatedraticos/GestionCatedratico.vue';
 import GestionMateria from '@/views/gestionMaterias/GestionMateria.vue';
+import GestionActividad from '@/views/gestionActividades/GestionActividad.vue';
 import GestionLibro from '@/views/gestionLibros/GestionLibro.vue';
 import GestionCicloEscolar from '@/views/gestionCicloEscolar/GestionCicloEscolar.vue';
 import GestionSalario from '@/views/gestionSalarios/GestionSalario.vue';
@@ -20,6 +21,7 @@ import GestionEncargado from '@/views/gestionEncargados/GestionEncargado.vue';
 import GestionSuspension from '@/views/gestionSuspensiones/GestionSuspension.vue';
 import GestionDocumento from '@/views/gestionDocumentos/GestionDocumento.vue';
 import GestionEntregaDocumento from '@/views/gestionEntregaDocumentos/GestionEntregaDocumento.vue';
+import GestionRecepcion from '@/views/gestionRecepcion/GestionRecepcion.vue';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -87,6 +89,12 @@ const router = createRouter({
           meta: { clave: 'materias', permisoModulo: 'materias' },
         },
         {
+          path: 'gestion-actividades',
+          name: 'gestion-actividades',
+          component: GestionActividad,
+          meta: { clave: 'actividades', permisoModulo: 'actividades' },
+        },
+        {
           path: 'gestion-libros',
           name: 'gestion-libros',
           component: GestionLibro,
@@ -139,6 +147,12 @@ const router = createRouter({
           name: 'gestion-entregas-documentos',
           component: GestionEntregaDocumento,
           meta: { clave: 'entregas-documentos', permisoModulo: 'Entregas de Documentos' },
+        },
+        {
+          path: 'gestion-recepcion',
+          name: 'gestion-recepcion',
+          component: GestionRecepcion,
+          meta: { clave: 'recepcion-estudiantes', permisoModulo: 'recepcion' },
         },
       ],
     },

@@ -1,0 +1,424 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import api from '@/services/api';
+import permisosService from '@/services/permisos.service';
+import AvisoExito from '@/components/alertas/AvisoExito.vue';
+import AvisoError from '@/components/alertas/AvisoError.vue';
+import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
+import TablaListado from '@/components/tablas/TablaListado.vue';
+import CrearRecepcion from './CrearRecepcion.vue';
+import EditarRecepcion from './EditarRecepcion.vue';
+import CatedraticosDeRecepcion from './CatedraticosDeRecepcion.vue';
+import type {
+  CatedraticoDisponible,
+  CicloDisponible,
+  DatosAsignarCatedratico,
+  DatosDesvincularCatedratico,
+  DatosEdicionRecepcion,
+  DatosNuevaRecepcion,
+  DetalleRecepcion,
+  RecepcionSemanal,
+} from './tipos';
+import { abrirModal } from '@/utils/modal';
+
+const recepciones = ref<RecepcionSemanal[]>([]);
+const cargando = ref(false);
+const error = ref('');
+
+async function cargarRecepciones() {
+  cargando.value = true;
+  error.value = '';
+
+  try {
+    const response = await api.get('/recepciones');
+    recepciones.value = response.data;
+  } catch (err) {
+    error.value = 'No se pudieron cargar las semanas de recepción';
+  } finally {
+    cargando.value = false;
+  }
+}
+
+// Catálogo de ciclos escolares activos para los selects de Crear/Editar, cargado una
+// sola vez al entrar a la pantalla (mismo criterio que empleadosDisponibles en
+// gestionUsuarios.vue).
+const ciclosDisponibles = ref<CicloDisponible[]>([]);
+
+async function cargarCiclosDisponibles() {
+  try {
+    const response = await api.get('/ciclo-escolar');
+    ciclosDisponibles.value = (response.data as CicloDisponible[]).filter((c) => c.estado === 'activo');
+  } catch {
+    ciclosDisponibles.value = [];
+  }
+}
+
+onMounted(() => {
+  if (permisosService.puede('recepcion', 'ver')) {
+    cargarRecepciones();
+  }
+  cargarCiclosDisponibles();
+});
+
+const busqueda = ref('');
+const filtroEstado = ref('');
+const recepcionSeleccionada = ref<RecepcionSemanal | null>(null);
+const refCrearRecepcion = ref<InstanceType<typeof CrearRecepcion> | null>(null);
+const refEditarRecepcion = ref<InstanceType<typeof EditarRecepcion> | null>(null);
+const guardandoCreacion = ref(false);
+const errorCreacion = ref<string | null>(null);
+const guardandoEdicion = ref(false);
+const errorEdicion = ref<string | null>(null);
+const idCambiandoEstado = ref<number | null>(null);
+const recepcionParaCatedraticos = ref<RecepcionSemanal | null>(null);
+const refCatedraticosDeRecepcion = ref<InstanceType<typeof CatedraticosDeRecepcion> | null>(null);
+const catalogoCatedraticos = ref<CatedraticoDisponible[]>([]);
+const catedraticosVinculados = ref<DetalleRecepcion[]>([]);
+const cargandoCatedraticosVinculados = ref(false);
+const guardandoCatedraticoVinculado = ref(false);
+const idDesactivandoCatedratico = ref<number | null>(null);
+const errorCatedraticosVinculados = ref<string | null>(null);
+
+const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
+
+const recepcionesFiltradas = computed(() =>
+  recepciones.value.filter((r) => {
+    const texto = `${r.ciclo}`.toLowerCase();
+    const coincideTexto = texto.includes(busqueda.value.toLowerCase());
+    const coincideEstado = !filtroEstado.value || r.estado === filtroEstado.value;
+    return coincideTexto && coincideEstado;
+  }),
+);
+
+const totalActivas = computed(() => recepciones.value.filter((r) => r.estado === 'activo').length);
+const totalAnuladas = computed(() => recepciones.value.filter((r) => r.estado === 'inactivo').length);
+
+const tarjetasEstadisticas = computed(() => [
+  { etiqueta: 'Semanas Activas', valor: totalActivas.value, icono: 'bi-check-circle', clase: 'bg-success-subtle text-success' },
+  { etiqueta: 'Semanas Anuladas', valor: totalAnuladas.value, icono: 'bi-slash-circle', clase: 'bg-danger-subtle text-danger' },
+  { etiqueta: 'Total de Semanas', valor: recepciones.value.length, icono: 'bi-door-open', clase: 'bg-warning-subtle text-warning-emphasis' },
+]);
+
+function abrirCreacion() {
+  errorCreacion.value = null;
+  abrirModal('modalCrearRecepcion');
+}
+
+function abrirEdicion(recepcion: RecepcionSemanal) {
+  errorEdicion.value = null;
+  recepcionSeleccionada.value = recepcion;
+  abrirModal('modalEditarRecepcion');
+}
+
+async function onGuardarRecepcion(datos: DatosNuevaRecepcion) {
+  errorCreacion.value = null;
+
+  if (datos.semana_inicio && datos.semana_fin && datos.semana_fin <= datos.semana_inicio) {
+    errorCreacion.value = 'La semana de fin debe ser posterior a la semana de inicio';
+    return;
+  }
+
+  guardandoCreacion.value = true;
+
+  try {
+    await api.post('/recepciones', {
+      id_ciclo: datos.id_ciclo,
+      semana_inicio: datos.semana_inicio,
+      semana_fin: datos.semana_fin,
+    });
+    refCrearRecepcion.value?.cerrar();
+    await cargarRecepciones();
+    refAvisoExito.value?.mostrar('Semana de recepción creada correctamente');
+  } catch (err) {
+    errorCreacion.value = 'No se pudo guardar la semana de recepción';
+  } finally {
+    guardandoCreacion.value = false;
+  }
+}
+
+async function onEditarRecepcion(datos: DatosEdicionRecepcion) {
+  errorEdicion.value = null;
+
+  if (datos.semana_inicio && datos.semana_fin && datos.semana_fin <= datos.semana_inicio) {
+    errorEdicion.value = 'La semana de fin debe ser posterior a la semana de inicio';
+    return;
+  }
+
+  guardandoEdicion.value = true;
+
+  try {
+    await api.patch(`/recepciones/${datos.id_recepcion}`, {
+      id_ciclo: datos.id_ciclo,
+      semana_inicio: datos.semana_inicio,
+      semana_fin: datos.semana_fin,
+    });
+    refEditarRecepcion.value?.cerrar();
+    await cargarRecepciones();
+    refAvisoExito.value?.mostrar('Semana de recepción actualizada correctamente');
+  } catch (err) {
+    errorEdicion.value = 'No se pudo actualizar la semana de recepción';
+  } finally {
+    guardandoEdicion.value = false;
+  }
+}
+
+async function alternarEstadoRecepcion(recepcion: RecepcionSemanal) {
+  idCambiandoEstado.value = recepcion.id_recepcion;
+  error.value = '';
+
+  try {
+    const activo = recepcion.estado !== 'activo';
+    await api.patch(`/recepciones/${recepcion.id_recepcion}/estado`, { activo });
+    await cargarRecepciones();
+  } catch (err) {
+    error.value = 'No se pudo cambiar el estado de la semana de recepción';
+  } finally {
+    idCambiandoEstado.value = null;
+  }
+}
+
+function abrirCatedraticosDeRecepcion(recepcion: RecepcionSemanal) {
+  errorCatedraticosVinculados.value = null;
+  recepcionParaCatedraticos.value = recepcion;
+  abrirModal('modalCatedraticosDeRecepcion');
+  cargarCatedraticosVinculados(recepcion.id_recepcion);
+}
+
+async function cargarCatedraticosVinculados(idRecepcion: number) {
+  cargandoCatedraticosVinculados.value = true;
+  errorCatedraticosVinculados.value = null;
+
+  try {
+    const [resCatalogo, resVinculados] = await Promise.all([
+      api.get('/catedraticos'),
+      api.get(`/recepciones/${idRecepcion}/catedraticos`),
+    ]);
+    catalogoCatedraticos.value = resCatalogo.data;
+    catedraticosVinculados.value = resVinculados.data;
+  } catch (err) {
+    errorCatedraticosVinculados.value = 'No se pudieron cargar los catedráticos asignados';
+  } finally {
+    cargandoCatedraticosVinculados.value = false;
+  }
+}
+
+async function onAsignarCatedratico(datos: DatosAsignarCatedratico) {
+  errorCatedraticosVinculados.value = null;
+  guardandoCatedraticoVinculado.value = true;
+
+  try {
+    await api.put(`/recepciones/${datos.id_recepcion}/catedraticos/${datos.id_empleado}`, {
+      turno: datos.turno,
+    });
+    await cargarCatedraticosVinculados(datos.id_recepcion);
+  } catch (err) {
+    errorCatedraticosVinculados.value = 'No se pudo asignar el catedrático';
+  } finally {
+    guardandoCatedraticoVinculado.value = false;
+  }
+}
+
+async function onDesvincularCatedratico(datos: DatosDesvincularCatedratico) {
+  idDesactivandoCatedratico.value = datos.id_empleado;
+  errorCatedraticosVinculados.value = null;
+
+  try {
+    await api.patch(`/recepciones/${datos.id_recepcion}/catedraticos/${datos.id_empleado}/estado`, {
+      activo: false,
+    });
+    await cargarCatedraticosVinculados(datos.id_recepcion);
+  } catch (err) {
+    errorCatedraticosVinculados.value = 'No se pudo desvincular el catedrático';
+  } finally {
+    idDesactivandoCatedratico.value = null;
+  }
+}
+</script>
+
+<template>
+  <div class="pagina-recepcion min-vh-100 bg-light">
+    <AvisoExito ref="refAvisoExito" />
+
+    <div class="container-fluid p-4">
+      <div class="mb-4">
+        <h1 class="fuente-marca fs-4 text-dark mb-1">Gestión de Recepción</h1>
+        <p class="text-secondary mb-0">
+          Crear semanas de recepción y asignar los catedráticos encargados de entrada, salida o ambos turnos.
+        </p>
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div v-if="permisosService.puede('recepcion', 'ver')" class="d-flex flex-wrap gap-2">
+          <div class="input-group" style="max-width: 280px">
+            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+            <input
+              v-model="busqueda"
+              type="text"
+              class="form-control"
+              placeholder="Buscar por ciclo…"
+            />
+          </div>
+          <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
+            <option value="">Todos los estados</option>
+            <option value="activo">Activas</option>
+            <option value="inactivo">Anuladas</option>
+          </select>
+        </div>
+        <button
+          v-if="permisosService.puede('recepcion', 'crear')"
+          type="button"
+          class="btn btn-primary"
+          @click="abrirCreacion"
+        >
+          <i class="bi bi-plus-lg me-1"></i>Nueva Semana
+        </button>
+      </div>
+
+      <AvisoError :mensaje="error" variante="pagina" />
+
+      <div v-if="!permisosService.puede('recepcion', 'ver')" class="alert alert-secondary">
+        No tienes permiso para ver el listado de semanas de recepción.
+      </div>
+
+      <template v-else>
+      <TarjetasEstadisticas :tarjetas="tarjetasEstadisticas" />
+
+      <TablaListado
+        :items="recepcionesFiltradas"
+        :cargando="cargando"
+        :cantidad-columnas="4"
+        nombre-entidad-plural="semanas de recepción"
+        :total-sin-filtrar="recepciones.length"
+        :total-activos="totalActivas"
+        :total-inactivos="totalAnuladas"
+        etiqueta-inactivos="Anuladas"
+      >
+        <template #encabezado>
+          <tr>
+            <th>Ciclo</th>
+            <th>Semana</th>
+            <th>Estado</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </template>
+        <template #fila="{ item: recepcion }">
+          <tr>
+            <td class="fw-semibold text-dark">{{ recepcion.ciclo }}</td>
+            <td>{{ String(recepcion.semana_inicio).slice(0, 10) }} – {{ String(recepcion.semana_fin).slice(0, 10) }}</td>
+            <td>
+              <span
+                class="badge rounded-pill"
+                :class="recepcion.estado === 'activo' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
+              >
+                {{ recepcion.estado === 'activo' ? 'ACTIVA' : 'ANULADA' }}
+              </span>
+            </td>
+            <td class="text-center">
+              <div class="btn-group" role="group">
+                <button
+                  v-if="permisosService.puede('recepcion', 'editar')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Editar"
+                  @click="abrirEdicion(recepcion)"
+                >
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button
+                  v-if="permisosService.puede('recepcion', recepcion.estado === 'activo' ? 'anular' : 'activar')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  :title="recepcion.estado === 'activo' ? 'Anular' : 'Activar'"
+                  :disabled="idCambiandoEstado === recepcion.id_recepcion"
+                  @click="alternarEstadoRecepcion(recepcion)"
+                >
+                  <i class="bi" :class="recepcion.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
+                </button>
+                <button
+                  v-if="permisosService.puede('recepcion', 'gestionar catedraticos')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Catedráticos asignados"
+                  @click="abrirCatedraticosDeRecepcion(recepcion)"
+                >
+                  <i class="bi bi-people"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </template>
+      </TablaListado>
+      </template>
+    </div>
+
+    <CrearRecepcion
+      ref="refCrearRecepcion"
+      :ciclos="ciclosDisponibles"
+      :guardando="guardandoCreacion"
+      :error="errorCreacion"
+      @guardar="onGuardarRecepcion"
+    />
+
+    <EditarRecepcion
+      ref="refEditarRecepcion"
+      :recepcion="recepcionSeleccionada"
+      :guardando="guardandoEdicion"
+      :error="errorEdicion"
+      @guardar="onEditarRecepcion"
+    />
+
+    <CatedraticosDeRecepcion
+      ref="refCatedraticosDeRecepcion"
+      :recepcion="recepcionParaCatedraticos"
+      :catalogo="catalogoCatedraticos"
+      :vinculados="catedraticosVinculados"
+      :cargando="cargandoCatedraticosVinculados"
+      :guardando="guardandoCatedraticoVinculado"
+      :id-desactivando="idDesactivandoCatedratico"
+      :error="errorCatedraticosVinculados"
+      @asignar="onAsignarCatedratico"
+      @desactivar="onDesvincularCatedratico"
+    />
+  </div>
+</template>
+
+<style scoped>
+/* La paleta institucional (--bs-primary/--bs-dark/etc.) ya no se redeclara
+   aquí: vive una sola vez en src/assets/tema.css (:root) y se hereda. */
+.pagina-recepcion {
+  font-family: 'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #1f2937;
+}
+
+.fuente-marca {
+  font-family: Merriweather, Georgia, serif;
+}
+
+.pagina-recepcion .btn-primary {
+  --bs-btn-bg: var(--bs-primary);
+  --bs-btn-border-color: var(--bs-primary);
+  --bs-btn-hover-bg: var(--bs-dark);
+  --bs-btn-hover-border-color: var(--bs-dark);
+}
+
+.pagina-recepcion .btn-outline-secondary {
+  --bs-btn-color: var(--bs-dark);
+  --bs-btn-hover-bg: var(--bs-dark);
+  --bs-btn-hover-border-color: var(--bs-dark);
+}
+
+.pagina-recepcion .form-control:focus,
+.pagina-recepcion .form-select:focus {
+  border-color: var(--bs-primary);
+  box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.15);
+}
+
+.pagina-recepcion thead th {
+  background: var(--bs-dark);
+  color: #fff;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: none;
+}
+</style>

@@ -1,0 +1,87 @@
+import { GET, PATCH, POST, route } from 'awilix-express';
+import { ActividadServiceInterface } from '../services/interfaces/actividad.service.interface';
+import { Actividad } from '../services/repositories/domain/actividad';
+
+@route('/actividades')
+export class ActividadController {
+  constructor(private actividadService: ActividadServiceInterface) {}
+  @GET()
+  public async obtenerActividades(req: any, res: any) {
+    try {
+      const actividades = await this.actividadService.obtenerActividades();
+      res.status(200).send(actividades);
+    } catch (error) {
+      res.status(500).send('Error al obtener las actividades');
+    }
+  }
+  @route('/:id')
+  @GET()
+  public async obtenerActividadPorId(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const actividad = await this.actividadService.obtenerActividadPorId(id);
+      if (actividad) {
+        res.status(200).send(actividad);
+      } else if (actividad === null) {
+        res.status(404).send({ message: 'Actividad no encontrada' });
+      }
+    } catch (error) {
+      res.status(500).send('Error al obtener la actividad');
+    }
+  }
+  @POST()
+  public async crearActividad(req: any, res: any) {
+    try {
+      const { nombre, descripcion, tipo, monto, fecha_actividad, hora_inicio } = req.body;
+      const id = await this.actividadService.crearActividad({
+        nombre,
+        descripcion,
+        tipo,
+        monto,
+        fecha_actividad,
+        hora_inicio,
+      } as Actividad);
+      res.status(201).send({ id_actividad: id, message: 'Actividad creada exitosamente' });
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+  @route('/:id')
+  @PATCH()
+  public async actualizarActividad(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const { nombre, descripcion, tipo, monto, fecha_actividad, hora_inicio } = req.body;
+      await this.actividadService.actualizarActividad(id, {
+        nombre,
+        descripcion,
+        tipo,
+        monto,
+        fecha_actividad,
+        hora_inicio,
+      } as Actividad);
+      res.status(200).send({ message: 'Actividad actualizada exitosamente' });
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+  @route('/:id/estado')
+  @PATCH()
+  public async actualizarEstadoActividad(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const { activo } = req.body;
+      if (activo) {
+        await this.actividadService.activarActividad(id);
+        res.status(200).send({ message: 'Actividad activada exitosamente' });
+      } else {
+        await this.actividadService.anularActividad(id);
+        res.status(200).send({ message: 'Actividad anulada exitosamente' });
+      }
+    } catch (error) {
+      res.status(500).send('Error al actualizar el estado de la actividad');
+    }
+  }
+}

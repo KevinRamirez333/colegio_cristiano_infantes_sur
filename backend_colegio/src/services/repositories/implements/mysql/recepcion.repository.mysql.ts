@@ -1,0 +1,75 @@
+import { RecepcionRepository } from '../../recepcion.repository';
+import { RecepcionSemanal } from '../../domain/recepcionSemanal';
+import { DetalleRecepcion } from '../../domain/detalleRecepcion';
+import connector from '../../../../common/persistence/persistence.mysql';
+
+export class RecepcionRepositoryMySQL implements RecepcionRepository {
+  async crearRecepcion(recepcion: RecepcionSemanal): Promise<number> {
+    const query =
+      'insert into recepcion_semanal (id_ciclo, semana_inicio, semana_fin) values (?, ?, ?)';
+    const values = [recepcion.id_ciclo, recepcion.semana_inicio, recepcion.semana_fin];
+    const [result]: any = await connector.query(query, values);
+    return result.insertId;
+  }
+  async obtenerRecepciones(): Promise<RecepcionSemanal[]> {
+    const query = `SELECT rs.id_recepcion, rs.id_ciclo, rs.semana_inicio, rs.semana_fin,
+      CASE WHEN rs.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
+      CAST(ce.anio AS CHAR) AS ciclo
+      FROM recepcion_semanal rs
+      INNER JOIN ciclo_escolar ce ON rs.id_ciclo = ce.id_ciclo`;
+    const [rows]: any = await connector.query(query);
+    return rows;
+  }
+  async obtenerRecepcionPorId(id: number): Promise<RecepcionSemanal | null> {
+    const query = `SELECT rs.id_recepcion, rs.id_ciclo, rs.semana_inicio, rs.semana_fin,
+      CASE WHEN rs.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
+      CAST(ce.anio AS CHAR) AS ciclo
+      FROM recepcion_semanal rs
+      INNER JOIN ciclo_escolar ce ON rs.id_ciclo = ce.id_ciclo
+      WHERE rs.id_recepcion = ?`;
+    const [rows]: any = await connector.query(query, [id]);
+    if (rows.length === 0) {
+      return null;
+    }
+    return rows[0] as RecepcionSemanal;
+  }
+  async actualizarRecepcion(id: number, recepcion: RecepcionSemanal): Promise<void> {
+    const query =
+      'update recepcion_semanal set id_ciclo = ?, semana_inicio = ?, semana_fin = ? where id_recepcion = ?';
+    const values = [recepcion.id_ciclo, recepcion.semana_inicio, recepcion.semana_fin, id];
+    await connector.query(query, values);
+  }
+  async activarRecepcion(id: number): Promise<void> {
+    const query = 'update recepcion_semanal set estado = 1 where id_recepcion = ?';
+    await connector.query(query, [id]);
+  }
+  async anularRecepcion(id: number): Promise<void> {
+    const query = 'update recepcion_semanal set estado = 0 where id_recepcion = ?';
+    await connector.query(query, [id]);
+  }
+  async obtenerCatedraticosDeRecepcion(idRecepcion: number): Promise<DetalleRecepcion[]> {
+    const query = `SELECT dr.id_detalle, dr.id_recepcion, dr.id_empleado, dr.turno,
+      CASE WHEN dr.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
+      e.nombre AS nombreCatedratico, e.apellido AS apellidoCatedratico
+      FROM detalle_recepcion dr
+      INNER JOIN catedraticos c ON dr.id_empleado = c.id_empleado
+      INNER JOIN empleados e ON c.id_empleado = e.id_empleado
+      WHERE dr.id_recepcion = ?`;
+    const [rows]: any = await connector.query(query, [idRecepcion]);
+    return rows;
+  }
+  async asignarCatedraticoARecepcion(
+    idRecepcion: number,
+    idEmpleado: number,
+    turno: string,
+  ): Promise<void> {
+    const query = `insert into detalle_recepcion (id_recepcion, id_empleado, turno) values (?, ?, ?)
+      on duplicate key update estado = 1, turno = VALUES(turno)`;
+    await connector.query(query, [idRecepcion, idEmpleado, turno]);
+  }
+  async desvincularCatedraticoDeRecepcion(idRecepcion: number, idEmpleado: number): Promise<void> {
+    const query =
+      'update detalle_recepcion set estado = 0 where id_recepcion = ? and id_empleado = ?';
+    await connector.query(query, [idRecepcion, idEmpleado]);
+  }
+}

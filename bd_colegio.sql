@@ -306,6 +306,21 @@ CREATE TABLE entrega_documentos (
     CONSTRAINT fk_entrega_doc    FOREIGN KEY (id_documento) REFERENCES documentos_entrega(id_documento),
     CONSTRAINT fk_entrega_ciclo  FOREIGN KEY (id_ciclo)     REFERENCES ciclo_escolar(id_ciclo)
 );
+-- Requerimiento 11: Gestión de actividades
+CREATE TABLE actividades (
+    id_actividad    INT AUTO_INCREMENT,
+    id_ciclo        INT          NOT NULL,
+    nombre          VARCHAR(100) NOT NULL,
+    descripcion     VARCHAR(200),
+    tipo            ENUM('académica','cultural','deportiva') NOT NULL DEFAULT 'académica',
+    monto           DECIMAL(12,2) NOT NULL DEFAULT 0,
+    fecha_actividad DATE,
+    hora_inicio     TIME,
+    CONSTRAINT pk_actividad   PRIMARY KEY (id_actividad),
+    CONSTRAINT fk_activ_ciclo FOREIGN KEY (id_ciclo) REFERENCES ciclo_escolar(id_ciclo)
+);
+ALTER TABLE actividades ADD COLUMN estado BOOLEAN NOT NULL DEFAULT TRUE;
+
 
 -- ================================================
 -- Permisos: módulos Cargos, Tipos de Empleado y Empleados
@@ -633,4 +648,73 @@ from roles r
 join permisos p on p.modulo in ('Documentos', 'Entregas de Documentos')
 where r.nombre = 'ADMINISTRADOR';
 
+-- ================================================
+-- Recepción de estudiantes: semanas de recepción y su detalle por catedrático
+-- ================================================
+-- recepcion_semanal (una fila por semana, ligada al ciclo escolar) y
+-- detalle_recepcion (qué catedrático cubre qué turno esa semana) ya existían
+-- creadas a mano en la BD real sin columna estado; se ajustaron para seguir
+-- la regla del proyecto de nunca borrar físico (igual que
+-- rol_permiso/usuario_permiso/tipo_empleado_cargo).
+CREATE TABLE recepcion_semanal (
+    id_recepcion INT AUTO_INCREMENT,
+    id_ciclo INT NOT NULL,
+    semana_inicio DATE NOT NULL,
+    semana_fin DATE NOT NULL,
+    estado TINYINT(1) NOT NULL DEFAULT 1,
+    CONSTRAINT pk_recepcion_semanal PRIMARY KEY (id_recepcion),
+    CONSTRAINT fk_recep_ciclo FOREIGN KEY (id_ciclo) REFERENCES ciclo_escolar(id_ciclo)
+);
+
+-- id_empleado referencia catedraticos (no empleados directo): solo un
+-- catedrático puede quedar asignado a la recepción, no cualquier empleado.
+-- uq_detalle_recepcion_empleado evita asignar dos veces al mismo catedrático
+-- en la misma semana (para cambiarle el turno se edita esa fila, no se duplica).
+CREATE TABLE detalle_recepcion (
+    id_detalle INT AUTO_INCREMENT,
+    id_recepcion INT NOT NULL,
+    id_empleado INT NOT NULL,
+    turno ENUM('entrada','salida','ambos') NOT NULL DEFAULT 'ambos',
+    estado TINYINT(1) NOT NULL DEFAULT 1,
+    CONSTRAINT pk_detalle_recepcion PRIMARY KEY (id_detalle),
+    CONSTRAINT uq_detalle_recepcion_empleado UNIQUE (id_recepcion, id_empleado),
+    CONSTRAINT fk_det_recep_recep FOREIGN KEY (id_recepcion) REFERENCES recepcion_semanal(id_recepcion),
+    CONSTRAINT fk_det_recep_empleado FOREIGN KEY (id_empleado) REFERENCES catedraticos(id_empleado)
+);
+
+-- ================================================
+-- Permisos: módulo Recepción
+-- ================================================
+-- GESTIONAR.CATEDRATICOS es un permiso dedicado (no reutiliza "Editar"),
+-- mismo criterio que TIPOS_EMPLEADO.GESTIONAR.CARGOS: cubre la pantalla de
+-- vinculación de catedráticos+turno dentro de una semana de recepción.
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('RECEPCION.VER', 'Recepcion', 'Ver', 'Ver_Recepcion', 'Permite ver el listado de semanas de recepcion.'),
+('RECEPCION.CREAR', 'Recepcion', 'Crear', 'Crear_Recepcion', 'Permite crear una semana de recepcion.'),
+('RECEPCION.EDITAR', 'Recepcion', 'Editar', 'Editar_Recepcion', 'Permite editar una semana de recepcion.'),
+('RECEPCION.ANULAR', 'Recepcion', 'Anular', 'Anular_Recepcion', 'Permite anular una semana de recepcion.'),
+('RECEPCION.ACTIVAR', 'Recepcion', 'Activar', 'Activar_Recepcion', 'Permite activar una semana de recepcion.'),
+('RECEPCION.GESTIONAR.CATEDRATICOS', 'Recepcion', 'Gestionar catedraticos', 'GestionarCatedraticos_Recepcion', 'Permite ver y asignar los catedraticos encargados de una semana de recepcion.');
+
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo = 'Recepcion'
+where r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos: módulo Actividades
+-- ================================================
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('ACTIVIDADES.VER', 'Actividades', 'Ver', 'Ver_Actividades', 'Permite ver el listado de actividades.'),
+('ACTIVIDADES.CREAR', 'Actividades', 'Crear', 'Crear_Actividades', 'Permite crear actividades.'),
+('ACTIVIDADES.EDITAR', 'Actividades', 'Editar', 'Editar_Actividades', 'Permite editar actividades.'),
+('ACTIVIDADES.ACTIVAR', 'Actividades', 'Activar', 'Activar_Actividades', 'Permite activar actividades.'),
+('ACTIVIDADES.ANULAR', 'Actividades', 'Anular', 'Anular_Actividades', 'Permite anular actividades.');
+
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo = 'Actividades'
+where r.nombre = 'ADMINISTRADOR';
 
