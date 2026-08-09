@@ -10,7 +10,12 @@ import GestionCargo from '@/views/gestionCargos/GestionCargo.vue';
 import GestionTipoEmpleado from '@/views/gestionTipoEmpleado/GestionTipoEmpleado.vue';
 import GestionEmpleado from '@/views/gestionEmpleados/GestionEmpleado.vue';
 import GestionCatedratico from '@/views/gestionCatedraticos/GestionCatedratico.vue';
+import GestionAsignacionDocente from '@/views/gestionAsignacionesDocente/GestionAsignacionDocente.vue';
 import GestionMateria from '@/views/gestionMaterias/GestionMateria.vue';
+import GestionNivelEducativo from '@/views/gestionNivelEducativo/GestionNivelEducativo.vue';
+import GestionGrado from '@/views/gestionGrados/GestionGrado.vue';
+import GestionSeccion from '@/views/gestionSecciones/GestionSeccion.vue';
+import GestionHorario from '@/views/gestionHorarios/GestionHorario.vue';
 import GestionActividad from '@/views/gestionActividades/GestionActividad.vue';
 import GestionLibro from '@/views/gestionLibros/GestionLibro.vue';
 import GestionCicloEscolar from '@/views/gestionCicloEscolar/GestionCicloEscolar.vue';
@@ -83,10 +88,40 @@ const router = createRouter({
           meta: { clave: 'catedraticos', permisoModulo: 'catedraticos' },
         },
         {
+          path: 'gestion-asignaciones-docente',
+          name: 'gestion-asignaciones-docente',
+          component: GestionAsignacionDocente,
+          meta: { clave: 'asignaciones-docente', permisoModulo: 'Asignaciones Docente' },
+        },
+        {
           path: 'gestion-materias',
           name: 'gestion-materias',
           component: GestionMateria,
           meta: { clave: 'materias', permisoModulo: 'materias' },
+        },
+        {
+          path: 'gestion-niveles-educativos',
+          name: 'gestion-niveles-educativos',
+          component: GestionNivelEducativo,
+          meta: { clave: 'niveles-educativos', permisoModulo: 'nivel educativo' },
+        },
+        {
+          path: 'gestion-grados',
+          name: 'gestion-grados',
+          component: GestionGrado,
+          meta: { clave: 'grados', permisoModulo: 'grados' },
+        },
+        {
+          path: 'gestion-secciones',
+          name: 'gestion-secciones',
+          component: GestionSeccion,
+          meta: { clave: 'secciones', permisoModulo: 'secciones' },
+        },
+        {
+          path: 'gestion-horarios',
+          name: 'gestion-horarios',
+          component: GestionHorario,
+          meta: { clave: 'horarios', permisoModulo: 'Horarios' },
         },
         {
           path: 'gestion-actividades',

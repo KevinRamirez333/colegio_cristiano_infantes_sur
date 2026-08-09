@@ -41,6 +41,16 @@ import { RecepcionRepositoryMySQL } from './services/repositories/implements/mys
 import { RecepcionService } from './services/recepcion.service';
 import { ActividadRepositoryMySQL } from './services/repositories/implements/mysql/actividad.repository.mysql';
 import { ActividadService } from './services/actividad.service';
+import { NivelEducativoRepositoryMySQL } from './services/repositories/implements/mysql/nivelEducativo.repository.mysql';
+import { NivelEducativoService } from './services/nivelEducativo.service';
+import { GradoRepositoryMySQL } from './services/repositories/implements/mysql/grado.repository.mysql';
+import { GradoService } from './services/grado.service';
+import { SeccionRepositoryMySQL } from './services/repositories/implements/mysql/seccion.repository.mysql';
+import { SeccionService } from './services/seccion.service';
+import { AsignacionDocenteRepositoryMySQL } from './services/repositories/implements/mysql/asignacionDocente.repository.mysql';
+import { AsignacionDocenteService } from './services/asignacionDocente.service';
+import { HorarioRepositoryMySQL } from './services/repositories/implements/mysql/horario.repository.mysql';
+import { HorarioService } from './services/horario.service';
 
 export default (app: express.Application) => {
   const container = createContainer({
@@ -66,6 +76,11 @@ export default (app: express.Application) => {
     entregaDocumentoRepository: asClass(EntregaDocumentoRepositoryMySQL).scoped(),
     recepcionRepository: asClass(RecepcionRepositoryMySQL).scoped(),
     actividadRepository: asClass(ActividadRepositoryMySQL).scoped(),
+    nivelEducativoRepository: asClass(NivelEducativoRepositoryMySQL).scoped(),
+    gradoRepository: asClass(GradoRepositoryMySQL).scoped(),
+    seccionRepository: asClass(SeccionRepositoryMySQL).scoped(),
+    asignacionDocenteRepository: asClass(AsignacionDocenteRepositoryMySQL).scoped(),
+    horarioRepository: asClass(HorarioRepositoryMySQL).scoped(),
 
     usuarioService: asClass(UsuarioService).scoped(),
     autenticacionService: asClass(AutenticacionService).scoped(),
@@ -87,6 +102,11 @@ export default (app: express.Application) => {
     entregaDocumentoService: asClass(EntregaDocumentoService).scoped(),
     recepcionService: asClass(RecepcionService).scoped(),
     actividadService: asClass(ActividadService).scoped(),
+    nivelEducativoService: asClass(NivelEducativoService).scoped(),
+    gradoService: asClass(GradoService).scoped(),
+    seccionService: asClass(SeccionService).scoped(),
+    asignacionDocenteService: asClass(AsignacionDocenteService).scoped(),
+    horarioService: asClass(HorarioService).scoped(),
   });
 
   app.use(scopePerRequest(container));

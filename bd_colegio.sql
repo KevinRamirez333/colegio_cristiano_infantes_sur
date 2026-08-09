@@ -321,6 +321,78 @@ CREATE TABLE actividades (
 );
 ALTER TABLE actividades ADD COLUMN estado BOOLEAN NOT NULL DEFAULT TRUE;
 
+-- Requerimiento 8: Gestión de grados (catálogo maestro, persiste entre años)
+CREATE TABLE nivel_educativo (
+    id_nivel      INT AUTO_INCREMENT,
+    nombre        VARCHAR(50)   NOT NULL,
+    monto_mensual DECIMAL(10,2) NOT NULL DEFAULT 0,
+    CONSTRAINT pk_nivel PRIMARY KEY (id_nivel)
+);
+
+CREATE TABLE grados (
+    id_grado INT AUTO_INCREMENT,
+    id_nivel INT          NOT NULL,
+    nombre   VARCHAR(50)  NOT NULL,
+    estado   ENUM('activo','inactivo') NOT NULL DEFAULT 'activo',
+    CONSTRAINT pk_grado       PRIMARY KEY (id_grado),
+    CONSTRAINT fk_grado_nivel FOREIGN KEY (id_nivel) REFERENCES nivel_educativo(id_nivel)
+);
+
+-- Las secciones persisten pero se pueden activar/desactivar por año
+CREATE TABLE secciones (
+    id_seccion INT AUTO_INCREMENT,
+    id_grado   INT         NOT NULL,
+    nombre     VARCHAR(10) NOT NULL,   -- 'A', 'B', 'C'
+    capacidad  INT         NOT NULL DEFAULT 30,
+    estado     ENUM('activo','inactivo') NOT NULL DEFAULT 'activo',
+    CONSTRAINT pk_seccion       PRIMARY KEY (id_seccion),
+    CONSTRAINT fk_seccion_grado FOREIGN KEY (id_grado) REFERENCES grados(id_grado)
+);
+
+-- Requerimiento 10: Asignación de catedrático a materia/grado por ciclo
+CREATE TABLE asignaciones_docente (
+    id_asignacion INT AUTO_INCREMENT,
+    id_empleado   INT NOT NULL,    -- catedrático
+    id_materia    INT NOT NULL,
+    id_grado      INT NOT NULL,
+    id_ciclo      INT NOT NULL,
+	estado        boolean NOT NULL DEFAULT TRUE,
+    CONSTRAINT pk_asignacion       PRIMARY KEY (id_asignacion),
+    CONSTRAINT fk_asig_catedratico FOREIGN KEY (id_empleado) REFERENCES catedraticos(id_empleado),
+    CONSTRAINT fk_asig_materia     FOREIGN KEY (id_materia)  REFERENCES materias(id_materia),
+    CONSTRAINT fk_asig_grado       FOREIGN KEY (id_grado)    REFERENCES grados(id_grado),
+    CONSTRAINT fk_asig_ciclo       FOREIGN KEY (id_ciclo)    REFERENCES ciclo_escolar(id_ciclo),
+    CONSTRAINT uq_asignacion       UNIQUE (id_empleado, id_materia, id_grado, id_ciclo)
+);
+
+-- Requerimiento: Módulos Asignaciones Docente y Horarios
+-- Un grado tiene varias secciones (A, B, C...) y una asignación de catedrático
+-- debe distinguir a cuál sección pertenece, no solo al grado. La tabla se creó
+-- sin esa columna; se agrega aquí porque asignaciones_docente estaba vacía
+-- (funcionalidad nueva, sin datos que migrar).
+ALTER TABLE asignaciones_docente
+    ADD COLUMN id_seccion INT NOT NULL AFTER id_grado;
+
+ALTER TABLE asignaciones_docente
+    ADD CONSTRAINT fk_asig_seccion FOREIGN KEY (id_seccion) REFERENCES secciones(id_seccion);
+
+-- El UNIQUE original no incluía sección; sin esto dos catedráticos distintos
+-- no podían tener la misma materia+grado en secciones diferentes.
+ALTER TABLE asignaciones_docente
+    DROP INDEX uq_asignacion,
+    ADD CONSTRAINT uq_asignacion UNIQUE (id_empleado, id_materia, id_grado, id_seccion, id_ciclo);
+
+-- Requerimiento 10: Gestión de horarios
+CREATE TABLE horarios (
+    id_horario    INT AUTO_INCREMENT,
+    id_asignacion INT  NOT NULL,
+    dia           ENUM('Lunes','Martes','Miércoles','Jueves','Viernes') NOT NULL,
+    hora_inicio   TIME NOT NULL,
+    hora_fin      TIME NOT NULL,
+    estado        boolean NOT NULL DEFAULT TRUE,
+    CONSTRAINT pk_horario        PRIMARY KEY (id_horario),
+    CONSTRAINT fk_hor_asignacion FOREIGN KEY (id_asignacion) REFERENCES asignaciones_docente(id_asignacion)
+);
 
 -- ================================================
 -- Permisos: módulos Cargos, Tipos de Empleado y Empleados
@@ -716,5 +788,78 @@ insert into rol_permiso (id_rol, id_permiso)
 select r.id_rol, p.id_permiso
 from roles r
 join permisos p on p.modulo = 'Actividades'
+where r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Requerimiento: Gestión de Grados — estado boolean e índices únicos por
+-- jerarquía (Nivel Educativo -> Grados -> Secciones)
+-- ================================================
+-- nivel_educativo no tenía columna estado; grados y secciones la tenían
+-- como ENUM('activo','inactivo'). Se unifican a boolean + CASE WHEN al
+-- leer, mismo patrón que materias/empleados/actividades.
+ALTER TABLE nivel_educativo ADD COLUMN estado boolean NOT NULL DEFAULT TRUE;
+ALTER TABLE grados MODIFY COLUMN estado boolean NOT NULL DEFAULT TRUE;
+ALTER TABLE secciones MODIFY COLUMN estado boolean NOT NULL DEFAULT TRUE;
+
+-- Un grado "Primero" puede repetirse en dos niveles distintos (ej. Primero
+-- Primaria / Primero Básico), pero no dos veces dentro del MISMO nivel.
+ALTER TABLE grados ADD CONSTRAINT uq_grado_nivel_nombre UNIQUE (id_nivel, nombre);
+
+-- Una sección "A" se repite en todos los grados, pero no dos veces dentro
+-- del MISMO grado.
+ALTER TABLE secciones ADD CONSTRAINT uq_seccion_grado_nombre UNIQUE (id_grado, nombre);
+
+-- nivel_educativo sí es único de forma global (solo existen 3: Preprimaria,
+-- Primaria, Básico).
+ALTER TABLE nivel_educativo ADD CONSTRAINT uq_nivel_nombre UNIQUE (nombre);
+
+-- ================================================
+-- Permisos: módulos Nivel Educativo, Grados y Secciones
+-- ================================================
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('NIVEL_EDUCATIVO.VER', 'Nivel Educativo', 'Ver', 'Ver_NivelEducativo', 'Permite ver el listado de niveles educativos.'),
+('NIVEL_EDUCATIVO.CREAR', 'Nivel Educativo', 'Crear', 'Crear_NivelEducativo', 'Permite crear niveles educativos.'),
+('NIVEL_EDUCATIVO.EDITAR', 'Nivel Educativo', 'Editar', 'Editar_NivelEducativo', 'Permite editar niveles educativos.'),
+('NIVEL_EDUCATIVO.ACTIVAR', 'Nivel Educativo', 'Activar', 'Activar_NivelEducativo', 'Permite activar niveles educativos.'),
+('NIVEL_EDUCATIVO.DESACTIVAR', 'Nivel Educativo', 'Desactivar', 'Desactivar_NivelEducativo', 'Permite desactivar niveles educativos.'),
+
+('GRADOS.VER', 'Grados', 'Ver', 'Ver_Grados', 'Permite ver el listado de grados.'),
+('GRADOS.CREAR', 'Grados', 'Crear', 'Crear_Grados', 'Permite crear grados.'),
+('GRADOS.EDITAR', 'Grados', 'Editar', 'Editar_Grados', 'Permite editar grados.'),
+('GRADOS.ACTIVAR', 'Grados', 'Activar', 'Activar_Grados', 'Permite activar grados.'),
+('GRADOS.DESACTIVAR', 'Grados', 'Desactivar', 'Desactivar_Grados', 'Permite desactivar grados.'),
+
+('SECCIONES.VER', 'Secciones', 'Ver', 'Ver_Secciones', 'Permite ver el listado de secciones.'),
+('SECCIONES.CREAR', 'Secciones', 'Crear', 'Crear_Secciones', 'Permite crear secciones.'),
+('SECCIONES.EDITAR', 'Secciones', 'Editar', 'Editar_Secciones', 'Permite editar secciones.'),
+('SECCIONES.ACTIVAR', 'Secciones', 'Activar', 'Activar_Secciones', 'Permite activar secciones.'),
+('SECCIONES.DESACTIVAR', 'Secciones', 'Desactivar', 'Desactivar_Secciones', 'Permite desactivar secciones.');
+
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo in ('Nivel Educativo', 'Grados', 'Secciones')
+where r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos: módulos Asignaciones Docente y Horarios
+-- ================================================
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('ASIGNACIONES_DOCENTE.VER', 'Asignaciones Docente', 'Ver', 'Ver_AsignacionesDocente', 'Permite ver el listado de asignaciones de catedráticos.'),
+('ASIGNACIONES_DOCENTE.CREAR', 'Asignaciones Docente', 'Crear', 'Crear_AsignacionesDocente', 'Permite asignar un catedrático a una materia, grado y sección.'),
+('ASIGNACIONES_DOCENTE.EDITAR', 'Asignaciones Docente', 'Editar', 'Editar_AsignacionesDocente', 'Permite editar una asignación de catedrático.'),
+('ASIGNACIONES_DOCENTE.ACTIVAR', 'Asignaciones Docente', 'Activar', 'Activar_AsignacionesDocente', 'Permite activar una asignación de catedrático.'),
+('ASIGNACIONES_DOCENTE.DESACTIVAR', 'Asignaciones Docente', 'Desactivar', 'Desactivar_AsignacionesDocente', 'Permite desactivar una asignación de catedrático.'),
+
+('HORARIOS.VER', 'Horarios', 'Ver', 'Ver_Horarios', 'Permite ver el listado de horarios.'),
+('HORARIOS.CREAR', 'Horarios', 'Crear', 'Crear_Horarios', 'Permite crear horarios.'),
+('HORARIOS.EDITAR', 'Horarios', 'Editar', 'Editar_Horarios', 'Permite editar horarios.'),
+('HORARIOS.ACTIVAR', 'Horarios', 'Activar', 'Activar_Horarios', 'Permite activar horarios.'),
+('HORARIOS.DESACTIVAR', 'Horarios', 'Desactivar', 'Desactivar_Horarios', 'Permite desactivar horarios.');
+
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo in ('Asignaciones Docente', 'Horarios')
 where r.nombre = 'ADMINISTRADOR';
 

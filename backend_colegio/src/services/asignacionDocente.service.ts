@@ -1,0 +1,137 @@
+import { AsignacionDocenteServiceInterface } from './interfaces/asignacionDocente.service.interface';
+import { AsignacionDocenteRepository } from './repositories/asignacionDocente.repository';
+import { CatedraticoRepository } from './repositories/catedratico.repository';
+import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
+import { AsignacionDocente } from './repositories/domain/asignacionDocente';
+
+export class AsignacionDocenteService implements AsignacionDocenteServiceInterface {
+  constructor(
+    private asignacionDocenteRepository: AsignacionDocenteRepository,
+    private catedraticoRepository: CatedraticoRepository,
+    private cicloEscolarRepository: CicloEscolarRepository,
+  ) {}
+
+  private async obtenerCicloActivo() {
+    const ciclos = await this.cicloEscolarRepository.obtenerCiclos();
+    const cicloActivo = ciclos.find((ciclo) => ciclo.estado === 'activo');
+    if (!cicloActivo) {
+      throw new Error('No hay un ciclo escolar activo');
+    }
+    return cicloActivo;
+  }
+
+  private async verificarCatedraticoActivo(idEmpleado: number): Promise<void> {
+    const catedratico = await this.catedraticoRepository.obtenerCatedraticoPorEmpleado(idEmpleado);
+    if (!catedratico || catedratico.estado !== 'activo') {
+      throw new Error('El catedrático no existe o no está activo');
+    }
+  }
+
+  private async verificarClaseLibre(
+    idMateria: number,
+    idGrado: number,
+    idSeccion: number,
+    idCiclo: number,
+    idEmpleado: number,
+    idAsignacionExcluir?: number,
+  ): Promise<void> {
+    const activa = await this.asignacionDocenteRepository.obtenerAsignacionActivaDeClase(
+      idMateria,
+      idGrado,
+      idSeccion,
+      idCiclo,
+    );
+    if (activa && activa.id_asignacion !== idAsignacionExcluir && activa.id_empleado !== idEmpleado) {
+      throw new Error(
+        `Ya hay un catedrático asignado a esta materia en este grado y sección: "${activa.catedratico}". Desactívalo primero si quieres reasignarla.`,
+      );
+    }
+  }
+
+  async crearAsignacion(asignacion: AsignacionDocente): Promise<number> {
+    if (
+      !asignacion.id_empleado ||
+      !asignacion.id_materia ||
+      !asignacion.id_grado ||
+      !asignacion.id_seccion
+    ) {
+      throw new Error('Faltan datos para crear la asignación');
+    }
+    await this.verificarCatedraticoActivo(asignacion.id_empleado);
+    const cicloActivo = await this.obtenerCicloActivo();
+    await this.verificarClaseLibre(
+      asignacion.id_materia,
+      asignacion.id_grado,
+      asignacion.id_seccion,
+      cicloActivo.id_ciclo as number,
+      asignacion.id_empleado,
+    );
+    return await this.asignacionDocenteRepository.crearAsignacion({
+      ...asignacion,
+      id_ciclo: cicloActivo.id_ciclo as number,
+    });
+  }
+
+  async obtenerAsignaciones(): Promise<AsignacionDocente[]> {
+    const cicloActivo = await this.obtenerCicloActivo();
+    return await this.asignacionDocenteRepository.obtenerAsignacionesPorCiclo(
+      cicloActivo.id_ciclo as number,
+    );
+  }
+
+  async editarAsignacion(id: number, asignacion: AsignacionDocente): Promise<void> {
+    if (
+      !id ||
+      !asignacion.id_empleado ||
+      !asignacion.id_materia ||
+      !asignacion.id_grado ||
+      !asignacion.id_seccion
+    ) {
+      throw new Error('Faltan datos para editar la asignación');
+    }
+    const asignacionExistente = await this.asignacionDocenteRepository.obtenerAsignacionPorId(id);
+    if (!asignacionExistente) {
+      throw new Error('Asignación no encontrada');
+    }
+    await this.verificarCatedraticoActivo(asignacion.id_empleado);
+    await this.verificarClaseLibre(
+      asignacion.id_materia,
+      asignacion.id_grado,
+      asignacion.id_seccion,
+      asignacionExistente.id_ciclo as number,
+      asignacion.id_empleado,
+      id,
+    );
+    await this.asignacionDocenteRepository.actualizarAsignacion(id, asignacion);
+  }
+
+  async activarAsignacion(id: number): Promise<void> {
+    if (!id) {
+      throw new Error('El id de la asignación es requerido');
+    }
+    const asignacionExistente = await this.asignacionDocenteRepository.obtenerAsignacionPorId(id);
+    if (!asignacionExistente) {
+      throw new Error('Asignación no encontrada');
+    }
+    await this.verificarClaseLibre(
+      asignacionExistente.id_materia,
+      asignacionExistente.id_grado,
+      asignacionExistente.id_seccion,
+      asignacionExistente.id_ciclo as number,
+      asignacionExistente.id_empleado,
+      id,
+    );
+    await this.asignacionDocenteRepository.activarAsignacion(id);
+  }
+
+  async desactivarAsignacion(id: number): Promise<void> {
+    if (!id) {
+      throw new Error('El id de la asignación es requerido');
+    }
+    const asignacionExistente = await this.asignacionDocenteRepository.obtenerAsignacionPorId(id);
+    if (!asignacionExistente) {
+      throw new Error('Asignación no encontrada');
+    }
+    await this.asignacionDocenteRepository.desactivarAsignacion(id);
+  }
+}

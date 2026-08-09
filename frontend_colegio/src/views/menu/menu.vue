@@ -62,7 +62,12 @@ const rutaPorClave: Record<string, string> = {
   'tipos-empleado': 'gestion-tipos-empleado',
   empleados: 'gestion-empleados',
   catedraticos: 'gestion-catedraticos',
+  'asignaciones-docente': 'gestion-asignaciones-docente',
   materias: 'gestion-materias',
+  'niveles-educativos': 'gestion-niveles-educativos',
+  grados: 'gestion-grados',
+  secciones: 'gestion-secciones',
+  horarios: 'gestion-horarios',
   actividades: 'gestion-actividades',
   libros: 'gestion-libros',
   'ciclo-escolar': 'gestion-ciclo-escolar',
@@ -81,6 +86,8 @@ const rutaPorClave: Record<string, string> = {
 // Solo hace falta listar aquí las claves que difieren de su permisoModulo.
 const permisoModuloPorClave: Record<string, string> = {
   'tipos-empleado': 'tipos de empleado',
+  'asignaciones-docente': 'Asignaciones Docente',
+  'niveles-educativos': 'Nivel Educativo',
   'ciclo-escolar': 'Ciclo Escolar',
   'padres-encargados': 'encargados',
   'entregas-documentos': 'Entregas de Documentos',
@@ -175,7 +182,16 @@ const seccionesMenu: SeccionMenu[] = [
     titulo: 'Organización Escolar',
     enlaces: [
       { clave: 'inscripciones', texto: 'Gestión de inscripciones', icono: 'bi-pencil-square' },
-      { clave: 'grados', texto: 'Gestión de grados', icono: 'bi-diagram-3' },
+      {
+        clave: 'grados-grupo',
+        texto: 'Gestión de Grados',
+        icono: 'bi-diagram-3',
+        subenlaces: [
+          { clave: 'niveles-educativos', texto: 'Niveles Educativos', icono: 'bi-layers' },
+          { clave: 'grados', texto: 'Grados', icono: 'bi-signpost-split' },
+          { clave: 'secciones', texto: 'Secciones', icono: 'bi-columns-gap' },
+        ],
+      },
       { clave: 'materias', texto: 'Gestión de materias', icono: 'bi-journal-bookmark' },
       { clave: 'horarios', texto: 'Gestión de horarios', icono: 'bi-calendar3' },
       { clave: 'actividades', texto: 'Gestión de actividades', icono: 'bi-stars' },
@@ -213,7 +229,15 @@ const seccionesMenu: SeccionMenu[] = [
           { clave: 'empleados', texto: 'Empleados', icono: 'bi-person-badge' },
         ],
       },
-      { clave: 'catedraticos', texto: 'Gestión de catedráticos', icono: 'bi-person-workspace' },
+      {
+        clave: 'catedraticos-grupo',
+        texto: 'Gestión de Catedráticos',
+        icono: 'bi-person-workspace',
+        subenlaces: [
+          { clave: 'catedraticos', texto: 'Catedráticos', icono: 'bi-mortarboard' },
+          { clave: 'asignaciones-docente', texto: 'Asignación de Cátedras', icono: 'bi-easel' },
+        ],
+      },
       { clave: 'salarios', texto: 'Salarios', icono: 'bi-cash-coin' },
       { clave: 'adelantos', texto: 'Adelantos', icono: 'bi-plus-circle' },
     ],

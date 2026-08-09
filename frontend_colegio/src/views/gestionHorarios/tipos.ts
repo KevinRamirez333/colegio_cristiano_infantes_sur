@@ -1,0 +1,43 @@
+/** Forma que expone GET /horarios. catedratico/materia/grado/seccion vienen de los
+ *  JOIN que hace el backend contra asignaciones_docente (que ya está scopeada al
+ *  ciclo escolar activo), así que el ciclo no aparece aquí ni se pide al usuario. */
+export interface Horario {
+  id_horario: number;
+  id_asignacion: number;
+  catedratico: string;
+  materia: string;
+  grado: string;
+  seccion: string;
+  dia: 'Lunes' | 'Martes' | 'Miércoles' | 'Jueves' | 'Viernes';
+  hora_inicio: string;
+  hora_fin: string;
+  estado: 'activo' | 'inactivo';
+}
+
+/** Asignación docente activa (del ciclo activo) que se ofrece para crear un horario;
+ *  viene de filtrar GET /asignaciones-docente a estado === 'activo'. */
+export interface AsignacionParaHorario {
+  id_asignacion: number;
+  id_empleado: number;
+  catedratico: string;
+  materia: string;
+  grado: string;
+  seccion: string;
+}
+
+/** Datos que emite el modal de creación (CrearHorario.vue). */
+export interface DatosNuevoHorario {
+  id_asignacion: number;
+  dia: string;
+  hora_inicio: string;
+  hora_fin: string;
+}
+
+/** Datos que emite el modal de edición (EditarHorario.vue). La asignación (catedrático/
+ *  materia/grado/sección) no se edita aquí, solo día y horas — así lo expone el backend. */
+export interface DatosEdicionHorario {
+  id_horario: number;
+  dia: string;
+  hora_inicio: string;
+  hora_fin: string;
+}

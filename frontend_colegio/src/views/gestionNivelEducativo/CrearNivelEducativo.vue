@@ -1,0 +1,97 @@
+<script setup lang="ts">
+import { onMounted, onUnmounted, reactive } from 'vue';
+import ModalBase from '@/components/modales/ModalBase.vue';
+import type { DatosNuevoNivel } from './tipos';
+import { cerrarModal } from '@/utils/modal';
+
+withDefaults(
+  defineProps<{
+    guardando?: boolean;
+    error?: string | null;
+  }>(),
+  {
+    guardando: false,
+    error: null,
+  },
+);
+
+const emit = defineEmits<{
+  guardar: [datos: DatosNuevoNivel];
+}>();
+
+const form = reactive({
+  nombre: '',
+  montoMensual: 0,
+});
+
+function limpiarFormulario() {
+  form.nombre = '';
+  form.montoMensual = 0;
+}
+
+function guardar() {
+  emit('guardar', {
+    nombre: form.nombre,
+    monto_mensual: form.montoMensual,
+  });
+}
+
+function cerrar() {
+  cerrarModal('modalCrearNivelEducativo');
+}
+
+// Limpia los campos cada vez que se abre el modal, para que no arrastre
+// los datos del nivel creado en la apertura anterior.
+let elementoModal: HTMLElement | null = null;
+onMounted(() => {
+  elementoModal = document.getElementById('modalCrearNivelEducativo');
+  elementoModal?.addEventListener('show.bs.modal', limpiarFormulario);
+});
+onUnmounted(() => {
+  elementoModal?.removeEventListener('show.bs.modal', limpiarFormulario);
+});
+
+defineExpose({ cerrar });
+</script>
+
+<template>
+  <ModalBase
+    id="modalCrearNivelEducativo"
+    icono="bi-layers"
+    titulo="Crear Nuevo Nivel Educativo"
+    texto-guardar="Guardar Nivel"
+    :error="error"
+    :guardando="guardando"
+    @guardar="guardar"
+  >
+    <div class="mb-3">
+      <label class="etiqueta-campo form-label">Nombre <span class="text-danger">*</span></label>
+      <input v-model="form.nombre" type="text" class="form-control" placeholder="ej: Primaria" />
+    </div>
+
+    <div class="mb-3">
+      <label class="etiqueta-campo form-label">Monto Mensual <span class="text-danger">*</span></label>
+      <div class="input-group">
+        <span class="input-group-text">Q</span>
+        <input v-model.number="form.montoMensual" type="number" min="0" step="0.01" class="form-control" placeholder="0.00" />
+      </div>
+    </div>
+  </ModalBase>
+</template>
+
+<style scoped>
+/* Header/footer y sus estilos ahora los resuelve ModalBase.vue. Aquí solo queda
+   lo específico del contenido de este formulario. */
+.etiqueta-campo {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--bs-dark);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.form-control:focus {
+  border-color: var(--bs-primary);
+  box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.15);
+}
+</style>
