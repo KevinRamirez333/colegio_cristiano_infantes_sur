@@ -20,3 +20,29 @@ export interface DatosNuevoLibro {
 export interface DatosEdicionLibro extends DatosNuevoLibro {
   id_libro: number;
 }
+
+/** Forma que expone GET /libros/:id/grados: un grado vinculado a un libro. */
+export interface GradoDeLibro {
+  id_grado: number;
+  nombre: string;
+  estado?: 'activo' | 'inactivo';
+}
+
+/** Catálogo de grados activos que se ofrece en el datalist de "Vincular grado". */
+export interface GradoDisponible {
+  id_grado: number;
+  nombre: string;
+  estado: 'activo' | 'inactivo';
+}
+
+/** Datos que emite GradosDeLibro.vue al vincular un grado. */
+export interface DatosAsignarGrado {
+  id_libro: number;
+  id_grado: number;
+}
+
+/** Datos que emite GradosDeLibro.vue al desvincular un grado. */
+export interface DatosDesactivarGrado {
+  id_libro: number;
+  id_grado: number;
+}

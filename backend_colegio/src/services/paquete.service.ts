@@ -1,0 +1,117 @@
+import { PaqueteServiceInterface } from './interfaces/paquete.service.interface';
+import { PaqueteRepository } from './repositories/paquete.repository';
+import { LibroRepository } from './repositories/libro.repository';
+import { Paquete } from './repositories/domain/paquete';
+import { PaqueteLibro } from './repositories/domain/paqueteLibro';
+
+export class PaqueteService implements PaqueteServiceInterface {
+  constructor(
+    private paqueteRepository: PaqueteRepository,
+    private libroRepository: LibroRepository,
+  ) {}
+
+  async crearPaquete(paquete: Paquete): Promise<number> {
+    if (!paquete.id_grado || !paquete.nombre) {
+      throw new Error('El grado y el nombre del paquete son requeridos');
+    }
+    const nombre = paquete.nombre.trim().toLowerCase();
+    if (!nombre) {
+      throw new Error('El nombre del paquete es requerido');
+    }
+    const paqueteExistente = await this.paqueteRepository.obtenerPaquetePorNombreYGrado(
+      nombre,
+      paquete.id_grado,
+    );
+    if (paqueteExistente) {
+      throw new Error('Ya existe un paquete con ese nombre en este grado');
+    }
+    return await this.paqueteRepository.crearPaquete({ ...paquete, nombre });
+  }
+  async obtenerPaquetes(): Promise<Paquete[]> {
+    return await this.paqueteRepository.obtenerPaquetes();
+  }
+  async obtenerPaquetePorId(id: number): Promise<Paquete | null> {
+    if (!id) {
+      throw new Error('El id del paquete es requerido');
+    }
+    return await this.paqueteRepository.obtenerPaquetePorId(id);
+  }
+  async actualizarPaquete(id: number, paquete: Paquete): Promise<void> {
+    if (!id || !paquete.id_grado || !paquete.nombre) {
+      throw new Error('Faltan datos para actualizar el paquete');
+    }
+    const nombre = paquete.nombre.trim().toLowerCase();
+    if (!nombre) {
+      throw new Error('Faltan datos para actualizar el paquete');
+    }
+    const paqueteExistente = await this.paqueteRepository.obtenerPaquetePorId(id);
+    if (!paqueteExistente) {
+      throw new Error('Paquete no encontrado');
+    }
+    const paqueteConMismoNombre = await this.paqueteRepository.obtenerPaquetePorNombreYGrado(
+      nombre,
+      paquete.id_grado,
+    );
+    if (paqueteConMismoNombre && paqueteConMismoNombre.id_paquete !== id) {
+      throw new Error('Ya existe un paquete con ese nombre en este grado');
+    }
+    await this.paqueteRepository.actualizarPaquete(id, { ...paquete, nombre });
+  }
+  async activarPaquete(id: number): Promise<void> {
+    if (!id) {
+      throw new Error('El id del paquete es requerido');
+    }
+    const paqueteExistente = await this.paqueteRepository.obtenerPaquetePorId(id);
+    if (!paqueteExistente) {
+      throw new Error('Paquete no encontrado');
+    }
+    await this.paqueteRepository.activarPaquete(id);
+  }
+  async desactivarPaquete(id: number): Promise<void> {
+    if (!id) {
+      throw new Error('El id del paquete es requerido');
+    }
+    const paqueteExistente = await this.paqueteRepository.obtenerPaquetePorId(id);
+    if (!paqueteExistente) {
+      throw new Error('Paquete no encontrado');
+    }
+    await this.paqueteRepository.desactivarPaquete(id);
+  }
+  async obtenerLibrosDePaquete(idPaquete: number): Promise<PaqueteLibro[]> {
+    if (!idPaquete) {
+      throw new Error('El id del paquete es requerido');
+    }
+    const paqueteExistente = await this.paqueteRepository.obtenerPaquetePorId(idPaquete);
+    if (!paqueteExistente) {
+      throw new Error('Paquete no encontrado');
+    }
+    return await this.paqueteRepository.obtenerLibrosDePaquete(idPaquete);
+  }
+  async asignarLibroAPaquete(idPaquete: number, idLibro: number): Promise<void> {
+    if (!idPaquete || !idLibro) {
+      throw new Error('El id del paquete y del libro son requeridos');
+    }
+    const paqueteExistente = await this.paqueteRepository.obtenerPaquetePorId(idPaquete);
+    if (!paqueteExistente) {
+      throw new Error('Paquete no encontrado');
+    }
+    const gradosDelLibro = await this.libroRepository.obtenerGradosDeLibro(idLibro);
+    const perteneceAlGrado = gradosDelLibro.some(
+      (lg) => lg.id_grado === paqueteExistente.id_grado && lg.estado === 'activo',
+    );
+    if (!perteneceAlGrado) {
+      throw new Error('Este libro no está asignado al grado de este paquete');
+    }
+    await this.paqueteRepository.asignarLibroAPaquete(idPaquete, idLibro);
+  }
+  async desactivarLibroDePaquete(idPaquete: number, idLibro: number): Promise<void> {
+    if (!idPaquete || !idLibro) {
+      throw new Error('El id del paquete y del libro son requeridos');
+    }
+    const paqueteExistente = await this.paqueteRepository.obtenerPaquetePorId(idPaquete);
+    if (!paqueteExistente) {
+      throw new Error('Paquete no encontrado');
+    }
+    await this.paqueteRepository.desactivarLibroDePaquete(idPaquete, idLibro);
+  }
+}

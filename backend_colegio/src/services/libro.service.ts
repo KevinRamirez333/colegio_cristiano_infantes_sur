@@ -1,6 +1,7 @@
 import { LibroServiceInterface } from './interfaces/libro.service.interface';
 import { LibroRepository } from './repositories/libro.repository';
 import { Libro } from './repositories/domain/libro';
+import { LibroGrado } from './repositories/domain/libroGrado';
 
 export class LibroService implements LibroServiceInterface {
   constructor(private libroRepository: LibroRepository) {}
@@ -89,5 +90,35 @@ export class LibroService implements LibroServiceInterface {
       throw new Error('Libro no encontrado');
     }
     await this.libroRepository.desactivarLibro(id);
+  }
+  async obtenerGradosDeLibro(idLibro: number): Promise<LibroGrado[]> {
+    if (!idLibro) {
+      throw new Error('El id del libro es requerido');
+    }
+    const libroExistente = await this.libroRepository.obtenerLibroPorId(idLibro);
+    if (!libroExistente) {
+      throw new Error('Libro no encontrado');
+    }
+    return await this.libroRepository.obtenerGradosDeLibro(idLibro);
+  }
+  async asignarGradoALibro(idLibro: number, idGrado: number): Promise<void> {
+    if (!idLibro || !idGrado) {
+      throw new Error('El id del libro y del grado son requeridos');
+    }
+    const libroExistente = await this.libroRepository.obtenerLibroPorId(idLibro);
+    if (!libroExistente) {
+      throw new Error('Libro no encontrado');
+    }
+    await this.libroRepository.asignarGradoALibro(idLibro, idGrado);
+  }
+  async desactivarGradoDeLibro(idLibro: number, idGrado: number): Promise<void> {
+    if (!idLibro || !idGrado) {
+      throw new Error('El id del libro y del grado son requeridos');
+    }
+    const libroExistente = await this.libroRepository.obtenerLibroPorId(idLibro);
+    if (!libroExistente) {
+      throw new Error('Libro no encontrado');
+    }
+    await this.libroRepository.desactivarGradoDeLibro(idLibro, idGrado);
   }
 }

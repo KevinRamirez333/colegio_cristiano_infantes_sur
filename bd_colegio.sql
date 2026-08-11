@@ -262,6 +262,7 @@ CREATE TABLE materias (
     CONSTRAINT pk_materia PRIMARY KEY (id_materia),
     CONSTRAINT uq_materia UNIQUE (nombre)
 );
+-- Requerimiento 13: Gestión de libros
 CREATE TABLE libros (
     id_libro    INT AUTO_INCREMENT,
     nombre      VARCHAR(100)  NOT NULL,
@@ -272,6 +273,40 @@ CREATE TABLE libros (
     CONSTRAINT pk_libro PRIMARY KEY (id_libro)
 );
 ALTER TABLE libros ADD CONSTRAINT uq_libro UNIQUE (nombre);
+-- Asignación de libros a grados (req. 13: buscar libros por grado académico)
+CREATE TABLE libro_grado (
+    id_libro INT NOT NULL,
+    id_grado INT NOT NULL,
+    CONSTRAINT pk_libro_grado PRIMARY KEY (id_libro, id_grado),
+    CONSTRAINT fk_lg_libro    FOREIGN KEY (id_libro) REFERENCES libros(id_libro),
+    CONSTRAINT fk_lg_grado    FOREIGN KEY (id_grado) REFERENCES grados(id_grado)
+);
+-- libro_grado: no se borra físicamente la vinculación, igual que tipo_empleado_cargo.
+ALTER TABLE libro_grado ADD COLUMN estado BOOLEAN NOT NULL DEFAULT TRUE;
+
+-- Requerimiento 14: Gestión de paquetes de libros
+CREATE TABLE paquetes (
+    id_paquete  INT AUTO_INCREMENT,
+    id_grado    INT          NOT NULL,
+    nombre      VARCHAR(100) NOT NULL,
+    descripcion VARCHAR(200),
+    estado      boolean      NOT NULL DEFAULT TRUE,
+    CONSTRAINT pk_paquete   PRIMARY KEY (id_paquete),
+    CONSTRAINT fk_paq_grado FOREIGN KEY (id_grado) REFERENCES grados(id_grado)
+);
+-- paquetes: el nombre es único dentro del mismo grado (no global), mismo criterio que
+-- uq_grado (id_nivel, nombre) en la tabla grados.
+ALTER TABLE paquetes ADD CONSTRAINT uq_paquete UNIQUE (id_grado, nombre);
+
+CREATE TABLE paquete_libros (
+    id_paquete INT NOT NULL,
+    id_libro   INT NOT NULL,
+    CONSTRAINT pk_paquete_libros PRIMARY KEY (id_paquete, id_libro),
+    CONSTRAINT fk_pl_paquete     FOREIGN KEY (id_paquete) REFERENCES paquetes(id_paquete),
+    CONSTRAINT fk_pl_libro       FOREIGN KEY (id_libro)   REFERENCES libros(id_libro)
+);
+-- paquete_libros: no se borra físicamente la vinculación, igual que tipo_empleado_cargo.
+ALTER TABLE paquete_libros ADD COLUMN estado BOOLEAN NOT NULL DEFAULT TRUE;
 
 CREATE TABLE suspensiones (
     id_suspension INT AUTO_INCREMENT,
@@ -661,6 +696,36 @@ insert into rol_permiso (id_rol, id_permiso)
 select r.id_rol, p.id_permiso
 from roles r
 join permisos p on p.modulo = 'Libros'
+where r.nombre = 'ADMINISTRADOR';
+
+-- Libros: permiso dedicado para la vinculación con grados (libro_grado).
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('LIBROS.GESTIONAR.GRADOS', 'Libros', 'Gestionar grados', 'GestionarGrados_Libros',
+ 'Permite ver y vincular los grados de un libro.');
+
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso from roles r
+join permisos p on p.codigo = 'LIBROS.GESTIONAR.GRADOS'
+where r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos: módulo Paquetes
+-- ================================================
+-- Catálogo CRUD completo + permiso dedicado para la vinculación con libros
+-- (paquete_libros), mismo criterio que LIBROS.GESTIONAR.GRADOS.
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('PAQUETES.VER', 'Paquetes', 'Ver', 'Ver_Paquetes', 'Permite ver el listado de paquetes de libros.'),
+('PAQUETES.CREAR', 'Paquetes', 'Crear', 'Crear_Paquetes', 'Permite crear paquetes de libros.'),
+('PAQUETES.EDITAR', 'Paquetes', 'Editar', 'Editar_Paquetes', 'Permite editar paquetes de libros.'),
+('PAQUETES.ACTIVAR', 'Paquetes', 'Activar', 'Activar_Paquetes', 'Permite activar paquetes de libros.'),
+('PAQUETES.DESACTIVAR', 'Paquetes', 'Desactivar', 'Desactivar_Paquetes', 'Permite desactivar paquetes de libros.'),
+('PAQUETES.GESTIONAR.LIBROS', 'Paquetes', 'Gestionar libros', 'GestionarLibros_Paquetes',
+ 'Permite ver y vincular los libros de un paquete.');
+
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo = 'Paquetes'
 where r.nombre = 'ADMINISTRADOR';
 
 -- ================================================

@@ -18,6 +18,7 @@ import GestionSeccion from '@/views/gestionSecciones/GestionSeccion.vue';
 import GestionHorario from '@/views/gestionHorarios/GestionHorario.vue';
 import GestionActividad from '@/views/gestionActividades/GestionActividad.vue';
 import GestionLibro from '@/views/gestionLibros/GestionLibro.vue';
+import GestionPaquete from '@/views/gestionPaquetesLibros/GestionPaquete.vue';
 import GestionCicloEscolar from '@/views/gestionCicloEscolar/GestionCicloEscolar.vue';
 import GestionSalario from '@/views/gestionSalarios/GestionSalario.vue';
 import GestionAdelanto from '@/views/gestionAdelantos/GestionAdelanto.vue';
@@ -134,6 +135,12 @@ const router = createRouter({
           name: 'gestion-libros',
           component: GestionLibro,
           meta: { clave: 'libros', permisoModulo: 'libros' },
+        },
+        {
+          path: 'gestion-paquetes',
+          name: 'gestion-paquetes',
+          component: GestionPaquete,
+          meta: { clave: 'paquetes', permisoModulo: 'paquetes' },
         },
         {
           path: 'gestion-ciclo-escolar',

@@ -9,7 +9,16 @@ import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearLibro from './CrearLibro.vue';
 import EditarLibro from './EditarLibro.vue';
-import type { Libro, DatosEdicionLibro, DatosNuevoLibro } from './tipos';
+import GradosDeLibro from './GradosDeLibro.vue';
+import type {
+  Libro,
+  DatosEdicionLibro,
+  DatosNuevoLibro,
+  GradoDeLibro,
+  GradoDisponible,
+  DatosAsignarGrado,
+  DatosDesactivarGrado,
+} from './tipos';
 import { abrirModal } from '@/utils/modal';
 
 const libros = ref<Libro[]>([]);
@@ -30,9 +39,24 @@ async function cargarLibros() {
   }
 }
 
+const gradosDisponibles = ref<GradoDisponible[]>([]);
+
+async function cargarGradosDisponibles() {
+  try {
+    const response = await api.get('/grados');
+    gradosDisponibles.value = (response.data as GradoDisponible[]).filter((grado) => grado.estado === 'activo');
+  } catch (err) {
+    // El catálogo de grados es solo para poblar el datalist del modal de vinculación; si
+    // falla, el datalist simplemente queda vacío y no bloquea el resto de la pantalla.
+  }
+}
+
 onMounted(() => {
   if (permisosService.puede('libros', 'ver')) {
     cargarLibros();
+  }
+  if (permisosService.puede('libros', 'gestionar grados')) {
+    cargarGradosDisponibles();
   }
 });
 
@@ -48,6 +72,14 @@ const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
+
+const refGradosDeLibro = ref<InstanceType<typeof GradosDeLibro> | null>(null);
+const libroSeleccionadoGrados = ref<Libro | null>(null);
+const gradosDelLibro = ref<GradoDeLibro[]>([]);
+const cargandoGradosDelLibro = ref(false);
+const guardandoGradoDelLibro = ref(false);
+const errorGradosDelLibro = ref<string | null>(null);
+const idDesactivandoGradoDelLibro = ref<number | null>(null);
 
 const librosFiltrados = computed(() =>
   libros.value.filter((l) => {
@@ -131,6 +163,56 @@ async function alternarEstadoLibro(libro: Libro) {
     error.value = 'No se pudo cambiar el estado del libro';
   } finally {
     idCambiandoEstado.value = null;
+  }
+}
+
+async function cargarGradosDelLibro(idLibro: number) {
+  cargandoGradosDelLibro.value = true;
+  errorGradosDelLibro.value = null;
+
+  try {
+    const response = await api.get(`/libros/${idLibro}/grados`);
+    gradosDelLibro.value = response.data;
+  } catch (err) {
+    errorGradosDelLibro.value = 'No se pudieron cargar los grados vinculados';
+  } finally {
+    cargandoGradosDelLibro.value = false;
+  }
+}
+
+function abrirGradosDeLibro(libro: Libro) {
+  errorGradosDelLibro.value = null;
+  libroSeleccionadoGrados.value = libro;
+  gradosDelLibro.value = [];
+  abrirModal('modalGradosDeLibro');
+  cargarGradosDelLibro(libro.id_libro);
+}
+
+async function onAsignarGrado(datos: DatosAsignarGrado) {
+  errorGradosDelLibro.value = null;
+  guardandoGradoDelLibro.value = true;
+
+  try {
+    await api.put(`/libros/${datos.id_libro}/grados/${datos.id_grado}`);
+    await cargarGradosDelLibro(datos.id_libro);
+  } catch (err: any) {
+    errorGradosDelLibro.value = err.response?.data?.message ?? 'No se pudo vincular el grado';
+  } finally {
+    guardandoGradoDelLibro.value = false;
+  }
+}
+
+async function onDesactivarGrado(datos: DatosDesactivarGrado) {
+  idDesactivandoGradoDelLibro.value = datos.id_grado;
+  errorGradosDelLibro.value = null;
+
+  try {
+    await api.patch(`/libros/${datos.id_libro}/grados/${datos.id_grado}/estado`);
+    await cargarGradosDelLibro(datos.id_libro);
+  } catch (err) {
+    errorGradosDelLibro.value = 'No se pudo desvincular el grado';
+  } finally {
+    idDesactivandoGradoDelLibro.value = null;
   }
 }
 </script>
@@ -227,6 +309,15 @@ async function alternarEstadoLibro(libro: Libro) {
                 >
                   <i class="bi" :class="libro.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
+                <button
+                  v-if="permisosService.puede('libros', 'gestionar grados')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Grados asignados"
+                  @click="abrirGradosDeLibro(libro)"
+                >
+                  <i class="bi bi-mortarboard"></i>
+                </button>
               </div>
             </td>
           </tr>
@@ -248,6 +339,19 @@ async function alternarEstadoLibro(libro: Libro) {
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarLibro"
+    />
+
+    <GradosDeLibro
+      ref="refGradosDeLibro"
+      :libro="libroSeleccionadoGrados"
+      :catalogo="gradosDisponibles"
+      :vinculados="gradosDelLibro"
+      :cargando="cargandoGradosDelLibro"
+      :guardando="guardandoGradoDelLibro"
+      :id-desactivando="idDesactivandoGradoDelLibro"
+      :error="errorGradosDelLibro"
+      @asignar="onAsignarGrado"
+      @desactivar="onDesactivarGrado"
     />
   </div>
 </template>

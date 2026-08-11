@@ -1,4 +1,4 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, PUT, route } from 'awilix-express';
 import { LibroServiceInterface } from '../services/interfaces/libro.service.interface';
 import { Libro } from '../services/repositories/domain/libro';
 
@@ -68,6 +68,42 @@ export class LibroController {
       }
     } catch (error) {
       res.status(500).send('Error al actualizar el estado del libro');
+    }
+  }
+  @route('/:id/grados')
+  @GET()
+  public async obtenerGradosDeLibro(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const grados = await this.libroService.obtenerGradosDeLibro(id);
+      res.status(200).send(grados);
+    } catch (error) {
+      res.status(500).send('Error al obtener los grados del libro');
+    }
+  }
+  @route('/:id/grados/:idGrado')
+  @PUT()
+  public async asignarGradoALibro(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const idGrado = parseInt(req.params.idGrado);
+      await this.libroService.asignarGradoALibro(id, idGrado);
+      res.status(200).send({ message: 'Grado asignado correctamente al libro' });
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+  @route('/:id/grados/:idGrado/estado')
+  @PATCH()
+  public async desactivarGradoDeLibro(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const idGrado = parseInt(req.params.idGrado);
+      await this.libroService.desactivarGradoDeLibro(id, idGrado);
+      res.status(200).send({ message: 'Grado desactivado correctamente del libro' });
+    } catch (error) {
+      res.status(500).send('Error al desactivar el grado del libro');
     }
   }
 }

@@ -1,5 +1,6 @@
 import { LibroRepository } from '../../libro.repository';
 import { Libro } from '../../domain/libro';
+import { LibroGrado } from '../../domain/libroGrado';
 import connector from '../../../../common/persistence/persistence.mysql';
 
 export class LibroRepositoryMySQL implements LibroRepository {
@@ -46,5 +47,23 @@ export class LibroRepositoryMySQL implements LibroRepository {
   async desactivarLibro(id: number): Promise<void> {
     const query = 'update libros set estado = 0 where id_libro = ?';
     await connector.query(query, [id]);
+  }
+  async obtenerGradosDeLibro(idLibro: number): Promise<LibroGrado[]> {
+    const query = `SELECT g.id_grado, g.nombre,
+      CASE WHEN lg.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
+      FROM libro_grado lg
+      INNER JOIN grados g ON lg.id_grado = g.id_grado
+      WHERE lg.id_libro = ?`;
+    const [rows]: any = await connector.query(query, [idLibro]);
+    return rows;
+  }
+  async asignarGradoALibro(idLibro: number, idGrado: number): Promise<void> {
+    const query = `insert into libro_grado (id_libro, id_grado) values (?, ?)
+      on duplicate key update estado = 1`;
+    await connector.query(query, [idLibro, idGrado]);
+  }
+  async desactivarGradoDeLibro(idLibro: number, idGrado: number): Promise<void> {
+    const query = 'update libro_grado set estado = 0 where id_libro = ? and id_grado = ?';
+    await connector.query(query, [idLibro, idGrado]);
   }
 }

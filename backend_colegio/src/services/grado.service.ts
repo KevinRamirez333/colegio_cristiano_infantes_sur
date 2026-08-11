@@ -1,6 +1,7 @@
 import { GradoServiceInterface } from './interfaces/grado.service.interface';
 import { GradoRepository } from './repositories/grado.repository';
 import { Grado } from './repositories/domain/grado';
+import { LibroDeGrado } from './repositories/domain/libroDeGrado';
 
 export class GradoService implements GradoServiceInterface {
   constructor(private gradoRepository: GradoRepository) {}
@@ -71,5 +72,15 @@ export class GradoService implements GradoServiceInterface {
       throw new Error('Grado no encontrado');
     }
     await this.gradoRepository.desactivarGrado(id);
+  }
+  async obtenerLibrosDeGrado(idGrado: number): Promise<LibroDeGrado[]> {
+    if (!idGrado) {
+      throw new Error('El id del grado es requerido');
+    }
+    const gradoExistente = await this.gradoRepository.obtenerGradoPorId(idGrado);
+    if (!gradoExistente) {
+      throw new Error('Grado no encontrado');
+    }
+    return await this.gradoRepository.obtenerLibrosDeGrado(idGrado);
   }
 }

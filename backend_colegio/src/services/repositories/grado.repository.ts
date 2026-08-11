@@ -1,4 +1,5 @@
 import { Grado } from './domain/grado';
+import { LibroDeGrado } from './domain/libroDeGrado';
 
 export interface GradoRepository {
   crearGrado(grado: Grado): Promise<number>;
@@ -8,4 +9,5 @@ export interface GradoRepository {
   actualizarGrado(id: number, grado: Grado): Promise<void>;
   activarGrado(id: number): Promise<void>;
   desactivarGrado(id: number): Promise<void>;
+  obtenerLibrosDeGrado(idGrado: number): Promise<LibroDeGrado[]>;
 }

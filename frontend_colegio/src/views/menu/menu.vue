@@ -70,6 +70,7 @@ const rutaPorClave: Record<string, string> = {
   horarios: 'gestion-horarios',
   actividades: 'gestion-actividades',
   libros: 'gestion-libros',
+  paquetes: 'gestion-paquetes',
   'ciclo-escolar': 'gestion-ciclo-escolar',
   salarios: 'gestion-salarios',
   adelantos: 'gestion-adelantos',
@@ -203,7 +204,10 @@ const seccionesMenu: SeccionMenu[] = [
   },
   {
     titulo: 'Librería',
-    enlaces: [{ clave: 'libros', texto: 'Gestión de libros', icono: 'bi-book' }],
+    enlaces: [
+      { clave: 'libros', texto: 'Gestión de libros', icono: 'bi-book' },
+      { clave: 'paquetes', texto: 'Gestión de paquetes', icono: 'bi-box-seam' },
+    ],
   },
   {
     titulo: 'Financiero',

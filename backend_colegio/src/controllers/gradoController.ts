@@ -70,4 +70,15 @@ export class GradoController {
       res.status(500).send('Error al actualizar el estado del grado');
     }
   }
+  @route('/:id/libros')
+  @GET()
+  public async obtenerLibrosDeGrado(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const libros = await this.gradoService.obtenerLibrosDeGrado(id);
+      res.status(200).send(libros);
+    } catch (error) {
+      res.status(500).send('Error al obtener los libros del grado');
+    }
+  }
 }

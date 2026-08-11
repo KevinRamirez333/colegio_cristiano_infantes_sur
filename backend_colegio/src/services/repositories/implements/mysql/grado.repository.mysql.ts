@@ -1,5 +1,6 @@
 import { GradoRepository } from '../../grado.repository';
 import { Grado } from '../../domain/grado';
+import { LibroDeGrado } from '../../domain/libroDeGrado';
 import connector from '../../../../common/persistence/persistence.mysql';
 
 export class GradoRepositoryMySQL implements GradoRepository {
@@ -57,5 +58,14 @@ export class GradoRepositoryMySQL implements GradoRepository {
   async desactivarGrado(id: number): Promise<void> {
     const query = 'update grados set estado = 0 where id_grado = ?';
     await connector.query(query, [id]);
+  }
+  async obtenerLibrosDeGrado(idGrado: number): Promise<LibroDeGrado[]> {
+    const query = `SELECT l.id_libro, l.nombre,
+      CASE WHEN lg.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
+      FROM libro_grado lg
+      INNER JOIN libros l ON lg.id_libro = l.id_libro
+      WHERE lg.id_grado = ?`;
+    const [rows]: any = await connector.query(query, [idGrado]);
+    return rows;
   }
 }
