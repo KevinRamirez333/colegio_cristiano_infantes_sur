@@ -543,6 +543,31 @@ const seccionesMenu: SeccionMenu[] = [
   background: var(--fondo);
 }
 
+/* Pantallas de laptop (ej. 1366x768): el menú se ve desproporcionado con el
+   tamaño de letra pensado para monitores grandes, así que se reduce solo
+   en este rango. En pantallas >= 1400px (xxl de Bootstrap) queda igual. */
+@media (max-width: 1399.98px) {
+  .accordion-button {
+    font-size: 0.8rem;
+  }
+
+  .enlace-menu {
+    font-size: 0.8rem;
+  }
+
+  .enlace-submenu {
+    font-size: 0.75rem;
+  }
+
+  .texto-marca {
+    font-size: 0.7rem;
+  }
+
+  .texto-marca span {
+    font-size: 0.62rem;
+  }
+}
+
 @media (max-width: 760px) {
   .barra-lateral {
     position: static !important;
