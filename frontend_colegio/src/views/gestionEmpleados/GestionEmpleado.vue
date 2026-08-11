@@ -6,8 +6,10 @@ import AvisoExito from '@/components/alertas/AvisoExito.vue';
 import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
+import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearEmpleado from './CrearEmpleado.vue';
 import EditarEmpleado from './EditarEmpleado.vue';
+import DetalleEmpleado from './DetalleEmpleado.vue';
 import type { DatosEdicionEmpleado, DatosNuevoEmpleado, Empleado, TipoEmpleadoDisponible } from './tipos';
 import { abrirModal } from '@/utils/modal';
 
@@ -86,6 +88,11 @@ function abrirEdicion(empleado: Empleado) {
   errorEdicion.value = null;
   empleadoSeleccionado.value = empleado;
   abrirModal('modalEditarEmpleado');
+}
+
+function abrirDetalle(empleado: Empleado) {
+  empleadoSeleccionado.value = empleado;
+  abrirModal('modalDetalleEmpleado');
 }
 
 async function onGuardarEmpleado(datos: DatosNuevoEmpleado) {
@@ -171,15 +178,7 @@ async function alternarEstadoEmpleado(empleado: Empleado) {
 
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div v-if="permisosService.puede('empleados', 'ver')" class="d-flex flex-wrap gap-2">
-          <div class="input-group" style="max-width: 280px">
-            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
-            <input
-              v-model="busqueda"
-              type="text"
-              class="form-control"
-              placeholder="Buscar por nombre, DPI, tipo o cargo…"
-            />
-          </div>
+          <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por nombre, DPI, tipo o cargo…" />
           <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
             <option value="">Todos los estados</option>
             <option value="activo">Activos</option>
@@ -249,6 +248,14 @@ async function alternarEstadoEmpleado(empleado: Empleado) {
             <td class="text-center">
               <div class="btn-group" role="group">
                 <button
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Ver detalle"
+                  @click="abrirDetalle(empleado)"
+                >
+                  <i class="bi bi-eye"></i>
+                </button>
+                <button
                   v-if="permisosService.puede('empleados', 'editar')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
@@ -291,6 +298,8 @@ async function alternarEstadoEmpleado(empleado: Empleado) {
       :error="errorEdicion"
       @guardar="onEditarEmpleado"
     />
+
+    <DetalleEmpleado :empleado="empleadoSeleccionado" />
   </div>
 </template>
 

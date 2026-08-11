@@ -6,6 +6,7 @@ import AvisoExito from '@/components/alertas/AvisoExito.vue';
 import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
+import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearAsignacionDocente from './CrearAsignacionDocente.vue';
 import EditarAsignacionDocente from './EditarAsignacionDocente.vue';
 import type {
@@ -200,15 +201,7 @@ async function alternarEstadoAsignacion(asignacion: AsignacionDocente) {
 
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div v-if="permisosService.puede('asignaciones docente', 'ver')" class="d-flex flex-wrap gap-2">
-          <div class="input-group" style="max-width: 320px">
-            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
-            <input
-              v-model="busqueda"
-              type="text"
-              class="form-control"
-              placeholder="Buscar por catedrático, materia, grado o sección…"
-            />
-          </div>
+          <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por catedrático, materia, grado o sección…" anchoMaximo="320px" />
           <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
             <option value="">Todos los estados</option>
             <option value="activo">Activas</option>

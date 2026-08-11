@@ -6,6 +6,7 @@ import AvisoExito from '@/components/alertas/AvisoExito.vue';
 import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
+import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearGrado from './CrearGrado.vue';
 import EditarGrado from './EditarGrado.vue';
 import type { Grado, DatosEdicionGrado, DatosNuevoGrado, NivelDisponible } from './tipos';
@@ -154,15 +155,7 @@ async function alternarEstadoGrado(grado: Grado) {
 
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div v-if="permisosService.puede('grados', 'ver')" class="d-flex flex-wrap gap-2">
-          <div class="input-group" style="max-width: 280px">
-            <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
-            <input
-              v-model="busqueda"
-              type="text"
-              class="form-control"
-              placeholder="Buscar por nombre…"
-            />
-          </div>
+          <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por nombre…" />
           <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
             <option value="">Todos los estados</option>
             <option value="activo">Activos</option>
