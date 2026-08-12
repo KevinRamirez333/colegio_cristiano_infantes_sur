@@ -1,4 +1,4 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, PUT, route } from 'awilix-express';
 import { GradoServiceInterface } from '../services/interfaces/grado.service.interface';
 import { Grado } from '../services/repositories/domain/grado';
 
@@ -79,6 +79,42 @@ export class GradoController {
       res.status(200).send(libros);
     } catch (error) {
       res.status(500).send('Error al obtener los libros del grado');
+    }
+  }
+  @route('/:id/materias')
+  @GET()
+  public async obtenerMateriasDeGrado(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const materias = await this.gradoService.obtenerMateriasDeGrado(id);
+      res.status(200).send(materias);
+    } catch (error) {
+      res.status(500).send('Error al obtener las materias del grado');
+    }
+  }
+  @route('/:id/materias/:idMateria')
+  @PUT()
+  public async asignarMateriaAGrado(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const idMateria = parseInt(req.params.idMateria);
+      await this.gradoService.asignarMateriaAGrado(id, idMateria);
+      res.status(200).send({ message: 'Materia asignada correctamente al grado' });
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+  @route('/:id/materias/:idMateria/estado')
+  @PATCH()
+  public async desactivarMateriaDeGrado(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const idMateria = parseInt(req.params.idMateria);
+      await this.gradoService.desactivarMateriaDeGrado(id, idMateria);
+      res.status(200).send({ message: 'Materia desactivada correctamente del grado' });
+    } catch (error) {
+      res.status(500).send('Error al desactivar la materia del grado');
     }
   }
 }

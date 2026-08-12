@@ -2,6 +2,7 @@ import { GradoServiceInterface } from './interfaces/grado.service.interface';
 import { GradoRepository } from './repositories/grado.repository';
 import { Grado } from './repositories/domain/grado';
 import { LibroDeGrado } from './repositories/domain/libroDeGrado';
+import { MateriaDeGrado } from './repositories/domain/materiaDeGrado';
 
 export class GradoService implements GradoServiceInterface {
   constructor(private gradoRepository: GradoRepository) {}
@@ -82,5 +83,35 @@ export class GradoService implements GradoServiceInterface {
       throw new Error('Grado no encontrado');
     }
     return await this.gradoRepository.obtenerLibrosDeGrado(idGrado);
+  }
+  async obtenerMateriasDeGrado(idGrado: number): Promise<MateriaDeGrado[]> {
+    if (!idGrado) {
+      throw new Error('El id del grado es requerido');
+    }
+    const gradoExistente = await this.gradoRepository.obtenerGradoPorId(idGrado);
+    if (!gradoExistente) {
+      throw new Error('Grado no encontrado');
+    }
+    return await this.gradoRepository.obtenerMateriasDeGrado(idGrado);
+  }
+  async asignarMateriaAGrado(idGrado: number, idMateria: number): Promise<void> {
+    if (!idGrado || !idMateria) {
+      throw new Error('El id del grado y de la materia son requeridos');
+    }
+    const gradoExistente = await this.gradoRepository.obtenerGradoPorId(idGrado);
+    if (!gradoExistente) {
+      throw new Error('Grado no encontrado');
+    }
+    await this.gradoRepository.asignarMateriaAGrado(idGrado, idMateria);
+  }
+  async desactivarMateriaDeGrado(idGrado: number, idMateria: number): Promise<void> {
+    if (!idGrado || !idMateria) {
+      throw new Error('El id del grado y de la materia son requeridos');
+    }
+    const gradoExistente = await this.gradoRepository.obtenerGradoPorId(idGrado);
+    if (!gradoExistente) {
+      throw new Error('Grado no encontrado');
+    }
+    await this.gradoRepository.desactivarMateriaDeGrado(idGrado, idMateria);
   }
 }

@@ -1,5 +1,6 @@
 import { Grado } from '../repositories/domain/grado';
 import { LibroDeGrado } from '../repositories/domain/libroDeGrado';
+import { MateriaDeGrado } from '../repositories/domain/materiaDeGrado';
 
 export interface GradoServiceInterface {
   crearGrado(grado: Grado): Promise<number>;
@@ -9,4 +10,7 @@ export interface GradoServiceInterface {
   activarGrado(id: number): Promise<void>;
   desactivarGrado(id: number): Promise<void>;
   obtenerLibrosDeGrado(idGrado: number): Promise<LibroDeGrado[]>;
+  obtenerMateriasDeGrado(idGrado: number): Promise<MateriaDeGrado[]>;
+  asignarMateriaAGrado(idGrado: number, idMateria: number): Promise<void>;
+  desactivarMateriaDeGrado(idGrado: number, idMateria: number): Promise<void>;
 }

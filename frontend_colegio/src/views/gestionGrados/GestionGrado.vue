@@ -9,7 +9,17 @@ import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearGrado from './CrearGrado.vue';
 import EditarGrado from './EditarGrado.vue';
-import type { Grado, DatosEdicionGrado, DatosNuevoGrado, NivelDisponible } from './tipos';
+import MateriasDeGrado from './MateriasDeGrado.vue';
+import type {
+  Grado,
+  DatosEdicionGrado,
+  DatosNuevoGrado,
+  NivelDisponible,
+  MateriaDeGrado,
+  MateriaDisponible,
+  DatosAsignarMateria,
+  DatosDesactivarMateria,
+} from './tipos';
 import { abrirModal } from '@/utils/modal';
 
 const grados = ref<Grado[]>([]);
@@ -41,11 +51,26 @@ async function cargarNivelesDisponibles() {
   }
 }
 
+const materiasDisponibles = ref<MateriaDisponible[]>([]);
+
+async function cargarMateriasDisponibles() {
+  try {
+    const response = await api.get('/materias');
+    materiasDisponibles.value = (response.data as MateriaDisponible[]).filter((materia) => materia.estado === 'activo');
+  } catch (err) {
+    // El catálogo de materias es solo para poblar el datalist del modal de vinculación; si
+    // falla, el datalist simplemente queda vacío y no bloquea el resto de la pantalla.
+  }
+}
+
 onMounted(() => {
   if (permisosService.puede('grados', 'ver')) {
     cargarGrados();
   }
   cargarNivelesDisponibles();
+  if (permisosService.puede('grados', 'gestionar materias')) {
+    cargarMateriasDisponibles();
+  }
 });
 
 const busqueda = ref('');
@@ -141,6 +166,64 @@ async function alternarEstadoGrado(grado: Grado) {
     idCambiandoEstado.value = null;
   }
 }
+
+const refMateriasDeGrado = ref<InstanceType<typeof MateriasDeGrado> | null>(null);
+const gradoSeleccionadoMaterias = ref<Grado | null>(null);
+const materiasDelGrado = ref<MateriaDeGrado[]>([]);
+const cargandoMateriasDelGrado = ref(false);
+const guardandoMateriaDelGrado = ref(false);
+const errorMateriasDelGrado = ref<string | null>(null);
+const idDesactivandoMateriaDelGrado = ref<number | null>(null);
+
+async function cargarMateriasDeGrado(idGrado: number) {
+  cargandoMateriasDelGrado.value = true;
+  errorMateriasDelGrado.value = null;
+
+  try {
+    const response = await api.get(`/grados/${idGrado}/materias`);
+    materiasDelGrado.value = response.data;
+  } catch (err) {
+    errorMateriasDelGrado.value = 'No se pudieron cargar las materias vinculadas';
+  } finally {
+    cargandoMateriasDelGrado.value = false;
+  }
+}
+
+function abrirMateriasDeGrado(grado: Grado) {
+  errorMateriasDelGrado.value = null;
+  gradoSeleccionadoMaterias.value = grado;
+  materiasDelGrado.value = [];
+  abrirModal('modalMateriasDeGrado');
+  cargarMateriasDeGrado(grado.id_grado);
+}
+
+async function onAsignarMateria(datos: DatosAsignarMateria) {
+  errorMateriasDelGrado.value = null;
+  guardandoMateriaDelGrado.value = true;
+
+  try {
+    await api.put(`/grados/${datos.id_grado}/materias/${datos.id_materia}`);
+    await cargarMateriasDeGrado(datos.id_grado);
+  } catch (err: any) {
+    errorMateriasDelGrado.value = err.response?.data?.message ?? 'No se pudo vincular la materia';
+  } finally {
+    guardandoMateriaDelGrado.value = false;
+  }
+}
+
+async function onDesactivarMateria(datos: DatosDesactivarMateria) {
+  idDesactivandoMateriaDelGrado.value = datos.id_materia;
+  errorMateriasDelGrado.value = null;
+
+  try {
+    await api.patch(`/grados/${datos.id_grado}/materias/${datos.id_materia}/estado`);
+    await cargarMateriasDeGrado(datos.id_grado);
+  } catch (err) {
+    errorMateriasDelGrado.value = 'No se pudo desvincular la materia';
+  } finally {
+    idDesactivandoMateriaDelGrado.value = null;
+  }
+}
 </script>
 
 <template>
@@ -231,6 +314,15 @@ async function alternarEstadoGrado(grado: Grado) {
                 >
                   <i class="bi" :class="grado.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
+                <button
+                  v-if="permisosService.puede('grados', 'gestionar materias')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Materias asignadas"
+                  @click="abrirMateriasDeGrado(grado)"
+                >
+                  <i class="bi bi-journal-bookmark"></i>
+                </button>
               </div>
             </td>
           </tr>
@@ -254,6 +346,19 @@ async function alternarEstadoGrado(grado: Grado) {
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarGrado"
+    />
+
+    <MateriasDeGrado
+      ref="refMateriasDeGrado"
+      :grado="gradoSeleccionadoMaterias"
+      :catalogo="materiasDisponibles"
+      :vinculados="materiasDelGrado"
+      :cargando="cargandoMateriasDelGrado"
+      :guardando="guardandoMateriaDelGrado"
+      :id-desactivando="idDesactivandoMateriaDelGrado"
+      :error="errorMateriasDelGrado"
+      @asignar="onAsignarMateria"
+      @desactivar="onDesactivarMateria"
     />
   </div>
 </template>

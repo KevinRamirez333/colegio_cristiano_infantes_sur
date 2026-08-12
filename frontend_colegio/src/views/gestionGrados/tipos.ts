@@ -26,3 +26,29 @@ export interface DatosEdicionGrado {
   id_nivel: number;
   nombre: string;
 }
+
+/** Forma que expone GET /grados/:id/materias: una materia vinculada a un grado. */
+export interface MateriaDeGrado {
+  id_materia: number;
+  nombre: string;
+  estado?: 'activo' | 'inactivo';
+}
+
+/** Catálogo de materias activas que se ofrece en el datalist de "Vincular materia". */
+export interface MateriaDisponible {
+  id_materia: number;
+  nombre: string;
+  estado: 'activo' | 'inactivo';
+}
+
+/** Datos que emite MateriasDeGrado.vue al vincular una materia. */
+export interface DatosAsignarMateria {
+  id_grado: number;
+  id_materia: number;
+}
+
+/** Datos que emite MateriasDeGrado.vue al desvincular una materia. */
+export interface DatosDesactivarMateria {
+  id_grado: number;
+  id_materia: number;
+}

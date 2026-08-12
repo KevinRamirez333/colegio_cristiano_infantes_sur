@@ -262,6 +262,17 @@ CREATE TABLE materias (
     CONSTRAINT pk_materia PRIMARY KEY (id_materia),
     CONSTRAINT uq_materia UNIQUE (nombre)
 );
+
+-- Asignación de materia a grado (catálogo: qué materias ve cada grado)
+CREATE TABLE materia_grado (
+    id_materia INT NOT NULL,
+    id_grado   INT NOT NULL,
+    estado boolean not null default true,
+    CONSTRAINT pk_materia_grado PRIMARY KEY (id_materia, id_grado),
+    CONSTRAINT fk_mg_materia    FOREIGN KEY (id_materia) REFERENCES materias(id_materia),
+    CONSTRAINT fk_mg_grado      FOREIGN KEY (id_grado)   REFERENCES grados(id_grado)
+);
+
 -- Requerimiento 13: Gestión de libros
 CREATE TABLE libros (
     id_libro    INT AUTO_INCREMENT,
@@ -363,7 +374,7 @@ CREATE TABLE nivel_educativo (
     monto_mensual DECIMAL(10,2) NOT NULL DEFAULT 0,
     CONSTRAINT pk_nivel PRIMARY KEY (id_nivel)
 );
-
+ALTER TABLE nivel_educativo ADD COLUMN estado boolean NOT NULL DEFAULT TRUE;
 CREATE TABLE grados (
     id_grado INT AUTO_INCREMENT,
     id_nivel INT          NOT NULL,
@@ -372,6 +383,8 @@ CREATE TABLE grados (
     CONSTRAINT pk_grado       PRIMARY KEY (id_grado),
     CONSTRAINT fk_grado_nivel FOREIGN KEY (id_nivel) REFERENCES nivel_educativo(id_nivel)
 );
+ALTER TABLE grados MODIFY COLUMN estado boolean NOT NULL DEFAULT TRUE;
+
 
 -- Las secciones persisten pero se pueden activar/desactivar por año
 CREATE TABLE secciones (
@@ -383,7 +396,7 @@ CREATE TABLE secciones (
     CONSTRAINT pk_seccion       PRIMARY KEY (id_seccion),
     CONSTRAINT fk_seccion_grado FOREIGN KEY (id_grado) REFERENCES grados(id_grado)
 );
-
+ALTER TABLE secciones MODIFY COLUMN estado boolean NOT NULL DEFAULT TRUE;
 -- Requerimiento 10: Asignación de catedrático a materia/grado por ciclo
 CREATE TABLE asignaciones_docente (
     id_asignacion INT AUTO_INCREMENT,
@@ -862,9 +875,7 @@ where r.nombre = 'ADMINISTRADOR';
 -- nivel_educativo no tenía columna estado; grados y secciones la tenían
 -- como ENUM('activo','inactivo'). Se unifican a boolean + CASE WHEN al
 -- leer, mismo patrón que materias/empleados/actividades.
-ALTER TABLE nivel_educativo ADD COLUMN estado boolean NOT NULL DEFAULT TRUE;
-ALTER TABLE grados MODIFY COLUMN estado boolean NOT NULL DEFAULT TRUE;
-ALTER TABLE secciones MODIFY COLUMN estado boolean NOT NULL DEFAULT TRUE;
+
 
 -- Un grado "Primero" puede repetirse en dos niveles distintos (ej. Primero
 -- Primaria / Primero Básico), pero no dos veces dentro del MISMO nivel.
@@ -904,6 +915,17 @@ insert into rol_permiso (id_rol, id_permiso)
 select r.id_rol, p.id_permiso
 from roles r
 join permisos p on p.modulo in ('Nivel Educativo', 'Grados', 'Secciones')
+where r.nombre = 'ADMINISTRADOR';
+
+-- Grados: permiso dedicado para la vinculación con materias (materia_grado),
+-- mismo criterio que LIBROS.GESTIONAR.GRADOS.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('GRADOS.GESTIONAR.MATERIAS', 'Grados', 'Gestionar materias', 'GestionarMaterias_Grados',
+ 'Permite ver y vincular las materias de un grado.');
+
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso from roles r
+join permisos p on p.codigo = 'GRADOS.GESTIONAR.MATERIAS'
 where r.nombre = 'ADMINISTRADOR';
 
 -- ================================================

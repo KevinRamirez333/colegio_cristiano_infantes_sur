@@ -1,6 +1,7 @@
 import { GradoRepository } from '../../grado.repository';
 import { Grado } from '../../domain/grado';
 import { LibroDeGrado } from '../../domain/libroDeGrado';
+import { MateriaDeGrado } from '../../domain/materiaDeGrado';
 import connector from '../../../../common/persistence/persistence.mysql';
 
 export class GradoRepositoryMySQL implements GradoRepository {
@@ -67,5 +68,23 @@ export class GradoRepositoryMySQL implements GradoRepository {
       WHERE lg.id_grado = ?`;
     const [rows]: any = await connector.query(query, [idGrado]);
     return rows;
+  }
+  async obtenerMateriasDeGrado(idGrado: number): Promise<MateriaDeGrado[]> {
+    const query = `SELECT m.id_materia, m.nombre,
+      CASE WHEN mg.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
+      FROM materia_grado mg
+      INNER JOIN materias m ON mg.id_materia = m.id_materia
+      WHERE mg.id_grado = ?`;
+    const [rows]: any = await connector.query(query, [idGrado]);
+    return rows;
+  }
+  async asignarMateriaAGrado(idGrado: number, idMateria: number): Promise<void> {
+    const query = `insert into materia_grado (id_materia, id_grado) values (?, ?)
+      on duplicate key update estado = 1`;
+    await connector.query(query, [idMateria, idGrado]);
+  }
+  async desactivarMateriaDeGrado(idGrado: number, idMateria: number): Promise<void> {
+    const query = 'update materia_grado set estado = 0 where id_materia = ? and id_grado = ?';
+    await connector.query(query, [idMateria, idGrado]);
   }
 }
