@@ -1,4 +1,4 @@
-import { GET, PATCH, route } from 'awilix-express';
+import { GET, PATCH, POST, route } from 'awilix-express';
 import { CatedraticoServiceInterface } from '../services/interfaces/catedratico.service.interface';
 
 @route('/catedraticos')
@@ -43,6 +43,51 @@ export class CatedraticoController {
       }
     } catch (error) {
       res.status(500).send('Error al actualizar el estado del catedrático');
+    }
+  }
+  @route('/:idEmpleado/asignaciones')
+  @GET()
+  public async obtenerAsignaciones(req: any, res: any) {
+    try {
+      const idEmpleado = parseInt(req.params.idEmpleado);
+      const asignaciones = await this.catedraticoService.obtenerAsignacionesDelCatedratico(idEmpleado);
+      res.status(200).send(asignaciones);
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+  @route('/:idEmpleado/asignaciones/grado')
+  @POST()
+  public async asignarGradoCompleto(req: any, res: any) {
+    try {
+      const idEmpleado = parseInt(req.params.idEmpleado);
+      const { id_grado, id_seccion } = req.body;
+      const resultado = await this.catedraticoService.asignarGradoCompletoACatedratico(
+        idEmpleado,
+        id_grado,
+        id_seccion,
+      );
+      res.status(200).send(resultado);
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+  @route('/:idEmpleado/asignaciones/materia')
+  @POST()
+  public async asignarMateriaATodosLosGrados(req: any, res: any) {
+    try {
+      const idEmpleado = parseInt(req.params.idEmpleado);
+      const { id_materia } = req.body;
+      const resultado = await this.catedraticoService.asignarMateriaATodosLosGradosACatedratico(
+        idEmpleado,
+        id_materia,
+      );
+      res.status(200).send(resultado);
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
     }
   }
 }

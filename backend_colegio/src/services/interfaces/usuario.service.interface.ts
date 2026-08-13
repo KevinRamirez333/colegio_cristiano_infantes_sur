@@ -16,6 +16,7 @@ export interface UsuarioServiceInterface {
   desactivarUsuario(id: number): Promise<void>;
   activarUsuario(id: number): Promise<void>;
   actualizarNombreUsuario(nombre: string, id: number): Promise<void>;
+  actualizarEmailUsuario(email: string, id: number): Promise<void>;
   asignarRolUsuario(id: number, idRol: number): Promise<void>;
   resetPassword(id: number, nuevaPassword: string): Promise<{ message: string }>;
   cambiarPassword(id: number,passwordActual: string, nuevaPassword: string): Promise<{ message: string }>;

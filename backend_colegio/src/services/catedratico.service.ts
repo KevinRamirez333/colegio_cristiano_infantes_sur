@@ -1,13 +1,147 @@
 import { CatedraticoServiceInterface } from './interfaces/catedratico.service.interface';
 import { CatedraticoRepository } from './repositories/catedratico.repository';
 import { EmpleadoRepository } from './repositories/empleado.repository';
+import { AsignacionDocenteRepository } from './repositories/asignacionDocente.repository';
+import { GradoRepository } from './repositories/grado.repository';
+import { MateriaRepository } from './repositories/materia.repository';
+import { SeccionRepository } from './repositories/seccion.repository';
+import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { Catedratico } from './repositories/domain/catedratico';
+import { AsignacionDocente } from './repositories/domain/asignacionDocente';
+import { ResultadoAsignacionMasiva } from './repositories/domain/resultadoAsignacionMasiva';
 
 export class CatedraticoService implements CatedraticoServiceInterface {
   constructor(
     private catedraticoRepository: CatedraticoRepository,
     private empleadoRepository: EmpleadoRepository,
+    private asignacionDocenteRepository: AsignacionDocenteRepository,
+    private gradoRepository: GradoRepository,
+    private materiaRepository: MateriaRepository,
+    private seccionRepository: SeccionRepository,
+    private cicloEscolarRepository: CicloEscolarRepository,
   ) {}
+
+  private async obtenerCicloActivo() {
+    const ciclos = await this.cicloEscolarRepository.obtenerCiclos();
+    const cicloActivo = ciclos.find((ciclo) => ciclo.estado === 'activo');
+    if (!cicloActivo) {
+      throw new Error('No hay un ciclo escolar activo');
+    }
+    return cicloActivo;
+  }
+
+  private async obtenerCatedraticoExistente(idEmpleado: number): Promise<Catedratico> {
+    const catedratico = await this.catedraticoRepository.obtenerCatedraticoPorEmpleado(idEmpleado);
+    if (!catedratico) {
+      throw new Error('El catedrático no existe');
+    }
+    return catedratico;
+  }
+
+  private async verificarCatedraticoActivo(idEmpleado: number): Promise<void> {
+    const catedratico = await this.obtenerCatedraticoExistente(idEmpleado);
+    if (catedratico.estado !== 'activo') {
+      throw new Error('El catedrático no existe o no está activo');
+    }
+  }
+
+  async obtenerAsignacionesDelCatedratico(idEmpleado: number): Promise<AsignacionDocente[]> {
+    if (!idEmpleado) {
+      throw new Error('El id del empleado es requerido');
+    }
+    await this.obtenerCatedraticoExistente(idEmpleado);
+    const cicloActivo = await this.obtenerCicloActivo();
+    return await this.asignacionDocenteRepository.obtenerAsignacionesDeEmpleado(
+      idEmpleado,
+      cicloActivo.id_ciclo as number,
+    );
+  }
+
+  async asignarGradoCompletoACatedratico(
+    idEmpleado: number,
+    idGrado: number,
+    idSeccion: number,
+  ): Promise<ResultadoAsignacionMasiva> {
+    if (!idEmpleado || !idGrado || !idSeccion) {
+      throw new Error('Faltan datos para la asignación masiva');
+    }
+    await this.verificarCatedraticoActivo(idEmpleado);
+    const cicloActivo = await this.obtenerCicloActivo();
+    const materiasDelGrado = await this.gradoRepository.obtenerMateriasDeGrado(idGrado);
+    const materiasActivas = materiasDelGrado.filter((materia) => materia.estado === 'activo');
+    const resultado: ResultadoAsignacionMasiva = { creadas: 0, omitidas: [] };
+    for (const materia of materiasActivas) {
+      const activa = await this.asignacionDocenteRepository.obtenerAsignacionActivaDeClase(
+        materia.id_materia,
+        idGrado,
+        idSeccion,
+        cicloActivo.id_ciclo as number,
+      );
+      if (activa && activa.id_empleado !== idEmpleado) {
+        resultado.omitidas.push({
+          id_materia: materia.id_materia,
+          materia: materia.nombre,
+          motivo: `Ya asignada a ${activa.catedratico}`,
+        });
+        continue;
+      }
+      await this.asignacionDocenteRepository.crearAsignacion({
+        id_empleado: idEmpleado,
+        id_materia: materia.id_materia,
+        id_grado: idGrado,
+        id_seccion: idSeccion,
+        id_ciclo: cicloActivo.id_ciclo as number,
+      });
+      resultado.creadas++;
+    }
+    return resultado;
+  }
+
+  async asignarMateriaATodosLosGradosACatedratico(
+    idEmpleado: number,
+    idMateria: number,
+  ): Promise<ResultadoAsignacionMasiva> {
+    if (!idEmpleado || !idMateria) {
+      throw new Error('Faltan datos para la asignación masiva');
+    }
+    await this.verificarCatedraticoActivo(idEmpleado);
+    const cicloActivo = await this.obtenerCicloActivo();
+    const gradosDeLaMateria = await this.materiaRepository.obtenerGradosDeMateria(idMateria);
+    const secciones = await this.seccionRepository.obtenerSecciones();
+    const resultado: ResultadoAsignacionMasiva = { creadas: 0, omitidas: [] };
+    for (const grado of gradosDeLaMateria) {
+      const seccionesDelGrado = secciones.filter(
+        (seccion) => seccion.id_grado === grado.id_grado && seccion.estado === 'activo',
+      );
+      for (const seccion of seccionesDelGrado) {
+        const activa = await this.asignacionDocenteRepository.obtenerAsignacionActivaDeClase(
+          idMateria,
+          grado.id_grado,
+          seccion.id_seccion as number,
+          cicloActivo.id_ciclo as number,
+        );
+        if (activa && activa.id_empleado !== idEmpleado) {
+          resultado.omitidas.push({
+            id_grado: grado.id_grado,
+            grado: grado.nombre,
+            id_seccion: seccion.id_seccion,
+            seccion: seccion.nombre,
+            motivo: `Ya asignada a ${activa.catedratico}`,
+          });
+          continue;
+        }
+        await this.asignacionDocenteRepository.crearAsignacion({
+          id_empleado: idEmpleado,
+          id_materia: idMateria,
+          id_grado: grado.id_grado,
+          id_seccion: seccion.id_seccion as number,
+          id_ciclo: cicloActivo.id_ciclo as number,
+        });
+        resultado.creadas++;
+      }
+    }
+    return resultado;
+  }
 
   async obtenerCatedraticos(): Promise<Catedratico[]> {
     return await this.catedraticoRepository.obtenerCatedraticos();

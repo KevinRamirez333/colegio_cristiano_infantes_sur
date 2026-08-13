@@ -5,11 +5,17 @@ import { Usuario } from './repositories/domain/usuario';
 import { PermisoUsuario } from './repositories/domain/permisoUsuario';
 import { Permiso } from './repositories/domain/permiso';
 import { RolService } from './rol.service';
+import { EmpleadoServiceInterface } from './interfaces/empleado.service.interface';
+
+// Formato mínimo pedido: algo@algo, sin espacios. No se usa una librería de
+// validación de correos completa a propósito, se mantiene simple.
+const FORMATO_EMAIL = /^[^\s@]+@[^\s@]+$/;
 
 export class UsuarioService implements UsuarioServiceInterface {
   constructor(
     private usuarioRepository: UsuarioRepository,
     private rolService: RolService,
+    private empleadoService: EmpleadoServiceInterface,
   ) {}
 
   async crearUsuario(
@@ -25,13 +31,36 @@ export class UsuarioService implements UsuarioServiceInterface {
     if (password.length < 6) {
       throw new Error('La contraseña debe tener al menos 6 caracteres');
     }
+    const emailNormalizado = email.trim().toLowerCase();
+    if (!FORMATO_EMAIL.test(emailNormalizado)) {
+      throw new Error('El correo electrónico no tiene un formato válido');
+    }
+    const empleado = await this.empleadoService.obtenerEmpleadoPorId(id_empleado);
+    if (!empleado) {
+      throw new Error('El empleado seleccionado no existe');
+    }
+    if (empleado.estado !== 'activo') {
+      throw new Error('El empleado seleccionado no está activo');
+    }
+    const usuarioDelEmpleado = await this.usuarioRepository.obtenerUsuarioPorEmpleado(id_empleado);
+    if (usuarioDelEmpleado) {
+      throw new Error('Este empleado ya tiene un usuario asignado');
+    }
+    const usuarioConMismoNombre = await this.usuarioRepository.obtenerUsuarioPorNombre(nombre_usuario);
+    if (usuarioConMismoNombre) {
+      throw new Error('Ya existe un usuario con ese nombre de usuario');
+    }
+    const usuarioConMismoEmail = await this.usuarioRepository.obtenerUsuarioPorEmail(emailNormalizado);
+    if (usuarioConMismoEmail) {
+      throw new Error('Ya existe un usuario con ese correo electrónico');
+    }
     const password_hash = await bcrypt.hash(password, 10);
 
     const id = await this.usuarioRepository.crear({
       id_empleado,
       nombre_usuario,
       password_hash,
-      email,
+      email: emailNormalizado,
     });
     await this.usuarioRepository.asignarRolUsuario(id, id_rol);
     return id;
@@ -66,7 +95,35 @@ export class UsuarioService implements UsuarioServiceInterface {
     if (!nombre || !id) {
       throw new Error('El nombre y el id del usuario son requeridos');
     }
-    return this.usuarioRepository.actualizarNombreUsuario(nombre, id);
+    const usuarioExistente = await this.usuarioRepository.obtenerUsuarioPorId(id);
+    if (!usuarioExistente) {
+      throw new Error('Usuario no encontrado');
+    }
+    // Se busca por nombre y se descarta como duplicado si el registro encontrado
+    // es el mismo usuario que se está editando (mismo patrón que materia.service.ts).
+    const usuarioConMismoNombre = await this.usuarioRepository.obtenerUsuarioPorNombre(nombre);
+    if (usuarioConMismoNombre && usuarioConMismoNombre.id_usuario !== id) {
+      throw new Error('Ya existe un usuario con ese nombre de usuario');
+    }
+    await this.usuarioRepository.actualizarNombreUsuario(nombre, id);
+  }
+  async actualizarEmailUsuario(email: string, id: number): Promise<void> {
+    if (!email || !id) {
+      throw new Error('El correo y el id del usuario son requeridos');
+    }
+    const emailNormalizado = email.trim().toLowerCase();
+    if (!FORMATO_EMAIL.test(emailNormalizado)) {
+      throw new Error('El correo electrónico no tiene un formato válido');
+    }
+    const usuarioExistente = await this.usuarioRepository.obtenerUsuarioPorId(id);
+    if (!usuarioExistente) {
+      throw new Error('Usuario no encontrado');
+    }
+    const usuarioConMismoEmail = await this.usuarioRepository.obtenerUsuarioPorEmail(emailNormalizado);
+    if (usuarioConMismoEmail && usuarioConMismoEmail.id_usuario !== id) {
+      throw new Error('Ya existe un usuario con ese correo electrónico');
+    }
+    await this.usuarioRepository.actualizarEmailUsuario(emailNormalizado, id);
   }
   async asignarRolUsuario(id: number, idRol: number): Promise<void> {
     if (!id || !idRol) {

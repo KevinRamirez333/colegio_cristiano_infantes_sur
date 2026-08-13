@@ -10,7 +10,6 @@ import GestionCargo from '@/views/gestionCargos/GestionCargo.vue';
 import GestionTipoEmpleado from '@/views/gestionTipoEmpleado/GestionTipoEmpleado.vue';
 import GestionEmpleado from '@/views/gestionEmpleados/GestionEmpleado.vue';
 import GestionCatedratico from '@/views/gestionCatedraticos/GestionCatedratico.vue';
-import GestionAsignacionDocente from '@/views/gestionAsignacionesDocente/GestionAsignacionDocente.vue';
 import GestionMateria from '@/views/gestionMaterias/GestionMateria.vue';
 import GestionNivelEducativo from '@/views/gestionNivelEducativo/GestionNivelEducativo.vue';
 import GestionGrado from '@/views/gestionGrados/GestionGrado.vue';
@@ -87,12 +86,6 @@ const router = createRouter({
           name: 'gestion-catedraticos',
           component: GestionCatedratico,
           meta: { clave: 'catedraticos', permisoModulo: 'catedraticos' },
-        },
-        {
-          path: 'gestion-asignaciones-docente',
-          name: 'gestion-asignaciones-docente',
-          component: GestionAsignacionDocente,
-          meta: { clave: 'asignaciones-docente', permisoModulo: 'Asignaciones Docente' },
         },
         {
           path: 'gestion-materias',

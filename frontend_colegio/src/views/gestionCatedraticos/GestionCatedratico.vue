@@ -7,6 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import GestionMateriasPorCatedratico from './GestionMateriasPorCatedratico.vue';
 import type { Catedratico } from './tipos';
 
 const catedraticos = ref<Catedratico[]>([]);
@@ -38,6 +39,11 @@ const filtroEstado = ref('');
 const idCambiandoEstado = ref<number | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
+const refGestionMaterias = ref<InstanceType<typeof GestionMateriasPorCatedratico> | null>(null);
+
+function abrirCatedras(catedratico: Catedratico) {
+  refGestionMaterias.value?.abrir(catedratico);
+}
 
 const catedraticosFiltrados = computed(() =>
   catedraticos.value.filter((c) => {
@@ -146,6 +152,15 @@ async function alternarEstadoCatedratico(catedratico: Catedratico) {
             <td class="text-center">
               <div class="btn-group" role="group">
                 <button
+                  v-if="permisosService.puede('asignaciones docente', 'ver')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Cátedras asignadas"
+                  @click="abrirCatedras(catedratico)"
+                >
+                  <i class="bi bi-easel"></i>
+                </button>
+                <button
                   v-if="permisosService.puede('catedraticos', catedratico.estado === 'activo' ? 'desactivar' : 'activar')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
@@ -162,6 +177,11 @@ async function alternarEstadoCatedratico(catedratico: Catedratico) {
       </TablaListado>
       </template>
     </div>
+
+    <GestionMateriasPorCatedratico
+      ref="refGestionMaterias"
+      @exito="(mensaje) => refAvisoExito?.mostrar(mensaje)"
+    />
   </div>
 </template>
 

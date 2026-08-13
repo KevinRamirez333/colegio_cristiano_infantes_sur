@@ -19,7 +19,7 @@ export class UsuarioController {
       res.status(201).send({ id_usuario: id, message: 'Usuario creado exitosamente' });
     } catch (error: any) {
       console.log(error);
-      res.status(500).send('Error al crear el usuario');
+      res.status(500).send({ message: error.message ?? 'Error al crear el usuario' });
     }
   }
   @GET()
@@ -73,7 +73,19 @@ export class UsuarioController {
       await this.usuarioService.actualizarNombreUsuario(nombre, id);
       res.status(200).send({ message: 'Nombre del usuario actualizado exitosamente' });
     } catch (error: any) {
-      res.status(500).send('Error al actualizar el nombre del usuario');
+      res.status(500).send({ message: error.message ?? 'Error al actualizar el nombre del usuario' });
+    }
+  }
+  @PATCH()
+  @route('/:id/email')
+  public async actualizarEmailUsuario(req: Request, res: Response) {
+    try {
+      const id = Number(req.params.id);
+      const { email } = req.body;
+      await this.usuarioService.actualizarEmailUsuario(email, id);
+      res.status(200).send({ message: 'Correo electrónico actualizado exitosamente' });
+    } catch (error: any) {
+      res.status(500).send({ message: error.message ?? 'Error al actualizar el correo del usuario' });
     }
   }
   @PATCH()

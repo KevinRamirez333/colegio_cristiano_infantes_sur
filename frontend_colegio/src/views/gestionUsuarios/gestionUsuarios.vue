@@ -7,6 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearUsuario from './CrearUsuario.vue';
 import EditarUsuario from './EditarUsuario.vue';
 import RestablecerContraseñaUsuarios from './RestablecerContraseñaUsuarios.vue';
@@ -85,6 +86,9 @@ const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
+const usuarioParaDesactivar = ref<Usuario | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const confirmandoDesactivacion = ref(false);
 const usuarioParaRestablecer = ref<Usuario | null>(null);
 const refRestablecerContrasena = ref<InstanceType<typeof RestablecerContraseñaUsuarios> | null>(null);
 const guardandoRestablecer = ref(false);
@@ -210,8 +214,9 @@ async function onGuardarUsuario(datos: DatosNuevoUsuario) {
     });
     refCrearUsuario.value?.cerrar();
     await cargarUsuarios();
-  } catch (err) {
-    errorCreacion.value = 'No se pudo guardar el usuario';
+    refAvisoExito.value?.mostrar('Usuario creado correctamente');
+  } catch (err: any) {
+    errorCreacion.value = err.response?.data?.message ?? 'No se pudo guardar el usuario';
   } finally {
     guardandoCreacion.value = false;
   }
@@ -225,6 +230,9 @@ async function onEditarUsuario(datos: DatosEdicionUsuario) {
     await api.patch(`/usuarios/${datos.id_usuario}/nombre`, {
       nombre: datos.nombre_usuario,
     });
+    await api.patch(`/usuarios/${datos.id_usuario}/email`, {
+      email: datos.email,
+    });
     if (datos.id_rol) {
       await api.patch(`/usuarios/${datos.id_usuario}/rol`, {
         id_rol: datos.id_rol,
@@ -232,9 +240,9 @@ async function onEditarUsuario(datos: DatosEdicionUsuario) {
     }
     refEditarUsuario.value?.cerrar();
     await cargarUsuarios();
-    refAvisoExito.value?.mostrar('Nombre de usuario actualizado correctamente');
-  } catch (err) {
-    errorEdicion.value = 'No se pudo actualizar el usuario';
+    refAvisoExito.value?.mostrar('Usuario actualizado correctamente');
+  } catch (err: any) {
+    errorEdicion.value = err.response?.data?.message ?? 'No se pudo actualizar el usuario';
   } finally {
     guardandoEdicion.value = false;
   }
@@ -253,6 +261,27 @@ async function alternarEstadoUsuario(usuario: Usuario) {
   } finally {
     idCambiandoEstado.value = null;
   }
+}
+
+// Reactivar un usuario no pide confirmación (acción de bajo riesgo); desactivarlo
+// sí, porque le corta el acceso al sistema.
+function solicitarCambioEstado(usuario: Usuario) {
+  if (usuario.estado === 'activo') {
+    usuarioParaDesactivar.value = usuario;
+    abrirModal('modalConfirmarDesactivacion');
+    return;
+  }
+  alternarEstadoUsuario(usuario);
+}
+
+async function confirmarDesactivacion() {
+  if (!usuarioParaDesactivar.value) {
+    return;
+  }
+  confirmandoDesactivacion.value = true;
+  await alternarEstadoUsuario(usuarioParaDesactivar.value);
+  confirmandoDesactivacion.value = false;
+  refConfirmarDesactivacion.value?.cerrar();
 }
 
 async function onRestablecerContrasena(datos: DatosRestablecerContrasena) {
@@ -367,7 +396,7 @@ async function onRestablecerContrasena(datos: DatosRestablecerContrasena) {
                   class="btn btn-sm btn-outline-secondary"
                   :title="usuario.estado === 'activo' ? 'Desactivar' : 'Activar'"
                   :disabled="idCambiandoEstado === usuario.id_usuario"
-                  @click="alternarEstadoUsuario(usuario)"
+                  @click="solicitarCambioEstado(usuario)"
                 >
                   <i class="bi" :class="usuario.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
@@ -413,6 +442,19 @@ async function onRestablecerContrasena(datos: DatosRestablecerContrasena) {
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarUsuario"
+    />
+
+    <ModalConfirmacion
+      id="modalConfirmarDesactivacion"
+      ref="refConfirmarDesactivacion"
+      icono="bi-slash-circle"
+      titulo="Desactivar Usuario"
+      :mensaje="`¿Deseas desactivar al usuario &quot;${usuarioParaDesactivar?.nombre_usuario ?? ''}&quot;? Podrás reactivarlo más adelante.`"
+      texto-confirmar="Desactivar"
+      texto-confirmando="Desactivando…"
+      variante="peligro"
+      :confirmando="confirmandoDesactivacion"
+      @confirmar="confirmarDesactivacion"
     />
 
     <RestablecerContraseñaUsuarios

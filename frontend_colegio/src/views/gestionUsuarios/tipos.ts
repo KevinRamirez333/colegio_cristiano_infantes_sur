@@ -35,10 +35,11 @@ export interface DatosNuevoUsuario {
   id_rol: number | null;
 }
 
-/** Datos que emite el modal de edición (EditarUsuario.vue): nombre de usuario y rol (dos llamadas distintas al backend). */
+/** Datos que emite el modal de edición (EditarUsuario.vue): nombre de usuario, correo y rol (tres llamadas distintas al backend). */
 export interface DatosEdicionUsuario {
   id_usuario: number;
   nombre_usuario: string;
+  email: string;
   id_rol: number | null;
 }
 

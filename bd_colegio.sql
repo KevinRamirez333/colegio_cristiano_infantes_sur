@@ -950,3 +950,14 @@ from roles r
 join permisos p on p.modulo in ('Asignaciones Docente', 'Horarios')
 where r.nombre = 'ADMINISTRADOR';
 
+-- ================================================
+-- Índices: pantalla de cátedras agrupadas por catedrático
+-- ================================================
+
+-- Índice para listar rápido las cátedras de un catedrático (nueva pantalla agrupada por catedrático)
+ALTER TABLE asignaciones_docente ADD INDEX idx_asig_empleado_ciclo (id_empleado, id_ciclo);
+
+-- Índice para resolver rápido "grados donde esta materia está activa" (asignación masiva de
+-- una materia a todos los grados, ej. Inglés/Música dados por un solo catedrático)
+ALTER TABLE materia_grado ADD INDEX idx_materia_grado_materia (id_materia, estado);
+

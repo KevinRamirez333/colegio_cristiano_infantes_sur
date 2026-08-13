@@ -1,0 +1,254 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import ModalBase from '@/components/modales/ModalBase.vue';
+import permisosService from '@/services/permisos.service';
+import AsignarCatedraIndividual from './AsignarCatedraIndividual.vue';
+import AsignarGradoCompleto from './AsignarGradoCompleto.vue';
+import AsignarMateriaTodosLosGrados from './AsignarMateriaTodosLosGrados.vue';
+import type {
+  AsignacionDocente,
+  Catedratico,
+  DatosAsignarGrado,
+  DatosAsignarIndividual,
+  DatosAsignarMateria,
+  GradoDisponible,
+  MateriaDeGrado,
+  MateriaDisponible,
+  ResultadoAsignacionMasiva,
+  SeccionDisponible,
+} from './tipos';
+import { cerrarModal } from '@/utils/modal';
+
+const props = withDefaults(
+  defineProps<{
+    catedratico: Catedratico | null;
+    asignaciones: AsignacionDocente[];
+    cargando?: boolean;
+    guardando?: boolean;
+    idCambiandoEstado?: number | null;
+    error?: string | null;
+    materias: MateriaDisponible[];
+    grados: GradoDisponible[];
+    secciones: SeccionDisponible[];
+    materiasDelGradoIndividual: MateriaDeGrado[];
+    resultadoMasivo?: ResultadoAsignacionMasiva | null;
+  }>(),
+  {
+    cargando: false,
+    guardando: false,
+    idCambiandoEstado: null,
+    error: null,
+    resultadoMasivo: null,
+  },
+);
+
+const emit = defineEmits<{
+  'cambiar-grado-individual': [idGrado: number];
+  'crear-individual': [datos: DatosAsignarIndividual];
+  'asignar-grado': [datos: DatosAsignarGrado];
+  'asignar-materia': [datos: DatosAsignarMateria];
+  'cambiar-estado': [datos: { id_asignacion: number; activo: boolean }];
+}>();
+
+const modo = ref<'individual' | 'grado' | 'materia'>('individual');
+const asignacionesActivas = computed(() => props.asignaciones.filter((a) => a.estado === 'activo'));
+
+// Cada vez que se abre el modal con otro catedrático, vuelve al modo por defecto
+// (los formularios internos se reinician solos: el :key de abajo los remonta).
+watch(
+  () => props.catedratico,
+  () => {
+    modo.value = 'individual';
+  },
+);
+
+function cambiarEstado(asignacion: AsignacionDocente) {
+  emit('cambiar-estado', {
+    id_asignacion: asignacion.id_asignacion,
+    activo: asignacion.estado !== 'activo',
+  });
+}
+
+function cerrar() {
+  cerrarModal('modalMateriasDelCatedratico');
+}
+
+defineExpose({ cerrar });
+</script>
+
+<template>
+  <ModalBase
+    id="modalMateriasDelCatedratico"
+    icono="bi-easel"
+    titulo="Cátedras del Catedrático"
+    tamano="grande"
+    :error="error"
+    ocultar-accion-guardar
+  >
+    <div class="mb-3">
+      <label class="etiqueta-campo form-label">Catedrático</label>
+      <p class="form-control-plaintext fw-semibold text-dark mb-0">
+        {{ catedratico?.nombre }} {{ catedratico?.apellido }}
+      </p>
+    </div>
+
+    <div v-if="cargando" class="text-center text-secondary py-4">Cargando cátedras…</div>
+    <template v-else>
+      <div class="table-responsive mb-4">
+        <table class="table table-sm table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Materia</th>
+              <th>Grado</th>
+              <th>Sección</th>
+              <th>Estado</th>
+              <th class="text-center">Acciones</th>
+            </tr>
+          </thead>
+          <tbody v-if="asignacionesActivas.length === 0">
+            <tr>
+              <td colspan="5" class="text-center text-secondary py-3">
+                Este catedrático no tiene cátedras asignadas.
+              </td>
+            </tr>
+          </tbody>
+          <tbody v-else>
+            <tr v-for="asignacion in asignacionesActivas" :key="asignacion.id_asignacion">
+              <td class="fw-semibold text-dark text-capitalize">{{ asignacion.materia }}</td>
+              <td class="text-capitalize">{{ asignacion.grado }}</td>
+              <td>{{ asignacion.seccion }}</td>
+              <td>
+                <span class="badge rounded-pill bg-success-subtle text-success">ACTIVA</span>
+              </td>
+              <td class="text-center">
+                <button
+                  v-if="permisosService.puede('asignaciones docente', 'desactivar')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Desactivar"
+                  :disabled="idCambiandoEstado === asignacion.id_asignacion"
+                  @click="cambiarEstado(asignacion)"
+                >
+                  <i class="bi bi-slash-circle"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div v-if="resultadoMasivo" class="mb-4">
+        <p v-if="resultadoMasivo.creadas > 0" class="text-success small mb-1">
+          Se {{ resultadoMasivo.creadas === 1 ? 'creó' : 'crearon' }} {{ resultadoMasivo.creadas }}
+          {{ resultadoMasivo.creadas === 1 ? 'cátedra nueva' : 'cátedras nuevas' }}.
+        </p>
+        <div v-if="resultadoMasivo.omitidas.length > 0" class="text-warning-emphasis small">
+          No se modificaron {{ resultadoMasivo.omitidas.length }}
+          {{ resultadoMasivo.omitidas.length === 1 ? 'clase' : 'clases' }} porque ya tenían catedrático:
+          <ul class="mb-0">
+            <li v-for="(omitida, indice) in resultadoMasivo.omitidas" :key="indice">
+              {{ [omitida.materia, omitida.grado, omitida.seccion].filter(Boolean).join(' — ') }}:
+              {{ omitida.motivo }}
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div v-if="permisosService.puede('asignaciones docente', 'crear')" class="agregar-catedra p-3 rounded-3">
+        <h3 class="titulo-seccion mb-2">Agregar cátedra</h3>
+
+        <div class="btn-group mb-3" role="group">
+          <button
+            type="button"
+            class="btn btn-sm"
+            :class="modo === 'individual' ? 'btn-primary' : 'btn-outline-secondary'"
+            @click="modo = 'individual'"
+          >
+            Materia individual
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm"
+            :class="modo === 'grado' ? 'btn-primary' : 'btn-outline-secondary'"
+            @click="modo = 'grado'"
+          >
+            Grado completo
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm"
+            :class="modo === 'materia' ? 'btn-primary' : 'btn-outline-secondary'"
+            @click="modo = 'materia'"
+          >
+            Materia en todos los grados
+          </button>
+        </div>
+
+        <AsignarCatedraIndividual
+          v-if="modo === 'individual'"
+          :key="`individual-${catedratico?.id_empleado}`"
+          :grados="grados"
+          :secciones="secciones"
+          :materias-del-grado="materiasDelGradoIndividual"
+          :guardando="guardando"
+          @cambiar-grado="(idGrado) => emit('cambiar-grado-individual', idGrado)"
+          @guardar="(datos) => emit('crear-individual', datos)"
+        />
+        <AsignarGradoCompleto
+          v-else-if="modo === 'grado'"
+          :key="`grado-${catedratico?.id_empleado}`"
+          :catedratico="catedratico"
+          :grados="grados"
+          :secciones="secciones"
+          :guardando="guardando"
+          @guardar="(datos) => emit('asignar-grado', datos)"
+        />
+        <AsignarMateriaTodosLosGrados
+          v-else
+          :key="`materia-${catedratico?.id_empleado}`"
+          :catedratico="catedratico"
+          :materias="materias"
+          :guardando="guardando"
+          @guardar="(datos) => emit('asignar-materia', datos)"
+        />
+      </div>
+    </template>
+  </ModalBase>
+</template>
+
+<style scoped>
+/* Header/footer y sus estilos ahora los resuelve ModalBase.vue. */
+.etiqueta-campo {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--bs-dark);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.titulo-seccion {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--bs-dark);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.agregar-catedra {
+  background: var(--bs-primary-bg-subtle);
+  border: 1px solid var(--bs-primary-border-subtle);
+}
+
+.btn-outline-secondary {
+  --bs-btn-color: var(--bs-dark);
+  --bs-btn-hover-bg: var(--bs-dark);
+  --bs-btn-hover-border-color: var(--bs-dark);
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--bs-primary);
+  --bs-btn-border-color: var(--bs-primary);
+  --bs-btn-hover-bg: var(--bs-dark);
+  --bs-btn-hover-border-color: var(--bs-dark);
+}
+</style>

@@ -40,6 +40,12 @@ export class AsignacionDocenteRepositoryMySQL implements AsignacionDocenteReposi
     const [rows]: any = await connector.query(query, [idCiclo]);
     return rows;
   }
+  async obtenerAsignacionesDeEmpleado(idEmpleado: number, idCiclo: number): Promise<AsignacionDocente[]> {
+    const query = `${SELECT_ASIGNACION} WHERE a.id_empleado = ? AND a.id_ciclo = ?
+      ORDER BY g.nombre, s.nombre, m.nombre`;
+    const [rows]: any = await connector.query(query, [idEmpleado, idCiclo]);
+    return rows;
+  }
   async obtenerAsignacionPorId(id: number): Promise<AsignacionDocente | null> {
     const query = `${SELECT_ASIGNACION} WHERE a.id_asignacion = ?`;
     const [rows]: any = await connector.query(query, [id]);

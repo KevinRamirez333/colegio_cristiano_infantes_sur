@@ -2,6 +2,7 @@ import { AsignacionDocenteServiceInterface } from './interfaces/asignacionDocent
 import { AsignacionDocenteRepository } from './repositories/asignacionDocente.repository';
 import { CatedraticoRepository } from './repositories/catedratico.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
+import { GradoRepository } from './repositories/grado.repository';
 import { AsignacionDocente } from './repositories/domain/asignacionDocente';
 
 export class AsignacionDocenteService implements AsignacionDocenteServiceInterface {
@@ -9,6 +10,7 @@ export class AsignacionDocenteService implements AsignacionDocenteServiceInterfa
     private asignacionDocenteRepository: AsignacionDocenteRepository,
     private catedraticoRepository: CatedraticoRepository,
     private cicloEscolarRepository: CicloEscolarRepository,
+    private gradoRepository: GradoRepository,
   ) {}
 
   private async obtenerCicloActivo() {
@@ -24,6 +26,14 @@ export class AsignacionDocenteService implements AsignacionDocenteServiceInterfa
     const catedratico = await this.catedraticoRepository.obtenerCatedraticoPorEmpleado(idEmpleado);
     if (!catedratico || catedratico.estado !== 'activo') {
       throw new Error('El catedrático no existe o no está activo');
+    }
+  }
+
+  private async verificarMateriaPerteneceAGrado(idMateria: number, idGrado: number): Promise<void> {
+    const materias = await this.gradoRepository.obtenerMateriasDeGrado(idGrado);
+    const materiaEnGrado = materias.find((m) => m.id_materia === idMateria);
+    if (!materiaEnGrado || materiaEnGrado.estado !== 'activo') {
+      throw new Error('Esta materia no está asignada a este grado');
     }
   }
 
@@ -58,6 +68,7 @@ export class AsignacionDocenteService implements AsignacionDocenteServiceInterfa
       throw new Error('Faltan datos para crear la asignación');
     }
     await this.verificarCatedraticoActivo(asignacion.id_empleado);
+    await this.verificarMateriaPerteneceAGrado(asignacion.id_materia, asignacion.id_grado);
     const cicloActivo = await this.obtenerCicloActivo();
     await this.verificarClaseLibre(
       asignacion.id_materia,
@@ -79,6 +90,18 @@ export class AsignacionDocenteService implements AsignacionDocenteServiceInterfa
     );
   }
 
+  async obtenerAsignacionesDeEmpleado(idEmpleado: number): Promise<AsignacionDocente[]> {
+    if (!idEmpleado) {
+      throw new Error('El id del empleado es requerido');
+    }
+    await this.verificarCatedraticoActivo(idEmpleado);
+    const cicloActivo = await this.obtenerCicloActivo();
+    return await this.asignacionDocenteRepository.obtenerAsignacionesDeEmpleado(
+      idEmpleado,
+      cicloActivo.id_ciclo as number,
+    );
+  }
+
   async editarAsignacion(id: number, asignacion: AsignacionDocente): Promise<void> {
     if (
       !id ||
@@ -94,6 +117,7 @@ export class AsignacionDocenteService implements AsignacionDocenteServiceInterfa
       throw new Error('Asignación no encontrada');
     }
     await this.verificarCatedraticoActivo(asignacion.id_empleado);
+    await this.verificarMateriaPerteneceAGrado(asignacion.id_materia, asignacion.id_grado);
     await this.verificarClaseLibre(
       asignacion.id_materia,
       asignacion.id_grado,

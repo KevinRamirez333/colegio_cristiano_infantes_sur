@@ -9,6 +9,7 @@ export interface AsignacionActivaDeClase {
 export interface AsignacionDocenteRepository {
   crearAsignacion(asignacion: AsignacionDocente): Promise<number>;
   obtenerAsignacionesPorCiclo(idCiclo: number): Promise<AsignacionDocente[]>;
+  obtenerAsignacionesDeEmpleado(idEmpleado: number, idCiclo: number): Promise<AsignacionDocente[]>;
   obtenerAsignacionPorId(id: number): Promise<AsignacionDocente | null>;
   obtenerAsignacionActivaDeClase(
     idMateria: number,

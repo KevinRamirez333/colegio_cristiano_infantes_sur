@@ -62,6 +62,38 @@ export class UsuarioRepositoryMySQL implements UsuarioRepository {
     const query = 'update usuarios set nombre_usuario = ? where id_usuario = ?';
     await connector.query(query, [nombre, id]);
   }
+  async obtenerUsuarioPorEmail(email: string): Promise<Usuario | null> {
+    const query = `SELECT
+      u.id_usuario, u.id_empleado, u.nombre_usuario, u.email,
+      r.nombre AS rol, r.id_rol
+      FROM usuarios u
+      LEFT JOIN usuario_rol ur ON u.id_usuario = ur.id_usuario
+      LEFT JOIN roles r ON ur.id_rol = r.id_rol
+      WHERE u.email = ?`;
+    const [rows]: any = await connector.query(query, [email]);
+    if (rows.length === 0) {
+      return null;
+    }
+    return rows[0] as Usuario;
+  }
+  async actualizarEmailUsuario(email: string, id: number): Promise<void> {
+    const query = 'update usuarios set email = ? where id_usuario = ?';
+    await connector.query(query, [email, id]);
+  }
+  async obtenerUsuarioPorEmpleado(idEmpleado: number): Promise<Usuario | null> {
+    const query = `SELECT
+      u.id_usuario, u.id_empleado, u.nombre_usuario, u.email,
+      r.nombre AS rol, r.id_rol
+      FROM usuarios u
+      LEFT JOIN usuario_rol ur ON u.id_usuario = ur.id_usuario
+      LEFT JOIN roles r ON ur.id_rol = r.id_rol
+      WHERE u.id_empleado = ?`;
+    const [rows]: any = await connector.query(query, [idEmpleado]);
+    if (rows.length === 0) {
+      return null;
+    }
+    return rows[0] as Usuario;
+  }
   async asignarRolUsuario(id: number, idRol: number): Promise<void> {
     // El sistema trabaja con un solo rol por usuario: se elimina la asignación
     // previa (si existe) antes de insertar la nueva.

@@ -62,7 +62,6 @@ const rutaPorClave: Record<string, string> = {
   'tipos-empleado': 'gestion-tipos-empleado',
   empleados: 'gestion-empleados',
   catedraticos: 'gestion-catedraticos',
-  'asignaciones-docente': 'gestion-asignaciones-docente',
   materias: 'gestion-materias',
   'niveles-educativos': 'gestion-niveles-educativos',
   grados: 'gestion-grados',
@@ -87,7 +86,6 @@ const rutaPorClave: Record<string, string> = {
 // Solo hace falta listar aquí las claves que difieren de su permisoModulo.
 const permisoModuloPorClave: Record<string, string> = {
   'tipos-empleado': 'tipos de empleado',
-  'asignaciones-docente': 'Asignaciones Docente',
   'niveles-educativos': 'Nivel Educativo',
   'ciclo-escolar': 'Ciclo Escolar',
   'padres-encargados': 'encargados',
@@ -233,15 +231,7 @@ const seccionesMenu: SeccionMenu[] = [
           { clave: 'empleados', texto: 'Empleados', icono: 'bi-person-badge' },
         ],
       },
-      {
-        clave: 'catedraticos-grupo',
-        texto: 'Gestión de Catedráticos',
-        icono: 'bi-person-workspace',
-        subenlaces: [
-          { clave: 'catedraticos', texto: 'Catedráticos', icono: 'bi-mortarboard' },
-          { clave: 'asignaciones-docente', texto: 'Asignación de Cátedras', icono: 'bi-easel' },
-        ],
-      },
+      { clave: 'catedraticos', texto: 'Catedráticos', icono: 'bi-mortarboard' },
       { clave: 'salarios', texto: 'Salarios', icono: 'bi-cash-coin' },
       { clave: 'adelantos', texto: 'Adelantos', icono: 'bi-plus-circle' },
     ],

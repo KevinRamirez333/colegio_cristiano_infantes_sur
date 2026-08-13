@@ -1,5 +1,6 @@
 import { MateriaRepository } from '../../materia.repository';
 import { Materia } from '../../domain/materia';
+import { GradoDeMateria } from '../../domain/gradoDeMateria';
 import connector from '../../../../common/persistence/persistence.mysql';
 
 export class MateriaRepositoryMySQL implements MateriaRepository {
@@ -46,5 +47,14 @@ export class MateriaRepositoryMySQL implements MateriaRepository {
   async desactivarMateria(id: number): Promise<void> {
     const query = 'update materias set estado = 0 where id_materia = ?';
     await connector.query(query, [id]);
+  }
+  async obtenerGradosDeMateria(idMateria: number): Promise<GradoDeMateria[]> {
+    const query = `SELECT g.id_grado, g.nombre,
+      CASE WHEN mg.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
+      FROM materia_grado mg
+      INNER JOIN grados g ON mg.id_grado = g.id_grado
+      WHERE mg.id_materia = ? AND mg.estado = 1 AND g.estado = 1`;
+    const [rows]: any = await connector.query(query, [idMateria]);
+    return rows;
   }
 }

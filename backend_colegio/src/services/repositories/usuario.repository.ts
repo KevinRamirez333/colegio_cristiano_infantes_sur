@@ -6,9 +6,12 @@ export interface UsuarioRepository {
   obtenerUsuarios(): Promise<Usuario[]>;
   obtenerUsuarioPorId(id: number): Promise<Usuario | null>;
   obtenerUsuarioPorNombre(nombre_usuario: string): Promise<Usuario | null>;
+  obtenerUsuarioPorEmail(email: string): Promise<Usuario | null>;
+  obtenerUsuarioPorEmpleado(idEmpleado: number): Promise<Usuario | null>;
   desactivarUsuario(id: number): Promise<void>;
   activarUsuario(id: number): Promise<void>;
   actualizarNombreUsuario(nombre:string, id: number): Promise<void>;
+  actualizarEmailUsuario(email: string, id: number): Promise<void>;
   asignarRolUsuario(id: number, idRol: number): Promise<void>;
   resetPassword(id: number, passwordHash: string): Promise<void>;
   actualizarPassword(id: number, passwordHash: string): Promise<void>;
@@ -16,7 +19,4 @@ export interface UsuarioRepository {
   obtenerPermisosEspecialesDeUsuario(id: number): Promise<PermisoUsuario[]>;
   asignarPermisoEspecial(id: number, idPermiso: number, permitido: boolean): Promise<void>;
   desactivarPermisoEspecial(id: number, idPermiso: number): Promise<void>;
-  /*
-  obtenerPorEmail(email: string): Promise<Usuario | null>;
-  */
 }

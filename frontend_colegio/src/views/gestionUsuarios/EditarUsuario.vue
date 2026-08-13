@@ -24,11 +24,13 @@ const emit = defineEmits<{
 
 const form = reactive({
   nombreUsuario: '',
+  email: '',
   idRol: null as number | null,
 });
 
 function cargarFormulario(usuario: Usuario | null) {
   form.nombreUsuario = usuario?.nombre_usuario ?? '';
+  form.email = usuario?.email ?? '';
   form.idRol = usuario?.id_rol ?? null;
 }
 
@@ -57,6 +59,7 @@ function guardar() {
   emit('guardar', {
     id_usuario: props.usuario.id_usuario,
     nombre_usuario: form.nombreUsuario,
+    email: form.email,
     id_rol: form.idRol,
   });
 }
@@ -81,6 +84,11 @@ defineExpose({ cerrar });
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Usuario <span class="text-danger">*</span></label>
       <input v-model="form.nombreUsuario" type="text" class="form-control" placeholder="ej: jmartinez" />
+    </div>
+
+    <div class="mb-3">
+      <label class="etiqueta-campo form-label">Correo electrónico <span class="text-danger">*</span></label>
+      <input v-model="form.email" type="email" class="form-control" placeholder="usuario@correo.com" />
     </div>
 
     <div class="mb-3">
