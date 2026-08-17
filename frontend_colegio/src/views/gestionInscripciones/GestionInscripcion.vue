@@ -1,0 +1,325 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import api from '@/services/api';
+import permisosService from '@/services/permisos.service';
+import AvisoExito from '@/components/alertas/AvisoExito.vue';
+import AvisoError from '@/components/alertas/AvisoError.vue';
+import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
+import TablaListado from '@/components/tablas/TablaListado.vue';
+import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import CrearInscripcion from './CrearInscripcion.vue';
+import EditarInscripcion from './EditarInscripcion.vue';
+import type { AlumnoParaInscripcion, DatosCambioSeccion, DatosNuevaInscripcion, Inscripcion, SeccionParaInscripcion } from './tipos';
+import { abrirModal } from '@/utils/modal';
+import { formatearFecha } from '@/utils/formatearFecha';
+
+const inscripciones = ref<Inscripcion[]>([]);
+const alumnos = ref<AlumnoParaInscripcion[]>([]);
+const secciones = ref<SeccionParaInscripcion[]>([]);
+const cargando = ref(false);
+const error = ref('');
+
+async function cargarInscripciones() {
+  cargando.value = true;
+  error.value = '';
+
+  try {
+    const response = await api.get('/inscripciones');
+    inscripciones.value = response.data;
+  } catch (err) {
+    error.value = 'No se pudieron cargar las inscripciones';
+  } finally {
+    cargando.value = false;
+  }
+}
+
+// Catálogos de apoyo para los buscadores de los modales; no se gatean por permiso de
+// "ver" porque son insumo del formulario, no el listado principal (mismo criterio que
+// cargarAsignacionesDisponibles en GestionHorario.vue).
+async function cargarAlumnosDisponibles() {
+  try {
+    const response = await api.get('/alumnos');
+    alumnos.value = response.data;
+  } catch (err) {
+    // Si falla, el buscador de CrearInscripcion simplemente queda sin opciones.
+  }
+}
+
+async function cargarSeccionesDisponibles() {
+  try {
+    const response = await api.get('/secciones');
+    secciones.value = response.data;
+  } catch (err) {
+    // ver comentario de arriba
+  }
+}
+
+onMounted(() => {
+  if (permisosService.puede('inscripciones', 'ver')) {
+    cargarInscripciones();
+  }
+  cargarAlumnosDisponibles();
+  cargarSeccionesDisponibles();
+});
+
+const busqueda = ref('');
+const filtroEstado = ref('');
+const inscripcionSeleccionada = ref<Inscripcion | null>(null);
+const refCrearInscripcion = ref<InstanceType<typeof CrearInscripcion> | null>(null);
+const refEditarInscripcion = ref<InstanceType<typeof EditarInscripcion> | null>(null);
+const guardandoCreacion = ref(false);
+const errorCreacion = ref<string | null>(null);
+const guardandoEdicion = ref(false);
+const errorEdicion = ref<string | null>(null);
+const idCambiandoEstado = ref<number | null>(null);
+
+const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
+
+const inscripcionesFiltradas = computed(() =>
+  inscripciones.value.filter((i) => {
+    const texto = `${i.alumno} ${i.grado} ${i.seccion} ${i.ciclo}`.toLowerCase();
+    const coincideTexto = texto.includes(busqueda.value.toLowerCase());
+    const coincideEstado = !filtroEstado.value || i.estado === filtroEstado.value;
+    return coincideTexto && coincideEstado;
+  }),
+);
+
+const totalActivos = computed(() => inscripciones.value.filter((i) => i.estado === 'activo').length);
+const totalInactivos = computed(() => inscripciones.value.filter((i) => i.estado === 'inactivo').length);
+
+const tarjetasEstadisticas = computed(() => [
+  { etiqueta: 'Inscripciones Activas', valor: totalActivos.value, icono: 'bi-check-circle', clase: 'bg-success-subtle text-success' },
+  { etiqueta: 'Inscripciones Inactivas', valor: totalInactivos.value, icono: 'bi-slash-circle', clase: 'bg-danger-subtle text-danger' },
+  { etiqueta: 'Total de Inscripciones', valor: inscripciones.value.length, icono: 'bi-clipboard-check', clase: 'bg-warning-subtle text-warning-emphasis' },
+]);
+
+// Solo se ofrecen en el buscador de creación alumnos activos que no tengan ya una
+// inscripción activa este ciclo (el backend igual lo bloquea; esto es solo para no
+// confundir al usuario mostrando a alguien que ya está inscrito).
+const alumnosDisponiblesParaCrear = computed(() =>
+  alumnos.value.filter(
+    (a) => a.estado === 'activo' && !inscripciones.value.some((i) => i.id_alumno === a.id_alumno && i.estado === 'activo'),
+  ),
+);
+
+const seccionesActivas = computed(() => secciones.value.filter((s) => s.estado === 'activo'));
+
+function abrirCreacion() {
+  errorCreacion.value = null;
+  abrirModal('modalCrearInscripcion');
+}
+
+function abrirEdicion(inscripcion: Inscripcion) {
+  errorEdicion.value = null;
+  inscripcionSeleccionada.value = inscripcion;
+  abrirModal('modalEditarInscripcion');
+}
+
+async function onGuardarInscripcion(datos: DatosNuevaInscripcion) {
+  errorCreacion.value = null;
+  guardandoCreacion.value = true;
+
+  try {
+    await api.post('/inscripciones', datos);
+    refCrearInscripcion.value?.cerrar();
+    await cargarInscripciones();
+    refAvisoExito.value?.mostrar('Inscripción registrada correctamente');
+  } catch (err: any) {
+    errorCreacion.value = err.response?.data?.message ?? 'No se pudo registrar la inscripción';
+  } finally {
+    guardandoCreacion.value = false;
+  }
+}
+
+async function onCambiarSeccion(datos: DatosCambioSeccion) {
+  errorEdicion.value = null;
+  guardandoEdicion.value = true;
+
+  try {
+    await api.patch(`/inscripciones/${datos.id_inscripcion}`, { id_seccion: datos.id_seccion });
+    refEditarInscripcion.value?.cerrar();
+    await cargarInscripciones();
+    refAvisoExito.value?.mostrar('Sección actualizada correctamente');
+  } catch (err: any) {
+    errorEdicion.value = err.response?.data?.message ?? 'No se pudo cambiar la sección';
+  } finally {
+    guardandoEdicion.value = false;
+  }
+}
+
+async function alternarEstadoInscripcion(inscripcion: Inscripcion) {
+  idCambiandoEstado.value = inscripcion.id_inscripcion;
+  error.value = '';
+
+  try {
+    const activo = inscripcion.estado !== 'activo';
+    await api.patch(`/inscripciones/${inscripcion.id_inscripcion}/estado`, { activo });
+    await cargarInscripciones();
+  } catch (err: any) {
+    error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado de la inscripción';
+  } finally {
+    idCambiandoEstado.value = null;
+  }
+}
+</script>
+
+<template>
+  <div class="pagina-inscripciones min-vh-100 bg-light">
+    <AvisoExito ref="refAvisoExito" />
+
+    <div class="container-fluid p-4">
+      <div class="mb-4">
+        <h1 class="fuente-marca fs-4 text-dark mb-1">Gestión de Inscripciones</h1>
+        <p class="text-secondary mb-0">Inscribir alumnos a una sección del ciclo escolar activo y trasladarlos entre secciones.</p>
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div v-if="permisosService.puede('inscripciones', 'ver')" class="d-flex flex-wrap gap-2">
+          <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por alumno, grado o sección…" anchoMaximo="320px" />
+          <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
+            <option value="">Todos los estados</option>
+            <option value="activo">Activos</option>
+            <option value="inactivo">Inactivos</option>
+          </select>
+        </div>
+        <button
+          v-if="permisosService.puede('inscripciones', 'crear')"
+          type="button"
+          class="btn btn-primary"
+          @click="abrirCreacion"
+        >
+          <i class="bi bi-person-plus me-1"></i>Nueva Inscripción
+        </button>
+      </div>
+
+      <AvisoError :mensaje="error" variante="pagina" />
+
+      <div v-if="!permisosService.puede('inscripciones', 'ver')" class="alert alert-secondary">
+        No tienes permiso para ver el listado de inscripciones.
+      </div>
+
+      <template v-else>
+      <TarjetasEstadisticas :tarjetas="tarjetasEstadisticas" />
+
+      <TablaListado
+        :items="inscripcionesFiltradas"
+        :cargando="cargando"
+        :cantidad-columnas="7"
+        nombre-entidad-plural="inscripciones"
+        :total-sin-filtrar="inscripciones.length"
+        :total-activos="totalActivos"
+        :total-inactivos="totalInactivos"
+      >
+        <template #encabezado>
+          <tr>
+            <th>Alumno</th>
+            <th>Grado</th>
+            <th>Sección</th>
+            <th>Fecha de Inscripción</th>
+            <th>Estado</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </template>
+        <template #fila="{ item: inscripcion }">
+          <tr>
+            <td class="fw-semibold text-dark">{{ inscripcion.alumno }}</td>
+            <td class="text-capitalize">{{ inscripcion.grado }}</td>
+            <td>{{ inscripcion.seccion }}</td>
+            <td>{{ formatearFecha(inscripcion.fecha_inscripcion) }}</td>
+            <td>
+              <span
+                class="badge rounded-pill"
+                :class="inscripcion.estado === 'activo' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
+              >
+                {{ inscripcion.estado === 'activo' ? 'ACTIVO' : 'INACTIVO' }}
+              </span>
+            </td>
+            <td class="text-center">
+              <div class="btn-group" role="group">
+                <button
+                  v-if="permisosService.puede('inscripciones', 'editar')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Cambiar de sección"
+                  @click="abrirEdicion(inscripcion)"
+                >
+                  <i class="bi bi-arrow-left-right"></i>
+                </button>
+                <button
+                  v-if="permisosService.puede('inscripciones', inscripcion.estado === 'activo' ? 'desactivar' : 'activar')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  :title="inscripcion.estado === 'activo' ? 'Desactivar' : 'Activar'"
+                  :disabled="idCambiandoEstado === inscripcion.id_inscripcion"
+                  @click="alternarEstadoInscripcion(inscripcion)"
+                >
+                  <i class="bi" :class="inscripcion.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </template>
+      </TablaListado>
+      </template>
+    </div>
+
+    <CrearInscripcion
+      ref="refCrearInscripcion"
+      :alumnos-disponibles="alumnosDisponiblesParaCrear"
+      :secciones-disponibles="seccionesActivas"
+      :guardando="guardandoCreacion"
+      :error="errorCreacion"
+      @guardar="onGuardarInscripcion"
+    />
+
+    <EditarInscripcion
+      ref="refEditarInscripcion"
+      :inscripcion="inscripcionSeleccionada"
+      :secciones-disponibles="seccionesActivas"
+      :guardando="guardandoEdicion"
+      :error="errorEdicion"
+      @guardar="onCambiarSeccion"
+    />
+  </div>
+</template>
+
+<style scoped>
+/* La paleta institucional (--bs-primary/--bs-dark/etc.) ya no se redeclara
+   aquí: vive una sola vez en src/assets/tema.css (:root) y se hereda. */
+.pagina-inscripciones {
+  font-family: 'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #1f2937;
+}
+
+.fuente-marca {
+  font-family: Merriweather, Georgia, serif;
+}
+
+.pagina-inscripciones .btn-primary {
+  --bs-btn-bg: var(--bs-primary);
+  --bs-btn-border-color: var(--bs-primary);
+  --bs-btn-hover-bg: var(--bs-dark);
+  --bs-btn-hover-border-color: var(--bs-dark);
+}
+
+.pagina-inscripciones .btn-outline-secondary {
+  --bs-btn-color: var(--bs-dark);
+  --bs-btn-hover-bg: var(--bs-dark);
+  --bs-btn-hover-border-color: var(--bs-dark);
+}
+
+.pagina-inscripciones .form-control:focus,
+.pagina-inscripciones .form-select:focus {
+  border-color: var(--bs-primary);
+  box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.15);
+}
+
+.pagina-inscripciones thead th {
+  background: var(--bs-dark);
+  color: #fff;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: none;
+}
+</style>

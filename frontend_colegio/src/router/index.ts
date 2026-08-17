@@ -27,6 +27,7 @@ import GestionSuspension from '@/views/gestionSuspensiones/GestionSuspension.vue
 import GestionDocumento from '@/views/gestionDocumentos/GestionDocumento.vue';
 import GestionEntregaDocumento from '@/views/gestionEntregaDocumentos/GestionEntregaDocumento.vue';
 import GestionRecepcion from '@/views/gestionRecepcion/GestionRecepcion.vue';
+import GestionInscripcion from '@/views/gestionInscripciones/GestionInscripcion.vue';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -116,6 +117,12 @@ const router = createRouter({
           name: 'gestion-horarios',
           component: GestionHorario,
           meta: { clave: 'horarios', permisoModulo: 'Horarios' },
+        },
+        {
+          path: 'gestion-inscripciones',
+          name: 'gestion-inscripciones',
+          component: GestionInscripcion,
+          meta: { clave: 'inscripciones', permisoModulo: 'Inscripciones' },
         },
         {
           path: 'gestion-actividades',

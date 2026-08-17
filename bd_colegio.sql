@@ -442,6 +442,20 @@ CREATE TABLE horarios (
     CONSTRAINT fk_hor_asignacion FOREIGN KEY (id_asignacion) REFERENCES asignaciones_docente(id_asignacion)
 );
 
+CREATE TABLE inscripciones (
+    id_inscripcion    INT AUTO_INCREMENT,
+    id_alumno         varchar(20)  NOT NULL,
+    id_seccion        INT  NOT NULL,
+    id_ciclo          INT  NOT NULL,
+    fecha_inscripcion DATE NOT NULL,
+    estado           boolean not null default true,
+    CONSTRAINT pk_inscripcion         PRIMARY KEY (id_inscripcion),
+    CONSTRAINT fk_inscripcion_alumno  FOREIGN KEY (id_alumno)  REFERENCES alumnos(id_alumno),
+    CONSTRAINT fk_inscripcion_seccion FOREIGN KEY (id_seccion) REFERENCES secciones(id_seccion),
+    CONSTRAINT fk_inscripcion_ciclo   FOREIGN KEY (id_ciclo)   REFERENCES ciclo_escolar(id_ciclo),
+    CONSTRAINT uq_inscripcion UNIQUE (id_alumno, id_ciclo)   -- un alumno por ciclo
+);
+select * from usuario_permiso;
 -- ================================================
 -- Permisos: módulos Cargos, Tipos de Empleado y Empleados
 -- ================================================
@@ -960,4 +974,21 @@ ALTER TABLE asignaciones_docente ADD INDEX idx_asig_empleado_ciclo (id_empleado,
 -- Índice para resolver rápido "grados donde esta materia está activa" (asignación masiva de
 -- una materia a todos los grados, ej. Inglés/Música dados por un solo catedrático)
 ALTER TABLE materia_grado ADD INDEX idx_materia_grado_materia (id_materia, estado);
+
+-- ================================================
+-- Permisos: módulo Inscripciones
+-- ================================================
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('INSCRIPCIONES.VER', 'Inscripciones', 'Ver', 'Ver_Inscripciones', 'Permite ver el listado de inscripciones.'),
+('INSCRIPCIONES.CREAR', 'Inscripciones', 'Crear', 'Crear_Inscripciones', 'Permite inscribir un alumno a una sección.'),
+('INSCRIPCIONES.EDITAR', 'Inscripciones', 'Editar', 'Editar_Inscripciones', 'Permite cambiar de sección a un alumno inscrito.'),
+('INSCRIPCIONES.ACTIVAR', 'Inscripciones', 'Activar', 'Activar_Inscripciones', 'Permite reactivar una inscripción dada de baja.'),
+('INSCRIPCIONES.DESACTIVAR', 'Inscripciones', 'Desactivar', 'Desactivar_Inscripciones', 'Permite dar de baja una inscripción.');
+
+-- Se otorgan al rol ADMINISTRADOR, igual que el resto de permisos del sistema.
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo = 'Inscripciones'
+where r.nombre = 'ADMINISTRADOR';
 
