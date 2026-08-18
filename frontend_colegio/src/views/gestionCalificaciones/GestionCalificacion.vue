@@ -4,6 +4,7 @@ import api from '@/services/api';
 import permisosService from '@/services/permisos.service';
 import AvisoExito from '@/components/alertas/AvisoExito.vue';
 import AvisoError from '@/components/alertas/AvisoError.vue';
+import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 import BoletaAlumno from './BoletaAlumno.vue';
 import type { AlumnoDeGrado, DatosGuardarNotas, FilaBoleta, GradoDelUsuario, NotaMateriaPlanilla } from './tipos';
 import { TOTAL_BIMESTRES } from './constantes';
@@ -163,6 +164,39 @@ async function guardarNotas() {
   }
 }
 
+// El <input type="number" min="0" max="100" step="0.01"> no impide escribir "-", más
+// de 100 ni más de 2 decimales mientras se teclea (min/max/step solo afectan la validez
+// del formulario, no lo que se puede escribir). Se valida en cada tecla contra el texto
+// crudo del input y se revierte si no cumple, en vez de dejar que se guarde un valor inválido.
+function actualizarNota(fila: NotaMateriaPlanilla, evento: Event) {
+  const input = evento.target as HTMLInputElement;
+  const texto = input.value;
+
+  if (texto === '') {
+    fila.nota = null;
+    return;
+  }
+
+  if (!/^\d{0,3}(\.\d{0,2})?$/.test(texto)) {
+    input.value = fila.nota !== null ? String(fila.nota) : '';
+    return;
+  }
+
+  const valor = Number(texto);
+  if (Number.isNaN(valor)) {
+    fila.nota = null;
+    return;
+  }
+
+  if (valor > 100) {
+    input.value = '100';
+    fila.nota = 100;
+    return;
+  }
+
+  fila.nota = valor;
+}
+
 const boletaFilas = ref<FilaBoleta[]>([]);
 const cargandoBoleta = ref(false);
 const errorBoleta = ref<string | null>(null);
@@ -226,18 +260,15 @@ async function abrirBoleta() {
           </div>
           <div class="col-12 col-md-4">
             <label class="etiqueta-campo form-label">Alumno</label>
-            <input
+            <CampoAutocompletado
               v-model="textoAlumnoBuscado"
-              list="listaAlumnosCalificaciones"
-              type="text"
-              class="form-control"
+              :opciones="alumnosFiltrados"
+              :obtener-texto="obtenerTextoAlumno"
               placeholder="Escribe para buscar un alumno…"
-              autocomplete="off"
+              ancho-maximo="100%"
               :disabled="!opcionElegida || cargandoAlumnos"
+              @seleccionar="seleccionarAlumno"
             />
-            <datalist id="listaAlumnosCalificaciones">
-              <option v-for="alumno in alumnosFiltrados" :key="alumno.id_inscripcion" :value="obtenerTextoAlumno(alumno)" />
-            </datalist>
           </div>
           <div class="col-8 col-md-2">
             <label class="etiqueta-campo form-label">Bimestre</label>
@@ -310,7 +341,8 @@ async function abrirBoleta() {
                   <td class="fw-semibold text-dark text-capitalize">{{ fila.materia }}</td>
                   <td class="text-center">
                     <input
-                      v-model.number="fila.nota"
+                      :value="fila.nota"
+                      @input="actualizarNota(fila, $event)"
                       type="number"
                       min="0"
                       max="100"

@@ -1,11 +1,20 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 
-defineProps<{
-  modelValue: string;
-  placeholder: string;
-  anchoMaximo?: string;
-}>();
+withDefaults(
+  defineProps<{
+    modelValue: string;
+    placeholder: string;
+    anchoMaximo?: string;
+    // Id de un <datalist> externo, para reusar este mismo campo como buscador tipo
+    // combobox (ver GestionCalificacion.vue) y no solo como filtro de tabla.
+    list?: string;
+    disabled?: boolean;
+  }>(),
+  {
+    disabled: false,
+  },
+);
 
 defineEmits<{
   'update:modelValue': [valor: string];
@@ -29,6 +38,7 @@ const idCampo = `campo-busqueda-${Math.random().toString(36).slice(2)}`;
     <input
       :id="idCampo"
       :name="idCampo"
+      :list="list"
       :value="modelValue"
       @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
       @focus="soloLectura = false"
@@ -38,8 +48,9 @@ const idCampo = `campo-busqueda-${Math.random().toString(36).slice(2)}`;
       class="form-control"
       :placeholder="placeholder"
       :readonly="soloLectura"
+      :disabled="disabled"
       autocomplete="off"
-      aria-autocomplete="none"
+      :aria-autocomplete="list ? 'list' : 'none'"
       autocorrect="off"
       autocapitalize="off"
       spellcheck="false"
