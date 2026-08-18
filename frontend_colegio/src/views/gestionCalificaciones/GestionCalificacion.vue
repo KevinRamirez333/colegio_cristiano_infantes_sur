@@ -73,6 +73,14 @@ const {
   limpiar: limpiarBusquedaAlumno,
 } = crearBuscadorListado(alumnosDelGrado, (a) => a.id_inscripcion, (a) => `${a.alumno} (${a.seccion})`);
 
+// El <datalist> nativo solo muestra opciones al escribir; este listado deja ver de una
+// vez el listado de alumnos de la sección (alumnosFiltrados ya trae, sin texto escrito,
+// las primeras 20 del catálogo tal cual — ver utils/buscadorListado.ts), y permite elegir
+// con un clic en vez de tener que escribir el nombre completo.
+function seleccionarAlumno(alumno: AlumnoDeGrado) {
+  textoAlumnoBuscado.value = obtenerTextoAlumno(alumno);
+}
+
 // Al cambiar de grado/sección, el alumno elegido ya no aplica (pertenece a la combinación anterior).
 watch(opcionElegida, (opcion) => {
   limpiarBusquedaAlumno();
@@ -252,6 +260,24 @@ async function abrirBoleta() {
 
         <AvisoError v-if="errorGrados" :mensaje="errorGrados" variante="pagina" />
 
+        <div v-if="cargandoAlumnos" class="text-center text-secondary py-3">Cargando alumnos…</div>
+        <div v-else-if="alumnosDelGrado.length === 0" class="alert alert-secondary">
+          Esta sección no tiene alumnos inscritos.
+        </div>
+        <div v-else class="list-group listado-alumnos mb-3">
+          <button
+            v-for="alumno in alumnosFiltrados"
+            :key="alumno.id_inscripcion"
+            type="button"
+            class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+            :class="{ active: alumno.id_inscripcion === idInscripcionElegido }"
+            @click="seleccionarAlumno(alumno)"
+          >
+            {{ alumno.alumno }}
+            <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">{{ alumno.seccion }}</span>
+          </button>
+        </div>
+
         <div v-if="advertenciaBimestreAnterior" class="alert alert-warning d-flex align-items-center gap-2">
           <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
           <span>{{ advertenciaBimestreAnterior }}</span>
@@ -339,6 +365,16 @@ async function abrirBoleta() {
   color: var(--bs-dark);
   text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+
+.listado-alumnos {
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.listado-alumnos .list-group-item.active {
+  background-color: var(--bs-primary);
+  border-color: var(--bs-primary);
 }
 
 .pagina-calificaciones .btn-primary {
