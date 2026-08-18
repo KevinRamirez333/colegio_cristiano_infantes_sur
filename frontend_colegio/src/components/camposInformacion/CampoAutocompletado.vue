@@ -102,7 +102,7 @@ function alPresionarTecla(evento: KeyboardEvent) {
       :value="modelValue"
       @input="alEscribir"
       @focus="soloLectura = false; alEnfocar()"
-      @blur="alPerderFoco"
+      @blur="soloLectura = true; alPerderFoco()"
       @keydown="alPresionarTecla"
       type="search"
       class="form-control"
