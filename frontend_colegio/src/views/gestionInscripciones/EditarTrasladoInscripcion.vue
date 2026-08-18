@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { DatosCambioSeccion, Inscripcion, SeccionParaInscripcion } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
+import { fechaLocalHoy } from '@/utils/fechaLocal';
 
 const props = withDefaults(
   defineProps<{
@@ -23,6 +24,11 @@ const emit = defineEmits<{
   guardar: [datos: DatosCambioSeccion];
 }>();
 
+const form = reactive({
+  observacion: '',
+  fechaTraslado: fechaLocalHoy(),
+});
+
 function textoSeccion(seccion: SeccionParaInscripcion) {
   return `${seccion.grado} — ${seccion.nombre}`;
 }
@@ -38,12 +44,16 @@ const {
   textoSeccion,
 );
 
-// Cada vez que se abre el modal para una inscripción distinta, el buscador arranca
-// vacío: obliga a elegir explícitamente la nueva sección en vez de arrastrar la
-// anterior por error.
+// Cada vez que se abre el modal para una inscripción distinta, el buscador y el
+// formulario arrancan limpios: obliga a elegir explícitamente la nueva sección en vez
+// de arrastrar la anterior por error, y la fecha vuelve a tomar el día de hoy.
 watch(
   () => props.inscripcion,
-  () => limpiarBusquedaSeccion(),
+  () => {
+    limpiarBusquedaSeccion();
+    form.observacion = '';
+    form.fechaTraslado = fechaLocalHoy();
+  },
 );
 
 const seccionSinCambios = computed(
@@ -51,17 +61,19 @@ const seccionSinCambios = computed(
 );
 
 function guardar() {
-  if (!props.inscripcion || !idSeccionElegido.value || seccionSinCambios.value) {
+  if (!props.inscripcion || !idSeccionElegido.value || seccionSinCambios.value || !form.fechaTraslado) {
     return;
   }
   emit('guardar', {
     id_inscripcion: props.inscripcion.id_inscripcion,
     id_seccion: idSeccionElegido.value,
+    observacion: form.observacion.trim() || null,
+    fecha_traslado: form.fechaTraslado,
   });
 }
 
 function cerrar() {
-  cerrarModal('modalEditarInscripcion');
+  cerrarModal('modalEditarTrasladoInscripcion');
 }
 
 defineExpose({ cerrar });
@@ -69,13 +81,13 @@ defineExpose({ cerrar });
 
 <template>
   <ModalBase
-    id="modalEditarInscripcion"
+    id="modalEditarTrasladoInscripcion"
     icono="bi-arrow-left-right"
     titulo="Cambiar de Sección"
     texto-guardar="Guardar Cambio"
     :error="error"
     :guardando="guardando"
-    :deshabilitar-guardar="!idSeccionElegido || seccionSinCambios"
+    :deshabilitar-guardar="!idSeccionElegido || seccionSinCambios || !form.fechaTraslado"
     @guardar="guardar"
   >
     <div class="mb-3">
@@ -103,6 +115,25 @@ defineExpose({ cerrar });
       </datalist>
       <div v-if="seccionSinCambios" class="form-text text-danger">
         Esa es la sección en la que ya está el alumno; elige una distinta para trasladarlo.
+      </div>
+    </div>
+
+    <div class="mb-3">
+      <label class="etiqueta-campo form-label">Observación</label>
+      <textarea
+        v-model="form.observacion"
+        class="form-control"
+        rows="2"
+        placeholder="Motivo del cambio (opcional)…"
+      ></textarea>
+    </div>
+
+    <div class="mb-3">
+      <label class="etiqueta-campo form-label">Fecha del Traslado <span class="text-danger">*</span></label>
+      <input v-model="form.fechaTraslado" type="date" class="form-control" />
+      <div class="form-text">
+        Se prellena con la fecha de hoy; cámbiala solo si estás registrando un traslado de un día
+        distinto.
       </div>
     </div>
   </ModalBase>

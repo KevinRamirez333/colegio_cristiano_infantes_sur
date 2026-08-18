@@ -1,5 +1,16 @@
 import { Inscripcion } from './domain/inscripcion';
 
+export interface TrasladoInscripcion {
+  id_traslado: number;
+  id_inscripcion: number;
+  grado_origen: string;
+  seccion_origen: string;
+  grado_destino: string;
+  seccion_destino: string;
+  observacion: string | null;
+  fecha_traslado: string;
+}
+
 export interface InscripcionRepository {
   crearOReactivarInscripcion(
     idAlumno: string,
@@ -13,4 +24,12 @@ export interface InscripcionRepository {
   actualizarSeccion(id: number, idSeccion: number): Promise<void>;
   activarInscripcion(id: number): Promise<void>;
   desactivarInscripcion(id: number): Promise<void>;
+  registrarTraslado(
+    idInscripcion: number,
+    idSeccionOrigen: number,
+    idSeccionDestino: number,
+    observacion: string | null,
+    fechaTraslado: string,
+  ): Promise<void>;
+  obtenerTrasladosDeInscripcion(idInscripcion: number): Promise<TrasladoInscripcion[]>;
 }

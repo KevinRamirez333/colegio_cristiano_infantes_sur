@@ -8,8 +8,16 @@ import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearInscripcion from './CrearInscripcion.vue';
-import EditarInscripcion from './EditarInscripcion.vue';
-import type { AlumnoParaInscripcion, DatosCambioSeccion, DatosNuevaInscripcion, Inscripcion, SeccionParaInscripcion } from './tipos';
+import EditarTrasladoInscripcion from './EditarTrasladoInscripcion.vue';
+import ObservacionesInscripcion from './ObservacionesInscripcion.vue';
+import type {
+  AlumnoParaInscripcion,
+  DatosCambioSeccion,
+  DatosNuevaInscripcion,
+  Inscripcion,
+  SeccionParaInscripcion,
+  TrasladoInscripcion,
+} from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
 
@@ -66,12 +74,17 @@ const busqueda = ref('');
 const filtroEstado = ref('');
 const inscripcionSeleccionada = ref<Inscripcion | null>(null);
 const refCrearInscripcion = ref<InstanceType<typeof CrearInscripcion> | null>(null);
-const refEditarInscripcion = ref<InstanceType<typeof EditarInscripcion> | null>(null);
+const refEditarTrasladoInscripcion = ref<InstanceType<typeof EditarTrasladoInscripcion> | null>(null);
 const guardandoCreacion = ref(false);
 const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
+const inscripcionParaObservaciones = ref<Inscripcion | null>(null);
+const trasladosInscripcion = ref<TrasladoInscripcion[]>([]);
+const cargandoTraslados = ref(false);
+const errorTraslados = ref<string | null>(null);
+const refObservacionesInscripcion = ref<InstanceType<typeof ObservacionesInscripcion> | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -112,7 +125,28 @@ function abrirCreacion() {
 function abrirEdicion(inscripcion: Inscripcion) {
   errorEdicion.value = null;
   inscripcionSeleccionada.value = inscripcion;
-  abrirModal('modalEditarInscripcion');
+  abrirModal('modalEditarTrasladoInscripcion');
+}
+
+function abrirObservaciones(inscripcion: Inscripcion) {
+  errorTraslados.value = null;
+  inscripcionParaObservaciones.value = inscripcion;
+  abrirModal('modalObservacionesInscripcion');
+  cargarTraslados(inscripcion.id_inscripcion);
+}
+
+async function cargarTraslados(idInscripcion: number) {
+  cargandoTraslados.value = true;
+  errorTraslados.value = null;
+
+  try {
+    const response = await api.get(`/inscripciones/${idInscripcion}/traslados`);
+    trasladosInscripcion.value = response.data;
+  } catch (err) {
+    errorTraslados.value = 'No se pudo cargar el historial de traslados';
+  } finally {
+    cargandoTraslados.value = false;
+  }
 }
 
 async function onGuardarInscripcion(datos: DatosNuevaInscripcion) {
@@ -136,8 +170,12 @@ async function onCambiarSeccion(datos: DatosCambioSeccion) {
   guardandoEdicion.value = true;
 
   try {
-    await api.patch(`/inscripciones/${datos.id_inscripcion}`, { id_seccion: datos.id_seccion });
-    refEditarInscripcion.value?.cerrar();
+    await api.patch(`/inscripciones/${datos.id_inscripcion}`, {
+      id_seccion: datos.id_seccion,
+      observacion: datos.observacion,
+      fecha_traslado: datos.fecha_traslado,
+    });
+    refEditarTrasladoInscripcion.value?.cerrar();
     await cargarInscripciones();
     refAvisoExito.value?.mostrar('Sección actualizada correctamente');
   } catch (err: any) {
@@ -237,6 +275,15 @@ async function alternarEstadoInscripcion(inscripcion: Inscripcion) {
             <td class="text-center">
               <div class="btn-group" role="group">
                 <button
+                  v-if="permisosService.puede('inscripciones', 'ver')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Observaciones"
+                  @click="abrirObservaciones(inscripcion)"
+                >
+                  <i class="bi bi-clock-history"></i>
+                </button>
+                <button
                   v-if="permisosService.puede('inscripciones', 'editar')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
@@ -272,13 +319,21 @@ async function alternarEstadoInscripcion(inscripcion: Inscripcion) {
       @guardar="onGuardarInscripcion"
     />
 
-    <EditarInscripcion
-      ref="refEditarInscripcion"
+    <EditarTrasladoInscripcion
+      ref="refEditarTrasladoInscripcion"
       :inscripcion="inscripcionSeleccionada"
       :secciones-disponibles="seccionesActivas"
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onCambiarSeccion"
+    />
+
+    <ObservacionesInscripcion
+      ref="refObservacionesInscripcion"
+      :inscripcion="inscripcionParaObservaciones"
+      :traslados="trasladosInscripcion"
+      :cargando="cargandoTraslados"
+      :error="errorTraslados"
     />
   </div>
 </template>

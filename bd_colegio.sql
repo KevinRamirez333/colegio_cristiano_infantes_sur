@@ -455,7 +455,39 @@ CREATE TABLE inscripciones (
     CONSTRAINT fk_inscripcion_ciclo   FOREIGN KEY (id_ciclo)   REFERENCES ciclo_escolar(id_ciclo),
     CONSTRAINT uq_inscripcion UNIQUE (id_alumno, id_ciclo)   -- un alumno por ciclo
 );
-select * from usuario_permiso;
+
+-- ================================================
+-- Historial de traslados de sección (Inscripciones)
+-- ================================================
+-- Registro histórico puro: nunca se edita ni se desactiva, solo se acumula un
+-- registro por cada traslado. Por eso no lleva columna `estado` (a diferencia
+-- de suspensiones, donde el estado sí cambia). Reutiliza los permisos
+-- INSCRIPCIONES.EDITAR/VER, no necesita permisos propios.
+CREATE TABLE traslados_inscripcion (
+    id_traslado        INT AUTO_INCREMENT,
+    id_inscripcion     INT NOT NULL,
+    id_seccion_origen  INT NOT NULL,
+    id_seccion_destino INT NOT NULL,
+    observacion        VARCHAR(255),
+    fecha_traslado      DATE NOT NULL,
+    CONSTRAINT pk_traslado PRIMARY KEY (id_traslado),
+    CONSTRAINT fk_traslado_inscripcion  FOREIGN KEY (id_inscripcion)     REFERENCES inscripciones(id_inscripcion),
+    CONSTRAINT fk_traslado_origen       FOREIGN KEY (id_seccion_origen)  REFERENCES secciones(id_seccion),
+    CONSTRAINT fk_traslado_destino      FOREIGN KEY (id_seccion_destino) REFERENCES secciones(id_seccion)
+);
+
+-- Requerimiento 4: Control de calificaciones
+CREATE TABLE calificaciones (
+    id_calificacion INT AUTO_INCREMENT,
+    id_inscripcion  INT           NOT NULL,
+    id_materia      INT           NOT NULL,
+    bimestre        TINYINT       NOT NULL CHECK (bimestre BETWEEN 1 AND 4),
+    nota            DECIMAL(5,2)  NOT NULL CHECK (nota BETWEEN 0 AND 100),
+    CONSTRAINT pk_calificacion       PRIMARY KEY (id_calificacion),
+    CONSTRAINT fk_calif_inscripcion  FOREIGN KEY (id_inscripcion) REFERENCES inscripciones(id_inscripcion),
+    CONSTRAINT fk_calif_materia      FOREIGN KEY (id_materia)     REFERENCES materias(id_materia),
+    CONSTRAINT uq_calificacion       UNIQUE (id_inscripcion, id_materia, bimestre)
+);
 -- ================================================
 -- Permisos: módulos Cargos, Tipos de Empleado y Empleados
 -- ================================================
@@ -991,4 +1023,24 @@ select r.id_rol, p.id_permiso
 from roles r
 join permisos p on p.modulo = 'Inscripciones'
 where r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Historial de traslados de sección (Inscripciones)
+-- ================================================
+-- Registro histórico puro: nunca se edita ni se desactiva, solo se acumula un
+-- registro por cada traslado. Por eso no lleva columna `estado` (a diferencia
+-- de suspensiones, donde el estado sí cambia). Reutiliza los permisos
+-- INSCRIPCIONES.EDITAR/VER, no necesita permisos propios.
+CREATE TABLE traslados_inscripcion (
+    id_traslado        INT AUTO_INCREMENT,
+    id_inscripcion     INT NOT NULL,
+    id_seccion_origen  INT NOT NULL,
+    id_seccion_destino INT NOT NULL,
+    observacion        VARCHAR(255),
+    fecha_traslado      DATE NOT NULL,
+    CONSTRAINT pk_traslado PRIMARY KEY (id_traslado),
+    CONSTRAINT fk_traslado_inscripcion  FOREIGN KEY (id_inscripcion)     REFERENCES inscripciones(id_inscripcion),
+    CONSTRAINT fk_traslado_origen       FOREIGN KEY (id_seccion_origen)  REFERENCES secciones(id_seccion),
+    CONSTRAINT fk_traslado_destino      FOREIGN KEY (id_seccion_destino) REFERENCES secciones(id_seccion)
+);
 

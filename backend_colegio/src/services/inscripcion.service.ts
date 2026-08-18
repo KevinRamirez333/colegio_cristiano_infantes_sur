@@ -1,5 +1,5 @@
 import { InscripcionServiceInterface } from './interfaces/inscripcion.service.interface';
-import { InscripcionRepository } from './repositories/inscripcion.repository';
+import { InscripcionRepository, TrasladoInscripcion } from './repositories/inscripcion.repository';
 import { AlumnoRepository } from './repositories/alumno.repository';
 import { SeccionRepository } from './repositories/seccion.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
@@ -75,8 +75,13 @@ export class InscripcionService implements InscripcionServiceInterface {
     );
   }
 
-  async cambiarSeccion(id: number, idSeccion: number): Promise<void> {
-    if (!id || !idSeccion) {
+  async cambiarSeccion(
+    id: number,
+    idSeccion: number,
+    observacion: string | null,
+    fechaTraslado: string,
+  ): Promise<void> {
+    if (!id || !idSeccion || !fechaTraslado) {
       throw new Error('Faltan datos para cambiar de sección');
     }
     const inscripcionExistente = await this.inscripcionRepository.obtenerInscripcionPorId(id);
@@ -87,7 +92,15 @@ export class InscripcionService implements InscripcionServiceInterface {
     if (inscripcionExistente.id_seccion === idSeccion) {
       throw new Error('El alumno ya está en esa sección');
     }
+    const idSeccionOrigen = inscripcionExistente.id_seccion;
     await this.inscripcionRepository.actualizarSeccion(id, idSeccion);
+    await this.inscripcionRepository.registrarTraslado(
+      id,
+      idSeccionOrigen,
+      idSeccion,
+      observacion || null,
+      fechaTraslado,
+    );
   }
 
   async activarInscripcion(id: number): Promise<void> {
@@ -110,5 +123,13 @@ export class InscripcionService implements InscripcionServiceInterface {
       throw new Error('Inscripción no encontrada');
     }
     await this.inscripcionRepository.desactivarInscripcion(id);
+  }
+
+  async obtenerHistorialTraslados(id: number): Promise<TrasladoInscripcion[]> {
+    const inscripcion = await this.inscripcionRepository.obtenerInscripcionPorId(id);
+    if (!inscripcion) {
+      throw new Error('Inscripción no encontrada');
+    }
+    return await this.inscripcionRepository.obtenerTrasladosDeInscripcion(id);
   }
 }

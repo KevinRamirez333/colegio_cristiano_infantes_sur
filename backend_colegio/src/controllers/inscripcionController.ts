@@ -30,9 +30,21 @@ export class InscripcionController {
   public async cambiarSeccion(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
-      const { id_seccion } = req.body;
-      await this.inscripcionService.cambiarSeccion(id, id_seccion);
+      const { id_seccion, observacion, fecha_traslado } = req.body;
+      await this.inscripcionService.cambiarSeccion(id, id_seccion, observacion ?? null, fecha_traslado);
       res.status(200).send({ message: 'Sección actualizada exitosamente' });
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+  @route('/:id/traslados')
+  @GET()
+  public async obtenerHistorialTraslados(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const traslados = await this.inscripcionService.obtenerHistorialTraslados(id);
+      res.status(200).send(traslados);
     } catch (error) {
       const err = error as Error;
       res.status(400).send({ message: err.message });

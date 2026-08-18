@@ -1,4 +1,4 @@
-import { InscripcionRepository } from '../../inscripcion.repository';
+import { InscripcionRepository, TrasladoInscripcion } from '../../inscripcion.repository';
 import { Inscripcion } from '../../domain/inscripcion';
 import connector from '../../../../common/persistence/persistence.mysql';
 
@@ -65,5 +65,38 @@ export class InscripcionRepositoryMySQL implements InscripcionRepository {
   async desactivarInscripcion(id: number): Promise<void> {
     const query = 'update inscripciones set estado = 0 where id_inscripcion = ?';
     await connector.query(query, [id]);
+  }
+  async registrarTraslado(
+    idInscripcion: number,
+    idSeccionOrigen: number,
+    idSeccionDestino: number,
+    observacion: string | null,
+    fechaTraslado: string,
+  ): Promise<void> {
+    const query = `insert into traslados_inscripcion
+      (id_inscripcion, id_seccion_origen, id_seccion_destino, observacion, fecha_traslado)
+      values (?, ?, ?, ?, ?)`;
+    await connector.query(query, [
+      idInscripcion,
+      idSeccionOrigen,
+      idSeccionDestino,
+      observacion,
+      fechaTraslado,
+    ]);
+  }
+  async obtenerTrasladosDeInscripcion(idInscripcion: number): Promise<TrasladoInscripcion[]> {
+    const query = `SELECT
+      t.id_traslado, t.id_inscripcion, t.observacion, t.fecha_traslado,
+      go.nombre AS grado_origen, so.nombre AS seccion_origen,
+      gd.nombre AS grado_destino, sd.nombre AS seccion_destino
+      FROM traslados_inscripcion t
+      INNER JOIN secciones so ON t.id_seccion_origen = so.id_seccion
+      INNER JOIN grados go ON so.id_grado = go.id_grado
+      INNER JOIN secciones sd ON t.id_seccion_destino = sd.id_seccion
+      INNER JOIN grados gd ON sd.id_grado = gd.id_grado
+      WHERE t.id_inscripcion = ?
+      ORDER BY t.fecha_traslado DESC, t.id_traslado DESC`;
+    const [rows]: any = await connector.query(query, [idInscripcion]);
+    return rows;
   }
 }

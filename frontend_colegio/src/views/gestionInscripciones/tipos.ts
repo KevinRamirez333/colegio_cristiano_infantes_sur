@@ -39,8 +39,25 @@ export interface DatosNuevaInscripcion {
   fecha_inscripcion: string;
 }
 
-/** Datos que emite el modal de edición (EditarInscripcion.vue). Solo se traslada de sección. */
+/** Datos que emite el modal de edición (EditarTrasladoInscripcion.vue). fecha_traslado se calcula
+ *  en el navegador igual que fecha_inscripcion (ver utils/fechaLocal.ts), nunca la pone el backend.
+ *  observacion es opcional: null si el usuario no escribió ningún motivo. */
 export interface DatosCambioSeccion {
   id_inscripcion: number;
   id_seccion: number;
+  observacion: string | null;
+  fecha_traslado: string;
+}
+
+/** Forma que expone GET /inscripciones/:id/traslados: historial de cambios de sección de una
+ *  inscripción, más reciente primero. grado_origen/seccion_origen/grado_destino/seccion_destino
+ *  vienen de los JOIN que hace el backend contra secciones+grados. */
+export interface TrasladoInscripcion {
+  id_traslado: number;
+  grado_origen: string;
+  seccion_origen: string;
+  grado_destino: string;
+  seccion_destino: string;
+  observacion: string | null;
+  fecha_traslado: string;
 }
