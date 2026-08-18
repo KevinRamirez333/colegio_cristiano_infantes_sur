@@ -10,6 +10,8 @@ import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearInscripcion from './CrearInscripcion.vue';
 import EditarTrasladoInscripcion from './EditarTrasladoInscripcion.vue';
 import ObservacionesInscripcion from './ObservacionesInscripcion.vue';
+import BoletaAlumno from '@/views/gestionCalificaciones/BoletaAlumno.vue';
+import type { FilaBoleta } from '@/views/gestionCalificaciones/tipos';
 import type {
   AlumnoParaInscripcion,
   DatosCambioSeccion,
@@ -87,6 +89,11 @@ const errorTraslados = ref<string | null>(null);
 const refObservacionesInscripcion = ref<InstanceType<typeof ObservacionesInscripcion> | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
+
+const boletaFilas = ref<FilaBoleta[]>([]);
+const cargandoBoleta = ref(false);
+const errorBoleta = ref<string | null>(null);
+const nombreAlumnoBoleta = ref<string | null>(null);
 
 const inscripcionesFiltradas = computed(() =>
   inscripciones.value.filter((i) => {
@@ -185,6 +192,21 @@ async function onCambiarSeccion(datos: DatosCambioSeccion) {
   }
 }
 
+async function abrirBoleta(inscripcion: Inscripcion) {
+  nombreAlumnoBoleta.value = inscripcion.alumno;
+  abrirModal('modalBoletaAlumno');
+  cargandoBoleta.value = true;
+  errorBoleta.value = null;
+  try {
+    const response = await api.get(`/calificaciones/inscripcion/${inscripcion.id_inscripcion}`);
+    boletaFilas.value = response.data;
+  } catch (err: any) {
+    errorBoleta.value = err.response?.data?.message ?? 'No se pudo cargar la boleta';
+  } finally {
+    cargandoBoleta.value = false;
+  }
+}
+
 async function alternarEstadoInscripcion(inscripcion: Inscripcion) {
   idCambiandoEstado.value = inscripcion.id_inscripcion;
   error.value = '';
@@ -275,6 +297,15 @@ async function alternarEstadoInscripcion(inscripcion: Inscripcion) {
             <td class="text-center">
               <div class="btn-group" role="group">
                 <button
+                  v-if="permisosService.puede('calificaciones', 'ver')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Ver boleta de calificaciones"
+                  @click="abrirBoleta(inscripcion)"
+                >
+                  <i class="bi bi-journal-text"></i>
+                </button>
+                <button
                   v-if="permisosService.puede('inscripciones', 'ver')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
@@ -334,6 +365,13 @@ async function alternarEstadoInscripcion(inscripcion: Inscripcion) {
       :traslados="trasladosInscripcion"
       :cargando="cargandoTraslados"
       :error="errorTraslados"
+    />
+
+    <BoletaAlumno
+      :nombre-alumno="nombreAlumnoBoleta"
+      :filas="boletaFilas"
+      :cargando="cargandoBoleta"
+      :error="errorBoleta"
     />
   </div>
 </template>

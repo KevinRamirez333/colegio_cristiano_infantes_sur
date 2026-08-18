@@ -1044,3 +1044,34 @@ CREATE TABLE traslados_inscripcion (
     CONSTRAINT fk_traslado_destino      FOREIGN KEY (id_seccion_destino) REFERENCES secciones(id_seccion)
 );
 
+
+-- Requerimiento 4 (ajuste): Gestión de calificaciones
+-- ================================================
+-- El CHECK original de `calificaciones.bimestre` limitaba a BETWEEN 1 AND 4,
+-- amarrando en la BD el número de bimestres vigente. Se amplía a un techo
+-- holgado (1 a 8): el número de bimestres VIGENTE (hoy 4) ya no lo controla
+-- la BD, lo controla TOTAL_BIMESTRES en el backend (src/common/constantes.ts),
+-- que valida el rango real y da un mensaje claro. Así, si el colegio pasa a
+-- 5+ bimestres, solo se cambia la constante, sin migrar la BD.
+-- Nota: el CHECK original no tenía nombre explícito, por lo que MySQL le
+-- asignó el nombre autogenerado `calificaciones_chk_1` (el primer CHECK sin
+-- nombre de la tabla); si al ejecutar esto MySQL reporta que ese nombre no
+-- existe, verificar el nombre real con SHOW CREATE TABLE calificaciones.
+ALTER TABLE calificaciones DROP CHECK calificaciones_chk_1;
+ALTER TABLE calificaciones ADD CONSTRAINT chk_calificacion_bimestre CHECK (bimestre BETWEEN 1 AND 8);
+
+-- ================================================
+-- Permisos: módulo Calificaciones
+-- ================================================
+-- Un único permiso para guardar/actualizar notas (CALIFICACIONES.REGISTRAR)
+-- porque el guardado es upsert (INSERT ... ON DUPLICATE KEY UPDATE), no hay
+-- alta y edición separadas como en otros módulos.
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('CALIFICACIONES.VER', 'Calificaciones', 'Ver', 'Ver_Calificaciones', 'Permite ver planillas y boletas de calificaciones.'),
+('CALIFICACIONES.REGISTRAR', 'Calificaciones', 'Registrar', 'Registrar_Calificaciones', 'Permite guardar o actualizar notas de los alumnos.');
+
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo = 'Calificaciones'
+where r.nombre = 'ADMINISTRADOR';

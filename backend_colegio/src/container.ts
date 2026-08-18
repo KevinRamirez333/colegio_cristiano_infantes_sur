@@ -55,6 +55,8 @@ import { PaqueteRepositoryMySQL } from './services/repositories/implements/mysql
 import { PaqueteService } from './services/paquete.service';
 import { InscripcionRepositoryMySQL } from './services/repositories/implements/mysql/inscripcion.repository.mysql';
 import { InscripcionService } from './services/inscripcion.service';
+import { CalificacionRepositoryMySQL } from './services/repositories/implements/mysql/calificacion.repository.mysql';
+import { CalificacionService } from './services/calificacion.service';
 
 export default (app: express.Application) => {
   const container = createContainer({
@@ -87,6 +89,7 @@ export default (app: express.Application) => {
     horarioRepository: asClass(HorarioRepositoryMySQL).scoped(),
     paqueteRepository: asClass(PaqueteRepositoryMySQL).scoped(),
     inscripcionRepository: asClass(InscripcionRepositoryMySQL).scoped(),
+    calificacionRepository: asClass(CalificacionRepositoryMySQL).scoped(),
 
     usuarioService: asClass(UsuarioService).scoped(),
     autenticacionService: asClass(AutenticacionService).scoped(),
@@ -115,6 +118,7 @@ export default (app: express.Application) => {
     horarioService: asClass(HorarioService).scoped(),
     paqueteService: asClass(PaqueteService).scoped(),
     inscripcionService: asClass(InscripcionService).scoped(),
+    calificacionService: asClass(CalificacionService).scoped(),
   });
 
   app.use(scopePerRequest(container));

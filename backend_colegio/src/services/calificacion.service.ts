@@ -1,0 +1,188 @@
+import {
+  CalificacionServiceInterface,
+  NotaMateriaAlumno,
+  NotaDeMateriaPlanilla,
+  NotaBoleta,
+  UsuarioActual,
+} from './interfaces/calificacion.service.interface';
+import { CalificacionRepository } from './repositories/calificacion.repository';
+import { InscripcionRepository } from './repositories/inscripcion.repository';
+import { SeccionRepository } from './repositories/seccion.repository';
+import { GradoRepository } from './repositories/grado.repository';
+import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
+import { AsignacionDocenteRepository } from './repositories/asignacionDocente.repository';
+import { MateriaDeGrado } from './repositories/domain/materiaDeGrado';
+import { Inscripcion } from './repositories/domain/inscripcion';
+import { TOTAL_BIMESTRES } from '../common/constantes';
+
+const ROL_ADMINISTRADOR = 'ADMINISTRADOR';
+
+export class CalificacionService implements CalificacionServiceInterface {
+  constructor(
+    private calificacionRepository: CalificacionRepository,
+    private inscripcionRepository: InscripcionRepository,
+    private seccionRepository: SeccionRepository,
+    private gradoRepository: GradoRepository,
+    private cicloEscolarRepository: CicloEscolarRepository,
+    private asignacionDocenteRepository: AsignacionDocenteRepository,
+  ) {}
+
+  private validarBimestre(bimestre: number): void {
+    if (!Number.isInteger(bimestre) || bimestre < 1 || bimestre > TOTAL_BIMESTRES) {
+      throw new Error(`El bimestre debe estar entre 1 y ${TOTAL_BIMESTRES}`);
+    }
+  }
+
+  private validarNota(nota: number): void {
+    if (typeof nota !== 'number' || Number.isNaN(nota) || nota < 0 || nota > 100) {
+      throw new Error('La nota debe estar entre 0 y 100');
+    }
+  }
+
+  private async obtenerInscripcionExistente(idInscripcion: number): Promise<Inscripcion> {
+    const inscripcion = await this.inscripcionRepository.obtenerInscripcionPorId(idInscripcion);
+    if (!inscripcion) {
+      throw new Error('Inscripción no encontrada');
+    }
+    return inscripcion;
+  }
+
+  private async obtenerIdGradoDeSeccion(idSeccion: number): Promise<number> {
+    const seccion = await this.seccionRepository.obtenerSeccionPorId(idSeccion);
+    if (!seccion) {
+      throw new Error('Sección no encontrada');
+    }
+    return seccion.id_grado;
+  }
+
+  private async obtenerMateriasActivasDeGrado(idGrado: number): Promise<MateriaDeGrado[]> {
+    const materias = await this.gradoRepository.obtenerMateriasDeGrado(idGrado);
+    return materias.filter((materia) => materia.estado === 'activo');
+  }
+
+  private async obtenerCicloActivo() {
+    const ciclos = await this.cicloEscolarRepository.obtenerCiclos();
+    const cicloActivo = ciclos.find((ciclo) => ciclo.estado === 'activo');
+    if (!cicloActivo) {
+      throw new Error('No hay un ciclo escolar activo');
+    }
+    return cicloActivo;
+  }
+
+  private async validarAsignacionDocente(
+    idMateria: number,
+    idGrado: number,
+    idSeccion: number,
+    usuarioActual: UsuarioActual,
+  ): Promise<void> {
+    if (usuarioActual.rol === ROL_ADMINISTRADOR) {
+      return;
+    }
+    const cicloActivo = await this.obtenerCicloActivo();
+    const asignacion = await this.asignacionDocenteRepository.obtenerAsignacionActivaDeClase(
+      idMateria,
+      idGrado,
+      idSeccion,
+      cicloActivo.id_ciclo as number,
+    );
+    if (!asignacion || asignacion.id_empleado !== usuarioActual.id_empleado) {
+      throw new Error('No tienes una asignación activa para dictar esa materia en este grado y sección');
+    }
+  }
+
+  async obtenerPlanillaAlumnoBimestre(
+    idInscripcion: number,
+    bimestre: number,
+  ): Promise<NotaDeMateriaPlanilla[]> {
+    if (!idInscripcion) {
+      throw new Error('El id de la inscripción es requerido');
+    }
+    this.validarBimestre(bimestre);
+    const inscripcion = await this.obtenerInscripcionExistente(idInscripcion);
+    const idGrado = await this.obtenerIdGradoDeSeccion(inscripcion.id_seccion);
+    const materias = await this.obtenerMateriasActivasDeGrado(idGrado);
+    const notas = await this.calificacionRepository.obtenerNotasDeInscripcion(idInscripcion);
+
+    return materias.map((materia) => {
+      const notaExistente = notas.find(
+        (n) => n.id_materia === materia.id_materia && n.bimestre === bimestre,
+      );
+      return {
+        id_materia: materia.id_materia,
+        materia: materia.nombre,
+        nota: notaExistente ? notaExistente.nota : null,
+      };
+    });
+  }
+
+  async guardarNotas(
+    idInscripcion: number,
+    bimestre: number,
+    notas: NotaMateriaAlumno[],
+    usuarioActual: UsuarioActual,
+  ): Promise<void> {
+    if (!idInscripcion || !Array.isArray(notas) || notas.length === 0) {
+      throw new Error('Faltan datos para guardar las notas');
+    }
+    this.validarBimestre(bimestre);
+
+    const inscripcion = await this.obtenerInscripcionExistente(idInscripcion);
+    if (inscripcion.estado !== 'activo') {
+      throw new Error('La inscripción está inactiva');
+    }
+    const idGrado = await this.obtenerIdGradoDeSeccion(inscripcion.id_seccion);
+    const materiasActivas = await this.obtenerMateriasActivasDeGrado(idGrado);
+
+    if (bimestre > 1) {
+      const notasExistentes = await this.calificacionRepository.obtenerNotasDeInscripcion(idInscripcion);
+      const tieneNotasBimestreAnterior = notasExistentes.some((n) => n.bimestre === bimestre - 1);
+      if (!tieneNotasBimestreAnterior) {
+        throw new Error(`El bimestre ${bimestre - 1} no tiene notas registradas para este alumno`);
+      }
+    }
+
+    for (const fila of notas) {
+      const materiaValida = materiasActivas.some((materia) => materia.id_materia === fila.id_materia);
+      if (!materiaValida) {
+        throw new Error('La materia no pertenece al grado del alumno');
+      }
+      this.validarNota(fila.nota);
+      await this.validarAsignacionDocente(fila.id_materia, idGrado, inscripcion.id_seccion, usuarioActual);
+    }
+
+    await this.calificacionRepository.guardarNotasEnLote(
+      notas.map((fila) => ({
+        id_inscripcion: idInscripcion,
+        id_materia: fila.id_materia,
+        bimestre,
+        nota: fila.nota,
+      })),
+    );
+  }
+
+  async obtenerBoletaDeInscripcion(idInscripcion: number): Promise<NotaBoleta[]> {
+    if (!idInscripcion) {
+      throw new Error('El id de la inscripción es requerido');
+    }
+    const inscripcion = await this.obtenerInscripcionExistente(idInscripcion);
+    const idGrado = await this.obtenerIdGradoDeSeccion(inscripcion.id_seccion);
+    const materias = await this.obtenerMateriasActivasDeGrado(idGrado);
+    const notas = await this.calificacionRepository.obtenerNotasDeInscripcion(idInscripcion);
+
+    const boleta: NotaBoleta[] = [];
+    for (const materia of materias) {
+      for (let bimestre = 1; bimestre <= TOTAL_BIMESTRES; bimestre++) {
+        const notaExistente = notas.find(
+          (n) => n.id_materia === materia.id_materia && n.bimestre === bimestre,
+        );
+        boleta.push({
+          id_materia: materia.id_materia,
+          materia: materia.nombre,
+          bimestre,
+          nota: notaExistente ? notaExistente.nota : null,
+        });
+      }
+    }
+    return boleta;
+  }
+}

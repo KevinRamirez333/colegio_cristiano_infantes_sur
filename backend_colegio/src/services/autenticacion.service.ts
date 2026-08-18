@@ -27,6 +27,7 @@ export class AutenticacionService implements AutenticacionServiceInterface {
     const token = jwt.sign(
       {
         id_usuario: user.id_usuario,
+        id_empleado: user.id_empleado,
         usuario: user.nombre_usuario,
         rol: user.rol ?? null,
       },

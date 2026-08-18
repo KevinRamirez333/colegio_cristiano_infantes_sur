@@ -68,6 +68,7 @@ const rutaPorClave: Record<string, string> = {
   secciones: 'gestion-secciones',
   horarios: 'gestion-horarios',
   inscripciones: 'gestion-inscripciones',
+  calificaciones: 'gestion-calificaciones',
   actividades: 'gestion-actividades',
   libros: 'gestion-libros',
   paquetes: 'gestion-paquetes',

@@ -28,6 +28,7 @@ import GestionDocumento from '@/views/gestionDocumentos/GestionDocumento.vue';
 import GestionEntregaDocumento from '@/views/gestionEntregaDocumentos/GestionEntregaDocumento.vue';
 import GestionRecepcion from '@/views/gestionRecepcion/GestionRecepcion.vue';
 import GestionInscripcion from '@/views/gestionInscripciones/GestionInscripcion.vue';
+import GestionCalificacion from '@/views/gestionCalificaciones/GestionCalificacion.vue';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -171,6 +172,12 @@ const router = createRouter({
           name: 'gestion-encargados',
           component: GestionEncargado,
           meta: { clave: 'padres-encargados', permisoModulo: 'encargados' },
+        },
+        {
+          path: 'gestion-calificaciones',
+          name: 'gestion-calificaciones',
+          component: GestionCalificacion,
+          meta: { clave: 'calificaciones', permisoModulo: 'Calificaciones' },
         },
         {
           path: 'gestion-suspensiones',
