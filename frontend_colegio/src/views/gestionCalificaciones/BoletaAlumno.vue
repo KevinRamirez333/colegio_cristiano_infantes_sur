@@ -23,6 +23,8 @@ const bimestres = computed(() => Array.from({ length: TOTAL_BIMESTRES }, (_, i) 
 
 // Pivotea las filas planas (materia, bimestre, nota) en una fila por materia con
 // una columna por bimestre, para que la tabla se pueda armar con un solo v-for.
+// El promedio se calcula solo con los bimestres que ya tienen nota registrada
+// (si aún llevan dos de cuatro, promedia esos dos, no cuenta los vacíos como 0).
 const filasPorMateria = computed(() => {
   const materias = new Map<number, { id_materia: number; materia: string; notas: Record<number, number | null> }>();
   for (const fila of props.filas) {
@@ -31,7 +33,14 @@ const filasPorMateria = computed(() => {
     }
     materias.get(fila.id_materia)!.notas[fila.bimestre] = fila.nota;
   }
-  return Array.from(materias.values());
+  return Array.from(materias.values()).map((materia) => {
+    const notasRegistradas = Object.values(materia.notas).filter((nota): nota is number => nota !== null);
+    const promedio =
+      notasRegistradas.length > 0
+        ? Math.round((notasRegistradas.reduce((suma, nota) => suma + nota, 0) / notasRegistradas.length) * 100) / 100
+        : null;
+    return { ...materia, promedio };
+  });
 });
 
 function cerrar() {
@@ -62,11 +71,12 @@ defineExpose({ cerrar });
           <tr>
             <th>Materia</th>
             <th v-for="bimestre in bimestres" :key="bimestre" class="text-center">Bimestre {{ bimestre }}</th>
+            <th class="text-center">Promedio</th>
           </tr>
         </thead>
         <tbody v-if="filasPorMateria.length === 0">
           <tr>
-            <td :colspan="bimestres.length + 1" class="text-center text-secondary py-3">
+            <td :colspan="bimestres.length + 2" class="text-center text-secondary py-3">
               Este alumno no tiene materias asignadas.
             </td>
           </tr>
@@ -77,6 +87,7 @@ defineExpose({ cerrar });
             <td v-for="bimestre in bimestres" :key="bimestre" class="text-center">
               {{ materia.notas[bimestre] ?? '—' }}
             </td>
+            <td class="text-center fw-semibold text-dark">{{ materia.promedio ?? '—' }}</td>
           </tr>
         </tbody>
       </table>
