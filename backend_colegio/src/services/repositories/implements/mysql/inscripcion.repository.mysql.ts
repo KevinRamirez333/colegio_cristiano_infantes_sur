@@ -54,6 +54,18 @@ export class InscripcionRepositoryMySQL implements InscripcionRepository {
     }
     return rows[0] as Inscripcion;
   }
+  async obtenerInscripcionesActivasPorGradoYCiclo(idGrado: number, idCiclo: number): Promise<Inscripcion[]> {
+    const query = `${SELECT_INSCRIPCION} WHERE s.id_grado = ? AND i.id_ciclo = ? AND i.estado = 1
+      ORDER BY a.nombre, a.apellido`;
+    const [rows]: any = await connector.query(query, [idGrado, idCiclo]);
+    return rows;
+  }
+  async obtenerInscripcionesActivasPorSeccionYCiclo(idSeccion: number, idCiclo: number): Promise<Inscripcion[]> {
+    const query = `${SELECT_INSCRIPCION} WHERE i.id_seccion = ? AND i.id_ciclo = ? AND i.estado = 1
+      ORDER BY a.nombre, a.apellido`;
+    const [rows]: any = await connector.query(query, [idSeccion, idCiclo]);
+    return rows;
+  }
   async actualizarSeccion(id: number, idSeccion: number): Promise<void> {
     const query = 'update inscripciones set id_seccion = ? where id_inscripcion = ?';
     await connector.query(query, [idSeccion, id]);

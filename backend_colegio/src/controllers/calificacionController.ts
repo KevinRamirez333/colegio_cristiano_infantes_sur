@@ -44,4 +44,32 @@ export class CalificacionController {
       res.status(400).send({ message: err.message });
     }
   }
+
+  @route('/mis-grados')
+  @GET()
+  public async obtenerMisGrados(req: any, res: any) {
+    try {
+      const usuarioActual = { id_empleado: req.usuario.id_empleado, rol: req.usuario.rol };
+      const grados = await this.calificacionService.obtenerGradosDelUsuario(usuarioActual);
+      res.status(200).send(grados);
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+
+  @route('/grado/:idGrado/alumnos')
+  @GET()
+  public async obtenerAlumnosDeGrado(req: any, res: any) {
+    try {
+      const idGrado = parseInt(req.params.idGrado);
+      const idSeccion = req.query.idSeccion ? parseInt(req.query.idSeccion) : null;
+      const usuarioActual = { id_empleado: req.usuario.id_empleado, rol: req.usuario.rol };
+      const alumnos = await this.calificacionService.obtenerAlumnosDeGrado(idGrado, usuarioActual, idSeccion);
+      res.status(200).send(alumnos);
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
 }

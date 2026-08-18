@@ -21,6 +21,8 @@ export interface InscripcionRepository {
   obtenerInscripcionesPorCiclo(idCiclo: number): Promise<Inscripcion[]>;
   obtenerInscripcionPorId(id: number): Promise<Inscripcion | null>;
   obtenerInscripcionActivaDeAlumnoEnCiclo(idAlumno: string, idCiclo: number): Promise<Inscripcion | null>;
+  obtenerInscripcionesActivasPorGradoYCiclo(idGrado: number, idCiclo: number): Promise<Inscripcion[]>;
+  obtenerInscripcionesActivasPorSeccionYCiclo(idSeccion: number, idCiclo: number): Promise<Inscripcion[]>;
   actualizarSeccion(id: number, idSeccion: number): Promise<void>;
   activarInscripcion(id: number): Promise<void>;
   desactivarInscripcion(id: number): Promise<void>;

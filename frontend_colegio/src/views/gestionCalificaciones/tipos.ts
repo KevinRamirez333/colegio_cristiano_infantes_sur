@@ -1,11 +1,21 @@
-/** Catálogo de inscripciones activas para el buscador de alumno (viene de GET
- *  /inscripciones, filtrado a estado 'activo' en el frontend). */
-export interface InscripcionParaCalificacion {
+/** Forma que expone GET /calificaciones/mis-grados: las combinaciones grado+sección donde
+ *  el usuario logueado puede capturar notas. Si es ADMINISTRADOR, una fila por grado activo
+ *  sin sección (sin restricción, ve todas las secciones de ese grado). Si es catedrático,
+ *  una fila por cada combinación grado+sección de sus asignaciones activas del ciclo (puede
+ *  dar clase en una sección de un grado y no en otra del mismo grado). */
+export interface GradoDelUsuario {
+  id_grado: number;
+  grado: string;
+  id_seccion?: number;
+  seccion?: string;
+}
+
+/** Forma que expone GET /calificaciones/grado/:idGrado/alumnos: alumnos inscritos activos
+ *  de ese grado, ya acotados a las secciones donde el usuario tiene asignación (si aplica). */
+export interface AlumnoDeGrado {
   id_inscripcion: number;
   alumno: string;
-  grado: string;
   seccion: string;
-  estado: 'activo' | 'inactivo';
 }
 
 /** Forma que expone GET /calificaciones/inscripcion/:id/bimestre/:bimestre: una fila

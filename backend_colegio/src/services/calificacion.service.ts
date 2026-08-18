@@ -4,6 +4,8 @@ import {
   NotaDeMateriaPlanilla,
   NotaBoleta,
   UsuarioActual,
+  GradoDeUsuario,
+  AlumnoDeGrado,
 } from './interfaces/calificacion.service.interface';
 import { CalificacionRepository } from './repositories/calificacion.repository';
 import { InscripcionRepository } from './repositories/inscripcion.repository';
@@ -158,6 +160,94 @@ export class CalificacionService implements CalificacionServiceInterface {
         nota: fila.nota,
       })),
     );
+  }
+
+  async obtenerGradosDelUsuario(usuarioActual: UsuarioActual): Promise<GradoDeUsuario[]> {
+    if (usuarioActual.rol === ROL_ADMINISTRADOR) {
+      // Sin restricción: una fila por grado activo, sin sección (ve todas las secciones
+      // de ese grado al cargar el listado de alumnos).
+      const grados = await this.gradoRepository.obtenerGrados();
+      return grados
+        .filter((grado) => grado.estado === 'activo')
+        .map((grado) => ({ id_grado: grado.id_grado as number, grado: grado.nombre }));
+    }
+
+    const cicloActivo = await this.obtenerCicloActivo();
+    const asignaciones = await this.asignacionDocenteRepository.obtenerAsignacionesDeEmpleado(
+      usuarioActual.id_empleado,
+      cicloActivo.id_ciclo as number,
+    );
+
+    // Un catedrático puede dar distintas materias en la misma combinación grado+sección,
+    // o dar clase en varias secciones de un mismo grado (ej. Primero A y Primero B): se
+    // deduplica por (id_grado, id_seccion) para que cada combinación real aparezca una
+    // sola vez en el selector.
+    const combinaciones = new Map<string, GradoDeUsuario>();
+    for (const asignacion of asignaciones) {
+      if (asignacion.estado === 'activo') {
+        const clave = `${asignacion.id_grado}-${asignacion.id_seccion}`;
+        combinaciones.set(clave, {
+          id_grado: asignacion.id_grado,
+          grado: asignacion.grado as string,
+          id_seccion: asignacion.id_seccion,
+          seccion: asignacion.seccion as string,
+        });
+      }
+    }
+    return Array.from(combinaciones.values());
+  }
+
+  async obtenerAlumnosDeGrado(
+    idGrado: number,
+    usuarioActual: UsuarioActual,
+    idSeccion?: number | null,
+  ): Promise<AlumnoDeGrado[]> {
+    const cicloActivo = await this.obtenerCicloActivo();
+
+    if (usuarioActual.rol !== ROL_ADMINISTRADOR) {
+      if (!idSeccion) {
+        throw new Error('Debes indicar la sección');
+      }
+      const asignaciones = await this.asignacionDocenteRepository.obtenerAsignacionesDeEmpleado(
+        usuarioActual.id_empleado,
+        cicloActivo.id_ciclo as number,
+      );
+      const tieneAcceso = asignaciones.some(
+        (asignacion) =>
+          asignacion.estado === 'activo' &&
+          asignacion.id_grado === idGrado &&
+          asignacion.id_seccion === idSeccion,
+      );
+      if (!tieneAcceso) {
+        throw new Error('No tienes una asignación activa en esa sección');
+      }
+      const inscripciones = await this.inscripcionRepository.obtenerInscripcionesActivasPorSeccionYCiclo(
+        idSeccion,
+        cicloActivo.id_ciclo as number,
+      );
+      return inscripciones.map((inscripcion) => ({
+        id_inscripcion: inscripcion.id_inscripcion as number,
+        alumno: inscripcion.alumno as string,
+        seccion: inscripcion.seccion as string,
+      }));
+    }
+
+    // ADMINISTRADOR: sin restricción. Si se especifica sección, se acota a esa sección;
+    // si no, trae todas las secciones del grado.
+    const inscripciones = idSeccion
+      ? await this.inscripcionRepository.obtenerInscripcionesActivasPorSeccionYCiclo(
+          idSeccion,
+          cicloActivo.id_ciclo as number,
+        )
+      : await this.inscripcionRepository.obtenerInscripcionesActivasPorGradoYCiclo(
+          idGrado,
+          cicloActivo.id_ciclo as number,
+        );
+    return inscripciones.map((inscripcion) => ({
+      id_inscripcion: inscripcion.id_inscripcion as number,
+      alumno: inscripcion.alumno as string,
+      seccion: inscripcion.seccion as string,
+    }));
   }
 
   async obtenerBoletaDeInscripcion(idInscripcion: number): Promise<NotaBoleta[]> {

@@ -5,36 +5,82 @@ import permisosService from '@/services/permisos.service';
 import AvisoExito from '@/components/alertas/AvisoExito.vue';
 import AvisoError from '@/components/alertas/AvisoError.vue';
 import BoletaAlumno from './BoletaAlumno.vue';
-import type { DatosGuardarNotas, FilaBoleta, InscripcionParaCalificacion, NotaMateriaPlanilla } from './tipos';
+import type { AlumnoDeGrado, DatosGuardarNotas, FilaBoleta, GradoDelUsuario, NotaMateriaPlanilla } from './tipos';
 import { TOTAL_BIMESTRES } from './constantes';
 import { abrirModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
 
 const bimestresDisponibles = Array.from({ length: TOTAL_BIMESTRES }, (_, i) => i + 1);
 
-const inscripciones = ref<InscripcionParaCalificacion[]>([]);
+// Cada elemento es una combinación grado+sección (o solo grado, para ADMINISTRADOR sin
+// restricción). El <select> del template hace v-model directo sobre estos objetos.
+const gradosDelUsuario = ref<GradoDelUsuario[]>([]);
+const cargandoGrados = ref(false);
+const errorGrados = ref<string | null>(null);
+const opcionElegida = ref<GradoDelUsuario | null>(null);
 const bimestre = ref<number | null>(null);
 
-async function cargarInscripcionesActivas() {
+function etiquetaOpcion(opcion: GradoDelUsuario): string {
+  return opcion.seccion ? `${opcion.grado} - Sección ${opcion.seccion}` : opcion.grado;
+}
+
+async function cargarGradosDelUsuario() {
+  cargandoGrados.value = true;
+  errorGrados.value = null;
   try {
-    const response = await api.get('/inscripciones');
-    inscripciones.value = (response.data as InscripcionParaCalificacion[]).filter((i) => i.estado === 'activo');
-  } catch (err) {
-    // Si falla, el buscador de alumno simplemente queda sin opciones.
+    const response = await api.get('/calificaciones/mis-grados');
+    gradosDelUsuario.value = response.data;
+    // Si solo tiene una combinación grado+sección, se salta el selector y se carga directo.
+    if (gradosDelUsuario.value.length === 1) {
+      opcionElegida.value = gradosDelUsuario.value[0]!;
+    }
+  } catch (err: any) {
+    errorGrados.value = err.response?.data?.message ?? 'No se pudieron cargar tus grados asignados';
+  } finally {
+    cargandoGrados.value = false;
   }
 }
 
 onMounted(() => {
   if (permisosService.puede('calificaciones', 'ver')) {
-    cargarInscripcionesActivas();
+    cargarGradosDelUsuario();
   }
 });
+
+const alumnosDelGrado = ref<AlumnoDeGrado[]>([]);
+const cargandoAlumnos = ref(false);
+
+async function cargarAlumnosDelGrado(opcion: GradoDelUsuario) {
+  cargandoAlumnos.value = true;
+  errorGrados.value = null;
+  try {
+    const query = opcion.id_seccion ? `?idSeccion=${opcion.id_seccion}` : '';
+    const response = await api.get(`/calificaciones/grado/${opcion.id_grado}/alumnos${query}`);
+    alumnosDelGrado.value = response.data;
+  } catch (err: any) {
+    errorGrados.value = err.response?.data?.message ?? 'No se pudo cargar el listado de alumnos';
+    alumnosDelGrado.value = [];
+  } finally {
+    cargandoAlumnos.value = false;
+  }
+}
 
 const {
   textoBuscado: textoAlumnoBuscado,
   idElegido: idInscripcionElegido,
   opcionesFiltradas: alumnosFiltrados,
-} = crearBuscadorListado(inscripciones, (i) => i.id_inscripcion, (i) => i.alumno);
+  obtenerTexto: obtenerTextoAlumno,
+  limpiar: limpiarBusquedaAlumno,
+} = crearBuscadorListado(alumnosDelGrado, (a) => a.id_inscripcion, (a) => `${a.alumno} (${a.seccion})`);
+
+// Al cambiar de grado/sección, el alumno elegido ya no aplica (pertenece a la combinación anterior).
+watch(opcionElegida, (opcion) => {
+  limpiarBusquedaAlumno();
+  alumnosDelGrado.value = [];
+  if (opcion) {
+    cargarAlumnosDelGrado(opcion);
+  }
+});
 
 const planilla = ref<NotaMateriaPlanilla[]>([]);
 const cargandoPlanilla = ref(false);
@@ -147,9 +193,30 @@ async function abrirBoleta() {
         No tienes permiso para ver calificaciones.
       </div>
 
+      <template v-else-if="cargandoGrados">
+        <div class="text-center text-secondary py-5">Cargando tus grados…</div>
+      </template>
+
+      <template v-else-if="gradosDelUsuario.length === 0">
+        <AvisoError v-if="errorGrados" :mensaje="errorGrados" variante="pagina" />
+        <div v-else class="alert alert-secondary">No tienes grados asignados en el ciclo activo.</div>
+      </template>
+
       <template v-else>
         <div class="row g-3 align-items-end mb-3">
-          <div class="col-12 col-md-5">
+          <div class="col-12 col-md-3">
+            <label class="etiqueta-campo form-label">Grado</label>
+            <select v-if="gradosDelUsuario.length > 1" v-model="opcionElegida" class="form-select">
+              <option :value="null" disabled>Selecciona…</option>
+              <option v-for="opcion in gradosDelUsuario" :key="`${opcion.id_grado}-${opcion.id_seccion}`" :value="opcion">
+                {{ etiquetaOpcion(opcion) }}
+              </option>
+            </select>
+            <p v-else class="form-control-plaintext fw-semibold text-dark mb-0 text-capitalize">
+              {{ etiquetaOpcion(gradosDelUsuario[0]!) }}
+            </p>
+          </div>
+          <div class="col-12 col-md-4">
             <label class="etiqueta-campo form-label">Alumno</label>
             <input
               v-model="textoAlumnoBuscado"
@@ -158,19 +225,20 @@ async function abrirBoleta() {
               class="form-control"
               placeholder="Escribe para buscar un alumno…"
               autocomplete="off"
+              :disabled="!opcionElegida || cargandoAlumnos"
             />
             <datalist id="listaAlumnosCalificaciones">
-              <option v-for="inscripcion in alumnosFiltrados" :key="inscripcion.id_inscripcion" :value="inscripcion.alumno" />
+              <option v-for="alumno in alumnosFiltrados" :key="alumno.id_inscripcion" :value="obtenerTextoAlumno(alumno)" />
             </datalist>
           </div>
-          <div class="col-8 col-md-3">
+          <div class="col-8 col-md-2">
             <label class="etiqueta-campo form-label">Bimestre</label>
             <select v-model.number="bimestre" class="form-select">
               <option :value="null" disabled>Selecciona…</option>
               <option v-for="b in bimestresDisponibles" :key="b" :value="b">Bimestre {{ b }}</option>
             </select>
           </div>
-          <div class="col-4 col-md-4 text-md-end">
+          <div class="col-4 col-md-3 text-md-end">
             <button
               type="button"
               class="btn btn-outline-secondary"
@@ -181,6 +249,8 @@ async function abrirBoleta() {
             </button>
           </div>
         </div>
+
+        <AvisoError v-if="errorGrados" :mensaje="errorGrados" variante="pagina" />
 
         <div v-if="advertenciaBimestreAnterior" class="alert alert-warning d-flex align-items-center gap-2">
           <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
