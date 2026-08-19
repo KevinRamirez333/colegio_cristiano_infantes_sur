@@ -164,6 +164,20 @@ async function guardarNotas() {
   }
 }
 
+// Mismo patrón "readonly hasta el primer focus" que CampoBusquedaTabla.vue: arranca en
+// solo lectura y se habilita al enfocar, para no darle a Chrome un campo editable de
+// entrada que pueda auto-rellenar. Es por fila (Set de id_materia), no un solo booleano,
+// porque cada input de nota es independiente.
+const materiasConFoco = ref(new Set<number>());
+
+function alEnfocarNota(idMateria: number) {
+  materiasConFoco.value.add(idMateria);
+}
+
+function alQuitarFocoNota(idMateria: number) {
+  materiasConFoco.value.delete(idMateria);
+}
+
 // type="text" (no "number") a propósito: el <input type="number"> del navegador deja
 // escribir texto momentáneamente inválido (ej. "1-1000") sin que min/max/step ni el
 // evento input lo bloqueen de forma confiable, porque el navegador es quien decide
@@ -346,10 +360,13 @@ async function abrirBoleta() {
                       :name="`nota-materia-${fila.id_materia}`"
                       :value="fila.nota"
                       @input="actualizarNota(fila, $event)"
+                      @focus="alEnfocarNota(fila.id_materia)"
+                      @blur="alQuitarFocoNota(fila.id_materia)"
                       type="text"
                       inputmode="decimal"
                       class="form-control form-control-sm text-center"
                       :disabled="!permisosService.puede('calificaciones', 'registrar') || guardando"
+                      :readonly="!materiasConFoco.has(fila.id_materia)"
                       autocomplete="off"
                       autocorrect="off"
                       autocapitalize="off"

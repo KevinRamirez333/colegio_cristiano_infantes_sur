@@ -109,7 +109,7 @@ function alPresionarTecla(evento: KeyboardEvent) {
       :placeholder="placeholder"
       :disabled="disabled"
       :readonly="soloLectura"
-      autocomplete="off"
+      autocomplete="new-password"
       autocorrect="off"
       autocapitalize="off"
       spellcheck="false"
