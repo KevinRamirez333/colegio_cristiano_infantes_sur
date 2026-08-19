@@ -164,10 +164,11 @@ async function guardarNotas() {
   }
 }
 
-// El <input type="number" min="0" max="100" step="0.01"> no impide escribir "-", más
-// de 100 ni más de 2 decimales mientras se teclea (min/max/step solo afectan la validez
-// del formulario, no lo que se puede escribir). Se valida en cada tecla contra el texto
-// crudo del input y se revierte si no cumple, en vez de dejar que se guarde un valor inválido.
+// type="text" (no "number") a propósito: el <input type="number"> del navegador deja
+// escribir texto momentáneamente inválido (ej. "1-1000") sin que min/max/step ni el
+// evento input lo bloqueen de forma confiable, porque el navegador es quien decide
+// cuándo sanea ese valor. Con type="text" controlamos nosotros el texto crudo en cada
+// tecla contra la regex de abajo y revertimos si no cumple, sin depender del navegador.
 function actualizarNota(fila: NotaMateriaPlanilla, evento: Event) {
   const input = evento.target as HTMLInputElement;
   const texto = input.value;
@@ -341,14 +342,21 @@ async function abrirBoleta() {
                   <td class="fw-semibold text-dark text-capitalize">{{ fila.materia }}</td>
                   <td class="text-center">
                     <input
+                      :id="`nota-materia-${fila.id_materia}`"
+                      :name="`nota-materia-${fila.id_materia}`"
                       :value="fila.nota"
                       @input="actualizarNota(fila, $event)"
-                      type="number"
-                      min="0"
-                      max="100"
-                      step="0.01"
+                      type="text"
+                      inputmode="decimal"
                       class="form-control form-control-sm text-center"
                       :disabled="!permisosService.puede('calificaciones', 'registrar') || guardando"
+                      autocomplete="off"
+                      autocorrect="off"
+                      autocapitalize="off"
+                      spellcheck="false"
+                      data-form-type="other"
+                      data-lpignore="true"
+                      data-1p-ignore
                     />
                   </td>
                 </tr>
