@@ -37,7 +37,11 @@ const {
   opcionesFiltradas: encargadosFiltrados,
   obtenerTexto: obtenerTextoEncargado,
   limpiar: limpiarBusquedaEncargado,
-} = crearBuscadorListado(encargadosRef, (e) => e.id_encargado, (e) => `${e.nombre} ${e.apellido}`);
+} = crearBuscadorListado(
+  encargadosRef,
+  (e) => e.id_encargado,
+  (e) => `${e.nombre} ${e.apellido}`,
+);
 
 function seleccionarEncargado(encargado: EncargadoOpcion) {
   textoEncargadoBuscado.value = obtenerTextoEncargado(encargado);
@@ -86,7 +90,8 @@ function alCambiarLinea(indice: number) {
   if (!linea || !linea.id_alumno || !linea.id_uniforme) return;
 
   const indiceDuplicado = lineas.value.findIndex(
-    (l, i) => i !== indice && l.id_alumno === linea.id_alumno && l.id_uniforme === linea.id_uniforme,
+    (l, i) =>
+      i !== indice && l.id_alumno === linea.id_alumno && l.id_uniforme === linea.id_uniforme,
   );
   if (indiceDuplicado !== -1) {
     lineas.value[indiceDuplicado]!.cantidad += linea.cantidad;
@@ -111,7 +116,8 @@ function existenciasDisponibles(idUniforme: number | null, indiceActual: number)
   if (!uniforme) return 0;
 
   const usadoEnOtrasLineas = lineas.value.reduce(
-    (suma, l, i) => (i !== indiceActual && l.id_uniforme === idUniforme ? suma + (l.cantidad || 0) : suma),
+    (suma, l, i) =>
+      i !== indiceActual && l.id_uniforme === idUniforme ? suma + (l.cantidad || 0) : suma,
     0,
   );
   return Math.max(0, uniforme.existencias - usadoEnOtrasLineas);
@@ -124,12 +130,16 @@ const errorValidacion = computed(() => {
   if (!fecha.value) return 'La fecha es requerida';
 
   const lineasValidas = lineas.value.filter((l) => l.id_alumno && l.id_uniforme && l.cantidad > 0);
-  if (lineasValidas.length === 0) return 'Agrega al menos una línea con alumno, uniforme y cantidad';
+  if (lineasValidas.length === 0)
+    return 'Agrega al menos una línea con alumno, uniforme y cantidad';
 
   const cantidadPorUniforme = new Map<number, number>();
   for (const linea of lineasValidas) {
     const idUniforme = linea.id_uniforme as number;
-    cantidadPorUniforme.set(idUniforme, (cantidadPorUniforme.get(idUniforme) ?? 0) + linea.cantidad);
+    cantidadPorUniforme.set(
+      idUniforme,
+      (cantidadPorUniforme.get(idUniforme) ?? 0) + linea.cantidad,
+    );
   }
   for (const [idUniforme, cantidad] of cantidadPorUniforme) {
     const uniforme = props.catalogoUniformes.find((u) => u.id_uniforme === idUniforme);
@@ -140,7 +150,9 @@ const errorValidacion = computed(() => {
   return null;
 });
 
-const mensajeError = computed(() => props.error ?? (intentoGuardar.value ? errorValidacion.value : null));
+const mensajeError = computed(
+  () => props.error ?? (intentoGuardar.value ? errorValidacion.value : null),
+);
 
 function guardar() {
   intentoGuardar.value = true;
@@ -148,7 +160,11 @@ function guardar() {
 
   const detalle = lineas.value
     .filter((l) => l.id_alumno && l.id_uniforme && l.cantidad > 0)
-    .map((l) => ({ id_uniforme: l.id_uniforme as number, id_alumno: l.id_alumno, cantidad: l.cantidad }));
+    .map((l) => ({
+      id_uniforme: l.id_uniforme as number,
+      id_alumno: l.id_alumno,
+      cantidad: l.cantidad,
+    }));
 
   emit('guardar', {
     id_encargado: idEncargadoElegido.value as number,
@@ -197,7 +213,9 @@ defineExpose({ cerrar });
   >
     <div class="row">
       <div class="col-12 col-md-7 mb-3">
-        <label class="etiqueta-campo form-label">Encargado <span class="text-danger">*</span></label>
+        <label class="etiqueta-campo form-label"
+          >Encargado <span class="text-danger">*</span></label
+        >
         <CampoAutocompletado
           v-model="textoEncargadoBuscado"
           :opciones="encargadosFiltrados"
@@ -221,7 +239,9 @@ defineExpose({ cerrar });
         </button>
       </div>
 
-      <div v-if="cargandoAlumnos" class="text-secondary small py-2">Cargando alumnos del encargado…</div>
+      <div v-if="cargandoAlumnos" class="text-secondary small py-2">
+        Cargando alumnos del encargado…
+      </div>
       <div v-else-if="alumnosDelEncargado.length === 0" class="text-secondary small py-2">
         Este encargado no tiene alumnos asociados.
       </div>
@@ -239,9 +259,17 @@ defineExpose({ cerrar });
           <tbody>
             <tr v-for="(linea, indice) in lineas" :key="indice">
               <td>
-                <select v-model="linea.id_alumno" class="form-select form-select-sm" @change="alCambiarLinea(indice)">
+                <select
+                  v-model="linea.id_alumno"
+                  class="form-select form-select-sm"
+                  @change="alCambiarLinea(indice)"
+                >
                   <option value="" disabled>Selecciona…</option>
-                  <option v-for="alumno in alumnosDelEncargado" :key="alumno.id_alumno" :value="alumno.id_alumno">
+                  <option
+                    v-for="alumno in alumnosDelEncargado"
+                    :key="alumno.id_alumno"
+                    :value="alumno.id_alumno"
+                  >
                     {{ alumno.nombre }} {{ alumno.apellido }}
                   </option>
                 </select>
@@ -259,17 +287,55 @@ defineExpose({ cerrar });
                     :value="uniforme.id_uniforme"
                     :disabled="uniforme.estado !== 'activo' || uniforme.existencias === 0"
                   >
-                    {{ uniforme.nombre }} (Q{{ Number(uniforme.monto).toFixed(2) }} · {{ uniforme.existencias }} disp.)
+                    {{ uniforme.nombre }} (Q{{ Number(uniforme.monto).toFixed(2) }} ·
+                    {{ uniforme.existencias }} disp.)
                   </option>
                 </select>
               </td>
               <td>
+                <!-- Campos señuelo para engañar al autocompletado del navegador -->
                 <input
+                  type="text"
+                  name="falsausernameremembered"
+                  style="
+                    width: 0;
+                    height: 0;
+                    position: absolute;
+                    opacity: 0;
+                    overflow: hidden;
+                    z-index: -1;
+                  "
+                  tabindex="-1"
+                />
+                <input
+                  type="password"
+                  name="falsapasswordremembered"
+                  style="
+                    width: 0;
+                    height: 0;
+                    position: absolute;
+                    opacity: 0;
+                    overflow: hidden;
+                    z-index: -1;
+                  "
+                  tabindex="-1"
+                />
+                <input
+                  :id="`cantidad-linea-${indice}`"
+                  :name="`cantidad-linea-${indice}`"
                   v-model.number="linea.cantidad"
                   type="number"
+                  inputmode="numeric"
                   min="1"
                   :max="existenciasDisponibles(linea.id_uniforme, indice) || undefined"
                   class="form-control form-control-sm"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  data-form-type="other"
+                  data-lpignore="true"
+                  data-1p-ignore
                 />
               </td>
               <td class="text-end">Q{{ subtotal(linea).toFixed(2) }}</td>

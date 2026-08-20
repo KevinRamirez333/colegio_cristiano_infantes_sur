@@ -49,8 +49,9 @@ function alEnfocar() {
   indiceActivo.value = -1;
 }
 
-// El clic en una opción dispara blur en el input antes que su propio evento click;
-// un pequeño retraso deja que elegir() se ejecute primero y cierre el panel él mismo.
+// Cierra el panel cuando el foco se pierde por cualquier motivo que no sea elegir
+// una opción (esas usan @mousedown.prevent, que evita este blur por completo).
+// El retraso solo cubre el caso de clic fuera del componente.
 function alPerderFoco() {
   temporizadorBlur = setTimeout(() => {
     panelAbierto.value = false;
@@ -137,7 +138,7 @@ function alPresionarTecla(evento: KeyboardEvent) {
         :aria-selected="indice === indiceActivo"
         class="list-group-item list-group-item-action"
         :class="{ active: indice === indiceActivo }"
-        @click="elegir(opcion)"
+        @mousedown.prevent="elegir(opcion)"
       >
         {{ obtenerTexto(opcion) }}
       </li>
