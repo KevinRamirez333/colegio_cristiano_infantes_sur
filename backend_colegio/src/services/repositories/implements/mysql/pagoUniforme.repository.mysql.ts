@@ -1,0 +1,133 @@
+import { PagoUniformeRepository } from '../../pagoUniforme.repository';
+import { PagoUniforme, PagoUniformeConDetalle } from '../../domain/pagoUniforme';
+import { DetallePagoUniforme } from '../../domain/detallePagoUniforme';
+import connector from '../../../../common/persistence/persistence.mysql';
+
+const QUERY_CABECERA = `SELECT p.id_pago, p.id_encargado, p.id_ciclo, p.fecha, p.total,
+  CASE WHEN p.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
+  CONCAT(e.nombre, ' ', e.apellido) AS encargado,
+  c.anio AS ciclo_anio, c.descripcion AS ciclo_descripcion
+  FROM pagos_uniformes p
+  INNER JOIN encargados e ON e.id_encargado = p.id_encargado
+  INNER JOIN ciclo_escolar c ON c.id_ciclo = p.id_ciclo`;
+
+export class PagoUniformeRepositoryMySQL implements PagoUniformeRepository {
+  async crearPagoConDetalle(pago: PagoUniforme, lineas: DetallePagoUniforme[]): Promise<number> {
+    const conexion = await connector.getConnection();
+    try {
+      await conexion.beginTransaction();
+
+      const lineasCalculadas: DetallePagoUniforme[] = [];
+      let total = 0;
+      for (const linea of lineas) {
+        const [rows]: any = await conexion.query(
+          'select monto, existencias from uniformes where id_uniforme = ? for update',
+          [linea.id_uniforme],
+        );
+        if (rows.length === 0) {
+          throw new Error('Uniforme no encontrado');
+        }
+        const precioUnitario = Number(rows[0].monto);
+        const existencias = Number(rows[0].existencias);
+        if (existencias < linea.cantidad) {
+          throw new Error('No hay existencias suficientes para completar el pago');
+        }
+        const subtotal = precioUnitario * linea.cantidad;
+        total += subtotal;
+        lineasCalculadas.push({ ...linea, precio_unitario: precioUnitario, subtotal });
+        await conexion.query('update uniformes set existencias = existencias - ? where id_uniforme = ?', [
+          linea.cantidad,
+          linea.id_uniforme,
+        ]);
+      }
+
+      const queryPago = 'insert into pagos_uniformes (id_encargado, id_ciclo, fecha, total) values (?, ?, ?, ?)';
+      const [resultPago]: any = await conexion.query(queryPago, [
+        pago.id_encargado,
+        pago.id_ciclo,
+        pago.fecha,
+        total,
+      ]);
+      const idPago = resultPago.insertId;
+
+      const queryDetalle = `insert into detalle_pago_uniforme
+        (id_pago, id_uniforme, id_alumno, cantidad, precio_unitario, subtotal) values ?`;
+      const values = lineasCalculadas.map((l) => [
+        idPago,
+        l.id_uniforme,
+        l.id_alumno,
+        l.cantidad,
+        l.precio_unitario,
+        l.subtotal,
+      ]);
+      await conexion.query(queryDetalle, [values]);
+
+      await conexion.commit();
+      return idPago;
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
+  }
+
+  async obtenerPagos(): Promise<PagoUniforme[]> {
+    const query = `${QUERY_CABECERA} ORDER BY p.fecha DESC, p.id_pago DESC`;
+    const [rows]: any = await connector.query(query);
+    return rows;
+  }
+
+  async obtenerPagoPorId(id: number): Promise<PagoUniforme | null> {
+    const query = `SELECT id_pago, id_encargado, id_ciclo, fecha, total,
+      CASE WHEN estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
+      FROM pagos_uniformes WHERE id_pago = ?`;
+    const [rows]: any = await connector.query(query, [id]);
+    if (rows.length === 0) {
+      return null;
+    }
+    return rows[0] as PagoUniforme;
+  }
+
+  async obtenerPagoConDetalle(id: number): Promise<PagoUniformeConDetalle | null> {
+    const queryCabecera = `${QUERY_CABECERA} WHERE p.id_pago = ?`;
+    const [filasCabecera]: any = await connector.query(queryCabecera, [id]);
+    if (filasCabecera.length === 0) {
+      return null;
+    }
+    const queryDetalle = `SELECT d.id_detalle, d.id_pago, d.id_uniforme, d.id_alumno, d.cantidad,
+      d.precio_unitario, d.subtotal,
+      u.nombre AS uniforme,
+      CONCAT(a.nombre, ' ', a.apellido) AS alumno
+      FROM detalle_pago_uniforme d
+      INNER JOIN uniformes u ON u.id_uniforme = d.id_uniforme
+      INNER JOIN alumnos a ON a.id_alumno = d.id_alumno
+      WHERE d.id_pago = ?`;
+    const [detalle]: any = await connector.query(queryDetalle, [id]);
+    return { ...(filasCabecera[0] as PagoUniforme), detalle };
+  }
+
+  async anularPago(id: number): Promise<void> {
+    const conexion = await connector.getConnection();
+    try {
+      await conexion.beginTransaction();
+      const [lineas]: any = await conexion.query(
+        'select id_uniforme, cantidad from detalle_pago_uniforme where id_pago = ?',
+        [id],
+      );
+      for (const linea of lineas) {
+        await conexion.query('update uniformes set existencias = existencias + ? where id_uniforme = ?', [
+          linea.cantidad,
+          linea.id_uniforme,
+        ]);
+      }
+      await conexion.query('update pagos_uniformes set estado = false where id_pago = ?', [id]);
+      await conexion.commit();
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
+  }
+}

@@ -488,6 +488,51 @@ CREATE TABLE calificaciones (
     CONSTRAINT fk_calif_materia      FOREIGN KEY (id_materia)     REFERENCES materias(id_materia),
     CONSTRAINT uq_calificacion       UNIQUE (id_inscripcion, id_materia, bimestre)
 );
+
+-- Requerimiento 18: Pago de uniformes
+
+CREATE TABLE uniformes (
+    id_uniforme INT AUTO_INCREMENT,
+    nombre      VARCHAR(100)  NOT NULL,
+    descripcion VARCHAR(200),
+    monto       DECIMAL(12,2) NOT NULL DEFAULT 0,
+    existencias INT           NOT NULL DEFAULT 0,
+    estado      boolean not null default true,
+    CONSTRAINT pk_uniforme PRIMARY KEY (id_uniforme)
+);
+ALTER TABLE uniformes ADD CONSTRAINT uq_uniforme UNIQUE (nombre);
+
+CREATE TABLE pagos_uniformes (
+    id_pago      INT AUTO_INCREMENT,
+    id_encargado INT           NOT NULL,
+    id_ciclo     INT           NOT NULL,
+    fecha        DATE          NOT NULL,
+    total        DECIMAL(12,2) NOT NULL,
+    CONSTRAINT pk_pago_uniforme PRIMARY KEY (id_pago),
+    CONSTRAINT fk_pu_encargado  FOREIGN KEY (id_encargado) REFERENCES encargados(id_encargado),
+    CONSTRAINT fk_pu_ciclo      FOREIGN KEY (id_ciclo)     REFERENCES ciclo_escolar(id_ciclo)
+);
+
+CREATE TABLE detalle_pago_uniforme (
+    id_detalle      INT AUTO_INCREMENT,
+    id_pago         INT           NOT NULL,
+    id_uniforme     INT           NOT NULL,
+    id_alumno       varchar(20)           NOT NULL,
+    cantidad        INT           NOT NULL DEFAULT 1,
+    precio_unitario DECIMAL(12,2) NOT NULL,
+    subtotal        DECIMAL(12,2) NOT NULL,
+    CONSTRAINT pk_det_uniforme PRIMARY KEY (id_detalle),
+    CONSTRAINT fk_du_pago      FOREIGN KEY (id_pago)     REFERENCES pagos_uniformes(id_pago),
+    CONSTRAINT fk_du_uniforme  FOREIGN KEY (id_uniforme) REFERENCES uniformes(id_uniforme),
+    CONSTRAINT fk_du_alumno    FOREIGN KEY (id_alumno)   REFERENCES alumnos(id_alumno)
+);
+
+-- pagos_uniformes ya existía sin `estado`; se agrega la columna aparte, igual
+-- que planillas/adelantos, para poder anular un pago sin eliminarlo. Es de una
+-- sola vía (como adelantos.estado = 'anulado'): no hay endpoint de reactivación.
+ALTER TABLE pagos_uniformes
+    ADD COLUMN estado boolean not null default true;
+
 -- ================================================
 -- Permisos: módulos Cargos, Tipos de Empleado y Empleados
 -- ================================================
@@ -755,6 +800,36 @@ insert into rol_permiso (id_rol, id_permiso)
 select r.id_rol, p.id_permiso
 from roles r
 join permisos p on p.modulo = 'Libros'
+where r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos: módulo Uniformes (Requerimiento 18: catálogo de precios de uniformes)
+-- ================================================
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('UNIFORMES.VER', 'Uniformes', 'Ver', 'Ver_Uniformes', 'Permite ver el listado de uniformes.'),
+('UNIFORMES.CREAR', 'Uniformes', 'Crear', 'Crear_Uniformes', 'Permite crear uniformes.'),
+('UNIFORMES.EDITAR', 'Uniformes', 'Editar', 'Editar_Uniformes', 'Permite editar uniformes.'),
+('UNIFORMES.ACTIVAR', 'Uniformes', 'Activar', 'Activar_Uniformes', 'Permite activar uniformes.'),
+('UNIFORMES.DESACTIVAR', 'Uniformes', 'Desactivar', 'Desactivar_Uniformes', 'Permite desactivar uniformes.');
+
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo = 'Uniformes'
+where r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos: módulo Pago Uniformes (registro de pagos de uniformes por encargado)
+-- ================================================
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('PAGO_UNIFORMES.VER', 'Pago Uniformes', 'Ver', 'Ver_PagoUniformes', 'Permite ver el listado de pagos de uniformes.'),
+('PAGO_UNIFORMES.CREAR', 'Pago Uniformes', 'Crear', 'Crear_PagoUniformes', 'Permite registrar pagos de uniformes.'),
+('PAGO_UNIFORMES.ANULAR', 'Pago Uniformes', 'Anular', 'Anular_PagoUniformes', 'Permite anular pagos de uniformes.');
+
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo = 'Pago Uniformes'
 where r.nombre = 'ADMINISTRADOR';
 
 -- Libros: permiso dedicado para la vinculación con grados (libro_grado).
