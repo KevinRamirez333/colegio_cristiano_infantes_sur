@@ -532,6 +532,31 @@ CREATE TABLE detalle_pago_uniforme (
 -- sola vía (como adelantos.estado = 'anulado'): no hay endpoint de reactivación.
 ALTER TABLE pagos_uniformes
     ADD COLUMN estado boolean not null default true;
+-- Requerimiento 19: Pago de actividades
+CREATE TABLE pagos_actividades (
+    id_pago      INT AUTO_INCREMENT,
+    id_encargado INT           NOT NULL,
+    id_ciclo     INT           NOT NULL,
+    fecha        DATE          NOT NULL,
+    total        DECIMAL(12,2) NOT NULL,
+    estado 		 boolean not null default true,
+    CONSTRAINT pk_pago_actividad PRIMARY KEY (id_pago),
+    CONSTRAINT fk_pa_encargado   FOREIGN KEY (id_encargado) REFERENCES encargados(id_encargado),
+    CONSTRAINT fk_pa_ciclo       FOREIGN KEY (id_ciclo)     REFERENCES ciclo_escolar(id_ciclo)
+);
+
+CREATE TABLE detalle_pago_actividad (
+    id_detalle      INT AUTO_INCREMENT,
+    id_pago         INT           NOT NULL,
+    id_actividad    INT           NOT NULL,
+    id_alumno       varchar(20)           NOT NULL,
+    precio_unitario DECIMAL(12,2) NOT NULL,
+    subtotal        DECIMAL(12,2) NOT NULL,
+    CONSTRAINT pk_det_actividad PRIMARY KEY (id_detalle),
+    CONSTRAINT fk_da_pago       FOREIGN KEY (id_pago)      REFERENCES pagos_actividades(id_pago),
+    CONSTRAINT fk_da_actividad  FOREIGN KEY (id_actividad) REFERENCES actividades(id_actividad),
+    CONSTRAINT fk_da_alumno     FOREIGN KEY (id_alumno)    REFERENCES alumnos(id_alumno)
+);
 
 -- ================================================
 -- Permisos: módulos Cargos, Tipos de Empleado y Empleados
@@ -1149,4 +1174,18 @@ insert into rol_permiso (id_rol, id_permiso)
 select r.id_rol, p.id_permiso
 from roles r
 join permisos p on p.modulo = 'Calificaciones'
+where r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos: módulo Pago Actividades (Requerimiento 19: registro de pagos de actividades por encargado)
+-- ================================================
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('PAGO_ACTIVIDADES.VER', 'Pago Actividades', 'Ver', 'Ver_PagoActividades', 'Permite ver el listado de pagos de actividades.'),
+('PAGO_ACTIVIDADES.CREAR', 'Pago Actividades', 'Crear', 'Crear_PagoActividades', 'Permite registrar pagos de actividades.'),
+('PAGO_ACTIVIDADES.ANULAR', 'Pago Actividades', 'Anular', 'Anular_PagoActividades', 'Permite anular pagos de actividades.');
+
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo = 'Pago Actividades'
 where r.nombre = 'ADMINISTRADOR';

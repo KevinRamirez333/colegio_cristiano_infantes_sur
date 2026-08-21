@@ -1,0 +1,11 @@
+import { PagoActividad, PagoActividadConDetalle } from './domain/pagoActividad';
+import { DetallePagoActividad } from './domain/detallePagoActividad';
+
+export interface PagoActividadRepository {
+  crearPagoConDetalle(pago: PagoActividad, lineas: DetallePagoActividad[]): Promise<number>;
+  obtenerPagos(): Promise<PagoActividad[]>;
+  obtenerPagoPorId(id: number): Promise<PagoActividad | null>;
+  obtenerPagoConDetalle(id: number): Promise<PagoActividadConDetalle | null>;
+  anularPago(id: number): Promise<void>;
+  existePagoActivoParaAlumnoYActividad(idAlumno: string, idActividad: number): Promise<boolean>;
+}

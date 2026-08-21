@@ -1,0 +1,130 @@
+import {
+  PagoActividadServiceInterface,
+  LineaPagoActividad,
+} from './interfaces/pagoActividad.service.interface';
+import { PagoActividadRepository } from './repositories/pagoActividad.repository';
+import { EncargadoRepository } from './repositories/encargado.repository';
+import { ActividadRepository } from './repositories/actividad.repository';
+import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
+import { PagoActividad, PagoActividadConDetalle } from './repositories/domain/pagoActividad';
+import { Actividad } from './repositories/domain/actividad';
+
+export class PagoActividadService implements PagoActividadServiceInterface {
+  constructor(
+    private pagoActividadRepository: PagoActividadRepository,
+    private encargadoRepository: EncargadoRepository,
+    private actividadRepository: ActividadRepository,
+    private cicloEscolarRepository: CicloEscolarRepository,
+  ) {}
+
+  private async obtenerCicloActivo() {
+    const ciclos = await this.cicloEscolarRepository.obtenerCiclos();
+    const cicloActivo = ciclos.find((ciclo) => ciclo.estado === 'activo');
+    if (!cicloActivo) {
+      throw new Error('No hay un ciclo escolar activo');
+    }
+    return cicloActivo;
+  }
+
+  async crearPago(idEncargado: number, fecha: string, detalle: LineaPagoActividad[]): Promise<number> {
+    if (!idEncargado) {
+      throw new Error('El encargado es requerido');
+    }
+    if (!fecha) {
+      throw new Error('La fecha del pago es requerida');
+    }
+    if (!Array.isArray(detalle) || detalle.length === 0) {
+      throw new Error('Debe incluir al menos una línea de detalle');
+    }
+
+    const encargado = await this.encargadoRepository.obtenerEncargadoPorId(idEncargado);
+    if (!encargado) {
+      throw new Error('Encargado no encontrado');
+    }
+
+    for (const linea of detalle) {
+      if (!linea.id_actividad || !linea.id_alumno) {
+        throw new Error('Cada línea debe indicar la actividad y el alumno');
+      }
+    }
+
+    const alumnosDelEncargado = await this.encargadoRepository.obtenerAlumnosDeEncargado(idEncargado);
+    for (const linea of detalle) {
+      const perteneceAlEncargado = alumnosDelEncargado.some((alumno) => alumno.id_alumno === linea.id_alumno);
+      if (!perteneceAlEncargado) {
+        throw new Error(`El alumno ${linea.id_alumno} no pertenece al encargado indicado`);
+      }
+    }
+
+    const combinacionesVistas = new Set<string>();
+    for (const linea of detalle) {
+      const clave = `${linea.id_alumno}-${linea.id_actividad}`;
+      if (combinacionesVistas.has(clave)) {
+        throw new Error(`El alumno ${linea.id_alumno} está duplicado para la misma actividad en este pago`);
+      }
+      combinacionesVistas.add(clave);
+    }
+
+    const cicloActivo = await this.obtenerCicloActivo();
+
+    const actividadesPorId = new Map<number, Actividad>();
+    for (const idActividad of new Set(detalle.map((linea) => linea.id_actividad))) {
+      const actividad = await this.actividadRepository.obtenerActividadPorId(idActividad);
+      if (!actividad || actividad.estado !== 'activa') {
+        throw new Error('La actividad seleccionada no existe o no está activa');
+      }
+      if (actividad.id_ciclo !== cicloActivo.id_ciclo) {
+        throw new Error(`La actividad "${actividad.nombre}" no pertenece al ciclo escolar activo`);
+      }
+      actividadesPorId.set(idActividad, actividad);
+    }
+
+    for (const linea of detalle) {
+      const yaPago = await this.pagoActividadRepository.existePagoActivoParaAlumnoYActividad(
+        linea.id_alumno,
+        linea.id_actividad,
+      );
+      if (yaPago) {
+        const actividad = actividadesPorId.get(linea.id_actividad) as Actividad;
+        throw new Error(`El alumno ${linea.id_alumno} ya pagó la actividad ${actividad.nombre}`);
+      }
+    }
+
+    return await this.pagoActividadRepository.crearPagoConDetalle(
+      {
+        id_encargado: idEncargado,
+        id_ciclo: cicloActivo.id_ciclo as number,
+        fecha,
+      } as PagoActividad,
+      detalle.map((linea) => ({
+        id_actividad: linea.id_actividad,
+        id_alumno: linea.id_alumno,
+      })),
+    );
+  }
+
+  async obtenerPagos(): Promise<PagoActividad[]> {
+    return await this.pagoActividadRepository.obtenerPagos();
+  }
+
+  async obtenerPagoConDetalle(id: number): Promise<PagoActividadConDetalle | null> {
+    if (!id) {
+      throw new Error('El id del pago es requerido');
+    }
+    return await this.pagoActividadRepository.obtenerPagoConDetalle(id);
+  }
+
+  async anularPago(id: number): Promise<void> {
+    if (!id) {
+      throw new Error('El id del pago es requerido');
+    }
+    const pagoExistente = await this.pagoActividadRepository.obtenerPagoPorId(id);
+    if (!pagoExistente) {
+      throw new Error('Pago no encontrado');
+    }
+    if (pagoExistente.estado !== 'activo') {
+      throw new Error('Este pago ya fue anulado.');
+    }
+    await this.pagoActividadRepository.anularPago(id);
+  }
+}

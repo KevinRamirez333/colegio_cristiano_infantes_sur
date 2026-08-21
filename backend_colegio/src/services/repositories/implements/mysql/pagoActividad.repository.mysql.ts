@@ -1,0 +1,117 @@
+import { PagoActividadRepository } from '../../pagoActividad.repository';
+import { PagoActividad, PagoActividadConDetalle } from '../../domain/pagoActividad';
+import { DetallePagoActividad } from '../../domain/detallePagoActividad';
+import connector from '../../../../common/persistence/persistence.mysql';
+
+const QUERY_CABECERA = `SELECT p.id_pago, p.id_encargado, p.id_ciclo, p.fecha, p.total,
+  CASE WHEN p.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
+  CONCAT(e.nombre, ' ', e.apellido) AS encargado,
+  c.anio AS ciclo_anio, c.descripcion AS ciclo_descripcion
+  FROM pagos_actividades p
+  INNER JOIN encargados e ON e.id_encargado = p.id_encargado
+  INNER JOIN ciclo_escolar c ON c.id_ciclo = p.id_ciclo`;
+
+export class PagoActividadRepositoryMySQL implements PagoActividadRepository {
+  async crearPagoConDetalle(pago: PagoActividad, lineas: DetallePagoActividad[]): Promise<number> {
+    const conexion = await connector.getConnection();
+    try {
+      await conexion.beginTransaction();
+
+      const lineasCalculadas: DetallePagoActividad[] = [];
+      let total = 0;
+      for (const linea of lineas) {
+        const [rows]: any = await conexion.query('select monto from actividades where id_actividad = ? for update', [
+          linea.id_actividad,
+        ]);
+        if (rows.length === 0) {
+          throw new Error('Actividad no encontrada');
+        }
+        const precioUnitario = Number(rows[0].monto);
+        const subtotal = precioUnitario;
+        total += subtotal;
+        lineasCalculadas.push({ ...linea, precio_unitario: precioUnitario, subtotal });
+      }
+
+      const queryPago = 'insert into pagos_actividades (id_encargado, id_ciclo, fecha, total) values (?, ?, ?, ?)';
+      const [resultPago]: any = await conexion.query(queryPago, [
+        pago.id_encargado,
+        pago.id_ciclo,
+        pago.fecha,
+        total,
+      ]);
+      const idPago = resultPago.insertId;
+
+      const queryDetalle = `insert into detalle_pago_actividad
+        (id_pago, id_actividad, id_alumno, precio_unitario, subtotal) values ?`;
+      const values = lineasCalculadas.map((l) => [idPago, l.id_actividad, l.id_alumno, l.precio_unitario, l.subtotal]);
+      await conexion.query(queryDetalle, [values]);
+
+      await conexion.commit();
+      return idPago;
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
+  }
+
+  async obtenerPagos(): Promise<PagoActividad[]> {
+    const query = `${QUERY_CABECERA} ORDER BY p.fecha DESC, p.id_pago DESC`;
+    const [rows]: any = await connector.query(query);
+    return rows;
+  }
+
+  async obtenerPagoPorId(id: number): Promise<PagoActividad | null> {
+    const query = `SELECT id_pago, id_encargado, id_ciclo, fecha, total,
+      CASE WHEN estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
+      FROM pagos_actividades WHERE id_pago = ?`;
+    const [rows]: any = await connector.query(query, [id]);
+    if (rows.length === 0) {
+      return null;
+    }
+    return rows[0] as PagoActividad;
+  }
+
+  async obtenerPagoConDetalle(id: number): Promise<PagoActividadConDetalle | null> {
+    const queryCabecera = `${QUERY_CABECERA} WHERE p.id_pago = ?`;
+    const [filasCabecera]: any = await connector.query(queryCabecera, [id]);
+    if (filasCabecera.length === 0) {
+      return null;
+    }
+    const queryDetalle = `SELECT d.id_detalle, d.id_pago, d.id_actividad, d.id_alumno,
+      d.precio_unitario, d.subtotal,
+      act.nombre AS actividad,
+      CONCAT(a.nombre, ' ', a.apellido) AS alumno
+      FROM detalle_pago_actividad d
+      INNER JOIN actividades act ON act.id_actividad = d.id_actividad
+      INNER JOIN alumnos a ON a.id_alumno = d.id_alumno
+      WHERE d.id_pago = ?`;
+    const [detalle]: any = await connector.query(queryDetalle, [id]);
+    return { ...(filasCabecera[0] as PagoActividad), detalle };
+  }
+
+  async anularPago(id: number): Promise<void> {
+    const conexion = await connector.getConnection();
+    try {
+      await conexion.beginTransaction();
+      await conexion.query('update pagos_actividades set estado = false where id_pago = ?', [id]);
+      await conexion.commit();
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
+  }
+
+  async existePagoActivoParaAlumnoYActividad(idAlumno: string, idActividad: number): Promise<boolean> {
+    const query = `SELECT d.id_detalle
+      FROM detalle_pago_actividad d
+      INNER JOIN pagos_actividades p ON p.id_pago = d.id_pago
+      WHERE d.id_alumno = ? AND d.id_actividad = ? AND p.estado = 1
+      LIMIT 1`;
+    const [rows]: any = await connector.query(query, [idAlumno, idActividad]);
+    return rows.length > 0;
+  }
+}

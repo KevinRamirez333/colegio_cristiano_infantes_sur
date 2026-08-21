@@ -19,6 +19,7 @@ import GestionActividad from '@/views/gestionActividades/GestionActividad.vue';
 import GestionLibro from '@/views/gestionLibros/GestionLibro.vue';
 import GestionUniforme from '@/views/gestionUniformes/GestionUniforme.vue';
 import GestionPagoUniforme from '@/views/gestionPagoUniformes/GestionPagoUniforme.vue';
+import GestionPagoActividad from '@/views/gestionPagoActividades/GestionPagoActividad.vue';
 import GestionPaquete from '@/views/gestionPaquetesLibros/GestionPaquete.vue';
 import GestionCicloEscolar from '@/views/gestionCicloEscolar/GestionCicloEscolar.vue';
 import GestionSalario from '@/views/gestionSalarios/GestionSalario.vue';
@@ -150,6 +151,12 @@ const router = createRouter({
           name: 'gestion-pago-uniformes',
           component: GestionPagoUniforme,
           meta: { clave: 'pago-uniformes', permisoModulo: 'Pago Uniformes' },
+        },
+        {
+          path: 'gestion-pago-actividades',
+          name: 'gestion-pago-actividades',
+          component: GestionPagoActividad,
+          meta: { clave: 'pago-actividades', permisoModulo: 'Pago Actividades' },
         },
         {
           path: 'gestion-paquetes',
