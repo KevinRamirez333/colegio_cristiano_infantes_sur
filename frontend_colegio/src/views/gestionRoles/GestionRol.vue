@@ -269,7 +269,7 @@ async function onGuardarPermisosRol(datos: DatosPermisosRol) {
                   <i class="bi" :class="rol.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
                 <button
-                  v-if="permisosService.puede('roles', 'gestionar permisos')"
+                  v-if="permisosService.puede('roles', 'gestionar-permisos')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   title="Permisos del rol"

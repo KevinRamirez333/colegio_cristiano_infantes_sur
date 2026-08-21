@@ -90,13 +90,13 @@ const rutaPorClave: Record<string, string> = {
 // módulo de permisos usa un nombre con espacios (ver bd_colegio.sql / permisos.service.ts).
 // Solo hace falta listar aquí las claves que difieren de su permisoModulo.
 const permisoModuloPorClave: Record<string, string> = {
-  'tipos-empleado': 'tipos de empleado',
-  'niveles-educativos': 'Nivel Educativo',
-  'ciclo-escolar': 'Ciclo Escolar',
-  'pago-uniformes': 'Pago Uniformes',
-  'pago-actividades': 'Pago Actividades',
+  'tipos-empleado': 'tipos-de-empleado',
+  'niveles-educativos': 'nivel-educativo',
+  'ciclo-escolar': 'ciclo-escolar',
+  'pago-uniformes': 'pago-uniformes',
+  'pago-actividades': 'pago-actividades',
   'padres-encargados': 'encargados',
-  'entregas-documentos': 'Entregas de Documentos',
+  'entregas-documentos': 'entregas-de-documentos',
   'recepcion-estudiantes': 'recepcion',
 };
 

@@ -152,7 +152,7 @@ async function alternarEstadoCatedratico(catedratico: Catedratico) {
             <td class="text-center">
               <div class="btn-group" role="group">
                 <button
-                  v-if="permisosService.puede('asignaciones docente', 'ver')"
+                  v-if="permisosService.puede('asignaciones-docente', 'ver')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   title="Cátedras asignadas"

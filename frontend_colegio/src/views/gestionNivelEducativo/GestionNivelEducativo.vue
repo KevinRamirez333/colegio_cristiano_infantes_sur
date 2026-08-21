@@ -31,7 +31,7 @@ async function cargarNiveles() {
 }
 
 onMounted(() => {
-  if (permisosService.puede('nivel educativo', 'ver')) {
+  if (permisosService.puede('nivel-educativo', 'ver')) {
     cargarNiveles();
   }
 });
@@ -146,7 +146,7 @@ async function alternarEstadoNivel(nivel: NivelEducativo) {
       </div>
 
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div v-if="permisosService.puede('nivel educativo', 'ver')" class="d-flex flex-wrap gap-2">
+        <div v-if="permisosService.puede('nivel-educativo', 'ver')" class="d-flex flex-wrap gap-2">
           <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por nombre…" />
           <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
             <option value="">Todos los estados</option>
@@ -155,7 +155,7 @@ async function alternarEstadoNivel(nivel: NivelEducativo) {
           </select>
         </div>
         <button
-          v-if="permisosService.puede('nivel educativo', 'crear')"
+          v-if="permisosService.puede('nivel-educativo', 'crear')"
           type="button"
           class="btn btn-primary"
           @click="abrirCreacion"
@@ -166,7 +166,7 @@ async function alternarEstadoNivel(nivel: NivelEducativo) {
 
       <AvisoError :mensaje="error" variante="pagina" />
 
-      <div v-if="!permisosService.puede('nivel educativo', 'ver')" class="alert alert-secondary">
+      <div v-if="!permisosService.puede('nivel-educativo', 'ver')" class="alert alert-secondary">
         No tienes permiso para ver el listado de niveles educativos.
       </div>
 
@@ -205,7 +205,7 @@ async function alternarEstadoNivel(nivel: NivelEducativo) {
             <td class="text-center">
               <div class="btn-group" role="group">
                 <button
-                  v-if="permisosService.puede('nivel educativo', 'editar')"
+                  v-if="permisosService.puede('nivel-educativo', 'editar')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   title="Editar"
@@ -214,7 +214,7 @@ async function alternarEstadoNivel(nivel: NivelEducativo) {
                   <i class="bi bi-pencil"></i>
                 </button>
                 <button
-                  v-if="permisosService.puede('nivel educativo', nivel.estado === 'activo' ? 'desactivar' : 'activar')"
+                  v-if="permisosService.puede('nivel-educativo', nivel.estado === 'activo' ? 'desactivar' : 'activar')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   :title="nivel.estado === 'activo' ? 'Desactivar' : 'Activar'"

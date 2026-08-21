@@ -328,7 +328,7 @@ async function onDesvincularCatedratico(datos: DatosDesvincularCatedratico) {
                   <i class="bi" :class="recepcion.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
                 <button
-                  v-if="permisosService.puede('recepcion', 'gestionar catedraticos')"
+                  v-if="permisosService.puede('recepcion', 'gestionar-catedraticos')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   title="Catedráticos asignados"

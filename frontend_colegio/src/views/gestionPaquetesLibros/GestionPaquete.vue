@@ -319,7 +319,7 @@ async function onDesactivarLibro(datos: DatosDesactivarLibro) {
                   <i class="bi" :class="paquete.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
                 <button
-                  v-if="permisosService.puede('paquetes', 'gestionar libros')"
+                  v-if="permisosService.puede('paquetes', 'gestionar-libros')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   title="Libros del paquete"

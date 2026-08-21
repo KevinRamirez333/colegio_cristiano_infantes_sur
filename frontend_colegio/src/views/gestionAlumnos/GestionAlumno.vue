@@ -313,7 +313,7 @@ async function onDesvincularEncargado(datos: DatosDesvincularEncargado) {
                   <i class="bi" :class="alumno.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
                 <button
-                  v-if="permisosService.puede('alumnos', 'gestionar encargados')"
+                  v-if="permisosService.puede('alumnos', 'gestionar-encargados')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   title="Encargados"

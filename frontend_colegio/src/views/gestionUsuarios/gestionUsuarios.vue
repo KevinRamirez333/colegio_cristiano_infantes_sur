@@ -401,7 +401,7 @@ async function onRestablecerContrasena(datos: DatosRestablecerContrasena) {
                   <i class="bi" :class="usuario.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
                 <button
-                  v-if="permisosService.puede('usuarios', 'cambiar contraseña')"
+                  v-if="permisosService.puede('usuarios', 'cambiar-contraseña')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   title="Restablecer contraseña"
@@ -410,7 +410,7 @@ async function onRestablecerContrasena(datos: DatosRestablecerContrasena) {
                   <i class="bi bi-key"></i>
                 </button>
                 <button
-                  v-if="permisosService.puede('usuarios', 'gestionar permisos')"
+                  v-if="permisosService.puede('usuarios', 'gestionar-permisos')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   title="Permisos especiales"

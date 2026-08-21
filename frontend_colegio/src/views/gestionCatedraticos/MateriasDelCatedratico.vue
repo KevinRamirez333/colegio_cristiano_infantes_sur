@@ -122,7 +122,7 @@ defineExpose({ cerrar });
               </td>
               <td class="text-center">
                 <button
-                  v-if="permisosService.puede('asignaciones docente', 'desactivar')"
+                  v-if="permisosService.puede('asignaciones-docente', 'desactivar')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   title="Desactivar"
@@ -154,7 +154,7 @@ defineExpose({ cerrar });
         </div>
       </div>
 
-      <div v-if="permisosService.puede('asignaciones docente', 'crear')" class="agregar-catedra p-3 rounded-3">
+      <div v-if="permisosService.puede('asignaciones-docente', 'crear')" class="agregar-catedra p-3 rounded-3">
         <h3 class="titulo-seccion mb-2">Agregar cátedra</h3>
 
         <div class="btn-group mb-3" role="group">

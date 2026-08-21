@@ -1189,3 +1189,81 @@ select r.id_rol, p.id_permiso
 from roles r
 join permisos p on p.modulo = 'Pago Actividades'
 where r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Migración (2026-08-20): espacio -> guion en modulo/accion de permisos
+-- ================================================
+-- Motivo: `modulo` y `accion` de la tabla `permisos` se comparan como texto
+-- literal en el frontend (permisosService.puede/puedeModulo), repetido a mano
+-- en cada pantalla que los usa. Los valores con espacio eran más propensos a
+-- quedar escritos de forma distinta entre archivos (mayúscula, plural,
+-- preposición) sin que nada lo detectara. Se decidió reemplazar el espacio
+-- por guion en los 7 módulos y 10 pares módulo/acción que lo tenían,
+-- manteniendo el resto de la palabra sin cambios (sin renombrar, sin tocar
+-- mayúsculas). Los INSERT originales de arriba NO se modifican ni se borran:
+-- siguen representando el estado real con el que se creó cada permiso. Los
+-- UPDATE de abajo son los que se ejecutaron contra la base de datos en uso
+-- para aplicar el cambio, ya confirmados (ver verificación al final).
+
+-- --- Módulos (referencian su INSERT original de arriba) ---
+UPDATE permisos SET modulo = 'Ciclo-Escolar' WHERE modulo = 'Ciclo Escolar';
+-- Insertado originalmente en "Permisos: módulo Ciclo Escolar" (línea ~668).
+
+UPDATE permisos SET modulo = 'Asignaciones-Docente' WHERE modulo = 'Asignaciones Docente';
+-- Insertado originalmente en "Permisos: módulos Asignaciones Docente y Horarios" (línea ~1080).
+
+UPDATE permisos SET modulo = 'Entregas-de-Documentos' WHERE modulo = 'Entregas de Documentos';
+-- Insertado originalmente en "Permisos: módulos Documentos y Entregas de Documentos" (línea ~929, filas ENTREGAS_DOCUMENTOS.*).
+
+UPDATE permisos SET modulo = 'Nivel-Educativo' WHERE modulo = 'Nivel Educativo';
+-- Insertado originalmente en "Permisos: módulos Nivel Educativo, Grados y Secciones" (línea ~1041).
+
+UPDATE permisos SET modulo = 'Tipos-de-Empleado' WHERE modulo = 'Tipos de Empleado';
+-- Insertado originalmente en "Permisos: módulos Cargos, Tipos de Empleado y Empleados" (línea ~564).
+
+UPDATE permisos SET modulo = 'Pago-Uniformes' WHERE modulo = 'Pago Uniformes';
+-- Insertado originalmente en "Permisos: módulo Pago Uniformes" (línea ~849).
+
+UPDATE permisos SET modulo = 'Pago-Actividades' WHERE modulo = 'Pago Actividades';
+-- Insertado originalmente en "Permisos: módulo Pago Actividades" (línea ~1182).
+
+-- --- Acciones que sí tenían INSERT documentado en este archivo ---
+UPDATE permisos SET accion = 'Gestionar-cargos' WHERE codigo = 'TIPOS_EMPLEADO.GESTIONAR.CARGOS';
+-- Insertado originalmente en "Vinculación many-to-many: Tipos de Empleado <-> Cargos" (línea ~617).
+
+UPDATE permisos SET accion = 'Gestionar-encargados' WHERE codigo = 'ALUMNOS.GESTIONAR.ENCARGADOS';
+-- Insertado originalmente en "Permisos: vínculo Alumno-Encargado" (línea ~785).
+
+UPDATE permisos SET accion = 'Gestionar-alumnos' WHERE codigo = 'ENCARGADOS.GESTIONAR.ALUMNOS';
+-- Insertado originalmente en "Permisos: vínculo Alumno-Encargado" (línea ~786).
+
+UPDATE permisos SET accion = 'Gestionar-grados' WHERE codigo = 'LIBROS.GESTIONAR.GRADOS';
+-- Insertado originalmente como comentario "Libros: permiso dedicado para la vinculación con grados" (línea ~861).
+
+UPDATE permisos SET accion = 'Gestionar-libros' WHERE codigo = 'PAQUETES.GESTIONAR.LIBROS';
+-- Insertado originalmente en "Permisos: módulo Paquetes" (línea ~875, última fila del INSERT).
+
+UPDATE permisos SET accion = 'Gestionar-materias' WHERE codigo = 'GRADOS.GESTIONAR.MATERIAS';
+-- Insertado originalmente como comentario "Grados: permiso dedicado para la vinculación con materias" (línea ~1068).
+
+UPDATE permisos SET accion = 'Gestionar-catedraticos' WHERE codigo = 'RECEPCION.GESTIONAR.CATEDRATICOS';
+-- Insertado originalmente en "Permisos: módulo Recepción" (línea ~987, última fila del INSERT).
+
+-- --- Acciones sin INSERT documentado en este archivo ---
+-- Los permisos de los módulos Usuarios, Roles y Permisos nunca se agregaron
+-- a este archivo: se crearon directo en la base de datos en uso y el dump
+-- nunca se actualizó (ver también la nota de ROLES.GESTIONAR.PERMISOS /
+-- USUARIOS.GESTIONAR.PERMISOS más abajo, agregados como catálogo el
+-- 2026-07-16). No se reconstruye aquí el INSERT faltante, solo se deja
+-- constancia de que estos 3 UPDATE son la primera vez que este archivo
+-- documenta su existencia.
+UPDATE permisos SET accion = 'Cambiar-contraseña' WHERE codigo = 'USUARIOS.CAMBIAR.CONTRASENIA';
+UPDATE permisos SET accion = 'Gestionar-permisos' WHERE codigo = 'USUARIOS.GESTIONAR.PERMISOS';
+UPDATE permisos SET accion = 'Gestionar-permisos' WHERE codigo = 'ROLES.GESTIONAR.PERMISOS';
+
+-- --- Verificación ---
+-- Ejecutado el 2026-08-20 contra la base de datos en uso, dentro de una
+-- transacción: 40 filas afectadas (30 por los 7 UPDATE de módulo + 10 por los
+-- UPDATE de acción por código), confirmado con
+-- `SELECT codigo, modulo, accion FROM permisos WHERE modulo LIKE '% %' OR accion LIKE '% %';`
+-- devolviendo 0 filas antes de hacer COMMIT.

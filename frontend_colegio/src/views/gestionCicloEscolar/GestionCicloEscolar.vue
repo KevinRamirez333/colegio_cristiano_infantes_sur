@@ -31,7 +31,7 @@ async function cargarCiclos() {
 }
 
 onMounted(() => {
-  if (permisosService.puede('Ciclo Escolar', 'ver')) {
+  if (permisosService.puede('Ciclo-Escolar', 'ver')) {
     cargarCiclos();
   }
 });
@@ -155,7 +155,7 @@ async function alternarEstadoCiclo(ciclo: CicloEscolar) {
       </div>
 
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div v-if="permisosService.puede('Ciclo Escolar', 'ver')" class="d-flex flex-wrap gap-2">
+        <div v-if="permisosService.puede('Ciclo-Escolar', 'ver')" class="d-flex flex-wrap gap-2">
           <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por año o descripción…" />
           <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
             <option value="">Todos los estados</option>
@@ -164,7 +164,7 @@ async function alternarEstadoCiclo(ciclo: CicloEscolar) {
           </select>
         </div>
         <button
-          v-if="permisosService.puede('Ciclo Escolar', 'crear')"
+          v-if="permisosService.puede('Ciclo-Escolar', 'crear')"
           type="button"
           class="btn btn-primary"
           @click="abrirModal('modalCrearCicloEscolar')"
@@ -175,7 +175,7 @@ async function alternarEstadoCiclo(ciclo: CicloEscolar) {
 
       <AvisoError :mensaje="error" variante="pagina" />
 
-      <div v-if="!permisosService.puede('Ciclo Escolar', 'ver')" class="alert alert-secondary">
+      <div v-if="!permisosService.puede('Ciclo-Escolar', 'ver')" class="alert alert-secondary">
         No tienes permiso para ver el listado de ciclos escolares.
       </div>
 
@@ -218,7 +218,7 @@ async function alternarEstadoCiclo(ciclo: CicloEscolar) {
             <td class="text-center">
               <div class="btn-group" role="group">
                 <button
-                  v-if="permisosService.puede('Ciclo Escolar', 'editar')"
+                  v-if="permisosService.puede('Ciclo-Escolar', 'editar')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   title="Editar"
@@ -227,7 +227,7 @@ async function alternarEstadoCiclo(ciclo: CicloEscolar) {
                   <i class="bi bi-pencil"></i>
                 </button>
                 <button
-                  v-if="permisosService.puede('Ciclo Escolar', ciclo.estado === 'activo' ? 'cerrar' : 'reabrir')"
+                  v-if="permisosService.puede('Ciclo-Escolar', ciclo.estado === 'activo' ? 'cerrar' : 'reabrir')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   :disabled="idCambiandoEstado === ciclo.id_ciclo"

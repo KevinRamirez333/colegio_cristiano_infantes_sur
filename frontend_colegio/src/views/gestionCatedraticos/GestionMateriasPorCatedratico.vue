@@ -55,7 +55,7 @@ async function cargarSeccionesDisponibles() {
 }
 
 onMounted(() => {
-  if (permisosService.puede('asignaciones docente', 'crear')) {
+  if (permisosService.puede('asignaciones-docente', 'crear')) {
     cargarMateriasDisponibles();
     cargarGradosDisponibles();
     cargarSeccionesDisponibles();

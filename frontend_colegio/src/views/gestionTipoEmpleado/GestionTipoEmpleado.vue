@@ -40,7 +40,7 @@ async function cargarTiposEmpleado() {
 }
 
 onMounted(() => {
-  if (permisosService.puede('tipos de empleado', 'ver')) {
+  if (permisosService.puede('tipos-de-empleado', 'ver')) {
     cargarTiposEmpleado();
   }
 });
@@ -212,7 +212,7 @@ async function onDesactivarCargo(datos: DatosDesactivarCargo) {
       </div>
 
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div v-if="permisosService.puede('tipos de empleado', 'ver')" class="d-flex flex-wrap gap-2">
+        <div v-if="permisosService.puede('tipos-de-empleado', 'ver')" class="d-flex flex-wrap gap-2">
           <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por nombre…" />
           <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
             <option value="">Todos los estados</option>
@@ -221,7 +221,7 @@ async function onDesactivarCargo(datos: DatosDesactivarCargo) {
           </select>
         </div>
         <button
-          v-if="permisosService.puede('tipos de empleado', 'crear')"
+          v-if="permisosService.puede('tipos-de-empleado', 'crear')"
           type="button"
           class="btn btn-primary"
           @click="abrirCreacion"
@@ -232,7 +232,7 @@ async function onDesactivarCargo(datos: DatosDesactivarCargo) {
 
       <AvisoError :mensaje="error" variante="pagina" />
 
-      <div v-if="!permisosService.puede('tipos de empleado', 'ver')" class="alert alert-secondary">
+      <div v-if="!permisosService.puede('tipos-de-empleado', 'ver')" class="alert alert-secondary">
         No tienes permiso para ver el listado de tipos de empleado.
       </div>
 
@@ -269,7 +269,7 @@ async function onDesactivarCargo(datos: DatosDesactivarCargo) {
             <td class="text-center">
               <div class="btn-group" role="group">
                 <button
-                  v-if="permisosService.puede('tipos de empleado', 'editar')"
+                  v-if="permisosService.puede('tipos-de-empleado', 'editar')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   title="Editar"
@@ -278,7 +278,7 @@ async function onDesactivarCargo(datos: DatosDesactivarCargo) {
                   <i class="bi bi-pencil"></i>
                 </button>
                 <button
-                  v-if="permisosService.puede('tipos de empleado', tipo.estado === 'activo' ? 'desactivar' : 'activar')"
+                  v-if="permisosService.puede('tipos-de-empleado', tipo.estado === 'activo' ? 'desactivar' : 'activar')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   :title="tipo.estado === 'activo' ? 'Desactivar' : 'Activar'"
@@ -288,7 +288,7 @@ async function onDesactivarCargo(datos: DatosDesactivarCargo) {
                   <i class="bi" :class="tipo.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
                 <button
-                  v-if="permisosService.puede('tipos de empleado', 'gestionar cargos')"
+                  v-if="permisosService.puede('tipos-de-empleado', 'gestionar-cargos')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   title="Cargos vinculados"

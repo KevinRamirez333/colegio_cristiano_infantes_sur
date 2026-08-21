@@ -68,7 +68,7 @@ onMounted(() => {
     cargarGrados();
   }
   cargarNivelesDisponibles();
-  if (permisosService.puede('grados', 'gestionar materias')) {
+  if (permisosService.puede('grados', 'gestionar-materias')) {
     cargarMateriasDisponibles();
   }
 });
@@ -315,7 +315,7 @@ async function onDesactivarMateria(datos: DatosDesactivarMateria) {
                   <i class="bi" :class="grado.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
                 <button
-                  v-if="permisosService.puede('grados', 'gestionar materias')"
+                  v-if="permisosService.puede('grados', 'gestionar-materias')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   title="Materias asignadas"

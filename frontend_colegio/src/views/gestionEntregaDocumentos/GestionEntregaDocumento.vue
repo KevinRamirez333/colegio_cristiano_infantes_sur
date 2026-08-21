@@ -66,11 +66,11 @@ async function cargarCicloActivo() {
 }
 
 onMounted(() => {
-  if (permisosService.puede('entregas de documentos', 'ver')) {
+  if (permisosService.puede('entregas-de-documentos', 'ver')) {
     cargarEntregas();
   }
   cargarCatalogoDocumentos();
-  if (permisosService.puede('entregas de documentos', 'crear')) {
+  if (permisosService.puede('entregas-de-documentos', 'crear')) {
     cargarCatalogoAlumnos();
     cargarCicloActivo();
   }
@@ -171,7 +171,7 @@ async function onEditarEntrega(datos: DatosEdicionEntrega) {
       </div>
 
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div v-if="permisosService.puede('entregas de documentos', 'ver')" class="d-flex flex-wrap gap-2">
+        <div v-if="permisosService.puede('entregas-de-documentos', 'ver')" class="d-flex flex-wrap gap-2">
           <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por alumno o documento…" anchoMaximo="320px" />
           <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
             <option value="">Todos los estados</option>
@@ -181,7 +181,7 @@ async function onEditarEntrega(datos: DatosEdicionEntrega) {
           </select>
         </div>
         <button
-          v-if="permisosService.puede('entregas de documentos', 'crear')"
+          v-if="permisosService.puede('entregas-de-documentos', 'crear')"
           type="button"
           class="btn btn-primary"
           @click="abrirCreacion"
@@ -192,7 +192,7 @@ async function onEditarEntrega(datos: DatosEdicionEntrega) {
 
       <AvisoError :mensaje="error" variante="pagina" />
 
-      <div v-if="!permisosService.puede('entregas de documentos', 'ver')" class="alert alert-secondary">
+      <div v-if="!permisosService.puede('entregas-de-documentos', 'ver')" class="alert alert-secondary">
         No tienes permiso para ver el listado de entregas de documentos.
       </div>
 
@@ -242,7 +242,7 @@ async function onEditarEntrega(datos: DatosEdicionEntrega) {
             <td class="text-center">
               <div class="btn-group" role="group">
                 <button
-                  v-if="permisosService.puede('entregas de documentos', 'editar')"
+                  v-if="permisosService.puede('entregas-de-documentos', 'editar')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   title="Editar"

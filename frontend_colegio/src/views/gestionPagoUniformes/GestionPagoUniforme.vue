@@ -14,7 +14,7 @@ import type { DatosNuevoPagoUniforme, EncargadoOpcion, PagoUniforme, PagoUniform
 import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
 
-const MODULO = 'Pago Uniformes';
+const MODULO = 'Pago-Uniformes';
 
 const pagos = ref<PagoUniforme[]>([]);
 const cargando = ref(false);

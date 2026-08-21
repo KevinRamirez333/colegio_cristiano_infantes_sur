@@ -55,7 +55,7 @@ onMounted(() => {
   if (permisosService.puede('libros', 'ver')) {
     cargarLibros();
   }
-  if (permisosService.puede('libros', 'gestionar grados')) {
+  if (permisosService.puede('libros', 'gestionar-grados')) {
     cargarGradosDisponibles();
   }
 });
@@ -310,7 +310,7 @@ async function onDesactivarGrado(datos: DatosDesactivarGrado) {
                   <i class="bi" :class="libro.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
                 <button
-                  v-if="permisosService.puede('libros', 'gestionar grados')"
+                  v-if="permisosService.puede('libros', 'gestionar-grados')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   title="Grados asignados"

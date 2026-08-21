@@ -78,7 +78,7 @@ const router = createRouter({
           path: 'gestion-tipos-empleado',
           name: 'gestion-tipos-empleado',
           component: GestionTipoEmpleado,
-          meta: { clave: 'tipos-empleado', permisoModulo: 'tipos de empleado' },
+          meta: { clave: 'tipos-empleado', permisoModulo: 'tipos-de-empleado' },
         },
         {
           path: 'gestion-empleados',
@@ -102,7 +102,7 @@ const router = createRouter({
           path: 'gestion-niveles-educativos',
           name: 'gestion-niveles-educativos',
           component: GestionNivelEducativo,
-          meta: { clave: 'niveles-educativos', permisoModulo: 'nivel educativo' },
+          meta: { clave: 'niveles-educativos', permisoModulo: 'nivel-educativo' },
         },
         {
           path: 'gestion-grados',
@@ -150,13 +150,13 @@ const router = createRouter({
           path: 'gestion-pago-uniformes',
           name: 'gestion-pago-uniformes',
           component: GestionPagoUniforme,
-          meta: { clave: 'pago-uniformes', permisoModulo: 'Pago Uniformes' },
+          meta: { clave: 'pago-uniformes', permisoModulo: 'pago-uniformes' },
         },
         {
           path: 'gestion-pago-actividades',
           name: 'gestion-pago-actividades',
           component: GestionPagoActividad,
-          meta: { clave: 'pago-actividades', permisoModulo: 'Pago Actividades' },
+          meta: { clave: 'pago-actividades', permisoModulo: 'pago-actividades' },
         },
         {
           path: 'gestion-paquetes',
@@ -168,7 +168,7 @@ const router = createRouter({
           path: 'gestion-ciclo-escolar',
           name: 'gestion-ciclo-escolar',
           component: GestionCicloEscolar,
-          meta: { clave: 'ciclo-escolar', permisoModulo: 'Ciclo Escolar' },
+          meta: { clave: 'ciclo-escolar', permisoModulo: 'ciclo-escolar' },
         },
         {
           path: 'gestion-salarios',
@@ -216,7 +216,7 @@ const router = createRouter({
           path: 'gestion-entregas-documentos',
           name: 'gestion-entregas-documentos',
           component: GestionEntregaDocumento,
-          meta: { clave: 'entregas-documentos', permisoModulo: 'Entregas de Documentos' },
+          meta: { clave: 'entregas-documentos', permisoModulo: 'entregas-de-documentos' },
         },
         {
           path: 'gestion-recepcion',

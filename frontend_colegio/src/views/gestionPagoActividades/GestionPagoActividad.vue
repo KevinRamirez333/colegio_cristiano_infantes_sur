@@ -20,7 +20,7 @@ import type {
 import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
 
-const MODULO = 'Pago Actividades';
+const MODULO = 'Pago-Actividades';
 
 const pagos = ref<PagoActividad[]>([]);
 const cargando = ref(false);
