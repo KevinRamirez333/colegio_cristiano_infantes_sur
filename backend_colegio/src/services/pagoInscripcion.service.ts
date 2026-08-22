@@ -33,6 +33,14 @@ export class PagoInscripcionService implements PagoInscripcionServiceInterface {
 
     for (const linea of detalle) {
       if (!linea.id_alumno || !linea.id_grado) throw new Error('Cada línea debe indicar el alumno y el grado');
+      if (linea.descuento_adicional !== undefined && linea.descuento_adicional !== null) {
+        if (Number(linea.descuento_adicional) < 0) {
+          throw new Error('El descuento adicional no puede ser negativo');
+        }
+        if (Number(linea.descuento_adicional) > 0 && !linea.motivo_descuento?.trim()) {
+          throw new Error(`Debes indicar el motivo del descuento adicional para el alumno ${linea.id_alumno}`);
+        }
+      }
     }
 
     // Verifica que cada alumno del detalle realmente pertenezca a ese encargado
@@ -59,7 +67,12 @@ export class PagoInscripcionService implements PagoInscripcionServiceInterface {
 
     return await this.pagoInscripcionRepository.crearPagoConDetalle(
       { id_encargado: idEncargado, id_ciclo: idCiclo, fecha } as PagoInscripcion,
-      detalle.map((linea) => ({ id_alumno: linea.id_alumno, id_grado: linea.id_grado })),
+      detalle.map((linea) => ({
+        id_alumno: linea.id_alumno,
+        id_grado: linea.id_grado,
+        descuento_adicional: Number(linea.descuento_adicional ?? 0),
+        motivo_descuento: linea.motivo_descuento?.trim() || null,
+      })),
     );
   }
 

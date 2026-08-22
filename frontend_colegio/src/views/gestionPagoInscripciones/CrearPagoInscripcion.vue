@@ -5,10 +5,12 @@ import ModalBase from '@/components/modales/ModalBase.vue';
 import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
 import { cerrarModal } from '@/utils/modal';
+import { fechaLocalHoy } from '@/utils/fechaLocal';
 import type {
   AlumnoDeEncargado,
   CicloOpcion,
   DatosNuevoPagoInscripcion,
+  DescuentoProntoPagoInscripcion,
   EncargadoOpcion,
   GradoCatalogo,
   LineaDetalleFormulario,
@@ -52,16 +54,20 @@ function seleccionarEncargado(encargado: EncargadoOpcion) {
 
 const alumnosDelEncargado = ref<AlumnoDeEncargado[]>([]);
 const cargandoAlumnos = ref(false);
-const fecha = ref(new Date().toISOString().slice(0, 10));
+const fecha = ref(fechaLocalHoy());
 const idCicloElegido = ref<number | null>(null);
-const lineas = ref<LineaDetalleFormulario[]>([{ id_alumno: '', id_grado: null }]);
+function lineaVacia(): LineaDetalleFormulario {
+  return { id_alumno: '', id_grado: null, descuentoAdicional: 0, motivoDescuento: '' };
+}
+
+const lineas = ref<LineaDetalleFormulario[]>([lineaVacia()]);
 const intentoGuardar = ref(false);
 
 // Al elegir un encargado se cargan sus alumnos y se reinicia la tabla de líneas,
 // porque las líneas ya armadas pertenecían a los alumnos del encargado anterior.
 watch(idEncargadoElegido, async (id) => {
   alumnosDelEncargado.value = [];
-  lineas.value = [{ id_alumno: '', id_grado: null }];
+  lineas.value = [lineaVacia()];
   if (!id) return;
 
   cargandoAlumnos.value = true;
@@ -75,30 +81,50 @@ watch(idEncargadoElegido, async (id) => {
   }
 });
 
-// Solo para mostrar un monto estimado por línea: el backend recalcula todo
-// (incluyendo el descuento por pronto pago) al guardar.
+// Se muestran como ESTIMADO, con la misma regla que usa el backend al guardar
+// (fecha del pago <= fecha_limite del ciclo), para que el cajero vea el total
+// real antes de guardar y no "a ciegas". El backend vuelve a calcular todo de
+// todas formas: esto no reemplaza esa validación, solo evita sorpresas.
 const preciosEstimados = ref<PrecioInscripcionEstimado[]>([]);
+const descuentoCiclo = ref<DescuentoProntoPagoInscripcion | null>(null);
 
 watch(idCicloElegido, async (idCiclo) => {
   preciosEstimados.value = [];
+  descuentoCiclo.value = null;
   if (!idCiclo) return;
 
   try {
-    const response = await api.get('/precios-inscripcion', { params: { id_ciclo: idCiclo } });
-    preciosEstimados.value = response.data;
+    const [respuestaPrecios, respuestaDescuento] = await Promise.all([
+      api.get('/precios-inscripcion', { params: { id_ciclo: idCiclo } }),
+      api.get('/descuento-inscripcion', { params: { id_ciclo: idCiclo } }),
+    ]);
+    preciosEstimados.value = respuestaPrecios.data;
+    descuentoCiclo.value = respuestaDescuento.data;
   } catch {
     preciosEstimados.value = [];
+    descuentoCiclo.value = null;
   }
 });
 
+// true si, con la fecha actualmente elegida, aplicaría el descuento por pronto
+// pago configurado para el ciclo (misma comparación que hace el backend).
+function aplicaDescuentoProntoPago(): boolean {
+  const limite = descuentoCiclo.value?.fecha_limite;
+  return !!limite && !!fecha.value && fecha.value <= limite;
+}
+
+function descuentoProntoPagoEstimado(): number {
+  return aplicaDescuentoProntoPago() ? Number(descuentoCiclo.value?.monto_descuento ?? 0) : 0;
+}
+
 function agregarLinea() {
-  lineas.value.push({ id_alumno: '', id_grado: null });
+  lineas.value.push(lineaVacia());
 }
 
 function quitarLinea(indice: number) {
   lineas.value.splice(indice, 1);
   if (lineas.value.length === 0) {
-    lineas.value.push({ id_alumno: '', id_grado: null });
+    lineas.value.push(lineaVacia());
   }
 }
 
@@ -115,7 +141,12 @@ function alumnoYaUsado(idAlumno: string, indiceActual: number): boolean {
   return lineas.value.some((l, i) => i !== indiceActual && l.id_alumno === idAlumno);
 }
 
-const totalEstimado = computed(() => lineas.value.reduce((suma, l) => suma + montoEstimado(l.id_grado), 0));
+function subtotalEstimado(linea: LineaDetalleFormulario): number {
+  const monto = montoEstimado(linea.id_grado) - descuentoProntoPagoEstimado() - Number(linea.descuentoAdicional || 0);
+  return Math.max(0, monto);
+}
+
+const totalEstimado = computed(() => lineas.value.reduce((suma, l) => suma + subtotalEstimado(l), 0));
 
 const errorValidacion = computed(() => {
   if (!idEncargadoElegido.value) return 'Selecciona un encargado';
@@ -131,6 +162,13 @@ const errorValidacion = computed(() => {
       return 'Ese alumno ya está agregado en el pago';
     }
     alumnosVistos.add(linea.id_alumno);
+
+    if (Number(linea.descuentoAdicional || 0) < 0) {
+      return 'El descuento adicional no puede ser negativo';
+    }
+    if (Number(linea.descuentoAdicional || 0) > 0 && !linea.motivoDescuento.trim()) {
+      return 'Indica el motivo del descuento adicional en cada línea que lo tenga';
+    }
   }
   return null;
 });
@@ -148,6 +186,8 @@ function guardar() {
     .map((l) => ({
       id_alumno: l.id_alumno,
       id_grado: l.id_grado as number,
+      descuento_adicional: Number(l.descuentoAdicional || 0),
+      motivo_descuento: l.motivoDescuento.trim() || null,
     }));
 
   emit('guardar', {
@@ -169,9 +209,9 @@ function cerrar() {
 function limpiarFormulario() {
   limpiarBusquedaEncargado();
   alumnosDelEncargado.value = [];
-  fecha.value = new Date().toISOString().slice(0, 10);
+  fecha.value = fechaLocalHoy();
   idCicloElegido.value = props.ciclos.find((c) => c.estado === 'activo')?.id_ciclo ?? null;
-  lineas.value = [{ id_alumno: '', id_grado: null }];
+  lineas.value = [lineaVacia()];
   intentoGuardar.value = false;
 }
 
@@ -248,7 +288,11 @@ defineExpose({ cerrar });
             <tr>
               <th>Alumno</th>
               <th>Grado</th>
-              <th class="text-end">Monto estimado</th>
+              <th class="text-end">Monto</th>
+              <th class="text-end">Desc. pronto pago</th>
+              <th style="width: 130px" class="text-end">Desc. adicional (Q)</th>
+              <th style="width: 160px">Motivo del descuento adicional</th>
+              <th class="text-end">Subtotal</th>
               <th style="width: 40px"></th>
             </tr>
           </thead>
@@ -276,6 +320,31 @@ defineExpose({ cerrar });
                 </select>
               </td>
               <td class="text-end">Q{{ montoEstimado(linea.id_grado).toFixed(2) }}</td>
+              <td class="text-end">
+                <span v-if="descuentoProntoPagoEstimado() > 0" class="text-success">
+                  -Q{{ descuentoProntoPagoEstimado().toFixed(2) }}
+                </span>
+                <span v-else class="text-secondary">—</span>
+              </td>
+              <td>
+                <input
+                  v-model.number="linea.descuentoAdicional"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  class="form-control form-control-sm text-end"
+                />
+              </td>
+              <td>
+                <input
+                  v-model="linea.motivoDescuento"
+                  type="text"
+                  class="form-control form-control-sm"
+                  placeholder="Ej. hermanos"
+                  :required="Number(linea.descuentoAdicional || 0) > 0"
+                />
+              </td>
+              <td class="text-end fw-semibold">Q{{ subtotalEstimado(linea).toFixed(2) }}</td>
               <td class="text-center">
                 <button
                   type="button"
@@ -291,14 +360,15 @@ defineExpose({ cerrar });
           </tbody>
           <tfoot>
             <tr>
-              <td colspan="2" class="text-end fw-semibold">Total estimado</td>
+              <td colspan="6" class="text-end fw-semibold">Total estimado</td>
               <td class="text-end fw-semibold">Q{{ totalEstimado.toFixed(2) }}</td>
               <td></td>
             </tr>
           </tfoot>
         </table>
         <p class="text-secondary small mb-0">
-          El monto final y el descuento por pronto pago los calcula el sistema al guardar.
+          El total es un estimado con la fecha y los descuentos indicados; el sistema vuelve a
+          calcular todo al guardar.
         </p>
       </div>
     </div>

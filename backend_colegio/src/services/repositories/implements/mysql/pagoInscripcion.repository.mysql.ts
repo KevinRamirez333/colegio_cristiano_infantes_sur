@@ -11,6 +11,16 @@ const QUERY_CABECERA = `SELECT p.id_pago, p.id_encargado, p.id_ciclo, p.fecha, p
   INNER JOIN encargados e ON e.id_encargado = p.id_encargado
   INNER JOIN ciclo_escolar c ON c.id_ciclo = p.id_ciclo`;
 
+// El descuento adicional (ej. hermanos, caso especial) es manual y se suma al
+// descuento por pronto pago; nunca puede dejar el subtotal en negativo.
+function calcularSubtotal(montoBase: number, descuentoProntoPago: number, descuentoAdicional: number): number {
+  const subtotal = montoBase - descuentoProntoPago - descuentoAdicional;
+  if (subtotal < 0) {
+    throw new Error('La suma de los descuentos no puede ser mayor al monto de inscripción');
+  }
+  return subtotal;
+}
+
 export class PagoInscripcionRepositoryMySQL implements PagoInscripcionRepository {
   async crearPagoConDetalle(pago: PagoInscripcion, lineas: DetallePagoInscripcion[]): Promise<number> {
     const conexion = await connector.getConnection();
@@ -37,9 +47,17 @@ export class PagoInscripcionRepositoryMySQL implements PagoInscripcionRepository
         }
         const montoBase = Number(rows[0].monto);
         const descuento = aplicaDescuento ? montoDescuento : 0;
-        const subtotal = montoBase - descuento;
+        const descuentoAdicional = Number(linea.descuento_adicional ?? 0);
+        const subtotal = calcularSubtotal(montoBase, descuento, descuentoAdicional);
         total += subtotal;
-        lineasCalculadas.push({ ...linea, monto_base: montoBase, descuento, subtotal });
+        lineasCalculadas.push({
+          ...linea,
+          monto_base: montoBase,
+          descuento,
+          descuento_adicional: descuentoAdicional,
+          motivo_descuento: linea.motivo_descuento ?? null,
+          subtotal,
+        });
       }
 
       const queryPago = 'insert into pago_inscripciones (id_encargado, id_ciclo, fecha, total) values (?, ?, ?, ?)';
@@ -47,8 +65,17 @@ export class PagoInscripcionRepositoryMySQL implements PagoInscripcionRepository
       const idPago = resultPago.insertId;
 
       const queryDetalle = `insert into detalle_pago_inscripciones
-        (id_pago, id_alumno, id_grado, monto_base, descuento, subtotal) values ?`;
-      const values = lineasCalculadas.map((l) => [idPago, l.id_alumno, l.id_grado, l.monto_base, l.descuento, l.subtotal]);
+        (id_pago, id_alumno, id_grado, monto_base, descuento, descuento_adicional, motivo_descuento, subtotal) values ?`;
+      const values = lineasCalculadas.map((l) => [
+        idPago,
+        l.id_alumno,
+        l.id_grado,
+        l.monto_base,
+        l.descuento,
+        l.descuento_adicional,
+        l.motivo_descuento,
+        l.subtotal,
+      ]);
       await conexion.query(queryDetalle, [values]);
 
       await conexion.commit();
@@ -81,7 +108,7 @@ export class PagoInscripcionRepositoryMySQL implements PagoInscripcionRepository
     const [filasCabecera]: any = await connector.query(queryCabecera, [id]);
     if (filasCabecera.length === 0) return null;
     const queryDetalle = `SELECT d.id_detalle, d.id_pago, d.id_alumno, d.id_grado,
-      d.monto_base, d.descuento, d.subtotal,
+      d.monto_base, d.descuento, d.descuento_adicional, d.motivo_descuento, d.subtotal,
       CONCAT(a.nombre, ' ', a.apellido) AS alumno,
       g.nombre AS grado
       FROM detalle_pago_inscripciones d

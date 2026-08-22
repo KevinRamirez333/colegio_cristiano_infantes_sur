@@ -13,7 +13,9 @@ export interface PagoInscripcion {
   ciclo_descripcion: string | null;
 }
 
-/** Una línea del detalle de un pago ya guardado. */
+/** Una línea del detalle de un pago ya guardado. `descuento` es el descuento por pronto
+ *  pago (automático); `descuento_adicional` es un descuento MANUAL (ej. hermanos, caso
+ *  especial) decidido caso por caso al cobrar, con `motivo_descuento` obligatorio si es > 0. */
 export interface DetallePagoInscripcion {
   id_detalle: number;
   id_pago: number;
@@ -21,6 +23,8 @@ export interface DetallePagoInscripcion {
   id_grado: number;
   monto_base: number;
   descuento: number;
+  descuento_adicional: number;
+  motivo_descuento: string | null;
   subtotal: number;
   alumno: string;
   grado: string;
@@ -72,10 +76,22 @@ export interface PrecioInscripcionEstimado {
   monto: number | null;
 }
 
-/** Fila editable de la tabla dinámica del modal de creación. */
+/** Descuento por pronto pago configurado para el ciclo (GET /descuento-inscripcion?id_ciclo=X).
+ *  Se usa solo para ESTIMAR en el modal si aplicará según la fecha elegida; el backend
+ *  vuelve a calcularlo al guardar, esto no reemplaza esa validación. */
+export interface DescuentoProntoPagoInscripcion {
+  id_ciclo: number;
+  fecha_limite: string | null;
+  monto_descuento: number;
+}
+
+/** Fila editable de la tabla dinámica del modal de creación. El descuento adicional es
+ *  100% manual: siempre inicia en 0, no hay ningún valor sugerido/precargado. */
 export interface LineaDetalleFormulario {
   id_alumno: string;
   id_grado: number | null;
+  descuentoAdicional: number;
+  motivoDescuento: string;
 }
 
 /** Payload que espera POST /pagos-inscripciones. */
@@ -83,5 +99,10 @@ export interface DatosNuevoPagoInscripcion {
   id_encargado: number;
   id_ciclo: number;
   fecha: string;
-  detalle: { id_alumno: string; id_grado: number }[];
+  detalle: {
+    id_alumno: string;
+    id_grado: number;
+    descuento_adicional?: number;
+    motivo_descuento?: string | null;
+  }[];
 }

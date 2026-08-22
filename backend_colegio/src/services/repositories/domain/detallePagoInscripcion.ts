@@ -5,6 +5,10 @@ export interface DetallePagoInscripcion {
   id_grado: number;
   monto_base?: number;
   descuento?: number;
+  // Descuento manual adicional (ej. hermanos, caso especial), decidido caso por caso
+  // por quien cobra. Se suma al descuento por pronto pago, no lo reemplaza.
+  descuento_adicional?: number;
+  motivo_descuento?: string | null;
   subtotal?: number;
   alumno?: string;
   grado?: string;

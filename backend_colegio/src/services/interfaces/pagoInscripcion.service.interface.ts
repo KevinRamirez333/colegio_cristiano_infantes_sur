@@ -3,6 +3,10 @@ import { PagoInscripcion, PagoInscripcionConDetalle } from '../repositories/doma
 export interface LineaPagoInscripcion {
   id_alumno: string;
   id_grado: number;
+  // Descuento manual adicional (ej. hermanos, caso especial): monto libre decidido por
+  // quien cobra, no automático. Si viene > 0, motivo_descuento es obligatorio.
+  descuento_adicional?: number;
+  motivo_descuento?: string | null;
 }
 
 export interface PagoInscripcionServiceInterface {

@@ -7,9 +7,8 @@ export interface PrecioInscripcionPorGrado {
   monto: number | null;
 }
 
-/** Catálogo de grados activos (GET /grados), usado solo para conocer el id_nivel de cada
- *  grado y así poder ofrecer "aplicar el mismo precio a todo el nivel" — el endpoint de
- *  precios no expone id_nivel. */
+/** Catálogo de grados activos (GET /grados). Trae id_nivel/nivel, que el endpoint de
+ *  precios no expone, para poder agrupar/filtrar por nivel en el modal de creación. */
 export interface GradoConNivel {
   id_grado: number;
   id_nivel: number;
@@ -18,9 +17,22 @@ export interface GradoConNivel {
   nivel: string;
 }
 
-/** Forma que expone GET /descuento-inscripcion?id_ciclo=X. */
+/** Nivel educativo disponible para "aplicar a todo un nivel" (derivado de GradoConNivel). */
+export interface NivelOpcion {
+  id_nivel: number;
+  nombre: string;
+}
+
+/** Forma que expone GET /descuento-inscripcion?id_ciclo=X. Es UNA sola fila por ciclo
+ *  (no por grado): el descuento por pronto pago es compartido por todos los grados. */
 export interface DescuentoInscripcion {
   id_ciclo: number;
+  fecha_limite: string | null;
+  monto_descuento: number;
+}
+
+/** Datos que emite ConfigurarDescuentoInscripcion.vue. */
+export interface DatosDescuentoInscripcion {
   fecha_limite: string | null;
   monto_descuento: number;
 }
@@ -31,4 +43,16 @@ export interface CicloOpcion {
   anio: number;
   descripcion: string | null;
   estado: 'activo' | 'cerrado';
+}
+
+/** Datos que emite CrearPrecioInscripcion.vue: una línea por cada grado a guardar
+ *  (una sola si es un grado puntual, varias si se aplicó a todo un nivel). */
+export interface DatosNuevoPrecioInscripcion {
+  lineas: { id_grado: number; monto: number }[];
+}
+
+/** Datos que emite EditarPrecioInscripcion.vue: siempre un único grado. */
+export interface DatosEdicionPrecioInscripcion {
+  id_grado: number;
+  monto: number;
 }

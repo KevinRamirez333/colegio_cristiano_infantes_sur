@@ -603,6 +603,14 @@ CREATE TABLE detalle_pago_inscripciones (
 -- El control de "ya tiene un pago activo para este ciclo" se hace a nivel de
 -- service (existePagoActivoParaAlumnoYCiclo), igual que en pagoActividad.
 
+-- Descuento adicional MANUAL por línea (ej. hermanos, caso especial): monto
+-- libre decidido caso por caso por quien cobra, no una regla automática ni
+-- configurable por ciclo. Se SUMA al descuento por pronto pago (`descuento`),
+-- no lo reemplaza. motivo_descuento es obligatorio (a nivel de service) cuando
+-- descuento_adicional > 0, para dejar constancia de por qué se otorgó.
+ALTER TABLE detalle_pago_inscripciones ADD COLUMN descuento_adicional DECIMAL(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE detalle_pago_inscripciones ADD COLUMN motivo_descuento VARCHAR(200) NULL;
+
 -- Catálogo de precios de inscripción por grado y ciclo (se cobra por
 -- adelantado, antes de que el ciclo esté activo). Granular por grado (no por
 -- nivel educativo) para no perder flexibilidad si a futuro un grado necesita
