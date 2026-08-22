@@ -10,6 +10,8 @@ export interface PagoInscripcion {
   encargado?: string;
   ciclo_anio?: number;
   ciclo_descripcion?: string | null;
+  // Nombres de los alumnos del detalle, separados por coma (ver QUERY_CABECERA).
+  alumnos?: string | null;
 }
 
 export interface PagoInscripcionConDetalle extends PagoInscripcion {

@@ -11,6 +11,7 @@ import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearPagoInscripcion from './CrearPagoInscripcion.vue';
 import DetallePagoInscripcion from './DetallePagoInscripcion.vue';
 import type {
+  AlumnoOpcion,
   CicloOpcion,
   DatosNuevoPagoInscripcion,
   EncargadoOpcion,
@@ -47,6 +48,7 @@ async function cargarPagos() {
 const encargados = ref<EncargadoOpcion[]>([]);
 const ciclos = ref<CicloOpcion[]>([]);
 const grados = ref<GradoCatalogo[]>([]);
+const alumnos = ref<AlumnoOpcion[]>([]);
 
 async function cargarEncargados() {
   try {
@@ -54,6 +56,17 @@ async function cargarEncargados() {
     encargados.value = response.data.filter((e: any) => e.estado === 'activo');
   } catch {
     encargados.value = [];
+  }
+}
+
+// Para el modo "buscar por alumno" del modal de creación (cuando no se tiene a
+// mano el nombre del encargado que va a pagar).
+async function cargarAlumnos() {
+  try {
+    const response = await api.get('/alumnos');
+    alumnos.value = response.data.filter((a: AlumnoOpcion) => a.estado === 'activo');
+  } catch {
+    alumnos.value = [];
   }
 }
 
@@ -86,6 +99,7 @@ onMounted(() => {
     cargarEncargados();
     cargarCiclos();
     cargarGrados();
+    cargarAlumnos();
   }
 });
 
@@ -94,7 +108,8 @@ const filtroEstado = ref('');
 
 const pagosFiltrados = computed(() =>
   pagos.value.filter((p) => {
-    const coincideTexto = p.encargado.toLowerCase().includes(busqueda.value.toLowerCase());
+    const texto = `${p.encargado} ${p.alumnos ?? ''}`.toLowerCase();
+    const coincideTexto = texto.includes(busqueda.value.toLowerCase());
     const coincideEstado = !filtroEstado.value || p.estado === filtroEstado.value;
     return coincideTexto && coincideEstado;
   }),
@@ -189,7 +204,7 @@ async function confirmarAnulacion() {
 
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div v-if="permisosService.puede(MODULO, 'ver')" class="d-flex flex-wrap gap-2">
-          <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por encargado…" />
+          <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por encargado o alumno…" />
           <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
             <option value="">Todos los estados</option>
             <option value="activo">Activos</option>
@@ -218,7 +233,7 @@ async function confirmarAnulacion() {
       <TablaListado
         :items="pagosFiltrados"
         :cargando="cargando"
-        :cantidad-columnas="6"
+        :cantidad-columnas="7"
         nombre-entidad-plural="pagos"
         :total-sin-filtrar="pagos.length"
         :total-activos="totalActivos"
@@ -229,6 +244,7 @@ async function confirmarAnulacion() {
           <tr>
             <th>Fecha</th>
             <th>Encargado</th>
+            <th>Alumnos</th>
             <th>Ciclo</th>
             <th class="text-end">Total</th>
             <th>Estado</th>
@@ -239,6 +255,7 @@ async function confirmarAnulacion() {
           <tr>
             <td>{{ formatearFecha(pago.fecha) }}</td>
             <td class="fw-semibold text-dark">{{ pago.encargado }}</td>
+            <td>{{ pago.alumnos || '—' }}</td>
             <td>{{ pago.ciclo_descripcion || pago.ciclo_anio }}</td>
             <td class="text-end">Q{{ Number(pago.total).toFixed(2) }}</td>
             <td>
@@ -282,6 +299,7 @@ async function confirmarAnulacion() {
       :encargados="encargados"
       :ciclos="ciclos"
       :grados="grados"
+      :alumnos="alumnos"
       :guardando="guardandoCreacion"
       :error="errorCreacion"
       @guardar="onGuardarPago"

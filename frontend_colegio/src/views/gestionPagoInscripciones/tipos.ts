@@ -11,6 +11,8 @@ export interface PagoInscripcion {
   encargado: string;
   ciclo_anio: number;
   ciclo_descripcion: string | null;
+  // Nombres de los alumnos del detalle, separados por coma.
+  alumnos: string | null;
 }
 
 /** Una línea del detalle de un pago ya guardado. `descuento` es el descuento por pronto
@@ -47,6 +49,25 @@ export interface AlumnoDeEncargado {
   nombre: string;
   apellido: string;
   estado?: 'activo' | 'inactivo';
+}
+
+/** Catálogo completo de alumnos activos (GET /alumnos), para el modo "buscar por
+ *  alumno" del modal de creación (cuando no se tiene a mano el nombre del encargado). */
+export interface AlumnoOpcion {
+  id_alumno: string;
+  nombre: string;
+  apellido: string;
+  estado: 'activo' | 'inactivo';
+}
+
+/** Encargado vinculado a un alumno (GET /alumnos/:id/encargados). Un alumno puede
+ *  tener más de uno (ej. padre y madre) — el modal deja elegir cuál si aplica. */
+export interface EncargadoDeAlumno {
+  id_encargado: number;
+  nombre: string;
+  apellido: string;
+  telefono?: string | null;
+  estado: 'activo' | 'inactivo';
 }
 
 /** Catálogo de grados activos disponible para elegir en cada línea (GET /grados). */

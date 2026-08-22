@@ -8,9 +8,11 @@ import { cerrarModal } from '@/utils/modal';
 import { fechaLocalHoy } from '@/utils/fechaLocal';
 import type {
   AlumnoDeEncargado,
+  AlumnoOpcion,
   CicloOpcion,
   DatosNuevoPagoInscripcion,
   DescuentoProntoPagoInscripcion,
+  EncargadoDeAlumno,
   EncargadoOpcion,
   GradoCatalogo,
   LineaDetalleFormulario,
@@ -22,6 +24,7 @@ const props = withDefaults(
     encargados: EncargadoOpcion[];
     ciclos: CicloOpcion[];
     grados: GradoCatalogo[];
+    alumnos: AlumnoOpcion[];
     guardando?: boolean;
     error?: string | null;
   }>(),
@@ -51,6 +54,76 @@ const {
 function seleccionarEncargado(encargado: EncargadoOpcion) {
   textoEncargadoBuscado.value = obtenerTextoEncargado(encargado);
 }
+
+// Modo alterno para cuando no se tiene a mano el nombre del encargado: se busca
+// por el nombre del alumno y el sistema resuelve su(s) encargado(s) vinculados.
+const buscarPorAlumno = ref(false);
+
+const alumnosRef = computed(() => props.alumnos);
+const {
+  textoBuscado: textoAlumnoBuscado,
+  idElegido: idAlumnoBuscadoElegido,
+  opcionesFiltradas: alumnosFiltrados,
+  obtenerTexto: obtenerTextoAlumnoBuscado,
+  limpiar: limpiarBusquedaAlumnoBuscado,
+} = crearBuscadorListado(
+  alumnosRef,
+  (a) => a.id_alumno,
+  (a) => `${a.nombre} ${a.apellido}`,
+);
+
+function seleccionarAlumnoBuscado(alumno: AlumnoOpcion) {
+  textoAlumnoBuscado.value = obtenerTextoAlumnoBuscado(alumno);
+}
+
+// Al desactivar el modo, se limpia todo lo relacionado (incluido el encargado
+// ya resuelto): si lo vuelve a activar o busca a mano, debe partir de cero.
+watch(buscarPorAlumno, (activo) => {
+  if (activo) return;
+  limpiarBusquedaAlumnoBuscado();
+  encargadosDelAlumno.value = [];
+  limpiarBusquedaEncargado();
+});
+
+// Encargado(s) vinculados al alumno buscado. Si es exactamente uno, se resuelve
+// solo; si hay varios (ej. papá y mamá), el cajero elige cuál usar más abajo.
+const encargadosDelAlumno = ref<EncargadoDeAlumno[]>([]);
+const cargandoEncargadosDelAlumno = ref(false);
+const alumnoAPreseleccionar = ref<string | null>(null);
+
+watch(idAlumnoBuscadoElegido, async (idAlumno) => {
+  encargadosDelAlumno.value = [];
+  limpiarBusquedaEncargado();
+  if (!idAlumno) return;
+
+  cargandoEncargadosDelAlumno.value = true;
+  try {
+    const response = await api.get(`/alumnos/${idAlumno}/encargados`);
+    const activos: EncargadoDeAlumno[] = response.data.filter((e: EncargadoDeAlumno) => e.estado === 'activo');
+    encargadosDelAlumno.value = activos;
+    alumnoAPreseleccionar.value = idAlumno;
+    if (activos.length === 1 && activos[0]) {
+      resolverEncargado(activos[0]);
+    }
+  } catch {
+    encargadosDelAlumno.value = [];
+  } finally {
+    cargandoEncargadosDelAlumno.value = false;
+  }
+});
+
+function resolverEncargado(encargado: EncargadoDeAlumno) {
+  textoEncargadoBuscado.value = `${encargado.nombre} ${encargado.apellido}`;
+  idEncargadoElegido.value = encargado.id_encargado;
+}
+
+// Cuando hay varios encargados candidatos y el cajero elige uno del <select>,
+// refleja el nombre en el campo (deshabilitado) de Encargado.
+watch(idEncargadoElegido, (id) => {
+  if (!buscarPorAlumno.value || encargadosDelAlumno.value.length <= 1) return;
+  const encontrado = encargadosDelAlumno.value.find((e) => e.id_encargado === id);
+  if (encontrado) textoEncargadoBuscado.value = `${encontrado.nombre} ${encontrado.apellido}`;
+});
 
 const alumnosDelEncargado = ref<AlumnoDeEncargado[]>([]);
 const cargandoAlumnos = ref(false);
@@ -86,6 +159,8 @@ const cicloActivoTexto = computed(() => {
 
 // Al elegir un encargado se cargan sus alumnos y se reinicia la tabla de líneas,
 // porque las líneas ya armadas pertenecían a los alumnos del encargado anterior.
+// Si se llegó aquí desde "buscar por alumno" (alumnoAPreseleccionar), la primera
+// línea se deja lista con ese alumno ya elegido.
 watch(idEncargadoElegido, async (id) => {
   alumnosDelEncargado.value = [];
   lineas.value = [lineaVacia()];
@@ -95,6 +170,10 @@ watch(idEncargadoElegido, async (id) => {
   try {
     const response = await api.get(`/encargados/${id}/alumnos`);
     alumnosDelEncargado.value = response.data;
+    if (alumnoAPreseleccionar.value) {
+      lineas.value = [{ ...lineaVacia(), id_alumno: alumnoAPreseleccionar.value }];
+      alumnoAPreseleccionar.value = null;
+    }
   } catch {
     alumnosDelEncargado.value = [];
   } finally {
@@ -248,6 +327,9 @@ function cerrar() {
 // descuento por pronto pago).
 function limpiarFormulario() {
   limpiarBusquedaEncargado();
+  buscarPorAlumno.value = false;
+  limpiarBusquedaAlumnoBuscado();
+  encargadosDelAlumno.value = [];
   alumnosDelEncargado.value = [];
   fecha.value = fechaLocalHoy();
   idCicloElegido.value = props.ciclos.find((c) => c.estado === 'activo')?.id_ciclo ?? null;
@@ -280,6 +362,51 @@ defineExpose({ cerrar });
     :guardando="guardando"
     @guardar="guardar"
   >
+    <div class="form-check form-switch mb-3">
+      <input
+        id="switchBuscarPorAlumno"
+        v-model="buscarPorAlumno"
+        class="form-check-input"
+        type="checkbox"
+        role="switch"
+      />
+      <label class="form-check-label small" for="switchBuscarPorAlumno">
+        ¿Necesita hacer la búsqueda por alumno?
+      </label>
+    </div>
+
+    <div v-if="buscarPorAlumno" class="mb-3">
+      <label class="etiqueta-campo form-label">Buscar por Alumno <span class="text-danger">*</span></label>
+      <CampoAutocompletado
+        v-model="textoAlumnoBuscado"
+        :opciones="alumnosFiltrados"
+        :obtener-texto="obtenerTextoAlumnoBuscado"
+        placeholder="Escribe para buscar un alumno…"
+        ancho-maximo="100%"
+        @seleccionar="seleccionarAlumnoBuscado"
+      />
+      <div v-if="idAlumnoBuscadoElegido" class="small mt-1">
+        <span v-if="cargandoEncargadosDelAlumno" class="text-secondary">Buscando encargado…</span>
+        <span v-else-if="encargadosDelAlumno.length === 0" class="text-danger">
+          Este alumno no tiene un encargado activo vinculado.
+        </span>
+        <template v-else-if="encargadosDelAlumno.length > 1">
+          <label class="etiqueta-campo form-label mt-2 mb-1">
+            Este alumno tiene varios encargados. ¿Con cuál se registra el pago?
+          </label>
+          <select v-model.number="idEncargadoElegido" class="form-select form-select-sm" style="max-width: 320px">
+            <option :value="null" disabled>Selecciona…</option>
+            <option v-for="enc in encargadosDelAlumno" :key="enc.id_encargado" :value="enc.id_encargado">
+              {{ enc.nombre }} {{ enc.apellido }}
+            </option>
+          </select>
+        </template>
+        <span v-else class="text-success">
+          Encargado encontrado: {{ encargadosDelAlumno[0]?.nombre }} {{ encargadosDelAlumno[0]?.apellido }}
+        </span>
+      </div>
+    </div>
+
     <div class="row">
       <div class="col-12 col-md-5 mb-3">
         <label class="etiqueta-campo form-label"
@@ -291,6 +418,7 @@ defineExpose({ cerrar });
           :obtener-texto="obtenerTextoEncargado"
           placeholder="Escribe para buscar un encargado…"
           ancho-maximo="100%"
+          :disabled="buscarPorAlumno"
           @seleccionar="seleccionarEncargado"
         />
       </div>

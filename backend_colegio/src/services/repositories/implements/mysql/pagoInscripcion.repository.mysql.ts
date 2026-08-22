@@ -3,10 +3,17 @@ import { PagoInscripcion, PagoInscripcionConDetalle } from '../../domain/pagoIns
 import { DetallePagoInscripcion } from '../../domain/detallePagoInscripcion';
 import connector from '../../../../common/persistence/persistence.mysql';
 
+// alumnos: mismo patrón de subconsulta GROUP_CONCAT que ya usan alumnos.encargados
+// y encargados.alumnos, para mostrar "a quién se le cobró" en el listado sin tener
+// que abrir el detalle de cada pago.
 const QUERY_CABECERA = `SELECT p.id_pago, p.id_encargado, p.id_ciclo, p.fecha, p.total,
   CASE WHEN p.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
   CONCAT(e.nombre, ' ', e.apellido) AS encargado,
-  c.anio AS ciclo_anio, c.descripcion AS ciclo_descripcion
+  c.anio AS ciclo_anio, c.descripcion AS ciclo_descripcion,
+  (SELECT GROUP_CONCAT(CONCAT(al.nombre, ' ', al.apellido) SEPARATOR ', ')
+   FROM detalle_pago_inscripciones d
+   INNER JOIN alumnos al ON al.id_alumno = d.id_alumno
+   WHERE d.id_pago = p.id_pago) AS alumnos
   FROM pago_inscripciones p
   INNER JOIN encargados e ON e.id_encargado = p.id_encargado
   INNER JOIN ciclo_escolar c ON c.id_ciclo = p.id_ciclo`;

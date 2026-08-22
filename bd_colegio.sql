@@ -647,7 +647,7 @@ CREATE TABLE descuento_inscripcion (
     CONSTRAINT pk_descuento_inscripcion PRIMARY KEY (id_ciclo),
     CONSTRAINT fk_di_ciclo FOREIGN KEY (id_ciclo) REFERENCES ciclo_escolar(id_ciclo)
 );
-
+select * from pago_inscripciones;
 CREATE TABLE pagos_libros (
     id_pago      INT AUTO_INCREMENT,
     id_alumno    varchar(20)           NOT NULL,
