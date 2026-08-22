@@ -63,6 +63,19 @@ function lineaVacia(): LineaDetalleFormulario {
 const lineas = ref<LineaDetalleFormulario[]>([lineaVacia()]);
 const intentoGuardar = ref(false);
 
+// Los inputs de descuento adicional/motivo por línea quedan ocultos hasta que
+// se activa este switch (va al final del modal). Al desactivarlo se limpian
+// los valores ya escritos, para no enviar por accidente un descuento que ya
+// no se ve en pantalla.
+const aplicarDescuentoAdicional = ref(false);
+watch(aplicarDescuentoAdicional, (activo) => {
+  if (activo) return;
+  for (const linea of lineas.value) {
+    linea.descuentoAdicional = 0;
+    linea.motivoDescuento = '';
+  }
+});
+
 // No puede haber más de un ciclo activo a la vez, así que este campo no se
 // deja elegir: siempre es el ciclo activo (evita registrar por error un pago
 // contra otro ciclo).
@@ -128,6 +141,12 @@ const descuentoProntoPagoEstimado = computed(() =>
 // Se oculta la columna entera cuando no aplica, para no ocupar espacio con un
 // "—" en cada fila.
 const mostrarColumnaProntoPago = computed(() => descuentoProntoPagoEstimado.value > 0);
+
+// Alumno + Grado + Monto siempre están, más las columnas que estén visibles
+// en este momento (pronto pago es 1 columna, descuento adicional son 2).
+const colspanTotalEstimado = computed(
+  () => 3 + (mostrarColumnaProntoPago.value ? 1 : 0) + (aplicarDescuentoAdicional.value ? 2 : 0),
+);
 
 function agregarLinea() {
   lineas.value.push(lineaVacia());
@@ -233,6 +252,7 @@ function limpiarFormulario() {
   fecha.value = fechaLocalHoy();
   idCicloElegido.value = props.ciclos.find((c) => c.estado === 'activo')?.id_ciclo ?? null;
   lineas.value = [lineaVacia()];
+  aplicarDescuentoAdicional.value = false;
   intentoGuardar.value = false;
 }
 
@@ -308,8 +328,10 @@ defineExpose({ cerrar });
               <th>Grado</th>
               <th class="text-end">Monto</th>
               <th v-if="mostrarColumnaProntoPago" style="width: 110px">Desc. pronto pago</th>
-              <th style="width: 130px">Desc. adicional</th>
-              <th style="width: 160px">Motivo del descuento adicional</th>
+              <template v-if="aplicarDescuentoAdicional">
+                <th style="width: 130px">Desc. adicional</th>
+                <th style="width: 160px">Motivo del descuento adicional</th>
+              </template>
               <th class="text-end">Subtotal</th>
               <th style="width: 40px"></th>
             </tr>
@@ -346,44 +368,46 @@ defineExpose({ cerrar });
               <td v-if="mostrarColumnaProntoPago" class="text-success">
                 -Q{{ descuentoProntoPagoEstimado.toFixed(2) }}
               </td>
-              <td>
-                <input
-                  v-model.number="linea.descuentoAdicional"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  class="form-control form-control-sm"
-                />
-              </td>
-              <td>
-                <!-- Campos señuelo para engañar al autocompletado del navegador -->
-                <input
-                  type="text"
-                  name="falsausernameremembered"
-                  style="width: 0; height: 0; position: absolute; opacity: 0; overflow: hidden; z-index: -1"
-                  tabindex="-1"
-                />
-                <input
-                  type="password"
-                  name="falsapasswordremembered"
-                  style="width: 0; height: 0; position: absolute; opacity: 0; overflow: hidden; z-index: -1"
-                  tabindex="-1"
-                />
-                <input
-                  v-model="linea.motivoDescuento"
-                  type="text"
-                  class="form-control form-control-sm"
-                  placeholder="Ej. hermanos"
-                  :required="Number(linea.descuentoAdicional || 0) > 0"
-                  autocomplete="off"
-                  autocorrect="off"
-                  autocapitalize="off"
-                  spellcheck="false"
-                  data-form-type="other"
-                  data-lpignore="true"
-                  data-1p-ignore
-                />
-              </td>
+              <template v-if="aplicarDescuentoAdicional">
+                <td>
+                  <input
+                    v-model.number="linea.descuentoAdicional"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    class="form-control form-control-sm"
+                  />
+                </td>
+                <td>
+                  <!-- Campos señuelo para engañar al autocompletado del navegador -->
+                  <input
+                    type="text"
+                    name="falsausernameremembered"
+                    style="width: 0; height: 0; position: absolute; opacity: 0; overflow: hidden; z-index: -1"
+                    tabindex="-1"
+                  />
+                  <input
+                    type="password"
+                    name="falsapasswordremembered"
+                    style="width: 0; height: 0; position: absolute; opacity: 0; overflow: hidden; z-index: -1"
+                    tabindex="-1"
+                  />
+                  <input
+                    v-model="linea.motivoDescuento"
+                    type="text"
+                    class="form-control form-control-sm"
+                    placeholder="Ej. hermanos"
+                    :required="Number(linea.descuentoAdicional || 0) > 0"
+                    autocomplete="off"
+                    autocorrect="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    data-form-type="other"
+                    data-lpignore="true"
+                    data-1p-ignore
+                  />
+                </td>
+              </template>
               <td class="text-end fw-semibold">Q{{ subtotalEstimado(linea).toFixed(2) }}</td>
               <td class="text-center">
                 <button
@@ -400,7 +424,7 @@ defineExpose({ cerrar });
           </tbody>
           <tfoot>
             <tr>
-              <td :colspan="mostrarColumnaProntoPago ? 6 : 5" class="text-end fw-semibold">Total estimado</td>
+              <td :colspan="colspanTotalEstimado" class="text-end fw-semibold">Total estimado</td>
               <td class="text-end fw-semibold">Q{{ totalEstimado.toFixed(2) }}</td>
               <td></td>
             </tr>
@@ -410,6 +434,19 @@ defineExpose({ cerrar });
           El total es un estimado con la fecha y los descuentos indicados; el sistema vuelve a
           calcular todo al guardar.
         </p>
+
+        <div class="form-check form-switch mt-3">
+          <input
+            id="switchDescuentoAdicionalPago"
+            v-model="aplicarDescuentoAdicional"
+            class="form-check-input"
+            type="checkbox"
+            role="switch"
+          />
+          <label class="form-check-label small" for="switchDescuentoAdicionalPago">
+            ¿Se aplicará un descuento adicional?
+          </label>
+        </div>
       </div>
     </div>
   </ModalBase>
