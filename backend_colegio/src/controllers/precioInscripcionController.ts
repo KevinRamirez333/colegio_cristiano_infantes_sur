@@ -1,0 +1,42 @@
+import { GET, PUT, route } from 'awilix-express';
+import { PrecioInscripcionRepository } from '../services/repositories/precioInscripcion.repository';
+
+@route('/precios-inscripcion')
+export class PrecioInscripcionController {
+  constructor(private precioInscripcionRepository: PrecioInscripcionRepository) {}
+
+  @GET()
+  public async obtenerPrecios(req: any, res: any) {
+    try {
+      const idCiclo = parseInt(req.query.id_ciclo);
+      if (!idCiclo) {
+        res.status(400).send({ message: 'El id_ciclo es requerido' });
+        return;
+      }
+      const precios = await this.precioInscripcionRepository.obtenerPreciosPorCiclo(idCiclo);
+      res.status(200).send(precios);
+    } catch (error) {
+      res.status(500).send({ message: 'Error al obtener los precios de inscripción' });
+    }
+  }
+
+  @PUT()
+  public async guardarPrecio(req: any, res: any) {
+    try {
+      const { id_grado, id_ciclo, monto } = req.body;
+      if (!id_grado || !id_ciclo) {
+        res.status(400).send({ message: 'El grado y el ciclo son requeridos' });
+        return;
+      }
+      if (monto === undefined || monto === null || Number(monto) < 0) {
+        res.status(400).send({ message: 'El monto debe ser mayor o igual a 0' });
+        return;
+      }
+      await this.precioInscripcionRepository.guardarPrecio(id_grado, id_ciclo, Number(monto));
+      res.status(200).send({ message: 'Precio de inscripción guardado exitosamente' });
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+}

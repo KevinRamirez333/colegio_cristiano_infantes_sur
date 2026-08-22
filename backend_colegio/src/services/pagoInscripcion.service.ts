@@ -1,0 +1,82 @@
+import {
+  PagoInscripcionServiceInterface,
+  LineaPagoInscripcion,
+} from './interfaces/pagoInscripcion.service.interface';
+import { PagoInscripcionRepository } from './repositories/pagoInscripcion.repository';
+import { EncargadoRepository } from './repositories/encargado.repository';
+import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
+import { PagoInscripcion, PagoInscripcionConDetalle } from './repositories/domain/pagoInscripcion';
+
+export class PagoInscripcionService implements PagoInscripcionServiceInterface {
+  constructor(
+    private pagoInscripcionRepository: PagoInscripcionRepository,
+    private encargadoRepository: EncargadoRepository,
+    private cicloEscolarRepository: CicloEscolarRepository,
+  ) {}
+
+  async crearPago(
+    idEncargado: number,
+    idCiclo: number,
+    fecha: string,
+    detalle: LineaPagoInscripcion[],
+  ): Promise<number> {
+    if (!idEncargado) throw new Error('El encargado es requerido');
+    if (!idCiclo) throw new Error('El ciclo escolar es requerido');
+    if (!fecha) throw new Error('La fecha del pago es requerida');
+    if (!Array.isArray(detalle) || detalle.length === 0) throw new Error('Debe incluir al menos una línea de detalle');
+
+    const encargado = await this.encargadoRepository.obtenerEncargadoPorId(idEncargado);
+    if (!encargado) throw new Error('Encargado no encontrado');
+
+    const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
+    if (!ciclo) throw new Error('Ciclo escolar no encontrado');
+
+    for (const linea of detalle) {
+      if (!linea.id_alumno || !linea.id_grado) throw new Error('Cada línea debe indicar el alumno y el grado');
+    }
+
+    // Verifica que cada alumno del detalle realmente pertenezca a ese encargado
+    const alumnosDelEncargado = await this.encargadoRepository.obtenerAlumnosDeEncargado(idEncargado);
+    for (const linea of detalle) {
+      const perteneceAlEncargado = alumnosDelEncargado.some((alumno) => alumno.id_alumno === linea.id_alumno);
+      if (!perteneceAlEncargado) throw new Error(`El alumno ${linea.id_alumno} no pertenece al encargado indicado`);
+    }
+
+    // Evita líneas duplicadas (mismo alumno) dentro del mismo pago
+    const alumnosVistos = new Set<string>();
+    for (const linea of detalle) {
+      if (alumnosVistos.has(linea.id_alumno)) throw new Error(`El alumno ${linea.id_alumno} está duplicado en este pago`);
+      alumnosVistos.add(linea.id_alumno);
+    }
+
+    // Evita doble pago de inscripción: mismo alumno con un pago activo ya registrado para este ciclo
+    for (const linea of detalle) {
+      const yaPago = await this.pagoInscripcionRepository.existePagoActivoParaAlumnoYCiclo(linea.id_alumno, idCiclo);
+      if (yaPago) {
+        throw new Error(`El alumno ${linea.id_alumno} ya tiene un pago de inscripción activo para este ciclo`);
+      }
+    }
+
+    return await this.pagoInscripcionRepository.crearPagoConDetalle(
+      { id_encargado: idEncargado, id_ciclo: idCiclo, fecha } as PagoInscripcion,
+      detalle.map((linea) => ({ id_alumno: linea.id_alumno, id_grado: linea.id_grado })),
+    );
+  }
+
+  async obtenerPagos(): Promise<PagoInscripcion[]> {
+    return await this.pagoInscripcionRepository.obtenerPagos();
+  }
+
+  async obtenerPagoConDetalle(id: number): Promise<PagoInscripcionConDetalle | null> {
+    if (!id) throw new Error('El id del pago es requerido');
+    return await this.pagoInscripcionRepository.obtenerPagoConDetalle(id);
+  }
+
+  async anularPago(id: number): Promise<void> {
+    if (!id) throw new Error('El id del pago es requerido');
+    const pagoExistente = await this.pagoInscripcionRepository.obtenerPagoPorId(id);
+    if (!pagoExistente) throw new Error('Pago no encontrado');
+    if (pagoExistente.estado !== 'activo') throw new Error('Este pago ya fue anulado.');
+    await this.pagoInscripcionRepository.anularPago(id);
+  }
+}

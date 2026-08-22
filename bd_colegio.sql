@@ -557,6 +557,102 @@ CREATE TABLE detalle_pago_actividad (
     CONSTRAINT fk_da_actividad  FOREIGN KEY (id_actividad) REFERENCES actividades(id_actividad),
     CONSTRAINT fk_da_alumno     FOREIGN KEY (id_alumno)    REFERENCES alumnos(id_alumno)
 );
+-- Requerimiento 15: Pago de inscripciones
+CREATE TABLE pago_inscripciones (
+    id_pago        INT AUTO_INCREMENT,
+    id_inscripcion INT           NOT NULL,
+    id_encargado   INT           NOT NULL,
+    id_ciclo       INT           NOT NULL,
+    fecha          DATE          NOT NULL,
+    monto          DECIMAL(12,2) NOT NULL,
+    descripcion    VARCHAR(100),
+    CONSTRAINT pk_pago_inscripcion PRIMARY KEY (id_pago),
+    CONSTRAINT fk_pi_inscripcion   FOREIGN KEY (id_inscripcion) REFERENCES inscripciones(id_inscripcion),
+    CONSTRAINT fk_pi_encargado     FOREIGN KEY (id_encargado)   REFERENCES encargados(id_encargado),
+    CONSTRAINT fk_pi_ciclo         FOREIGN KEY (id_ciclo)       REFERENCES ciclo_escolar(id_ciclo)
+);
+
+-- pago_inscripciones ya existía como pago simple (1 alumno, 1 inscripción,
+-- monto/descripcion libres). Se migra a un modelo de cabecera + detalle
+-- (igual que pagos_actividades/detalle_pago_actividad) para poder cobrar en
+-- un mismo recibo a varios alumnos de un mismo encargado, y para poder
+-- calcular el monto desde un catálogo de precios por grado en vez de
+-- capturarlo a mano.
+ALTER TABLE pago_inscripciones DROP FOREIGN KEY fk_pi_inscripcion;
+ALTER TABLE pago_inscripciones DROP COLUMN id_inscripcion;
+ALTER TABLE pago_inscripciones DROP COLUMN monto;
+ALTER TABLE pago_inscripciones DROP COLUMN descripcion;
+ALTER TABLE pago_inscripciones ADD COLUMN total DECIMAL(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE pago_inscripciones ADD COLUMN estado BOOLEAN NOT NULL DEFAULT TRUE;
+
+CREATE TABLE detalle_pago_inscripciones (
+    id_detalle INT AUTO_INCREMENT,
+    id_pago    INT           NOT NULL,
+    id_alumno  varchar(20)   NOT NULL,
+    id_grado   INT           NOT NULL,
+    monto_base DECIMAL(12,2) NOT NULL,
+    descuento  DECIMAL(12,2) NOT NULL DEFAULT 0,
+    subtotal   DECIMAL(12,2) NOT NULL,
+    CONSTRAINT pk_detalle_pago_inscripcion PRIMARY KEY (id_detalle),
+    CONSTRAINT fk_dpi_pago   FOREIGN KEY (id_pago)   REFERENCES pago_inscripciones(id_pago),
+    CONSTRAINT fk_dpi_alumno FOREIGN KEY (id_alumno) REFERENCES alumnos(id_alumno),
+    CONSTRAINT fk_dpi_grado  FOREIGN KEY (id_grado)  REFERENCES grados(id_grado)
+);
+-- Sin UNIQUE(id_alumno, id_pago) ni UNIQUE(id_alumno) global a propósito: un
+-- alumno puede tener un pago nuevo si el anterior fue anulado (estado=false).
+-- El control de "ya tiene un pago activo para este ciclo" se hace a nivel de
+-- service (existePagoActivoParaAlumnoYCiclo), igual que en pagoActividad.
+
+-- Catálogo de precios de inscripción por grado y ciclo (se cobra por
+-- adelantado, antes de que el ciclo esté activo). Granular por grado (no por
+-- nivel educativo) para no perder flexibilidad si a futuro un grado necesita
+-- un precio distinto dentro del mismo nivel; el frontend puede ofrecer un
+-- selector de conveniencia "aplicar a todo el nivel" que haga un PUT por
+-- cada grado del nivel.
+CREATE TABLE precios_inscripcion (
+    id_precio_inscripcion INT AUTO_INCREMENT,
+    id_grado  INT           NOT NULL,
+    id_ciclo  INT           NOT NULL,
+    monto     DECIMAL(12,2) NOT NULL,
+    CONSTRAINT pk_precio_inscripcion PRIMARY KEY (id_precio_inscripcion),
+    CONSTRAINT fk_precio_grado FOREIGN KEY (id_grado) REFERENCES grados(id_grado),
+    CONSTRAINT fk_precio_ciclo FOREIGN KEY (id_ciclo) REFERENCES ciclo_escolar(id_ciclo),
+    CONSTRAINT uq_precio_inscripcion UNIQUE (id_grado, id_ciclo)
+);
+
+-- Configuración de descuento por pronto pago, separada de ciclo_escolar (1:1
+-- por ciclo) para no mezclar el calendario académico con una regla financiera
+-- del módulo de pagos. Si un ciclo no tiene fila aquí, se asume "sin
+-- descuento configurado" (fecha_limite NULL, monto_descuento 0).
+CREATE TABLE descuento_inscripcion (
+    id_ciclo        INT           NOT NULL,
+    fecha_limite    DATE          NULL,
+    monto_descuento DECIMAL(12,2) NOT NULL DEFAULT 0,
+    CONSTRAINT pk_descuento_inscripcion PRIMARY KEY (id_ciclo),
+    CONSTRAINT fk_di_ciclo FOREIGN KEY (id_ciclo) REFERENCES ciclo_escolar(id_ciclo)
+);
+
+CREATE TABLE pagos_libros (
+    id_pago      INT AUTO_INCREMENT,
+    id_alumno    varchar(20)           NOT NULL,
+    id_encargado INT           NOT NULL,
+    id_ciclo     INT           NOT NULL,
+    fecha        DATE          NOT NULL,
+    monto        DECIMAL(12,2) NOT NULL,
+    tipo         ENUM('libro','paquete') NOT NULL,
+    id_libro     INT,
+    id_paquete   INT,
+    CONSTRAINT pk_pago_libro   PRIMARY KEY (id_pago),
+    CONSTRAINT fk_plib_alumno  FOREIGN KEY (id_alumno)    REFERENCES alumnos(id_alumno),
+    CONSTRAINT fk_plib_encarg  FOREIGN KEY (id_encargado) REFERENCES encargados(id_encargado),
+    CONSTRAINT fk_plib_ciclo   FOREIGN KEY (id_ciclo)     REFERENCES ciclo_escolar(id_ciclo),
+    CONSTRAINT fk_plib_libro   FOREIGN KEY (id_libro)     REFERENCES libros(id_libro),
+    CONSTRAINT fk_plib_paquete FOREIGN KEY (id_paquete)   REFERENCES paquetes(id_paquete),
+    CONSTRAINT ck_plib_tipo CHECK (
+        (tipo = 'libro'   AND id_libro   IS NOT NULL AND id_paquete IS NULL) OR
+        (tipo = 'paquete' AND id_paquete IS NOT NULL AND id_libro   IS NULL)
+    )
+);
 
 -- ================================================
 -- Permisos: módulos Cargos, Tipos de Empleado y Empleados
@@ -1188,6 +1284,25 @@ insert into rol_permiso (id_rol, id_permiso)
 select r.id_rol, p.id_permiso
 from roles r
 join permisos p on p.modulo = 'Pago Actividades'
+where r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos: módulos Pago-Inscripciones y Precios-Inscripcion (Requerimiento 15: pago de inscripciones)
+-- ================================================
+-- A diferencia de los módulos migrados de espacio a guion más abajo, estos
+-- permisos ya se crearon directamente con guion (convención ya establecida
+-- para cuando este archivo se escribió).
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('PAGO_INSCRIPCIONES.VER',    'Pago-Inscripciones', 'Ver',    'Ver_PagoInscripciones',    'Permite ver el listado de pagos de inscripción.'),
+('PAGO_INSCRIPCIONES.CREAR',  'Pago-Inscripciones', 'Crear',  'Crear_PagoInscripciones',  'Permite registrar pagos de inscripción.'),
+('PAGO_INSCRIPCIONES.ANULAR', 'Pago-Inscripciones', 'Anular', 'Anular_PagoInscripciones', 'Permite anular pagos de inscripción.'),
+('PRECIOS_INSCRIPCION.VER',    'Precios-Inscripcion', 'Ver',    'Ver_PreciosInscripcion',    'Permite ver los precios y el descuento de inscripción por ciclo.'),
+('PRECIOS_INSCRIPCION.EDITAR', 'Precios-Inscripcion', 'Editar', 'Editar_PreciosInscripcion', 'Permite configurar los precios y el descuento de inscripción por ciclo.');
+
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo in ('Pago-Inscripciones', 'Precios-Inscripcion')
 where r.nombre = 'ADMINISTRADOR';
 
 -- ================================================

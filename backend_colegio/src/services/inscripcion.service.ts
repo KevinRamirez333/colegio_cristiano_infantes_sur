@@ -3,6 +3,7 @@ import { InscripcionRepository, TrasladoInscripcion } from './repositories/inscr
 import { AlumnoRepository } from './repositories/alumno.repository';
 import { SeccionRepository } from './repositories/seccion.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
+import { PagoInscripcionRepository } from './repositories/pagoInscripcion.repository';
 import { Inscripcion } from './repositories/domain/inscripcion';
 
 export class InscripcionService implements InscripcionServiceInterface {
@@ -11,6 +12,7 @@ export class InscripcionService implements InscripcionServiceInterface {
     private alumnoRepository: AlumnoRepository,
     private seccionRepository: SeccionRepository,
     private cicloEscolarRepository: CicloEscolarRepository,
+    private pagoInscripcionRepository: PagoInscripcionRepository,
   ) {}
 
   private async obtenerCicloActivo() {
@@ -50,6 +52,14 @@ export class InscripcionService implements InscripcionServiceInterface {
     }
     if (alumno.estado !== 'activo') {
       throw new Error('El alumno está inactivo, actívalo primero');
+    }
+
+    const tienePago = await this.pagoInscripcionRepository.existePagoActivoParaAlumnoYCiclo(
+      idAlumno,
+      cicloActivo.id_ciclo as number,
+    );
+    if (!tienePago) {
+      throw new Error('Este alumno no tiene un pago de inscripción registrado para este ciclo. Registra el pago antes de inscribirlo.');
     }
 
     await this.validarSeccionActiva(idSeccion);

@@ -1,0 +1,118 @@
+import { PagoInscripcionRepository } from '../../pagoInscripcion.repository';
+import { PagoInscripcion, PagoInscripcionConDetalle } from '../../domain/pagoInscripcion';
+import { DetallePagoInscripcion } from '../../domain/detallePagoInscripcion';
+import connector from '../../../../common/persistence/persistence.mysql';
+
+const QUERY_CABECERA = `SELECT p.id_pago, p.id_encargado, p.id_ciclo, p.fecha, p.total,
+  CASE WHEN p.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
+  CONCAT(e.nombre, ' ', e.apellido) AS encargado,
+  c.anio AS ciclo_anio, c.descripcion AS ciclo_descripcion
+  FROM pago_inscripciones p
+  INNER JOIN encargados e ON e.id_encargado = p.id_encargado
+  INNER JOIN ciclo_escolar c ON c.id_ciclo = p.id_ciclo`;
+
+export class PagoInscripcionRepositoryMySQL implements PagoInscripcionRepository {
+  async crearPagoConDetalle(pago: PagoInscripcion, lineas: DetallePagoInscripcion[]): Promise<number> {
+    const conexion = await connector.getConnection();
+    try {
+      await conexion.beginTransaction();
+
+      const [filasDescuento]: any = await conexion.query(
+        `select monto_descuento, (fecha_limite is not null and fecha_limite >= ?) as aplica_descuento
+         from descuento_inscripcion where id_ciclo = ?`,
+        [pago.fecha, pago.id_ciclo],
+      );
+      const montoDescuento = filasDescuento.length > 0 ? Number(filasDescuento[0].monto_descuento) : 0;
+      const aplicaDescuento = filasDescuento.length > 0 && !!filasDescuento[0].aplica_descuento;
+
+      const lineasCalculadas: DetallePagoInscripcion[] = [];
+      let total = 0;
+      for (const linea of lineas) {
+        const [rows]: any = await conexion.query(
+          'select monto from precios_inscripcion where id_grado = ? and id_ciclo = ? for update',
+          [linea.id_grado, pago.id_ciclo],
+        );
+        if (rows.length === 0) {
+          throw new Error('No hay precio de inscripción configurado para este grado en este ciclo');
+        }
+        const montoBase = Number(rows[0].monto);
+        const descuento = aplicaDescuento ? montoDescuento : 0;
+        const subtotal = montoBase - descuento;
+        total += subtotal;
+        lineasCalculadas.push({ ...linea, monto_base: montoBase, descuento, subtotal });
+      }
+
+      const queryPago = 'insert into pago_inscripciones (id_encargado, id_ciclo, fecha, total) values (?, ?, ?, ?)';
+      const [resultPago]: any = await conexion.query(queryPago, [pago.id_encargado, pago.id_ciclo, pago.fecha, total]);
+      const idPago = resultPago.insertId;
+
+      const queryDetalle = `insert into detalle_pago_inscripciones
+        (id_pago, id_alumno, id_grado, monto_base, descuento, subtotal) values ?`;
+      const values = lineasCalculadas.map((l) => [idPago, l.id_alumno, l.id_grado, l.monto_base, l.descuento, l.subtotal]);
+      await conexion.query(queryDetalle, [values]);
+
+      await conexion.commit();
+      return idPago;
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
+  }
+
+  async obtenerPagos(): Promise<PagoInscripcion[]> {
+    const query = `${QUERY_CABECERA} ORDER BY p.fecha DESC, p.id_pago DESC`;
+    const [rows]: any = await connector.query(query);
+    return rows;
+  }
+
+  async obtenerPagoPorId(id: number): Promise<PagoInscripcion | null> {
+    const query = `SELECT id_pago, id_encargado, id_ciclo, fecha, total,
+      CASE WHEN estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
+      FROM pago_inscripciones WHERE id_pago = ?`;
+    const [rows]: any = await connector.query(query, [id]);
+    if (rows.length === 0) return null;
+    return rows[0] as PagoInscripcion;
+  }
+
+  async obtenerPagoConDetalle(id: number): Promise<PagoInscripcionConDetalle | null> {
+    const queryCabecera = `${QUERY_CABECERA} WHERE p.id_pago = ?`;
+    const [filasCabecera]: any = await connector.query(queryCabecera, [id]);
+    if (filasCabecera.length === 0) return null;
+    const queryDetalle = `SELECT d.id_detalle, d.id_pago, d.id_alumno, d.id_grado,
+      d.monto_base, d.descuento, d.subtotal,
+      CONCAT(a.nombre, ' ', a.apellido) AS alumno,
+      g.nombre AS grado
+      FROM detalle_pago_inscripciones d
+      INNER JOIN alumnos a ON a.id_alumno = d.id_alumno
+      INNER JOIN grados g ON g.id_grado = d.id_grado
+      WHERE d.id_pago = ?`;
+    const [detalle]: any = await connector.query(queryDetalle, [id]);
+    return { ...(filasCabecera[0] as PagoInscripcion), detalle };
+  }
+
+  async anularPago(id: number): Promise<void> {
+    const conexion = await connector.getConnection();
+    try {
+      await conexion.beginTransaction();
+      await conexion.query('update pago_inscripciones set estado = false where id_pago = ?', [id]);
+      await conexion.commit();
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
+  }
+
+  async existePagoActivoParaAlumnoYCiclo(idAlumno: string, idCiclo: number): Promise<boolean> {
+    const query = `SELECT d.id_detalle
+      FROM detalle_pago_inscripciones d
+      INNER JOIN pago_inscripciones p ON p.id_pago = d.id_pago
+      WHERE d.id_alumno = ? AND p.id_ciclo = ? AND p.estado = 1
+      LIMIT 1`;
+    const [rows]: any = await connector.query(query, [idAlumno, idCiclo]);
+    return rows.length > 0;
+  }
+}
