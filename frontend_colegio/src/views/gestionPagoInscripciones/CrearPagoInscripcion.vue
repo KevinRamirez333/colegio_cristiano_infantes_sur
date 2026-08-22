@@ -130,8 +130,15 @@ function quitarLinea(indice: number) {
 
 function montoEstimado(idGrado: number | null): number {
   if (!idGrado) return 0;
-  const monto = preciosEstimados.value.find((p) => p.id_grado === idGrado)?.monto;
-  return Number(monto ?? 0);
+  const precio = preciosEstimados.value.find((p) => p.id_grado === idGrado);
+  // Un precio desactivado se trata como si no existiera: el backend también
+  // rechaza el pago si el grado elegido no tiene un precio activo.
+  if (!precio || precio.estado === 'inactivo') return 0;
+  return Number(precio.monto ?? 0);
+}
+
+function precioInactivo(idGrado: number): boolean {
+  return preciosEstimados.value.find((p) => p.id_grado === idGrado)?.estado === 'inactivo';
 }
 
 // Un alumno ya agregado a otra línea no puede volver a ofrecerse: no hay
@@ -314,8 +321,13 @@ defineExpose({ cerrar });
               <td>
                 <select v-model.number="linea.id_grado" class="form-select form-select-sm">
                   <option :value="null" disabled>Selecciona…</option>
-                  <option v-for="grado in grados" :key="grado.id_grado" :value="grado.id_grado">
-                    {{ grado.nombre }}
+                  <option
+                    v-for="grado in grados"
+                    :key="grado.id_grado"
+                    :value="grado.id_grado"
+                    :disabled="precioInactivo(grado.id_grado)"
+                  >
+                    {{ grado.nombre }}{{ precioInactivo(grado.id_grado) ? ' (precio inactivo)' : '' }}
                   </option>
                 </select>
               </td>

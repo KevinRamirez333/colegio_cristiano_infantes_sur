@@ -39,7 +39,7 @@ export class PagoInscripcionRepositoryMySQL implements PagoInscripcionRepository
       let total = 0;
       for (const linea of lineas) {
         const [rows]: any = await conexion.query(
-          'select monto from precios_inscripcion where id_grado = ? and id_ciclo = ? for update',
+          'select monto from precios_inscripcion where id_grado = ? and id_ciclo = ? and estado = 1 for update',
           [linea.id_grado, pago.id_ciclo],
         );
         if (rows.length === 0) {

@@ -68,12 +68,15 @@ export interface CicloOpcion {
   estado: 'activo' | 'cerrado';
 }
 
-/** Precio de inscripción configurado para un grado en un ciclo (GET /precios-inscripcion?id_ciclo=X). */
+/** Precio de inscripción configurado para un grado en un ciclo (GET /precios-inscripcion?id_ciclo=X).
+ *  estado=false (precio desactivado) se trata igual que "sin configurar" para efectos
+ *  de esta estimación: el backend también lo rechaza al guardar. */
 export interface PrecioInscripcionEstimado {
   id_grado: number;
   grado: string;
   id_ciclo: number;
   monto: number | null;
+  estado: 'activo' | 'inactivo' | null;
 }
 
 /** Descuento por pronto pago configurado para el ciclo (GET /descuento-inscripcion?id_ciclo=X).

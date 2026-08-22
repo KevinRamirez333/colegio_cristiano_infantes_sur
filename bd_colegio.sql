@@ -628,6 +628,14 @@ CREATE TABLE precios_inscripcion (
     CONSTRAINT uq_precio_inscripcion UNIQUE (id_grado, id_ciclo)
 );
 
+-- Activar/desactivar (no anular): a diferencia de los pagos, un precio no es un
+-- hecho histórico sino una configuración vigente, así que debe poder
+-- reactivarse (mismo patrón que grados/materias/uniformes/libros). Un precio
+-- desactivado deja de estar disponible para registrar nuevos pagos de
+-- inscripción de ese grado (pagoInscripcion.repository también filtra
+-- estado=1 al buscar el monto), pero no afecta los pagos ya cobrados.
+ALTER TABLE precios_inscripcion ADD COLUMN estado BOOLEAN NOT NULL DEFAULT TRUE;
+
 -- Configuración de descuento por pronto pago, separada de ciclo_escolar (1:1
 -- por ciclo) para no mezclar el calendario académico con una regla financiera
 -- del módulo de pagos. Si un ciclo no tiene fila aquí, se asume "sin
@@ -1311,6 +1319,20 @@ insert into rol_permiso (id_rol, id_permiso)
 select r.id_rol, p.id_permiso
 from roles r
 join permisos p on p.modulo in ('Pago-Inscripciones', 'Precios-Inscripcion')
+where r.nombre = 'ADMINISTRADOR';
+
+-- Agregado (2026-08-22): activar/desactivar precios de inscripción (ver ALTER
+-- de precios_inscripcion.estado más arriba). Insert separado del bloque de
+-- arriba porque ese ya se ejecutó antes; re-correrlo completo fallaría por
+-- duplicados en rol_permiso.
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('PRECIOS_INSCRIPCION.ACTIVAR',    'Precios-Inscripcion', 'Activar',    'Activar_PreciosInscripcion',    'Permite reactivar un precio de inscripción desactivado.'),
+('PRECIOS_INSCRIPCION.DESACTIVAR', 'Precios-Inscripcion', 'Desactivar', 'Desactivar_PreciosInscripcion', 'Permite desactivar un precio de inscripción.');
+
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo = 'Precios-Inscripcion' and p.accion in ('Activar', 'Desactivar')
 where r.nombre = 'ADMINISTRADOR';
 
 -- ================================================

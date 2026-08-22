@@ -7,6 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearPrecioInscripcion from './CrearPrecioInscripcion.vue';
 import EditarPrecioInscripcion from './EditarPrecioInscripcion.vue';
 import ConfigurarDescuentoInscripcion from './ConfigurarDescuentoInscripcion.vue';
@@ -190,6 +191,47 @@ async function onGuardarEdicion(datos: DatosEdicionPrecioInscripcion) {
   }
 }
 
+const idCambiandoEstado = ref<number | null>(null);
+const precioParaDesactivar = ref<PrecioInscripcionPorGrado | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const confirmandoDesactivacion = ref(false);
+
+async function alternarEstadoPrecio(precio: PrecioInscripcionPorGrado) {
+  if (precio.id_precio_inscripcion === null) return;
+  idCambiandoEstado.value = precio.id_precio_inscripcion;
+  error.value = '';
+
+  try {
+    const activo = precio.estado !== 'activo';
+    await api.patch(`/precios-inscripcion/${precio.id_precio_inscripcion}/estado`, { activo });
+    await cargarPrecios();
+  } catch (err: any) {
+    error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado del precio';
+  } finally {
+    idCambiandoEstado.value = null;
+  }
+}
+
+// Reactivar un precio no pide confirmación (acción de bajo riesgo, solo vuelve a
+// ofrecer el grado para pagos); desactivarlo sí, porque bloquea nuevos pagos de
+// inscripción para ese grado.
+function solicitarCambioEstadoPrecio(precio: PrecioInscripcionPorGrado) {
+  if (precio.estado === 'activo') {
+    precioParaDesactivar.value = precio;
+    abrirModal('modalConfirmarDesactivacionPrecio');
+    return;
+  }
+  alternarEstadoPrecio(precio);
+}
+
+async function confirmarDesactivacionPrecio() {
+  if (!precioParaDesactivar.value) return;
+  confirmandoDesactivacion.value = true;
+  await alternarEstadoPrecio(precioParaDesactivar.value);
+  confirmandoDesactivacion.value = false;
+  refConfirmarDesactivacion.value?.cerrar();
+}
+
 const refConfigurarDescuento = ref<InstanceType<typeof ConfigurarDescuentoInscripcion> | null>(null);
 const guardandoDescuento = ref(false);
 const errorGuardarDescuento = ref<string | null>(null);
@@ -289,7 +331,7 @@ async function onGuardarDescuento(datos: DatosDescuentoInscripcion) {
         <TablaListado
           :items="preciosFiltrados"
           :cargando="cargando"
-          :cantidad-columnas="4"
+          :cantidad-columnas="5"
           nombre-entidad-plural="grados"
           :total-sin-filtrar="precios.length"
           :total-activos="totalConfigurados"
@@ -302,6 +344,7 @@ async function onGuardarDescuento(datos: DatosDescuentoInscripcion) {
               <th>Grado</th>
               <th>Nivel</th>
               <th class="text-end">Monto</th>
+              <th>Estado</th>
               <th class="text-center">Acciones</th>
             </tr>
           </template>
@@ -313,16 +356,43 @@ async function onGuardarDescuento(datos: DatosDescuentoInscripcion) {
                 <span v-if="precio.monto !== null">Q{{ Number(precio.monto).toFixed(2) }}</span>
                 <span v-else class="text-secondary">Sin configurar</span>
               </td>
-              <td class="text-center">
-                <button
-                  v-if="permisosService.puede(MODULO, 'editar')"
-                  type="button"
-                  class="btn btn-sm btn-outline-secondary"
-                  title="Editar precio"
-                  @click="abrirEdicion(precio)"
+              <td>
+                <span v-if="precio.estado === null" class="badge rounded-pill bg-secondary-subtle text-secondary">
+                  SIN CONFIGURAR
+                </span>
+                <span
+                  v-else
+                  class="badge rounded-pill"
+                  :class="precio.estado === 'activo' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
                 >
-                  <i class="bi bi-pencil-square"></i>
-                </button>
+                  {{ precio.estado === 'activo' ? 'ACTIVO' : 'INACTIVO' }}
+                </span>
+              </td>
+              <td class="text-center">
+                <div class="btn-group" role="group">
+                  <button
+                    v-if="permisosService.puede(MODULO, 'editar')"
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    title="Editar precio"
+                    @click="abrirEdicion(precio)"
+                  >
+                    <i class="bi bi-pencil-square"></i>
+                  </button>
+                  <button
+                    v-if="
+                      precio.id_precio_inscripcion !== null &&
+                      permisosService.puede(MODULO, precio.estado === 'activo' ? 'desactivar' : 'activar')
+                    "
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    :title="precio.estado === 'activo' ? 'Desactivar' : 'Activar'"
+                    :disabled="idCambiandoEstado === precio.id_precio_inscripcion"
+                    @click="solicitarCambioEstadoPrecio(precio)"
+                  >
+                    <i class="bi" :class="precio.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
+                  </button>
+                </div>
               </td>
             </tr>
           </template>
@@ -353,6 +423,19 @@ async function onGuardarDescuento(datos: DatosDescuentoInscripcion) {
       :guardando="guardandoDescuento"
       :error="errorGuardarDescuento"
       @guardar="onGuardarDescuento"
+    />
+
+    <ModalConfirmacion
+      id="modalConfirmarDesactivacionPrecio"
+      ref="refConfirmarDesactivacion"
+      icono="bi-slash-circle"
+      titulo="Desactivar Precio de Inscripción"
+      :mensaje="`¿Deseas desactivar el precio de &quot;${precioParaDesactivar?.grado ?? ''}&quot;? Ese grado dejará de estar disponible para nuevos pagos de inscripción hasta que lo reactives.`"
+      texto-confirmar="Desactivar"
+      texto-confirmando="Desactivando…"
+      variante="peligro"
+      :confirmando="confirmandoDesactivacion"
+      @confirmar="confirmarDesactivacionPrecio"
     />
   </div>
 </template>

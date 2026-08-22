@@ -1,10 +1,15 @@
 /** Forma que expone GET /precios-inscripcion?id_ciclo=X: una fila por CADA grado activo
- *  (LEFT JOIN contra precios_inscripcion), monto viene null si todavía no se ha configurado. */
+ *  (LEFT JOIN contra precios_inscripcion). monto/estado/id_precio_inscripcion vienen null
+ *  si todavía no se ha configurado ningún precio para ese grado en este ciclo. */
 export interface PrecioInscripcionPorGrado {
+  id_precio_inscripcion: number | null;
   id_grado: number;
   grado: string;
   id_ciclo: number;
   monto: number | null;
+  // 'activo'/'inactivo' cuando existe fila; null si nunca se configuró. String
+  // (no boolean) porque así lo devuelve el backend — MySQL no tiene boolean real.
+  estado: 'activo' | 'inactivo' | null;
 }
 
 /** Catálogo de grados activos (GET /grados). Trae id_nivel/nivel, que el endpoint de

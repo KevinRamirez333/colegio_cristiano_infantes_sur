@@ -1,4 +1,4 @@
-import { GET, PUT, route } from 'awilix-express';
+import { GET, PATCH, PUT, route } from 'awilix-express';
 import { PrecioInscripcionRepository } from '../services/repositories/precioInscripcion.repository';
 
 @route('/precios-inscripcion')
@@ -34,6 +34,24 @@ export class PrecioInscripcionController {
       }
       await this.precioInscripcionRepository.guardarPrecio(id_grado, id_ciclo, Number(monto));
       res.status(200).send({ message: 'Precio de inscripción guardado exitosamente' });
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+
+  @route('/:id/estado')
+  @PATCH()
+  public async cambiarEstado(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const { activo } = req.body;
+      if (typeof activo !== 'boolean') {
+        res.status(400).send({ message: 'El campo activo es requerido y debe ser booleano' });
+        return;
+      }
+      await this.precioInscripcionRepository.cambiarEstado(id, activo);
+      res.status(200).send({ message: activo ? 'Precio activado exitosamente' : 'Precio desactivado exitosamente' });
     } catch (error) {
       const err = error as Error;
       res.status(400).send({ message: err.message });
