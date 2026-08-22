@@ -57,10 +57,9 @@ async function cargarEncargados() {
   }
 }
 
-// A diferencia de Pago-Actividades (solo ciclo activo), aquí se ofrecen TODOS los
-// ciclos no cerrados: la inscripción de un ciclo se puede pagar por adelantado,
-// antes de que ese ciclo esté activo (ej. pagar en diciembre el ciclo que inicia
-// en enero).
+// El modal de creación solo usa el ciclo ACTIVO (no es seleccionable: no puede
+// haber más de uno activo a la vez). Se trae la lista completa igual que en
+// Pago-Actividades porque CrearPagoInscripcion.vue busca el activo dentro de ella.
 async function cargarCiclos() {
   try {
     const response = await api.get('/ciclo-escolar');

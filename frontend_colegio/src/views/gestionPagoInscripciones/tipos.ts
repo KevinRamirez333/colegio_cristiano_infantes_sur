@@ -58,9 +58,9 @@ export interface GradoCatalogo {
   nivel: string;
 }
 
-/** Ciclo escolar disponible para el selector manual (GET /ciclo-escolar). A diferencia
- *  de Pago-Actividades, aquí no se restringe solo al ciclo activo: se puede pagar por
- *  adelantado la inscripción de un ciclo que todavía no inicia. */
+/** Ciclo escolar (GET /ciclo-escolar). El modal de creación NO deja elegir uno: solo
+ *  puede haber un ciclo activo a la vez, así que siempre se usa ese (ver cicloActivoTexto
+ *  en CrearPagoInscripcion.vue). Esta lista solo sirve para encontrarlo. */
 export interface CicloOpcion {
   id_ciclo: number;
   anio: number;

@@ -63,6 +63,14 @@ function lineaVacia(): LineaDetalleFormulario {
 const lineas = ref<LineaDetalleFormulario[]>([lineaVacia()]);
 const intentoGuardar = ref(false);
 
+// No puede haber más de un ciclo activo a la vez, así que este campo no se
+// deja elegir: siempre es el ciclo activo (evita registrar por error un pago
+// contra otro ciclo).
+const cicloActivoTexto = computed(() => {
+  const activo = props.ciclos.find((c) => c.estado === 'activo');
+  return activo ? `${activo.descripcion || activo.anio} (Activo)` : 'No hay un ciclo activo';
+});
+
 // Al elegir un encargado se cargan sus alumnos y se reinicia la tabla de líneas,
 // porque las líneas ya armadas pertenecían a los alumnos del encargado anterior.
 watch(idEncargadoElegido, async (id) => {
@@ -106,16 +114,20 @@ watch(idCicloElegido, async (idCiclo) => {
   }
 });
 
-// true si, con la fecha actualmente elegida, aplicaría el descuento por pronto
-// pago configurado para el ciclo (misma comparación que hace el backend).
-function aplicaDescuentoProntoPago(): boolean {
+// true si, con la fecha de hoy (fija, no editable) y el ciclo activo, aplicaría
+// el descuento por pronto pago configurado (misma comparación que hace el backend).
+const aplicaDescuentoProntoPago = computed(() => {
   const limite = descuentoCiclo.value?.fecha_limite;
   return !!limite && !!fecha.value && fecha.value <= limite;
-}
+});
 
-function descuentoProntoPagoEstimado(): number {
-  return aplicaDescuentoProntoPago() ? Number(descuentoCiclo.value?.monto_descuento ?? 0) : 0;
-}
+const descuentoProntoPagoEstimado = computed(() =>
+  aplicaDescuentoProntoPago.value ? Number(descuentoCiclo.value?.monto_descuento ?? 0) : 0,
+);
+
+// Se oculta la columna entera cuando no aplica, para no ocupar espacio con un
+// "—" en cada fila.
+const mostrarColumnaProntoPago = computed(() => descuentoProntoPagoEstimado.value > 0);
 
 function agregarLinea() {
   lineas.value.push(lineaVacia());
@@ -149,7 +161,8 @@ function alumnoYaUsado(idAlumno: string, indiceActual: number): boolean {
 }
 
 function subtotalEstimado(linea: LineaDetalleFormulario): number {
-  const monto = montoEstimado(linea.id_grado) - descuentoProntoPagoEstimado() - Number(linea.descuentoAdicional || 0);
+  const monto =
+    montoEstimado(linea.id_grado) - descuentoProntoPagoEstimado.value - Number(linea.descuentoAdicional || 0);
   return Math.max(0, monto);
 }
 
@@ -157,7 +170,7 @@ const totalEstimado = computed(() => lineas.value.reduce((suma, l) => suma + sub
 
 const errorValidacion = computed(() => {
   if (!idEncargadoElegido.value) return 'Selecciona un encargado';
-  if (!idCicloElegido.value) return 'Selecciona un ciclo escolar';
+  if (!idCicloElegido.value) return 'No hay un ciclo escolar activo';
   if (!fecha.value) return 'La fecha es requerida';
 
   const lineasValidas = lineas.value.filter((l) => l.id_alumno && l.id_grado);
@@ -210,9 +223,10 @@ function cerrar() {
 }
 
 // Limpia el formulario cada vez que se abre el modal, para que no arrastre datos
-// del pago registrado en la apertura anterior. El ciclo se preselecciona con el
-// ciclo activo (solo puede haber uno), aunque el cajero puede cambiarlo para
-// registrar un pago anticipado de un ciclo que todavía no inicia.
+// del pago registrado en la apertura anterior. El ciclo siempre es el activo
+// (no seleccionable, ver cicloActivoTexto) y la fecha siempre es la de hoy
+// (tampoco editable, para que nadie pueda "atrasar" la fecha y forzar el
+// descuento por pronto pago).
 function limpiarFormulario() {
   limpiarBusquedaEncargado();
   alumnosDelEncargado.value = [];
@@ -261,17 +275,14 @@ defineExpose({ cerrar });
         />
       </div>
       <div class="col-12 col-md-4 mb-3">
-        <label class="etiqueta-campo form-label">Ciclo Escolar <span class="text-danger">*</span></label>
-        <select v-model.number="idCicloElegido" class="form-select">
-          <option :value="null" disabled>Selecciona…</option>
-          <option v-for="ciclo in ciclos" :key="ciclo.id_ciclo" :value="ciclo.id_ciclo">
-            {{ ciclo.descripcion || ciclo.anio }} ({{ ciclo.estado === 'activo' ? 'Activo' : 'Próximo' }})
-          </option>
-        </select>
+        <label class="etiqueta-campo form-label">Ciclo Escolar</label>
+        <input type="text" class="form-control" :value="cicloActivoTexto" disabled />
+        <div class="form-text">Siempre es el ciclo activo, no se puede cambiar.</div>
       </div>
       <div class="col-12 col-md-3 mb-3">
-        <label class="etiqueta-campo form-label">Fecha <span class="text-danger">*</span></label>
-        <input v-model="fecha" type="date" class="form-control" />
+        <label class="etiqueta-campo form-label">Fecha</label>
+        <input v-model="fecha" type="date" class="form-control" disabled />
+        <div class="form-text">Siempre es la fecha de hoy, no se puede cambiar.</div>
       </div>
     </div>
 
@@ -296,8 +307,8 @@ defineExpose({ cerrar });
               <th>Alumno</th>
               <th>Grado</th>
               <th class="text-end">Monto</th>
-              <th class="text-end">Desc. pronto pago</th>
-              <th style="width: 130px" class="text-end">Desc. adicional (Q)</th>
+              <th v-if="mostrarColumnaProntoPago" style="width: 110px">Desc. pronto pago</th>
+              <th style="width: 130px">Desc. adicional</th>
               <th style="width: 160px">Motivo del descuento adicional</th>
               <th class="text-end">Subtotal</th>
               <th style="width: 40px"></th>
@@ -332,11 +343,8 @@ defineExpose({ cerrar });
                 </select>
               </td>
               <td class="text-end">Q{{ montoEstimado(linea.id_grado).toFixed(2) }}</td>
-              <td class="text-end">
-                <span v-if="descuentoProntoPagoEstimado() > 0" class="text-success">
-                  -Q{{ descuentoProntoPagoEstimado().toFixed(2) }}
-                </span>
-                <span v-else class="text-secondary">—</span>
+              <td v-if="mostrarColumnaProntoPago" class="text-success">
+                -Q{{ descuentoProntoPagoEstimado.toFixed(2) }}
               </td>
               <td>
                 <input
@@ -344,16 +352,36 @@ defineExpose({ cerrar });
                   type="number"
                   min="0"
                   step="0.01"
-                  class="form-control form-control-sm text-end"
+                  class="form-control form-control-sm"
                 />
               </td>
               <td>
+                <!-- Campos señuelo para engañar al autocompletado del navegador -->
+                <input
+                  type="text"
+                  name="falsausernameremembered"
+                  style="width: 0; height: 0; position: absolute; opacity: 0; overflow: hidden; z-index: -1"
+                  tabindex="-1"
+                />
+                <input
+                  type="password"
+                  name="falsapasswordremembered"
+                  style="width: 0; height: 0; position: absolute; opacity: 0; overflow: hidden; z-index: -1"
+                  tabindex="-1"
+                />
                 <input
                   v-model="linea.motivoDescuento"
                   type="text"
                   class="form-control form-control-sm"
                   placeholder="Ej. hermanos"
                   :required="Number(linea.descuentoAdicional || 0) > 0"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  data-form-type="other"
+                  data-lpignore="true"
+                  data-1p-ignore
                 />
               </td>
               <td class="text-end fw-semibold">Q{{ subtotalEstimado(linea).toFixed(2) }}</td>
@@ -372,7 +400,7 @@ defineExpose({ cerrar });
           </tbody>
           <tfoot>
             <tr>
-              <td colspan="6" class="text-end fw-semibold">Total estimado</td>
+              <td :colspan="mostrarColumnaProntoPago ? 6 : 5" class="text-end fw-semibold">Total estimado</td>
               <td class="text-end fw-semibold">Q{{ totalEstimado.toFixed(2) }}</td>
               <td></td>
             </tr>
