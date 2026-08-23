@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { reactive, watch } from 'vue';
+import { onMounted, onUnmounted, reactive } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import { cerrarModal } from '@/utils/modal';
-import type { DatosDescuentoInscripcion, DescuentoInscripcion } from './tipos';
+import type { DatosNuevoDescuentoInscripcion } from './tipos';
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
-    descuento: DescuentoInscripcion | null;
     guardando?: boolean;
     error?: string | null;
   }>(),
@@ -17,7 +16,7 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  guardar: [datos: DatosDescuentoInscripcion];
+  guardar: [datos: DatosNuevoDescuentoInscripcion];
 }>();
 
 const form = reactive({
@@ -25,14 +24,10 @@ const form = reactive({
   montoDescuento: 0 as number,
 });
 
-watch(
-  () => props.descuento,
-  (descuento) => {
-    form.fechaLimite = descuento?.fecha_limite ?? null;
-    form.montoDescuento = descuento?.monto_descuento ?? 0;
-  },
-  { immediate: true },
-);
+function limpiarFormulario() {
+  form.fechaLimite = null;
+  form.montoDescuento = 0;
+}
 
 function guardar() {
   if (Number(form.montoDescuento) < 0) return;
@@ -40,17 +35,26 @@ function guardar() {
 }
 
 function cerrar() {
-  cerrarModal('modalConfigurarDescuentoInscripcion');
+  cerrarModal('modalCrearDescuentoInscripcion');
 }
+
+let elementoModal: HTMLElement | null = null;
+onMounted(() => {
+  elementoModal = document.getElementById('modalCrearDescuentoInscripcion');
+  elementoModal?.addEventListener('show.bs.modal', limpiarFormulario);
+});
+onUnmounted(() => {
+  elementoModal?.removeEventListener('show.bs.modal', limpiarFormulario);
+});
 
 defineExpose({ cerrar });
 </script>
 
 <template>
   <ModalBase
-    id="modalConfigurarDescuentoInscripcion"
+    id="modalCrearDescuentoInscripcion"
     icono="bi-percent"
-    titulo="Descuento por Pronto Pago"
+    titulo="Crear Descuento por Pronto Pago"
     texto-guardar="Guardar Descuento"
     :error="error"
     :guardando="guardando"
@@ -60,7 +64,7 @@ defineExpose({ cerrar });
     <p class="text-secondary small">
       Este descuento aplica a TODO el ciclo escolar seleccionado (no es por grado): si un pago de
       inscripción se registra con fecha igual o anterior a la fecha límite, se resta este monto a cada
-      alumno del recibo (además del descuento adicional manual que se pueda dar por separado).
+      alumno del recibo.
     </p>
 
     <div class="mb-3">

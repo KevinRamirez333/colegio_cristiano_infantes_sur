@@ -647,6 +647,46 @@ CREATE TABLE descuento_inscripcion (
     CONSTRAINT pk_descuento_inscripcion PRIMARY KEY (id_ciclo),
     CONSTRAINT fk_di_ciclo FOREIGN KEY (id_ciclo) REFERENCES ciclo_escolar(id_ciclo)
 );
+
+-- ================================================
+-- Auditoría de precios de inscripción y descuento por pronto pago (2026-08-22)
+-- ================================================
+-- Solo se audita la EDICIÓN de una configuración ya existente, nunca su
+-- creación por primera vez (no tendría "valor anterior" que registrar).
+-- fecha_modificacion NO lleva DEFAULT CURRENT_TIMESTAMP a propósito: la manda
+-- el frontend (utils/fechaLocal.ts -> fechaHoraLocalAhora()), igual que el
+-- resto de fechas del sistema (fechaLocalHoy() para fecha_traslado, fecha de
+-- pagos, etc.) — la BD no genera fechas, las recibe de la app.
+-- id_usuario sale de req.usuario.id_usuario (payload del JWT, ver
+-- autenticacion.service.ts), disponible en todo request autenticado.
+CREATE TABLE historial_precio_inscripcion (
+    id_historial           INT AUTO_INCREMENT,
+    id_precio_inscripcion  INT           NOT NULL,
+    id_usuario             INT           NOT NULL,
+    monto_anterior         DECIMAL(12,2) NOT NULL,
+    monto_nuevo            DECIMAL(12,2) NOT NULL,
+    motivo                 VARCHAR(500)  NOT NULL,
+    fecha_modificacion     DATETIME      NOT NULL,
+    CONSTRAINT pk_historial_precio PRIMARY KEY (id_historial),
+    CONSTRAINT fk_hpi_precio  FOREIGN KEY (id_precio_inscripcion) REFERENCES precios_inscripcion(id_precio_inscripcion),
+    CONSTRAINT fk_hpi_usuario FOREIGN KEY (id_usuario)             REFERENCES usuarios(id_usuario)
+);
+
+CREATE TABLE historial_descuento_inscripcion (
+    id_historial          INT AUTO_INCREMENT,
+    id_ciclo              INT           NOT NULL,
+    id_usuario            INT           NOT NULL,
+    fecha_limite_anterior DATE          NULL,
+    monto_anterior        DECIMAL(12,2) NOT NULL,
+    fecha_limite_nueva    DATE          NULL,
+    monto_nuevo           DECIMAL(12,2) NOT NULL,
+    motivo                VARCHAR(500)  NOT NULL,
+    fecha_modificacion    DATETIME      NOT NULL,
+    CONSTRAINT pk_historial_descuento PRIMARY KEY (id_historial),
+    CONSTRAINT fk_hdi_ciclo   FOREIGN KEY (id_ciclo)   REFERENCES ciclo_escolar(id_ciclo),
+    CONSTRAINT fk_hdi_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
+);
+
 select * from pago_inscripciones;
 CREATE TABLE pagos_libros (
     id_pago      INT AUTO_INCREMENT,

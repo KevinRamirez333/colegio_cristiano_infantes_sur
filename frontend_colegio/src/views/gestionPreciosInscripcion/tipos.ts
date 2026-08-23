@@ -29,17 +29,39 @@ export interface NivelOpcion {
 }
 
 /** Forma que expone GET /descuento-inscripcion?id_ciclo=X. Es UNA sola fila por ciclo
- *  (no por grado): el descuento por pronto pago es compartido por todos los grados. */
+ *  (no por grado): el descuento por pronto pago es compartido por todos los grados.
+ *  `existe` distingue "nunca configurado" (valores por defecto) de una configuración
+ *  real, para saber si mostrar "Crear descuento" o "Editar descuento". */
 export interface DescuentoInscripcion {
   id_ciclo: number;
   fecha_limite: string | null;
   monto_descuento: number;
+  existe: boolean;
 }
 
-/** Datos que emite ConfigurarDescuentoInscripcion.vue. */
-export interface DatosDescuentoInscripcion {
+/** Datos que emite CrearDescuentoInscripcion.vue (primera configuración, sin motivo). */
+export interface DatosNuevoDescuentoInscripcion {
   fecha_limite: string | null;
   monto_descuento: number;
+}
+
+/** Datos que emite EditarDescuentoInscripcion.vue (ya existía, motivo obligatorio). */
+export interface DatosEdicionDescuentoInscripcion {
+  fecha_limite: string | null;
+  monto_descuento: number;
+  motivo: string;
+}
+
+/** Una modificación registrada al descuento por pronto pago de un ciclo. */
+export interface HistorialDescuentoInscripcion {
+  id_historial: number;
+  usuario: string;
+  fecha_limite_anterior: string | null;
+  monto_anterior: number;
+  fecha_limite_nueva: string | null;
+  monto_nuevo: number;
+  motivo: string;
+  fecha_modificacion: string;
 }
 
 /** Ciclo escolar disponible para el selector (GET /ciclo-escolar). */
@@ -51,13 +73,29 @@ export interface CicloOpcion {
 }
 
 /** Datos que emite CrearPrecioInscripcion.vue: una línea por cada grado a guardar
- *  (una sola si es un grado puntual, varias si se aplicó a todo un nivel). */
+ *  (una sola si es un grado puntual, varias si se aplicó a todo un nivel). `motivo`
+ *  solo es obligatorio si ALGUNO de los grados elegidos ya tenía un precio (se estaría
+ *  sobrescribiendo), lo decide el propio modal comparando contra la prop `precios`. */
 export interface DatosNuevoPrecioInscripcion {
   lineas: { id_grado: number; monto: number }[];
+  motivo?: string;
 }
 
-/** Datos que emite EditarPrecioInscripcion.vue: siempre un único grado. */
+/** Datos que emite EditarPrecioInscripcion.vue: siempre un único grado ya existente,
+ *  por eso el motivo siempre es obligatorio. */
 export interface DatosEdicionPrecioInscripcion {
   id_grado: number;
   monto: number;
+  motivo: string;
+}
+
+/** Una modificación registrada al precio de un grado (solo ediciones, nunca la
+ *  creación inicial: no habría "monto anterior" que mostrar). */
+export interface HistorialPrecioInscripcion {
+  id_historial: number;
+  usuario: string;
+  monto_anterior: number;
+  monto_nuevo: number;
+  motivo: string;
+  fecha_modificacion: string;
 }

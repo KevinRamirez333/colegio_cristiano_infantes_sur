@@ -23,7 +23,7 @@ export class DescuentoInscripcionController {
   @PUT()
   public async guardarDescuento(req: any, res: any) {
     try {
-      const { id_ciclo, fecha_limite, monto_descuento } = req.body;
+      const { id_ciclo, fecha_limite, monto_descuento, motivo, fecha_modificacion } = req.body;
       if (!id_ciclo) {
         res.status(400).send({ message: 'El id_ciclo es requerido' });
         return;
@@ -32,11 +32,34 @@ export class DescuentoInscripcionController {
         res.status(400).send({ message: 'El monto del descuento debe ser mayor o igual a 0' });
         return;
       }
-      await this.descuentoInscripcionRepository.guardar(id_ciclo, fecha_limite ?? null, Number(monto_descuento));
+      await this.descuentoInscripcionRepository.guardar(
+        id_ciclo,
+        fecha_limite ?? null,
+        Number(monto_descuento),
+        req.usuario.id_usuario,
+        motivo ?? null,
+        fecha_modificacion,
+      );
       res.status(200).send({ message: 'Descuento de inscripción guardado exitosamente' });
     } catch (error) {
       const err = error as Error;
       res.status(400).send({ message: err.message });
+    }
+  }
+
+  @route('/historial')
+  @GET()
+  public async obtenerHistorial(req: any, res: any) {
+    try {
+      const idCiclo = parseInt(req.query.id_ciclo);
+      if (!idCiclo) {
+        res.status(400).send({ message: 'El id_ciclo es requerido' });
+        return;
+      }
+      const historial = await this.descuentoInscripcionRepository.obtenerHistorial(idCiclo);
+      res.status(200).send(historial);
+    } catch (error) {
+      res.status(500).send({ message: 'Error al obtener el historial del descuento' });
     }
   }
 }

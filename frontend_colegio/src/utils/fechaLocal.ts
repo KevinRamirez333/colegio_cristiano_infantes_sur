@@ -9,3 +9,19 @@ export function fechaLocalHoy(): string {
   const dia = String(hoy.getDate()).padStart(2, '0');
   return `${anio}-${mes}-${dia}`;
 }
+
+// Fecha Y HORA de AHORA en la zona horaria local del dispositivo, en formato
+// 'YYYY-MM-DD HH:mm:ss' (el que espera una columna DATETIME de MySQL). Mismo
+// motivo que fechaLocalHoy(): la BD no genera esta fecha (no lleva DEFAULT
+// CURRENT_TIMESTAMP), la manda la app — para auditoría (ej. historial de
+// cambios de precios/descuentos) donde se necesita también la hora exacta.
+export function fechaHoraLocalAhora(): string {
+  const ahora = new Date();
+  const anio = ahora.getFullYear();
+  const mes = String(ahora.getMonth() + 1).padStart(2, '0');
+  const dia = String(ahora.getDate()).padStart(2, '0');
+  const horas = String(ahora.getHours()).padStart(2, '0');
+  const minutos = String(ahora.getMinutes()).padStart(2, '0');
+  const segundos = String(ahora.getSeconds()).padStart(2, '0');
+  return `${anio}-${mes}-${dia} ${horas}:${minutos}:${segundos}`;
+}

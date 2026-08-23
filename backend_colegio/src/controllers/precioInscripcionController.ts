@@ -23,7 +23,7 @@ export class PrecioInscripcionController {
   @PUT()
   public async guardarPrecio(req: any, res: any) {
     try {
-      const { id_grado, id_ciclo, monto } = req.body;
+      const { id_grado, id_ciclo, monto, motivo, fecha_modificacion } = req.body;
       if (!id_grado || !id_ciclo) {
         res.status(400).send({ message: 'El grado y el ciclo son requeridos' });
         return;
@@ -32,11 +32,30 @@ export class PrecioInscripcionController {
         res.status(400).send({ message: 'El monto debe ser mayor o igual a 0' });
         return;
       }
-      await this.precioInscripcionRepository.guardarPrecio(id_grado, id_ciclo, Number(monto));
+      await this.precioInscripcionRepository.guardarPrecio(
+        id_grado,
+        id_ciclo,
+        Number(monto),
+        req.usuario.id_usuario,
+        motivo ?? null,
+        fecha_modificacion,
+      );
       res.status(200).send({ message: 'Precio de inscripción guardado exitosamente' });
     } catch (error) {
       const err = error as Error;
       res.status(400).send({ message: err.message });
+    }
+  }
+
+  @route('/:id/historial')
+  @GET()
+  public async obtenerHistorial(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const historial = await this.precioInscripcionRepository.obtenerHistorialPrecio(id);
+      res.status(200).send(historial);
+    } catch (error) {
+      res.status(500).send({ message: 'Error al obtener el historial del precio' });
     }
   }
 

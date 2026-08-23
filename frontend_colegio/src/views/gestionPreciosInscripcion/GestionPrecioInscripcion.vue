@@ -10,18 +10,25 @@ import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearPrecioInscripcion from './CrearPrecioInscripcion.vue';
 import EditarPrecioInscripcion from './EditarPrecioInscripcion.vue';
-import ConfigurarDescuentoInscripcion from './ConfigurarDescuentoInscripcion.vue';
+import HistorialPrecioInscripcion from './HistorialPrecioInscripcion.vue';
+import CrearDescuentoInscripcion from './CrearDescuentoInscripcion.vue';
+import EditarDescuentoInscripcion from './EditarDescuentoInscripcion.vue';
+import HistorialDescuentoInscripcion from './HistorialDescuentoInscripcion.vue';
 import type {
   CicloOpcion,
-  DatosDescuentoInscripcion,
+  DatosEdicionDescuentoInscripcion,
   DatosEdicionPrecioInscripcion,
+  DatosNuevoDescuentoInscripcion,
   DatosNuevoPrecioInscripcion,
   DescuentoInscripcion,
   GradoConNivel,
+  HistorialDescuentoInscripcion as HistorialDescuento,
+  HistorialPrecioInscripcion as HistorialPrecio,
   PrecioInscripcionPorGrado,
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
+import { fechaHoraLocalAhora } from '@/utils/fechaLocal';
 
 const MODULO = 'Precios-Inscripcion';
 
@@ -148,9 +155,16 @@ async function onGuardarPrecioNuevo(datos: DatosNuevoPrecioInscripcion) {
   guardandoCreacion.value = true;
 
   try {
+    const fechaModificacion = fechaHoraLocalAhora();
     await Promise.all(
       datos.lineas.map((linea) =>
-        api.put('/precios-inscripcion', { id_grado: linea.id_grado, id_ciclo: idCicloElegido.value, monto: linea.monto }),
+        api.put('/precios-inscripcion', {
+          id_grado: linea.id_grado,
+          id_ciclo: idCicloElegido.value,
+          monto: linea.monto,
+          motivo: datos.motivo ?? null,
+          fecha_modificacion: fechaModificacion,
+        }),
       ),
     );
     refCrearPrecio.value?.cerrar();
@@ -180,7 +194,13 @@ async function onGuardarEdicion(datos: DatosEdicionPrecioInscripcion) {
   guardandoEdicion.value = true;
 
   try {
-    await api.put('/precios-inscripcion', { id_grado: datos.id_grado, id_ciclo: idCicloElegido.value, monto: datos.monto });
+    await api.put('/precios-inscripcion', {
+      id_grado: datos.id_grado,
+      id_ciclo: idCicloElegido.value,
+      monto: datos.monto,
+      motivo: datos.motivo,
+      fecha_modificacion: fechaHoraLocalAhora(),
+    });
     refEditarPrecio.value?.cerrar();
     await cargarPrecios();
     refAvisoExito.value?.mostrar('Precio de inscripción actualizado correctamente');
@@ -232,33 +252,113 @@ async function confirmarDesactivacionPrecio() {
   refConfirmarDesactivacion.value?.cerrar();
 }
 
-const refConfigurarDescuento = ref<InstanceType<typeof ConfigurarDescuentoInscripcion> | null>(null);
-const guardandoDescuento = ref(false);
-const errorGuardarDescuento = ref<string | null>(null);
+// --- Historial de un precio (por grado) ---
+const historialPrecio = ref<HistorialPrecio[]>([]);
+const gradoHistorialPrecio = ref<string | null>(null);
+const cargandoHistorialPrecio = ref(false);
+const errorHistorialPrecio = ref<string | null>(null);
 
-function abrirConfigurarDescuento() {
-  errorGuardarDescuento.value = null;
-  abrirModal('modalConfigurarDescuentoInscripcion');
+async function abrirHistorialPrecio(precio: PrecioInscripcionPorGrado) {
+  if (precio.id_precio_inscripcion === null) return;
+  gradoHistorialPrecio.value = precio.grado;
+  historialPrecio.value = [];
+  errorHistorialPrecio.value = null;
+  cargandoHistorialPrecio.value = true;
+  abrirModal('modalHistorialPrecioInscripcion');
+
+  try {
+    const response = await api.get(`/precios-inscripcion/${precio.id_precio_inscripcion}/historial`);
+    historialPrecio.value = response.data;
+  } catch (err) {
+    errorHistorialPrecio.value = 'No se pudo cargar el historial de este precio';
+  } finally {
+    cargandoHistorialPrecio.value = false;
+  }
 }
 
-async function onGuardarDescuento(datos: DatosDescuentoInscripcion) {
+// --- Crear / Editar / Historial del descuento por pronto pago ---
+const refCrearDescuento = ref<InstanceType<typeof CrearDescuentoInscripcion> | null>(null);
+const guardandoCrearDescuento = ref(false);
+const errorCrearDescuento = ref<string | null>(null);
+
+function abrirCrearDescuento() {
+  errorCrearDescuento.value = null;
+  abrirModal('modalCrearDescuentoInscripcion');
+}
+
+async function onGuardarDescuentoNuevo(datos: DatosNuevoDescuentoInscripcion) {
   if (!idCicloElegido.value) return;
-  errorGuardarDescuento.value = null;
-  guardandoDescuento.value = true;
+  errorCrearDescuento.value = null;
+  guardandoCrearDescuento.value = true;
 
   try {
     await api.put('/descuento-inscripcion', {
       id_ciclo: idCicloElegido.value,
       fecha_limite: datos.fecha_limite,
       monto_descuento: datos.monto_descuento,
+      motivo: null,
+      fecha_modificacion: fechaHoraLocalAhora(),
     });
-    refConfigurarDescuento.value?.cerrar();
+    refCrearDescuento.value?.cerrar();
     await cargarDescuento();
-    refAvisoExito.value?.mostrar('Descuento por pronto pago guardado correctamente');
+    refAvisoExito.value?.mostrar('Descuento por pronto pago creado correctamente');
   } catch (err: any) {
-    errorGuardarDescuento.value = err.response?.data?.message ?? 'No se pudo guardar el descuento';
+    errorCrearDescuento.value = err.response?.data?.message ?? 'No se pudo crear el descuento';
   } finally {
-    guardandoDescuento.value = false;
+    guardandoCrearDescuento.value = false;
+  }
+}
+
+const refEditarDescuento = ref<InstanceType<typeof EditarDescuentoInscripcion> | null>(null);
+const guardandoEditarDescuento = ref(false);
+const errorEditarDescuento = ref<string | null>(null);
+
+function abrirEditarDescuento() {
+  errorEditarDescuento.value = null;
+  abrirModal('modalEditarDescuentoInscripcion');
+}
+
+async function onGuardarDescuentoEdicion(datos: DatosEdicionDescuentoInscripcion) {
+  if (!idCicloElegido.value) return;
+  errorEditarDescuento.value = null;
+  guardandoEditarDescuento.value = true;
+
+  try {
+    await api.put('/descuento-inscripcion', {
+      id_ciclo: idCicloElegido.value,
+      fecha_limite: datos.fecha_limite,
+      monto_descuento: datos.monto_descuento,
+      motivo: datos.motivo,
+      fecha_modificacion: fechaHoraLocalAhora(),
+    });
+    refEditarDescuento.value?.cerrar();
+    await cargarDescuento();
+    refAvisoExito.value?.mostrar('Descuento por pronto pago actualizado correctamente');
+  } catch (err: any) {
+    errorEditarDescuento.value = err.response?.data?.message ?? 'No se pudo actualizar el descuento';
+  } finally {
+    guardandoEditarDescuento.value = false;
+  }
+}
+
+const historialDescuento = ref<HistorialDescuento[]>([]);
+const cargandoHistorialDescuento = ref(false);
+const errorHistorialDescuento = ref<string | null>(null);
+
+async function abrirHistorialDescuento() {
+  if (!idCicloElegido.value) return;
+  historialDescuento.value = [];
+  errorHistorialDescuento.value = null;
+  cargandoHistorialDescuento.value = true;
+  abrirModal('modalHistorialDescuentoInscripcion');
+
+  try {
+    const response = await api.get('/descuento-inscripcion/historial', { params: { id_ciclo: idCicloElegido.value } });
+    historialDescuento.value = response.data;
+  } catch (err) {
+    errorHistorialDescuento.value = 'No se pudo cargar el historial del descuento';
+  } finally {
+    cargandoHistorialDescuento.value = false;
   }
 }
 </script>
@@ -304,28 +404,50 @@ async function onGuardarDescuento(datos: DatosDescuentoInscripcion) {
           </button>
         </div>
 
+        <!-- BLOQUE 2: Descuento por pronto pago -->
         <div class="card shadow-sm mb-4">
           <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div>
               <div class="fw-semibold text-dark">Descuento por pronto pago</div>
               <AvisoError :mensaje="errorDescuento" variante="modal" />
-              <div v-if="descuento && descuento.fecha_limite" class="text-secondary small">
+              <div v-if="descuento?.existe && descuento.fecha_limite" class="text-secondary small">
                 Q{{ Number(descuento.monto_descuento).toFixed(2) }} de descuento si el pago se registra hasta el
                 {{ formatearFecha(descuento.fecha_limite) }}
               </div>
               <div v-else class="text-secondary small">Sin descuento configurado para este ciclo</div>
             </div>
-            <button
-              v-if="permisosService.puede(MODULO, 'editar')"
-              type="button"
-              class="btn btn-outline-primary btn-sm"
-              @click="abrirConfigurarDescuento"
-            >
-              <i class="bi bi-percent me-1"></i>Configurar descuento
-            </button>
+            <div class="d-flex gap-2">
+              <button
+                v-if="!descuento?.existe && permisosService.puede(MODULO, 'editar')"
+                type="button"
+                class="btn btn-outline-primary btn-sm"
+                @click="abrirCrearDescuento"
+              >
+                <i class="bi bi-percent me-1"></i>Crear descuento
+              </button>
+              <template v-else-if="descuento?.existe">
+                <button
+                  v-if="permisosService.puede(MODULO, 'editar')"
+                  type="button"
+                  class="btn btn-outline-primary btn-sm"
+                  @click="abrirEditarDescuento"
+                >
+                  <i class="bi bi-pencil-square me-1"></i>Editar descuento
+                </button>
+                <button
+                  v-if="permisosService.puede(MODULO, 'ver')"
+                  type="button"
+                  class="btn btn-outline-secondary btn-sm"
+                  @click="abrirHistorialDescuento"
+                >
+                  <i class="bi bi-clock-history me-1"></i>Ver historial
+                </button>
+              </template>
+            </div>
           </div>
         </div>
 
+        <!-- BLOQUE 1: Precios de inscripción por grado -->
         <TarjetasEstadisticas :tarjetas="tarjetasEstadisticas" />
 
         <TablaListado
@@ -392,6 +514,15 @@ async function onGuardarDescuento(datos: DatosDescuentoInscripcion) {
                   >
                     <i class="bi" :class="precio.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                   </button>
+                  <button
+                    v-if="precio.id_precio_inscripcion !== null && permisosService.puede(MODULO, 'ver')"
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    title="Ver historial"
+                    @click="abrirHistorialPrecio(precio)"
+                  >
+                    <i class="bi bi-clock-history"></i>
+                  </button>
                 </div>
               </td>
             </tr>
@@ -404,6 +535,7 @@ async function onGuardarDescuento(datos: DatosDescuentoInscripcion) {
       ref="refCrearPrecio"
       :grados="gradosConNivel"
       :niveles="niveles"
+      :precios="precios"
       :guardando="guardandoCreacion"
       :error="errorCreacion"
       @guardar="onGuardarPrecioNuevo"
@@ -417,12 +549,32 @@ async function onGuardarDescuento(datos: DatosDescuentoInscripcion) {
       @guardar="onGuardarEdicion"
     />
 
-    <ConfigurarDescuentoInscripcion
-      ref="refConfigurarDescuento"
+    <HistorialPrecioInscripcion
+      :grado="gradoHistorialPrecio"
+      :historial="historialPrecio"
+      :cargando="cargandoHistorialPrecio"
+      :error="errorHistorialPrecio"
+    />
+
+    <CrearDescuentoInscripcion
+      ref="refCrearDescuento"
+      :guardando="guardandoCrearDescuento"
+      :error="errorCrearDescuento"
+      @guardar="onGuardarDescuentoNuevo"
+    />
+
+    <EditarDescuentoInscripcion
+      ref="refEditarDescuento"
       :descuento="descuento"
-      :guardando="guardandoDescuento"
-      :error="errorGuardarDescuento"
-      @guardar="onGuardarDescuento"
+      :guardando="guardandoEditarDescuento"
+      :error="errorEditarDescuento"
+      @guardar="onGuardarDescuentoEdicion"
+    />
+
+    <HistorialDescuentoInscripcion
+      :historial="historialDescuento"
+      :cargando="cargandoHistorialDescuento"
+      :error="errorHistorialDescuento"
     />
 
     <ModalConfirmacion
