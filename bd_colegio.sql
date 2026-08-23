@@ -54,7 +54,12 @@ CREATE TABLE empleados (
     estado        BOOLEAN NOT NULL DEFAULT TRUE,
     CONSTRAINT pk_empleado       PRIMARY KEY (id_empleado),
     CONSTRAINT fk_emp_tipo       FOREIGN KEY (id_tipo)  REFERENCES tipos_empleado(id_tipo),
-    CONSTRAINT fk_emp_cargo      FOREIGN KEY (id_cargo) REFERENCES cargos(id_cargo)
+    CONSTRAINT fk_emp_cargo      FOREIGN KEY (id_cargo) REFERENCES cargos(id_cargo),
+    -- Formato exigido en frontend/backend, reforzado aquí (ver sección
+    -- "Empleados y Encargados: formato de teléfono/dpi/nit" más abajo).
+    CONSTRAINT chk_empleado_telefono CHECK (telefono REGEXP '^[0-9]{8}$'),
+    CONSTRAINT chk_empleado_dpi      CHECK (dpi REGEXP '^[0-9]{13}$'),
+    CONSTRAINT chk_empleado_nit      CHECK (nit IS NULL OR nit REGEXP '^[0-9]+$')
 );
 -- Tabla auxiliar: sello que identifica a un empleado como catedrático
 -- Patrón: herencia por tabla auxiliar.  Solo los empleados de tipo 'Docente'
@@ -241,7 +246,10 @@ CREATE TABLE encargados (
     apellido     VARCHAR(100) NOT NULL,
     telefono     VARCHAR(20),
     direccion       VARCHAR(150),
-    CONSTRAINT pk_encargado PRIMARY KEY (id_encargado)
+    CONSTRAINT pk_encargado PRIMARY KEY (id_encargado),
+    -- Formato exigido en frontend/backend, reforzado aquí (ver sección
+    -- "Empleados y Encargados: formato de teléfono/dpi/nit" más abajo).
+    CONSTRAINT chk_encargado_telefono CHECK (telefono IS NULL OR telefono REGEXP '^[0-9]{8}$')
 );
 CREATE TABLE alumno_encargado (
     id_alumno    varchar(20) NOT NULL,
@@ -659,6 +667,8 @@ CREATE TABLE descuento_inscripcion (
 -- pagos, etc.) — la BD no genera fechas, las recibe de la app.
 -- id_usuario sale de req.usuario.id_usuario (payload del JWT, ver
 -- autenticacion.service.ts), disponible en todo request autenticado.
+
+select * from historial_precio_inscripcion;
 CREATE TABLE historial_precio_inscripcion (
     id_historial           INT AUTO_INCREMENT,
     id_precio_inscripcion  INT           NOT NULL,
@@ -1452,3 +1462,41 @@ UPDATE permisos SET accion = 'Gestionar-permisos' WHERE codigo = 'ROLES.GESTIONA
 -- UPDATE de acción por código), confirmado con
 -- `SELECT codigo, modulo, accion FROM permisos WHERE modulo LIKE '% %' OR accion LIKE '% %';`
 -- devolviendo 0 filas antes de hacer COMMIT.
+
+-- ================================================
+-- Empleados y Encargados: formato de teléfono/dpi/nit (CHECK constraints)
+-- ================================================
+-- Nueva regla de negocio: teléfono de empleado y de encargado deben tener
+-- exactamente 8 dígitos numéricos (antes se guardaba cualquier texto, incluso
+-- con guion, ej. "5555-5555"); el NIT de empleado debe ser solo dígitos, sin
+-- guion (antes el backend a veces quitaba el guion y a veces no, según el
+-- caso, lo cual era inconsistente); el DPI ya se validaba en frontend/backend
+-- como 13 dígitos pero no tenía respaldo a nivel de base de datos.
+--
+-- Las columnas se mantienen VARCHAR a propósito (no se cambian a INT/BIGINT):
+-- son identificadores, no cantidades con las que se opera aritméticamente, y
+-- un tipo numérico perdería ceros a la izquierda si algún día aparecen. La
+-- integridad de formato/longitud se hace con CHECK (MySQL 8.0.16+ los aplica
+-- de verdad, no solo los acepta y los ignora como en versiones viejas).
+--
+-- Antes de agregar el CHECK de empleados se verificó que ningún registro
+-- existente lo violara: solo el empleado id_empleado=5 tenía telefono
+-- '4444-4444' (con guion), se normalizó a '44444444'. DPI y NIT existentes ya
+-- cumplían. Ningún encargado violaba la regla de teléfono.
+UPDATE empleados SET telefono = '44444444' WHERE id_empleado = 5;
+
+ALTER TABLE empleados
+    ADD CONSTRAINT chk_empleado_telefono CHECK (telefono REGEXP '^[0-9]{8}$'),
+    ADD CONSTRAINT chk_empleado_dpi CHECK (dpi REGEXP '^[0-9]{13}$'),
+    ADD CONSTRAINT chk_empleado_nit CHECK (nit IS NULL OR nit REGEXP '^[0-9]+$');
+
+ALTER TABLE encargados
+    ADD CONSTRAINT chk_encargado_telefono CHECK (telefono IS NULL OR telefono REGEXP '^[0-9]{8}$');
+
+-- --- Verificación ---
+-- Ejecutado el 2026-08-22 contra la base de datos en uso. Se confirmó con
+-- `SELECT CONSTRAINT_NAME, CHECK_CLAUSE FROM information_schema.CHECK_CONSTRAINTS
+--  WHERE CONSTRAINT_SCHEMA='colegio' AND CONSTRAINT_NAME LIKE 'chk_%';` que los
+-- 4 constraints quedaron activos, y se probó en una transacción con ROLLBACK
+-- que un UPDATE con teléfono '5555-555' y con nit '123-456' los rechaza
+-- (ERROR 3819, Check constraint violated).

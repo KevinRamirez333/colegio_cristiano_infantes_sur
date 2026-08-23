@@ -4,6 +4,7 @@ import api from '@/services/api';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { CargoDisponible, DatosEdicionEmpleado, Empleado, TipoEmpleadoDisponible } from './tipos';
 import { cerrarModal } from '@/utils/modal';
+import { soloDigitos } from '@/utils/validacionNumerica';
 
 const props = withDefaults(
   defineProps<{
@@ -102,6 +103,18 @@ onUnmounted(() => {
   elementoModal?.removeEventListener('show.bs.modal', recargarAlAbrir);
 });
 
+function onInputDpi() {
+  form.dpi = soloDigitos(form.dpi, 13);
+}
+
+function onInputTelefono() {
+  form.telefono = soloDigitos(form.telefono, 8);
+}
+
+function onInputNit() {
+  form.nit = soloDigitos(form.nit, 20);
+}
+
 function guardar() {
   if (!props.empleado) {
     return;
@@ -181,11 +194,20 @@ defineExpose({ cerrar });
           maxlength="13"
           class="form-control"
           placeholder="13 dígitos, ej: 1234567890101"
+          @input="onInputDpi"
         />
       </div>
       <div class="col-md-6">
         <label class="etiqueta-campo form-label">NIT</label>
-        <input v-model="form.nit" type="text" class="form-control" placeholder="Opcional. ej: 123456-7" />
+        <input
+          v-model="form.nit"
+          type="text"
+          inputmode="numeric"
+          maxlength="20"
+          class="form-control"
+          placeholder="Opcional. Solo números, ej: 1234567"
+          @input="onInputNit"
+        />
       </div>
 
       <div class="col-md-6">
@@ -194,7 +216,15 @@ defineExpose({ cerrar });
       </div>
       <div class="col-md-6">
         <label class="etiqueta-campo form-label">Teléfono <span class="text-danger">*</span></label>
-        <input v-model="form.telefono" type="text" class="form-control" placeholder="ej: 5555-5555" />
+        <input
+          v-model="form.telefono"
+          type="text"
+          inputmode="numeric"
+          maxlength="8"
+          class="form-control"
+          placeholder="8 dígitos, ej: 55555555"
+          @input="onInputTelefono"
+        />
       </div>
 
       <div class="col-md-6">

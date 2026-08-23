@@ -21,8 +21,15 @@ export class EmpleadoService implements EmpleadoServiceInterface {
     if (!/^\d{13}$/.test(empleado.dpi)) {
       throw new Error('El DPI debe tener 13 dígitos.');
     }
+    if (!/^\d{8}$/.test(empleado.telefono)) {
+      throw new Error('El teléfono debe tener 8 dígitos numéricos.');
+    }
     if (empleado.nit) {
-      empleado.nit = empleado.nit.replace(/-/g, '');
+      if (!/^\d+$/.test(empleado.nit)) {
+        throw new Error('El NIT solo debe contener números, sin guiones.');
+      }
+    } else {
+      empleado.nit = null;
     }
     try {
       return await this.empleadoRepository.crearEmpleado(empleado);
@@ -84,8 +91,15 @@ export class EmpleadoService implements EmpleadoServiceInterface {
     if (!/^\d{13}$/.test(empleado.dpi)) {
       throw new Error('El DPI debe tener 13 dígitos.');
     }
+    if (!/^\d{8}$/.test(empleado.telefono)) {
+      throw new Error('El teléfono debe tener 8 dígitos numéricos.');
+    }
     if (empleado.nit) {
-      empleado.nit = empleado.nit.replace(/-/g, '');
+      if (!/^\d+$/.test(empleado.nit)) {
+        throw new Error('El NIT solo debe contener números, sin guiones.');
+      }
+    } else {
+      empleado.nit = null;
     }
     const empleadoExistente = await this.empleadoRepository.obtenerEmpleadoPorId(id);
     if (!empleadoExistente) {

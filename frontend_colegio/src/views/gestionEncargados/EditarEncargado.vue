@@ -3,6 +3,7 @@ import { onMounted, onUnmounted, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { DatosEdicionEncargado, Encargado } from './tipos';
 import { cerrarModal } from '@/utils/modal';
+import { soloDigitos } from '@/utils/validacionNumerica';
 
 const props = withDefaults(
   defineProps<{
@@ -52,6 +53,10 @@ onUnmounted(() => {
   elementoModal?.removeEventListener('show.bs.modal', recargarAlAbrir);
 });
 
+function onInputTelefono() {
+  form.telefono = soloDigitos(form.telefono, 8);
+}
+
 function guardar() {
   if (!props.encargado) {
     return;
@@ -94,7 +99,15 @@ defineExpose({ cerrar });
 
       <div class="col-md-6">
         <label class="etiqueta-campo form-label">Teléfono</label>
-        <input v-model="form.telefono" type="text" class="form-control" placeholder="Opcional. ej: 5555-5555" />
+        <input
+          v-model="form.telefono"
+          type="text"
+          inputmode="numeric"
+          maxlength="8"
+          class="form-control"
+          placeholder="Opcional. 8 dígitos, ej: 55555555"
+          @input="onInputTelefono"
+        />
       </div>
       <div class="col-md-6">
         <label class="etiqueta-campo form-label">Dirección</label>

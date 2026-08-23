@@ -3,6 +3,7 @@ import { onMounted, onUnmounted, reactive } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { DatosNuevoEncargado } from './tipos';
 import { cerrarModal } from '@/utils/modal';
+import { soloDigitos } from '@/utils/validacionNumerica';
 
 withDefaults(
   defineProps<{
@@ -31,6 +32,10 @@ function limpiarFormulario() {
   form.apellido = '';
   form.telefono = '';
   form.direccion = '';
+}
+
+function onInputTelefono() {
+  form.telefono = soloDigitos(form.telefono, 8);
 }
 
 function guardar() {
@@ -82,7 +87,15 @@ defineExpose({ cerrar });
 
       <div class="col-md-6">
         <label class="etiqueta-campo form-label">Teléfono</label>
-        <input v-model="form.telefono" type="text" class="form-control" placeholder="Opcional. ej: 5555-5555" />
+        <input
+          v-model="form.telefono"
+          type="text"
+          inputmode="numeric"
+          maxlength="8"
+          class="form-control"
+          placeholder="Opcional. 8 dígitos, ej: 55555555"
+          @input="onInputTelefono"
+        />
       </div>
       <div class="col-md-6">
         <label class="etiqueta-campo form-label">Dirección</label>

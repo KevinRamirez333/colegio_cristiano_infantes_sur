@@ -10,6 +10,13 @@ export class EncargadoService implements EncargadoServiceInterface {
     if (!encargado.nombre || !encargado.apellido) {
       throw new Error('El nombre y el apellido del encargado son requeridos');
     }
+    if (encargado.telefono) {
+      if (!/^\d{8}$/.test(encargado.telefono)) {
+        throw new Error('El teléfono debe tener 8 dígitos numéricos.');
+      }
+    } else {
+      encargado.telefono = null;
+    }
     return await this.encargadoRepository.crearEncargado(encargado);
   }
   async obtenerEncargados(): Promise<Encargado[]> {
@@ -24,6 +31,13 @@ export class EncargadoService implements EncargadoServiceInterface {
   async actualizarEncargado(id: number, encargado: Encargado): Promise<void> {
     if (!id || !encargado.nombre || !encargado.apellido) {
       throw new Error('Faltan datos para actualizar el encargado');
+    }
+    if (encargado.telefono) {
+      if (!/^\d{8}$/.test(encargado.telefono)) {
+        throw new Error('El teléfono debe tener 8 dígitos numéricos.');
+      }
+    } else {
+      encargado.telefono = null;
     }
     const encargadoExistente = await this.encargadoRepository.obtenerEncargadoPorId(id);
     if (!encargadoExistente) {
