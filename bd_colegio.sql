@@ -292,6 +292,28 @@ CREATE TABLE libros (
     CONSTRAINT pk_libro PRIMARY KEY (id_libro)
 );
 ALTER TABLE libros ADD CONSTRAINT uq_libro UNIQUE (nombre);
+
+-- ================================================
+-- Auditoría de precio de libros (2026-08-24)
+-- ================================================
+-- Mismo patrón que historial_precio_uniforme/actividad: el monto vive directo
+-- en `libros`. Paquetes (`paquetes`) todavía no tiene columna de monto propia
+-- (se calculará a futuro a partir de los libros que lo componen), así que por
+-- ahora no lleva bitácora propia; cuando se le agregue precio se decide aparte
+-- si también necesita historial.
+CREATE TABLE historial_precio_libro (
+    id_historial       INT AUTO_INCREMENT,
+    id_libro           INT           NOT NULL,
+    id_usuario         INT           NOT NULL,
+    monto_anterior     DECIMAL(12,2) NOT NULL,
+    monto_nuevo        DECIMAL(12,2) NOT NULL,
+    motivo             VARCHAR(500)  NOT NULL,
+    fecha_modificacion DATETIME      NOT NULL,
+    CONSTRAINT pk_historial_precio_libro PRIMARY KEY (id_historial),
+    CONSTRAINT fk_hpl_libro   FOREIGN KEY (id_libro)   REFERENCES libros(id_libro),
+    CONSTRAINT fk_hpl_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
+);
+
 -- Asignación de libros a grados (req. 13: buscar libros por grado académico)
 CREATE TABLE libro_grado (
     id_libro INT NOT NULL,
@@ -375,6 +397,24 @@ CREATE TABLE actividades (
 );
 ALTER TABLE actividades ADD COLUMN estado BOOLEAN NOT NULL DEFAULT TRUE;
 
+-- ================================================
+-- Auditoría de precio de actividades (2026-08-24)
+-- ================================================
+-- Mismo patrón que historial_precio_uniforme: el monto vive directo en
+-- `actividades`, se audita solo la edición, motivo obligatorio.
+CREATE TABLE historial_precio_actividad (
+    id_historial       INT AUTO_INCREMENT,
+    id_actividad       INT           NOT NULL,
+    id_usuario         INT           NOT NULL,
+    monto_anterior     DECIMAL(12,2) NOT NULL,
+    monto_nuevo        DECIMAL(12,2) NOT NULL,
+    motivo             VARCHAR(500)  NOT NULL,
+    fecha_modificacion DATETIME      NOT NULL,
+    CONSTRAINT pk_historial_precio_actividad PRIMARY KEY (id_historial),
+    CONSTRAINT fk_hpa_actividad FOREIGN KEY (id_actividad) REFERENCES actividades(id_actividad),
+    CONSTRAINT fk_hpa_usuario   FOREIGN KEY (id_usuario)   REFERENCES usuarios(id_usuario)
+);
+
 -- Requerimiento 8: Gestión de grados (catálogo maestro, persiste entre años)
 CREATE TABLE nivel_educativo (
     id_nivel      INT AUTO_INCREMENT,
@@ -383,6 +423,26 @@ CREATE TABLE nivel_educativo (
     CONSTRAINT pk_nivel PRIMARY KEY (id_nivel)
 );
 ALTER TABLE nivel_educativo ADD COLUMN estado boolean NOT NULL DEFAULT TRUE;
+
+-- ================================================
+-- Auditoría de precio de mensualidad (2026-08-24)
+-- ================================================
+-- El monto de mensualidad no es por grado sino por nivel educativo
+-- (nivel_educativo.monto_mensual), así que el historial referencia id_nivel.
+-- Mismo patrón que el resto de bitácoras de precio: solo se audita edición,
+-- motivo obligatorio, fecha_modificacion la manda el frontend.
+CREATE TABLE historial_precio_mensualidad (
+    id_historial       INT           AUTO_INCREMENT,
+    id_nivel           INT           NOT NULL,
+    id_usuario         INT           NOT NULL,
+    monto_anterior     DECIMAL(10,2) NOT NULL,
+    monto_nuevo        DECIMAL(10,2) NOT NULL,
+    motivo             VARCHAR(500)  NOT NULL,
+    fecha_modificacion DATETIME      NOT NULL,
+    CONSTRAINT pk_historial_precio_mensualidad PRIMARY KEY (id_historial),
+    CONSTRAINT fk_hpm_nivel   FOREIGN KEY (id_nivel)   REFERENCES nivel_educativo(id_nivel),
+    CONSTRAINT fk_hpm_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
+);
 CREATE TABLE grados (
     id_grado INT AUTO_INCREMENT,
     id_nivel INT          NOT NULL,
@@ -510,6 +570,28 @@ CREATE TABLE uniformes (
 );
 ALTER TABLE uniformes ADD CONSTRAINT uq_uniforme UNIQUE (nombre);
 
+-- ================================================
+-- Auditoría de precio de uniformes (2026-08-24)
+-- ================================================
+-- Mismo patrón que historial_precio_inscripcion: solo se audita la EDICIÓN de
+-- un uniforme ya existente (nunca la creación), motivo obligatorio,
+-- fecha_modificacion la manda el frontend (fechaHoraLocalAhora()), no la BD.
+-- A diferencia de precios_inscripcion, el monto vive directo en `uniformes`
+-- (no hay tabla de precios aparte), así que el historial referencia
+-- id_uniforme directamente.
+CREATE TABLE historial_precio_uniforme (
+    id_historial       INT AUTO_INCREMENT,
+    id_uniforme        INT           NOT NULL,
+    id_usuario         INT           NOT NULL,
+    monto_anterior     DECIMAL(12,2) NOT NULL,
+    monto_nuevo        DECIMAL(12,2) NOT NULL,
+    motivo             VARCHAR(500)  NOT NULL,
+    fecha_modificacion DATETIME      NOT NULL,
+    CONSTRAINT pk_historial_precio_uniforme PRIMARY KEY (id_historial),
+    CONSTRAINT fk_hpu_uniforme FOREIGN KEY (id_uniforme) REFERENCES uniformes(id_uniforme),
+    CONSTRAINT fk_hpu_usuario  FOREIGN KEY (id_usuario)  REFERENCES usuarios(id_usuario)
+);
+
 CREATE TABLE pagos_uniformes (
     id_pago      INT AUTO_INCREMENT,
     id_encargado INT           NOT NULL,
@@ -565,6 +647,7 @@ CREATE TABLE detalle_pago_actividad (
     CONSTRAINT fk_da_actividad  FOREIGN KEY (id_actividad) REFERENCES actividades(id_actividad),
     CONSTRAINT fk_da_alumno     FOREIGN KEY (id_alumno)    REFERENCES alumnos(id_alumno)
 );
+
 -- Requerimiento 15: Pago de inscripciones
 CREATE TABLE pago_inscripciones (
     id_pago        INT AUTO_INCREMENT,
@@ -696,30 +779,123 @@ CREATE TABLE historial_descuento_inscripcion (
     CONSTRAINT fk_hdi_ciclo   FOREIGN KEY (id_ciclo)   REFERENCES ciclo_escolar(id_ciclo),
     CONSTRAINT fk_hdi_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
 );
-
-select * from pago_inscripciones;
+select * from pagos_libros;
 CREATE TABLE pagos_libros (
-    id_pago      INT AUTO_INCREMENT,
-    id_alumno    varchar(20)           NOT NULL,
+    id_pago_libro      INT AUTO_INCREMENT,
     id_encargado INT           NOT NULL,
     id_ciclo     INT           NOT NULL,
     fecha        DATE          NOT NULL,
-    monto        DECIMAL(12,2) NOT NULL,
-    tipo         ENUM('libro','paquete') NOT NULL,
-    id_libro     INT,
-    id_paquete   INT,
-    CONSTRAINT pk_pago_libro   PRIMARY KEY (id_pago),
-    CONSTRAINT fk_plib_alumno  FOREIGN KEY (id_alumno)    REFERENCES alumnos(id_alumno),
+    total        DECIMAL(12,2) NOT NULL,
+    estado boolean not null default true,
+    CONSTRAINT pk_pago_libro   PRIMARY KEY (id_pago_libro),
     CONSTRAINT fk_plib_encarg  FOREIGN KEY (id_encargado) REFERENCES encargados(id_encargado),
-    CONSTRAINT fk_plib_ciclo   FOREIGN KEY (id_ciclo)     REFERENCES ciclo_escolar(id_ciclo),
-    CONSTRAINT fk_plib_libro   FOREIGN KEY (id_libro)     REFERENCES libros(id_libro),
-    CONSTRAINT fk_plib_paquete FOREIGN KEY (id_paquete)   REFERENCES paquetes(id_paquete),
-    CONSTRAINT ck_plib_tipo CHECK (
+    CONSTRAINT fk_plib_ciclo   FOREIGN KEY (id_ciclo)     REFERENCES ciclo_escolar(id_ciclo)
+);
+
+-- ================================================
+-- Requerimiento 16: Pago de libros — migración a cabecera + detalle (2026-08-24)
+-- ================================================
+-- pagos_libros existía como pago plano (1 alumno, 1 libro o 1 paquete por
+-- fila), igual que pago_inscripciones antes de su migración. Se traslada al
+-- mismo patrón cabecera + detalle que ya usan Pago-Inscripciones/Actividades/
+-- Uniformes, para poder cobrar en un solo recibo varios libros/paquetes de
+-- varios alumnos de un mismo encargado. Tabla vacía en producción (0 filas)
+-- al momento de migrar, no hubo datos que trasladar.
+ALTER TABLE pagos_libros DROP CHECK ck_plib_tipo;
+ALTER TABLE pagos_libros DROP FOREIGN KEY fk_plib_alumno;
+ALTER TABLE pagos_libros DROP FOREIGN KEY fk_plib_libro;
+ALTER TABLE pagos_libros DROP FOREIGN KEY fk_plib_paquete;
+ALTER TABLE pagos_libros DROP COLUMN id_alumno;
+ALTER TABLE pagos_libros DROP COLUMN tipo;
+ALTER TABLE pagos_libros DROP COLUMN id_libro;
+ALTER TABLE pagos_libros DROP COLUMN id_paquete;
+ALTER TABLE pagos_libros CHANGE COLUMN monto total DECIMAL(12,2) NOT NULL DEFAULT 0;
+
+CREATE TABLE detalle_pago_libro (
+    id_detalle      INT AUTO_INCREMENT,
+    id_pago_libro         INT           NOT NULL,
+    id_alumno       VARCHAR(20)   NOT NULL,
+    tipo            ENUM('libro','paquete') NOT NULL,
+    id_libro        INT,
+    id_paquete      INT,
+    precio_unitario DECIMAL(12,2) NOT NULL,
+    subtotal        DECIMAL(12,2) NOT NULL,
+    CONSTRAINT pk_detalle_pago_libro PRIMARY KEY (id_detalle),
+    CONSTRAINT fk_dpli_pago    FOREIGN KEY (id_pago_libro)    REFERENCES pagos_libros(id_pago_libro),
+    CONSTRAINT fk_dpli_alumno  FOREIGN KEY (id_alumno)  REFERENCES alumnos(id_alumno),
+    CONSTRAINT fk_dpli_libro   FOREIGN KEY (id_libro)   REFERENCES libros(id_libro),
+    CONSTRAINT fk_dpli_paquete FOREIGN KEY (id_paquete) REFERENCES paquetes(id_paquete),
+    CONSTRAINT ck_dpli_tipo CHECK (
         (tipo = 'libro'   AND id_libro   IS NOT NULL AND id_paquete IS NULL) OR
         (tipo = 'paquete' AND id_paquete IS NOT NULL AND id_libro   IS NULL)
     )
 );
 
+-- ================================================
+-- Requerimiento 17: Pago de mensualidades (cabecera + detalle desde el inicio)
+-- ================================================
+-- Igual que Pago-Inscripciones/Actividades/Uniformes/Libros: un encargado
+-- puede pagar en un solo recibo la mensualidad de varios hijos (o varios
+-- meses) a la vez, así que se diseña directo como cabecera + detalle.
+-- A diferencia del resto de módulos de pago (que usan `id_pago` genérico),
+-- aquí la PK se llama explícitamente `id_pago_mensualidad` por pedido directo
+-- del usuario.
+CREATE TABLE pagos_mensualidades (
+    id_pago_mensualidad INT AUTO_INCREMENT,
+    id_encargado         INT           NOT NULL,
+    id_ciclo             INT           NOT NULL,
+    fecha                DATE          NOT NULL,
+    total                DECIMAL(12,2) NOT NULL DEFAULT 0,
+    estado               boolean not null default true,
+    CONSTRAINT pk_pago_mensualidad PRIMARY KEY (id_pago_mensualidad),
+    CONSTRAINT fk_pm_encargado     FOREIGN KEY (id_encargado) REFERENCES encargados(id_encargado),
+    CONSTRAINT fk_pm_ciclo         FOREIGN KEY (id_ciclo)     REFERENCES ciclo_escolar(id_ciclo)
+);
+
+-- Detalle: una fila por alumno + mes pagado. id_alumno se guarda explícito
+-- (igual que detalle_pago_inscripciones/detalle_pago_actividad) para no
+-- depender solo del join con inscripciones; id_inscripcion también se guarda
+-- porque es lo que amarra al alumno con su grado/ciclo, de donde se resuelve
+-- el nivel educativo y su monto_mensual vigente al momento de cobrar. El
+-- UNIQUE evita pagar dos veces el mismo mes de la misma inscripción (antes
+-- esa validación vivía en la cabecera; ahora vive aquí porque la cabecera ya
+-- no amarra 1 sola inscripción).
+CREATE TABLE detalle_pago_mensualidad (
+    id_detalle           INT AUTO_INCREMENT,
+    id_pago_mensualidad  INT           NOT NULL,
+    id_alumno            VARCHAR(20)   NOT NULL,
+    id_inscripcion       INT           NOT NULL,
+    mes                  TINYINT       NOT NULL CHECK (mes BETWEEN 1 AND 12),
+    anio                 INT           NOT NULL,
+    monto_pagado         DECIMAL(12,2) NOT NULL,
+    CONSTRAINT pk_detalle_pago_mensualidad PRIMARY KEY (id_detalle),
+    CONSTRAINT fk_dpm_pago        FOREIGN KEY (id_pago_mensualidad) REFERENCES pagos_mensualidades(id_pago_mensualidad),
+    CONSTRAINT fk_dpm_alumno      FOREIGN KEY (id_alumno)           REFERENCES alumnos(id_alumno),
+    CONSTRAINT fk_dpm_inscripcion FOREIGN KEY (id_inscripcion)      REFERENCES inscripciones(id_inscripcion),
+    CONSTRAINT uq_detalle_pago_mensualidad UNIQUE (id_inscripcion, mes, anio)
+);
+
+-- Requerimiento 20: Gestión de egresos
+CREATE TABLE tipos_egreso (
+    id_tipo_egreso INT AUTO_INCREMENT,
+    nombre         VARCHAR(50) NOT NULL,
+    estado boolean not null default true,
+    CONSTRAINT pk_tipo_egreso PRIMARY KEY (id_tipo_egreso),
+    CONSTRAINT uq_tipo_egreso UNIQUE (nombre)
+);
+
+CREATE TABLE egresos (
+    id_egreso      INT AUTO_INCREMENT,
+    id_tipo_egreso INT           NOT NULL,
+    id_ciclo       INT           NOT NULL,
+    fecha          DATE          NOT NULL,
+    descripcion    VARCHAR(200),
+    monto          DECIMAL(12,2) NOT NULL,
+    estado boolean not null default true,
+    CONSTRAINT pk_egreso      PRIMARY KEY (id_egreso),
+    CONSTRAINT fk_egreso_tipo FOREIGN KEY (id_tipo_egreso) REFERENCES tipos_egreso(id_tipo_egreso),
+    CONSTRAINT fk_egreso_ciclo FOREIGN KEY (id_ciclo)      REFERENCES ciclo_escolar(id_ciclo)
+);
 -- ================================================
 -- Permisos: módulos Cargos, Tipos de Empleado y Empleados
 -- ================================================

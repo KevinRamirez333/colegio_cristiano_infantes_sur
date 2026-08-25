@@ -15,7 +15,7 @@ import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { AsignacionDocenteRepository } from './repositories/asignacionDocente.repository';
 import { MateriaDeGrado } from './repositories/domain/materiaDeGrado';
 import { Inscripcion } from './repositories/domain/inscripcion';
-import { TOTAL_BIMESTRES } from '../common/constantes';
+import { TOTAL_BIMESTRES } from '../common/totalBimestres';
 
 const ROL_ADMINISTRADOR = 'ADMINISTRADOR';
 
