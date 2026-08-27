@@ -10,6 +10,7 @@ import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearLibro from './CrearLibro.vue';
 import EditarLibro from './EditarLibro.vue';
 import GradosDeLibro from './GradosDeLibro.vue';
+import HistorialPrecioLibro from './HistorialPrecioLibro.vue';
 import type {
   Libro,
   DatosEdicionLibro,
@@ -18,8 +19,10 @@ import type {
   GradoDisponible,
   DatosAsignarGrado,
   DatosDesactivarGrado,
+  HistorialPrecioLibro as HistorialPrecio,
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
+import { fechaHoraLocalAhora } from '@/utils/fechaLocal';
 
 const libros = ref<Libro[]>([]);
 const cargando = ref(false);
@@ -140,6 +143,10 @@ async function onEditarLibro(datos: DatosEdicionLibro) {
       descripcion: datos.descripcion,
       monto: datos.monto,
       existencias: datos.existencias,
+      motivo: datos.motivo,
+      // Solo se manda fecha_modificacion cuando hay motivo (o sea, cuando el monto
+      // cambió): si no cambió, el backend no escribe historial y este campo se ignora.
+      fecha_modificacion: datos.motivo ? fechaHoraLocalAhora() : undefined,
     });
     refEditarLibro.value?.cerrar();
     await cargarLibros();
@@ -213,6 +220,30 @@ async function onDesactivarGrado(datos: DatosDesactivarGrado) {
     errorGradosDelLibro.value = 'No se pudo desvincular el grado';
   } finally {
     idDesactivandoGradoDelLibro.value = null;
+  }
+}
+
+// --- Historial de precio del libro ---
+
+const libroSeleccionadoHistorial = ref<Libro | null>(null);
+const historialPrecio = ref<HistorialPrecio[]>([]);
+const cargandoHistorialPrecio = ref(false);
+const errorHistorialPrecio = ref<string | null>(null);
+
+async function abrirHistorialPrecio(libro: Libro) {
+  libroSeleccionadoHistorial.value = libro;
+  historialPrecio.value = [];
+  errorHistorialPrecio.value = null;
+  cargandoHistorialPrecio.value = true;
+  abrirModal('modalHistorialPrecioLibro');
+
+  try {
+    const response = await api.get(`/libros/${libro.id_libro}/historial`);
+    historialPrecio.value = response.data;
+  } catch (err) {
+    errorHistorialPrecio.value = 'No se pudo cargar el historial de este libro';
+  } finally {
+    cargandoHistorialPrecio.value = false;
   }
 }
 </script>
@@ -318,6 +349,15 @@ async function onDesactivarGrado(datos: DatosDesactivarGrado) {
                 >
                   <i class="bi bi-mortarboard"></i>
                 </button>
+                <button
+                  v-if="permisosService.puede('libros', 'ver')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Ver historial de precio"
+                  @click="abrirHistorialPrecio(libro)"
+                >
+                  <i class="bi bi-clock-history"></i>
+                </button>
               </div>
             </td>
           </tr>
@@ -352,6 +392,13 @@ async function onDesactivarGrado(datos: DatosDesactivarGrado) {
       :error="errorGradosDelLibro"
       @asignar="onAsignarGrado"
       @desactivar="onDesactivarGrado"
+    />
+
+    <HistorialPrecioLibro
+      :libro="libroSeleccionadoHistorial?.nombre ?? null"
+      :historial="historialPrecio"
+      :cargando="cargandoHistorialPrecio"
+      :error="errorHistorialPrecio"
     />
   </div>
 </template>

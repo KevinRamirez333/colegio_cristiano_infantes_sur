@@ -1,4 +1,6 @@
-/** Forma que expone GET /paquetes. `grado` viene del JOIN que hace el backend contra grados. */
+/** Forma que expone GET /paquetes. `grado` viene del JOIN que hace el backend contra
+ *  grados. `monto` es calculado (suma de sus libros activos vinculados): paquetes no
+ *  tiene columna de precio propia. */
 export interface Paquete {
   id_paquete: number;
   id_grado: number;
@@ -6,6 +8,7 @@ export interface Paquete {
   descripcion: string | null;
   estado: 'activo' | 'inactivo';
   grado: string;
+  monto: number;
 }
 
 /** Catálogo de grados activos que se ofrece en el <select> de Grado. */
@@ -31,6 +34,7 @@ export interface DatosEdicionPaquete extends DatosNuevoPaquete {
 export interface LibroDePaquete {
   id_libro: number;
   nombre: string;
+  monto: number;
   estado?: 'activo' | 'inactivo';
 }
 

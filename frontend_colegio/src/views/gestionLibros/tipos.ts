@@ -16,9 +16,23 @@ export interface DatosNuevoLibro {
   existencias: number;
 }
 
-/** Datos que emite el modal de edición (EditarLibro.vue). */
+/** Datos que emite el modal de edición (EditarLibro.vue). `motivo` solo va presente
+ *  cuando el monto cambió respecto al libro original (el backend lo exige en ese caso;
+ *  si el monto no cambió, se manda undefined y no se pide justificación). */
 export interface DatosEdicionLibro extends DatosNuevoLibro {
   id_libro: number;
+  motivo?: string;
+}
+
+/** Una modificación registrada al precio de un libro (GET /libros/:id/historial).
+ *  Solo existen filas cuando se EDITA el monto de un libro ya existente. */
+export interface HistorialPrecioLibro {
+  id_historial: number;
+  usuario: string;
+  monto_anterior: number;
+  monto_nuevo: number;
+  motivo: string;
+  fecha_modificacion: string;
 }
 
 /** Forma que expone GET /libros/:id/grados: un grado vinculado a un libro. */

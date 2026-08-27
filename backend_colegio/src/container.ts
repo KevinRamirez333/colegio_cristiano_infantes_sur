@@ -67,6 +67,8 @@ import { PagoInscripcionRepositoryMySQL } from './services/repositories/implemen
 import { PagoInscripcionService } from './services/pagoInscripcion.service';
 import { PrecioInscripcionRepositoryMySQL } from './services/repositories/implements/mysql/precioInscripcion.repository.mysql';
 import { DescuentoInscripcionRepositoryMySQL } from './services/repositories/implements/mysql/descuentoInscripcion.repository.mysql';
+import { PagoLibroRepositoryMySQL } from './services/repositories/implements/mysql/pagoLibro.repository.mysql';
+import { PagoLibroService } from './services/pagoLibro.service';
 
 export default (app: express.Application) => {
   const container = createContainer({
@@ -106,6 +108,7 @@ export default (app: express.Application) => {
     pagoInscripcionRepository: asClass(PagoInscripcionRepositoryMySQL).scoped(),
     precioInscripcionRepository: asClass(PrecioInscripcionRepositoryMySQL).scoped(),
     descuentoInscripcionRepository: asClass(DescuentoInscripcionRepositoryMySQL).scoped(),
+    pagoLibroRepository: asClass(PagoLibroRepositoryMySQL).scoped(),
 
     usuarioService: asClass(UsuarioService).scoped(),
     autenticacionService: asClass(AutenticacionService).scoped(),
@@ -139,6 +142,7 @@ export default (app: express.Application) => {
     pagoUniformeService: asClass(PagoUniformeService).scoped(),
     pagoActividadService: asClass(PagoActividadService).scoped(),
     pagoInscripcionService: asClass(PagoInscripcionService).scoped(),
+    pagoLibroService: asClass(PagoLibroService).scoped(),
   });
 
   app.use(scopePerRequest(container));

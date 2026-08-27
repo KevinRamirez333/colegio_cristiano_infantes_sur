@@ -1,0 +1,168 @@
+import { PagoLibroRepository } from '../../pagoLibro.repository';
+import { PagoLibro, PagoLibroConDetalle } from '../../domain/pagoLibro';
+import { DetallePagoLibro } from '../../domain/detallePagoLibro';
+import connector from '../../../../common/persistence/persistence.mysql';
+
+// alumnos: mismo patrón de subconsulta GROUP_CONCAT que ya usa pagoInscripcion.
+const QUERY_CABECERA = `SELECT p.id_pago_libro, p.id_encargado, p.id_ciclo, p.fecha, p.total,
+  CASE WHEN p.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
+  CONCAT(e.nombre, ' ', e.apellido) AS encargado,
+  c.anio AS ciclo_anio, c.descripcion AS ciclo_descripcion,
+  (SELECT GROUP_CONCAT(CONCAT(al.nombre, ' ', al.apellido) SEPARATOR ', ')
+   FROM detalle_pago_libro d
+   INNER JOIN alumnos al ON al.id_alumno = d.id_alumno
+   WHERE d.id_pago_libro = p.id_pago_libro) AS alumnos
+  FROM pagos_libros p
+  INNER JOIN encargados e ON e.id_encargado = p.id_encargado
+  INNER JOIN ciclo_escolar c ON c.id_ciclo = p.id_ciclo`;
+
+export class PagoLibroRepositoryMySQL implements PagoLibroRepository {
+  async crearPagoConDetalle(pago: PagoLibro, lineas: DetallePagoLibro[]): Promise<number> {
+    const conexion = await connector.getConnection();
+    try {
+      await conexion.beginTransaction();
+
+      const lineasCalculadas: DetallePagoLibro[] = [];
+      let total = 0;
+      for (const linea of lineas) {
+        if (linea.tipo === 'libro') {
+          const [rows]: any = await conexion.query(
+            'select monto, existencias from libros where id_libro = ? and estado = 1 for update',
+            [linea.id_libro],
+          );
+          if (rows.length === 0) {
+            throw new Error('Libro no encontrado');
+          }
+          if (Number(rows[0].existencias) < 1) {
+            throw new Error('No hay existencias suficientes del libro seleccionado');
+          }
+          const precioUnitario = Number(rows[0].monto);
+          total += precioUnitario;
+          lineasCalculadas.push({ ...linea, precio_unitario: precioUnitario, subtotal: precioUnitario });
+          await conexion.query('update libros set existencias = existencias - 1 where id_libro = ?', [linea.id_libro]);
+        } else {
+          const [librosPaquete]: any = await conexion.query(
+            `select l.id_libro, l.monto, l.existencias
+             from paquete_libros pl
+             inner join libros l on l.id_libro = pl.id_libro
+             where pl.id_paquete = ? and pl.estado = 1 and l.estado = 1
+             for update`,
+            [linea.id_paquete],
+          );
+          if (librosPaquete.length === 0) {
+            throw new Error('Este paquete no tiene libros vinculados');
+          }
+          const sinExistencias = librosPaquete.some((l: any) => Number(l.existencias) < 1);
+          if (sinExistencias) {
+            throw new Error('No hay existencias suficientes de uno de los libros del paquete');
+          }
+          const precioUnitario = librosPaquete.reduce((suma: number, l: any) => suma + Number(l.monto), 0);
+          total += precioUnitario;
+          lineasCalculadas.push({ ...linea, precio_unitario: precioUnitario, subtotal: precioUnitario });
+          for (const libro of librosPaquete) {
+            await conexion.query('update libros set existencias = existencias - 1 where id_libro = ?', [libro.id_libro]);
+          }
+        }
+      }
+
+      const queryPago = 'insert into pagos_libros (id_encargado, id_ciclo, fecha, total) values (?, ?, ?, ?)';
+      const [resultPago]: any = await conexion.query(queryPago, [pago.id_encargado, pago.id_ciclo, pago.fecha, total]);
+      const idPagoLibro = resultPago.insertId;
+
+      const queryDetalle = `insert into detalle_pago_libro
+        (id_pago_libro, id_alumno, tipo, id_libro, id_paquete, precio_unitario, subtotal) values ?`;
+      const values = lineasCalculadas.map((l) => [
+        idPagoLibro,
+        l.id_alumno,
+        l.tipo,
+        l.tipo === 'libro' ? l.id_libro : null,
+        l.tipo === 'paquete' ? l.id_paquete : null,
+        l.precio_unitario,
+        l.subtotal,
+      ]);
+      await conexion.query(queryDetalle, [values]);
+
+      await conexion.commit();
+      return idPagoLibro;
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
+  }
+
+  async obtenerPagos(): Promise<PagoLibro[]> {
+    const query = `${QUERY_CABECERA} ORDER BY p.fecha DESC, p.id_pago_libro DESC`;
+    const [rows]: any = await connector.query(query);
+    return rows;
+  }
+
+  async obtenerPagoPorId(id: number): Promise<PagoLibro | null> {
+    const query = `SELECT id_pago_libro, id_encargado, id_ciclo, fecha, total,
+      CASE WHEN estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
+      FROM pagos_libros WHERE id_pago_libro = ?`;
+    const [rows]: any = await connector.query(query, [id]);
+    if (rows.length === 0) return null;
+    return rows[0] as PagoLibro;
+  }
+
+  async obtenerPagoConDetalle(id: number): Promise<PagoLibroConDetalle | null> {
+    const queryCabecera = `${QUERY_CABECERA} WHERE p.id_pago_libro = ?`;
+    const [filasCabecera]: any = await connector.query(queryCabecera, [id]);
+    if (filasCabecera.length === 0) return null;
+    const queryDetalle = `SELECT d.id_detalle, d.id_pago_libro, d.id_alumno, d.tipo, d.id_libro, d.id_paquete,
+      d.precio_unitario, d.subtotal,
+      CONCAT(a.nombre, ' ', a.apellido) AS alumno,
+      COALESCE(l.nombre, pq.nombre) AS nombre
+      FROM detalle_pago_libro d
+      INNER JOIN alumnos a ON a.id_alumno = d.id_alumno
+      LEFT JOIN libros l ON l.id_libro = d.id_libro
+      LEFT JOIN paquetes pq ON pq.id_paquete = d.id_paquete
+      WHERE d.id_pago_libro = ?`;
+    const [detalle]: any = await connector.query(queryDetalle, [id]);
+    return { ...(filasCabecera[0] as PagoLibro), detalle };
+  }
+
+  async anularPago(id: number): Promise<void> {
+    const conexion = await connector.getConnection();
+    try {
+      await conexion.beginTransaction();
+
+      const [lineas]: any = await conexion.query(
+        'select tipo, id_libro, id_paquete from detalle_pago_libro where id_pago_libro = ?',
+        [id],
+      );
+      for (const linea of lineas) {
+        if (linea.tipo === 'libro') {
+          await conexion.query('update libros set existencias = existencias + 1 where id_libro = ?', [linea.id_libro]);
+        } else {
+          // Limitación conocida: se repone existencias a los libros que HOY están vinculados
+          // y activos en el paquete, no a los que estaban vinculados en el momento del pago.
+          // Si la composición del paquete cambió desde entonces (se agregó o quitó un libro),
+          // la reposición no coincide exactamente con lo que se descontó al cobrar.
+          // detalle_pago_libro no guarda una "foto" de los libros del paquete al momento del
+          // pago (solo id_paquete), así que no hay forma de recuperar la lista original.
+          const [librosPaquete]: any = await conexion.query(
+            `select l.id_libro
+             from paquete_libros pl
+             inner join libros l on l.id_libro = pl.id_libro
+             where pl.id_paquete = ? and pl.estado = 1 and l.estado = 1`,
+            [linea.id_paquete],
+          );
+          for (const libro of librosPaquete) {
+            await conexion.query('update libros set existencias = existencias + 1 where id_libro = ?', [libro.id_libro]);
+          }
+        }
+      }
+
+      await conexion.query('update pagos_libros set estado = false where id_pago_libro = ?', [id]);
+      await conexion.commit();
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
+  }
+}

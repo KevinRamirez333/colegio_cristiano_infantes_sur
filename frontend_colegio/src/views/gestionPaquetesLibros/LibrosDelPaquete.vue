@@ -45,6 +45,11 @@ const catalogoDisponible = computed(() =>
 // se reasigna desde "Vincular libro" (ver catalogoDisponible arriba).
 const vinculadosActivos = computed(() => props.vinculados.filter((v) => v.estado === 'activo'));
 
+// Mismo cálculo que hace el backend para paquete.monto (suma de los libros activos
+// vinculados): se repite aquí solo para mostrarlo en el pie de esta tabla sin
+// depender de que paquete.monto llegue recién calculado tras el último cambio.
+const totalVinculados = computed(() => vinculadosActivos.value.reduce((suma, l) => suma + Number(l.monto ?? 0), 0));
+
 // El nombre del libro es único en la BD (uq_libro), así que sirve como texto de
 // búsqueda sin riesgo de ambigüedad entre dos opciones iguales.
 const {
@@ -102,12 +107,13 @@ defineExpose({ cerrar });
           <thead>
             <tr>
               <th>Libro</th>
+              <th class="text-end">Precio</th>
               <th class="text-center">Acciones</th>
             </tr>
           </thead>
           <tbody v-if="vinculadosActivos.length === 0">
             <tr>
-              <td colspan="2" class="text-center text-secondary py-3">
+              <td colspan="3" class="text-center text-secondary py-3">
                 Este paquete no tiene libros vinculados.
               </td>
             </tr>
@@ -115,6 +121,7 @@ defineExpose({ cerrar });
           <tbody v-else>
             <tr v-for="libro in vinculadosActivos" :key="libro.id_libro">
               <td class="fw-semibold text-dark text-capitalize">{{ libro.nombre }}</td>
+              <td class="text-end">Q{{ Number(libro.monto ?? 0).toFixed(2) }}</td>
               <td class="text-center">
                 <button
                   type="button"
@@ -128,6 +135,13 @@ defineExpose({ cerrar });
               </td>
             </tr>
           </tbody>
+          <tfoot v-if="vinculadosActivos.length > 0">
+            <tr>
+              <td class="text-end fw-semibold">Total</td>
+              <td class="text-end fw-semibold">Q{{ totalVinculados.toFixed(2) }}</td>
+              <td></td>
+            </tr>
+          </tfoot>
         </table>
       </div>
 

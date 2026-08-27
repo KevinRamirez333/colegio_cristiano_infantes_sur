@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, reactive, watch } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { Libro, DatosEdicionLibro } from './tipos';
 import { cerrarModal } from '@/utils/modal';
+import { fechaHoraLocalAhora } from '@/utils/fechaLocal';
 
 const props = withDefaults(
   defineProps<{
@@ -25,6 +26,7 @@ const form = reactive({
   descripcion: '',
   monto: null as number | null,
   existencias: null as number | null,
+  motivo: '',
 });
 
 function cargarFormulario(libro: Libro | null) {
@@ -32,7 +34,14 @@ function cargarFormulario(libro: Libro | null) {
   form.descripcion = libro?.descripcion ?? '';
   form.monto = libro?.monto ?? null;
   form.existencias = libro?.existencias ?? null;
+  form.motivo = '';
 }
+
+// El motivo solo es obligatorio cuando el monto realmente cambia respecto al libro
+// original: editar nombre/descripción/existencias sin tocar el precio no necesita
+// justificación (mismo criterio que decide el backend en libro.repository.mysql.ts).
+const cambioMonto = computed(() => props.libro !== null && Number(form.monto ?? 0) !== Number(props.libro.monto));
+const puedeGuardar = computed(() => !cambioMonto.value || form.motivo.trim().length > 0);
 
 // Precarga el formulario cada vez que se selecciona un libro distinto para editar.
 watch(() => props.libro, cargarFormulario, { immediate: true });
@@ -62,6 +71,7 @@ function guardar() {
     descripcion: form.descripcion,
     monto: form.monto ?? 0,
     existencias: form.existencias ?? 0,
+    motivo: cambioMonto.value ? form.motivo.trim() : undefined,
   });
 }
 
@@ -80,6 +90,7 @@ defineExpose({ cerrar });
     texto-guardar="Guardar Cambios"
     :error="error"
     :guardando="guardando"
+    :deshabilitar-guardar="!puedeGuardar"
     @guardar="guardar"
   >
     <div class="mb-3">
@@ -102,6 +113,38 @@ defineExpose({ cerrar });
         <label class="etiqueta-campo form-label">Existencias</label>
         <input v-model.number="form.existencias" type="number" class="form-control" min="0" step="1" placeholder="0" />
       </div>
+    </div>
+
+    <div v-if="cambioMonto" class="mb-3">
+      <label class="etiqueta-campo form-label">Motivo del cambio de precio <span class="text-danger">*</span></label>
+      <!-- Campos señuelo para engañar al autocompletado del navegador -->
+      <input
+        type="text"
+        name="falsausernameremembered"
+        style="width: 0; height: 0; position: absolute; opacity: 0; overflow: hidden; z-index: -1"
+        tabindex="-1"
+      />
+      <input
+        type="password"
+        name="falsapasswordremembered"
+        style="width: 0; height: 0; position: absolute; opacity: 0; overflow: hidden; z-index: -1"
+        tabindex="-1"
+      />
+      <textarea
+        v-model="form.motivo"
+        class="form-control"
+        rows="2"
+        maxlength="500"
+        placeholder="Ej. ajuste anual de precios"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        data-form-type="other"
+        data-lpignore="true"
+        data-1p-ignore
+      ></textarea>
+      <div class="form-text">El precio de este libro ya estaba configurado; queda registro de este cambio en el historial.</div>
     </div>
   </ModalBase>
 </template>

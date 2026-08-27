@@ -1,6 +1,7 @@
 import { LibroRepository } from '../../libro.repository';
 import { Libro } from '../../domain/libro';
 import { LibroGrado } from '../../domain/libroGrado';
+import { HistorialPrecioLibro } from '../../domain/historialPrecioLibro';
 import connector from '../../../../common/persistence/persistence.mysql';
 
 export class LibroRepositoryMySQL implements LibroRepository {
@@ -36,9 +37,51 @@ export class LibroRepositoryMySQL implements LibroRepository {
     }
     return rows[0] as Libro;
   }
-  async actualizarLibro(id: number, libro: Libro): Promise<void> {
-    const query = 'update libros set nombre = ?, descripcion = ?, monto = ?, existencias = ? where id_libro = ?';
-    await connector.query(query, [libro.nombre, libro.descripcion, libro.monto, libro.existencias, id]);
+  // Si el monto nuevo es distinto del actual, exige motivo y deja constancia en
+  // historial_precio_libro con el monto anterior (mismo patrón que
+  // precioInscripcion.repository.mysql.ts -> guardarPrecio). Si el monto no cambió,
+  // permite editar nombre/descripción/existencias libremente sin justificar nada.
+  async actualizarLibro(
+    id: number,
+    libro: Libro,
+    idUsuario: number,
+    motivo: string | null,
+    fechaModificacion: string,
+  ): Promise<void> {
+    const conexion = await connector.getConnection();
+    try {
+      await conexion.beginTransaction();
+
+      const [filas]: any = await conexion.query('select monto from libros where id_libro = ? for update', [id]);
+      const montoAnterior = Number(filas[0].monto);
+      const montoNuevo = Number(libro.monto);
+      const cambioMonto = montoAnterior !== montoNuevo;
+
+      if (cambioMonto && !motivo?.trim()) {
+        throw new Error('Debes indicar el motivo para modificar el monto de un libro');
+      }
+
+      await conexion.query(
+        'update libros set nombre = ?, descripcion = ?, monto = ?, existencias = ? where id_libro = ?',
+        [libro.nombre, libro.descripcion, libro.monto, libro.existencias, id],
+      );
+
+      if (cambioMonto) {
+        await conexion.query(
+          `insert into historial_precio_libro
+            (id_libro, id_usuario, monto_anterior, monto_nuevo, motivo, fecha_modificacion)
+            values (?, ?, ?, ?, ?, ?)`,
+          [id, idUsuario, montoAnterior, montoNuevo, motivo!.trim(), fechaModificacion],
+        );
+      }
+
+      await conexion.commit();
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
   }
   async activarLibro(id: number): Promise<void> {
     const query = 'update libros set estado = 1 where id_libro = ?';
@@ -65,5 +108,20 @@ export class LibroRepositoryMySQL implements LibroRepository {
   async desactivarGradoDeLibro(idLibro: number, idGrado: number): Promise<void> {
     const query = 'update libro_grado set estado = 0 where id_libro = ? and id_grado = ?';
     await connector.query(query, [idLibro, idGrado]);
+  }
+  async obtenerHistorialPrecio(idLibro: number): Promise<HistorialPrecioLibro[]> {
+    // DATE_FORMAT en vez de devolver la columna DATETIME tal cual: mismo motivo de zona
+    // horaria que precioInscripcion.repository.mysql.ts -> obtenerHistorialPrecio.
+    const query = `SELECT h.id_historial, h.id_libro, h.id_usuario,
+      CONCAT(emp.nombre, ' ', emp.apellido) AS usuario,
+      h.monto_anterior, h.monto_nuevo, h.motivo,
+      DATE_FORMAT(h.fecha_modificacion, '%Y-%m-%d %H:%i:%s') AS fecha_modificacion
+      FROM historial_precio_libro h
+      INNER JOIN usuarios u ON u.id_usuario = h.id_usuario
+      INNER JOIN empleados emp ON emp.id_empleado = u.id_empleado
+      WHERE h.id_libro = ?
+      ORDER BY h.fecha_modificacion DESC, h.id_historial DESC`;
+    const [rows]: any = await connector.query(query, [idLibro]);
+    return rows;
   }
 }

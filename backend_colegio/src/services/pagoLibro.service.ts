@@ -1,0 +1,90 @@
+import { PagoLibroServiceInterface, LineaPagoLibro } from './interfaces/pagoLibro.service.interface';
+import { PagoLibroRepository } from './repositories/pagoLibro.repository';
+import { EncargadoRepository } from './repositories/encargado.repository';
+import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
+import { PagoLibro, PagoLibroConDetalle } from './repositories/domain/pagoLibro';
+
+export class PagoLibroService implements PagoLibroServiceInterface {
+  constructor(
+    private pagoLibroRepository: PagoLibroRepository,
+    private encargadoRepository: EncargadoRepository,
+    private cicloEscolarRepository: CicloEscolarRepository,
+  ) {}
+
+  async crearPago(
+    idEncargado: number,
+    idCiclo: number,
+    fecha: string,
+    detalle: LineaPagoLibro[],
+  ): Promise<number> {
+    if (!idEncargado) throw new Error('El encargado es requerido');
+    if (!idCiclo) throw new Error('El ciclo escolar es requerido');
+    if (!fecha) throw new Error('La fecha del pago es requerida');
+    if (!Array.isArray(detalle) || detalle.length === 0) throw new Error('Debe incluir al menos una línea de detalle');
+
+    const encargado = await this.encargadoRepository.obtenerEncargadoPorId(idEncargado);
+    if (!encargado) throw new Error('Encargado no encontrado');
+
+    const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
+    if (!ciclo) throw new Error('Ciclo escolar no encontrado');
+
+    for (const linea of detalle) {
+      if (!linea.id_alumno) throw new Error('Cada línea debe indicar el alumno');
+      if (linea.tipo !== 'libro' && linea.tipo !== 'paquete') {
+        throw new Error(`El tipo de línea debe ser "libro" o "paquete" para el alumno ${linea.id_alumno}`);
+      }
+      if (linea.tipo === 'libro' && !linea.id_libro) {
+        throw new Error(`Debes indicar el libro para el alumno ${linea.id_alumno}`);
+      }
+      if (linea.tipo === 'paquete' && !linea.id_paquete) {
+        throw new Error(`Debes indicar el paquete para el alumno ${linea.id_alumno}`);
+      }
+    }
+
+    // Verifica que cada alumno del detalle realmente pertenezca a ese encargado
+    const alumnosDelEncargado = await this.encargadoRepository.obtenerAlumnosDeEncargado(idEncargado);
+    for (const linea of detalle) {
+      const perteneceAlEncargado = alumnosDelEncargado.some((alumno) => alumno.id_alumno === linea.id_alumno);
+      if (!perteneceAlEncargado) throw new Error(`El alumno ${linea.id_alumno} no pertenece al encargado indicado`);
+    }
+
+    // Evita líneas duplicadas dentro del mismo pago: mismo alumno+mismo libro dos veces,
+    // o el mismo alumno con dos líneas tipo='paquete' (con libros sí puede repetir alumno,
+    // siempre que el libro sea distinto).
+    const vistos = new Set<string>();
+    for (const linea of detalle) {
+      const clave = linea.tipo === 'libro' ? `${linea.id_alumno}-libro-${linea.id_libro}` : `${linea.id_alumno}-paquete`;
+      if (vistos.has(clave)) {
+        throw new Error(`Hay una línea duplicada para el alumno ${linea.id_alumno} en este pago`);
+      }
+      vistos.add(clave);
+    }
+
+    return await this.pagoLibroRepository.crearPagoConDetalle(
+      { id_encargado: idEncargado, id_ciclo: idCiclo, fecha } as PagoLibro,
+      detalle.map((linea) => ({
+        id_alumno: linea.id_alumno,
+        tipo: linea.tipo,
+        id_libro: linea.tipo === 'libro' ? linea.id_libro : null,
+        id_paquete: linea.tipo === 'paquete' ? linea.id_paquete : null,
+      })),
+    );
+  }
+
+  async obtenerPagos(): Promise<PagoLibro[]> {
+    return await this.pagoLibroRepository.obtenerPagos();
+  }
+
+  async obtenerPagoConDetalle(id: number): Promise<PagoLibroConDetalle | null> {
+    if (!id) throw new Error('El id del pago es requerido');
+    return await this.pagoLibroRepository.obtenerPagoConDetalle(id);
+  }
+
+  async anularPago(id: number): Promise<void> {
+    if (!id) throw new Error('El id del pago es requerido');
+    const pagoExistente = await this.pagoLibroRepository.obtenerPagoPorId(id);
+    if (!pagoExistente) throw new Error('Pago no encontrado');
+    if (pagoExistente.estado !== 'activo') throw new Error('Este pago ya fue anulado.');
+    await this.pagoLibroRepository.anularPago(id);
+  }
+}

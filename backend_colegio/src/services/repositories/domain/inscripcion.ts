@@ -6,6 +6,7 @@ export interface Inscripcion {
   fecha_inscripcion?: string;
   estado?: 'activo' | 'inactivo';
   alumno?: string;
+  id_grado?: number;
   grado?: string;
   seccion?: string;
   ciclo?: string;

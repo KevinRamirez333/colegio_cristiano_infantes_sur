@@ -2,6 +2,7 @@ import { LibroServiceInterface } from './interfaces/libro.service.interface';
 import { LibroRepository } from './repositories/libro.repository';
 import { Libro } from './repositories/domain/libro';
 import { LibroGrado } from './repositories/domain/libroGrado';
+import { HistorialPrecioLibro } from './repositories/domain/historialPrecioLibro';
 
 export class LibroService implements LibroServiceInterface {
   constructor(private libroRepository: LibroRepository) {}
@@ -41,7 +42,13 @@ export class LibroService implements LibroServiceInterface {
     }
     return await this.libroRepository.obtenerLibroPorId(id);
   }
-  async actualizarLibro(id: number, libro: Libro): Promise<void> {
+  async actualizarLibro(
+    id: number,
+    libro: Libro,
+    idUsuario: number,
+    motivo: string | null,
+    fechaModificacion: string,
+  ): Promise<void> {
     if (!id || !libro.nombre) {
       throw new Error('Faltan datos para actualizar el libro');
     }
@@ -69,7 +76,7 @@ export class LibroService implements LibroServiceInterface {
     if (libroConMismoNombre && libroConMismoNombre.id_libro !== id) {
       throw new Error('Ya existe un libro con ese nombre');
     }
-    await this.libroRepository.actualizarLibro(id, { ...libro, nombre, existencias });
+    await this.libroRepository.actualizarLibro(id, { ...libro, nombre, existencias }, idUsuario, motivo, fechaModificacion);
   }
   async activarLibro(id: number): Promise<void> {
     if (!id) {
@@ -120,5 +127,15 @@ export class LibroService implements LibroServiceInterface {
       throw new Error('Libro no encontrado');
     }
     await this.libroRepository.desactivarGradoDeLibro(idLibro, idGrado);
+  }
+  async obtenerHistorialPrecio(idLibro: number): Promise<HistorialPrecioLibro[]> {
+    if (!idLibro) {
+      throw new Error('El id del libro es requerido');
+    }
+    const libroExistente = await this.libroRepository.obtenerLibroPorId(idLibro);
+    if (!libroExistente) {
+      throw new Error('Libro no encontrado');
+    }
+    return await this.libroRepository.obtenerHistorialPrecio(idLibro);
   }
 }

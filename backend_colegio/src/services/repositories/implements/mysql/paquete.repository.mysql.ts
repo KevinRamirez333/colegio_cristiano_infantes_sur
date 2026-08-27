@@ -17,7 +17,10 @@ export class PaqueteRepositoryMySQL implements PaqueteRepository {
     const query = `SELECT
       p.id_paquete, p.id_grado, p.nombre, p.descripcion,
       CASE WHEN p.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
-      g.nombre AS grado
+      g.nombre AS grado,
+      COALESCE((SELECT SUM(l.monto) FROM paquete_libros pl INNER JOIN libros l
+        ON l.id_libro = pl.id_libro WHERE pl.id_paquete = p.id_paquete AND
+        pl.estado = 1 AND l.estado = 1), 0) AS monto
       FROM paquetes p
       INNER JOIN grados g ON p.id_grado = g.id_grado`;
     const [rows]: any = await connector.query(query);
@@ -27,7 +30,10 @@ export class PaqueteRepositoryMySQL implements PaqueteRepository {
     const query = `SELECT
       p.id_paquete, p.id_grado, p.nombre, p.descripcion,
       CASE WHEN p.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
-      g.nombre AS grado
+      g.nombre AS grado,
+      COALESCE((SELECT SUM(l.monto) FROM paquete_libros pl INNER JOIN libros l
+        ON l.id_libro = pl.id_libro WHERE pl.id_paquete = p.id_paquete AND
+        pl.estado = 1 AND l.estado = 1), 0) AS monto
       FROM paquetes p
       INNER JOIN grados g ON p.id_grado = g.id_grado
       WHERE p.id_paquete = ?`;
@@ -64,7 +70,7 @@ export class PaqueteRepositoryMySQL implements PaqueteRepository {
     await connector.query(query, [id]);
   }
   async obtenerLibrosDePaquete(idPaquete: number): Promise<PaqueteLibro[]> {
-    const query = `SELECT l.id_libro, l.nombre,
+    const query = `SELECT l.id_libro, l.nombre, l.monto,
       CASE WHEN pl.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
       FROM paquete_libros pl
       INNER JOIN libros l ON pl.id_libro = l.id_libro

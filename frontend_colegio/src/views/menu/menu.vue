@@ -76,6 +76,7 @@ const rutaPorClave: Record<string, string> = {
   'pago-actividades': 'gestion-pago-actividades',
   'pagos-inscripcion': 'gestion-pago-inscripciones',
   'precios-inscripcion': 'gestion-precios-inscripcion',
+  'pago-libros': 'gestion-pago-libros',
   paquetes: 'gestion-paquetes',
   'ciclo-escolar': 'gestion-ciclo-escolar',
   salarios: 'gestion-salarios',
@@ -217,7 +218,7 @@ const seccionesMenu: SeccionMenu[] = [
     ],
   },
   {
-    titulo: 'Recepción',
+    titulo: 'Recepción de Estudiantes',
     enlaces: [{ clave: 'recepcion-estudiantes', texto: 'Recepción de estudiantes', icono: 'bi-door-open' }],
   },
   {

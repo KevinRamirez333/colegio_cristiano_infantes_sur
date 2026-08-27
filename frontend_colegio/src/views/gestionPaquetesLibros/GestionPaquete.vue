@@ -269,7 +269,7 @@ async function onDesactivarLibro(datos: DatosDesactivarLibro) {
       <TablaListado
         :items="paquetesFiltrados"
         :cargando="cargando"
-        :cantidad-columnas="6"
+        :cantidad-columnas="7"
         nombre-entidad-plural="paquetes"
         :total-sin-filtrar="paquetes.length"
         :total-activos="totalActivos"
@@ -280,6 +280,7 @@ async function onDesactivarLibro(datos: DatosDesactivarLibro) {
             <th>Nombre</th>
             <th>Grado</th>
             <th>Descripción</th>
+            <th class="text-end">Precio</th>
             <th>Estado</th>
             <th class="text-center">Acciones</th>
           </tr>
@@ -289,6 +290,7 @@ async function onDesactivarLibro(datos: DatosDesactivarLibro) {
             <td class="fw-semibold text-dark text-capitalize">{{ paquete.nombre }}</td>
             <td class="text-capitalize">{{ paquete.grado }}</td>
             <td class="text-secondary">{{ paquete.descripcion || '—' }}</td>
+            <td class="text-end">Q{{ Number(paquete.monto ?? 0).toFixed(2) }}</td>
             <td>
               <span
                 class="badge rounded-pill"

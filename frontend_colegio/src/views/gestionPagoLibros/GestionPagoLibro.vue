@@ -1,0 +1,388 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import api from '@/services/api';
+import permisosService from '@/services/permisos.service';
+import AvisoExito from '@/components/alertas/AvisoExito.vue';
+import AvisoError from '@/components/alertas/AvisoError.vue';
+import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
+import TablaListado from '@/components/tablas/TablaListado.vue';
+import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import CrearPagoLibro from './CrearPagoLibro.vue';
+import DetallePagoLibro from './DetallePagoLibro.vue';
+import type {
+  AlumnoOpcion,
+  CicloOpcion,
+  DatosNuevoPagoLibro,
+  EncargadoOpcion,
+  InscripcionResumen,
+  LibroCatalogo,
+  PagoLibro,
+  PagoLibroConDetalle,
+  PaqueteOpcion,
+} from './tipos';
+import { abrirModal } from '@/utils/modal';
+import { formatearFecha } from '@/utils/formatearFecha';
+
+const MODULO = 'Pago-Libros';
+
+const pagos = ref<PagoLibro[]>([]);
+const cargando = ref(false);
+const error = ref('');
+
+async function cargarPagos() {
+  cargando.value = true;
+  error.value = '';
+
+  try {
+    const response = await api.get('/pagos-libros');
+    pagos.value = response.data;
+  } catch (err) {
+    error.value = 'No se pudieron cargar los pagos de libros';
+  } finally {
+    cargando.value = false;
+  }
+}
+
+// Catálogos para el modal de creación. Si fallan, ese modal queda con listas
+// vacías pero el resto de la pantalla (listado, ver detalle, anular) sigue
+// funcionando con normalidad.
+const encargados = ref<EncargadoOpcion[]>([]);
+const alumnos = ref<AlumnoOpcion[]>([]);
+const ciclos = ref<CicloOpcion[]>([]);
+const inscripciones = ref<InscripcionResumen[]>([]);
+const libros = ref<LibroCatalogo[]>([]);
+const paquetes = ref<PaqueteOpcion[]>([]);
+
+async function cargarEncargados() {
+  try {
+    const response = await api.get('/encargados');
+    encargados.value = response.data.filter((e: any) => e.estado === 'activo');
+  } catch {
+    encargados.value = [];
+  }
+}
+
+async function cargarAlumnos() {
+  try {
+    const response = await api.get('/alumnos');
+    alumnos.value = response.data.filter((a: AlumnoOpcion) => a.estado === 'activo');
+  } catch {
+    alumnos.value = [];
+  }
+}
+
+async function cargarCiclos() {
+  try {
+    const response = await api.get('/ciclo-escolar');
+    ciclos.value = response.data.filter((c: CicloOpcion) => c.estado !== 'cerrado');
+  } catch {
+    ciclos.value = [];
+  }
+}
+
+// Se trae completo (todas las inscripciones, no solo del ciclo activo): el modal de
+// creación filtra client-side por alumno+ciclo activo para resolver el grado, mismo
+// criterio ya usado en el resto del proyecto para catálogos chicos.
+async function cargarInscripciones() {
+  try {
+    const response = await api.get('/inscripciones');
+    inscripciones.value = response.data;
+  } catch {
+    inscripciones.value = [];
+  }
+}
+
+async function cargarLibros() {
+  try {
+    const response = await api.get('/libros');
+    libros.value = response.data.filter((l: LibroCatalogo) => l.estado === 'activo');
+  } catch {
+    libros.value = [];
+  }
+}
+
+async function cargarPaquetes() {
+  try {
+    const response = await api.get('/paquetes');
+    paquetes.value = response.data.filter((p: PaqueteOpcion) => p.estado === 'activo');
+  } catch {
+    paquetes.value = [];
+  }
+}
+
+onMounted(() => {
+  if (permisosService.puede(MODULO, 'ver')) {
+    cargarPagos();
+  }
+  if (permisosService.puede(MODULO, 'crear')) {
+    cargarEncargados();
+    cargarAlumnos();
+    cargarCiclos();
+    cargarInscripciones();
+    cargarLibros();
+    cargarPaquetes();
+  }
+});
+
+const busqueda = ref('');
+const filtroEstado = ref('');
+
+const pagosFiltrados = computed(() =>
+  pagos.value.filter((p) => {
+    const texto = `${p.encargado} ${p.alumnos ?? ''}`.toLowerCase();
+    const coincideTexto = texto.includes(busqueda.value.toLowerCase());
+    const coincideEstado = !filtroEstado.value || p.estado === filtroEstado.value;
+    return coincideTexto && coincideEstado;
+  }),
+);
+
+const totalActivos = computed(() => pagos.value.filter((p) => p.estado === 'activo').length);
+const totalInactivos = computed(() => pagos.value.filter((p) => p.estado === 'inactivo').length);
+
+const tarjetasEstadisticas = computed(() => [
+  { etiqueta: 'Pagos Activos', valor: totalActivos.value, icono: 'bi-check-circle', clase: 'bg-success-subtle text-success' },
+  { etiqueta: 'Pagos Anulados', valor: totalInactivos.value, icono: 'bi-slash-circle', clase: 'bg-danger-subtle text-danger' },
+  { etiqueta: 'Total de Pagos', valor: pagos.value.length, icono: 'bi-journal-richtext', clase: 'bg-warning-subtle text-warning-emphasis' },
+]);
+
+const refCrearPagoLibro = ref<InstanceType<typeof CrearPagoLibro> | null>(null);
+const guardandoCreacion = ref(false);
+const errorCreacion = ref<string | null>(null);
+const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
+
+async function onGuardarPago(datos: DatosNuevoPagoLibro) {
+  errorCreacion.value = null;
+  guardandoCreacion.value = true;
+
+  try {
+    await api.post('/pagos-libros', datos);
+    refCrearPagoLibro.value?.cerrar();
+    await Promise.all([cargarPagos(), cargarLibros()]);
+    refAvisoExito.value?.mostrar('Pago de libros registrado correctamente');
+  } catch (err: any) {
+    errorCreacion.value = err.response?.data?.message ?? 'No se pudo registrar el pago';
+  } finally {
+    guardandoCreacion.value = false;
+  }
+}
+
+const pagoDetalle = ref<PagoLibroConDetalle | null>(null);
+const cargandoDetalle = ref(false);
+const errorDetalle = ref<string | null>(null);
+
+async function verDetalle(pago: PagoLibro) {
+  errorDetalle.value = null;
+  pagoDetalle.value = null;
+  cargandoDetalle.value = true;
+  abrirModal('modalDetallePagoLibro');
+
+  try {
+    const response = await api.get(`/pagos-libros/${pago.id_pago_libro}`);
+    pagoDetalle.value = response.data;
+  } catch (err) {
+    errorDetalle.value = 'No se pudo cargar el detalle del pago';
+  } finally {
+    cargandoDetalle.value = false;
+  }
+}
+
+const pagoParaAnular = ref<PagoLibro | null>(null);
+const anulando = ref(false);
+const refConfirmarAnulacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+
+function solicitarAnulacion(pago: PagoLibro) {
+  pagoParaAnular.value = pago;
+  abrirModal('modalConfirmarAnulacionPagoLibro');
+}
+
+async function confirmarAnulacion() {
+  if (!pagoParaAnular.value) return;
+
+  anulando.value = true;
+  error.value = '';
+  try {
+    await api.patch(`/pagos-libros/${pagoParaAnular.value.id_pago_libro}/anular`);
+    await Promise.all([cargarPagos(), cargarLibros()]);
+    refAvisoExito.value?.mostrar('Pago anulado correctamente');
+    refConfirmarAnulacion.value?.cerrar();
+  } catch (err) {
+    error.value = 'No se pudo anular el pago';
+  } finally {
+    anulando.value = false;
+  }
+}
+</script>
+
+<template>
+  <div class="pagina-pago-libros min-vh-100 bg-light">
+    <AvisoExito ref="refAvisoExito" />
+
+    <div class="container-fluid p-4">
+      <div class="mb-4">
+        <h1 class="fuente-marca fs-4 text-dark mb-1">Pago de Libros</h1>
+        <p class="text-secondary mb-0">Registrar y anular los pagos de libros y paquetes realizados por los encargados.</p>
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div v-if="permisosService.puede(MODULO, 'ver')" class="d-flex flex-wrap gap-2">
+          <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por encargado o alumno…" />
+          <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
+            <option value="">Todos los estados</option>
+            <option value="activo">Activos</option>
+            <option value="inactivo">Anulados</option>
+          </select>
+        </div>
+        <button
+          v-if="permisosService.puede(MODULO, 'crear')"
+          type="button"
+          class="btn btn-primary"
+          @click="abrirModal('modalCrearPagoLibro')"
+        >
+          <i class="bi bi-plus-lg me-1"></i>Registrar Pago
+        </button>
+      </div>
+
+      <AvisoError :mensaje="error" variante="pagina" />
+
+      <div v-if="!permisosService.puede(MODULO, 'ver')" class="alert alert-secondary">
+        No tienes permiso para ver el listado de pagos de libros.
+      </div>
+
+      <template v-else>
+      <TarjetasEstadisticas :tarjetas="tarjetasEstadisticas" />
+
+      <TablaListado
+        :items="pagosFiltrados"
+        :cargando="cargando"
+        :cantidad-columnas="7"
+        nombre-entidad-plural="pagos"
+        :total-sin-filtrar="pagos.length"
+        :total-activos="totalActivos"
+        :total-inactivos="totalInactivos"
+        etiqueta-inactivos="Anulados"
+      >
+        <template #encabezado>
+          <tr>
+            <th>Fecha</th>
+            <th>Encargado</th>
+            <th>Alumnos</th>
+            <th>Ciclo</th>
+            <th class="text-end">Total</th>
+            <th>Estado</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </template>
+        <template #fila="{ item: pago }">
+          <tr>
+            <td>{{ formatearFecha(pago.fecha) }}</td>
+            <td class="fw-semibold text-dark">{{ pago.encargado }}</td>
+            <td>{{ pago.alumnos || '—' }}</td>
+            <td>{{ pago.ciclo_descripcion || pago.ciclo_anio }}</td>
+            <td class="text-end">Q{{ Number(pago.total).toFixed(2) }}</td>
+            <td>
+              <span
+                class="badge rounded-pill"
+                :class="pago.estado === 'activo' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
+              >
+                {{ pago.estado === 'activo' ? 'ACTIVO' : 'ANULADO' }}
+              </span>
+            </td>
+            <td class="text-center">
+              <div class="btn-group" role="group">
+                <button
+                  v-if="permisosService.puede(MODULO, 'ver')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Ver detalle"
+                  @click="verDetalle(pago)"
+                >
+                  <i class="bi bi-eye"></i>
+                </button>
+                <button
+                  v-if="pago.estado === 'activo' && permisosService.puede(MODULO, 'anular')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Anular"
+                  @click="solicitarAnulacion(pago)"
+                >
+                  <i class="bi bi-slash-circle"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </template>
+      </TablaListado>
+      </template>
+    </div>
+
+    <CrearPagoLibro
+      ref="refCrearPagoLibro"
+      :encargados="encargados"
+      :ciclos="ciclos"
+      :alumnos="alumnos"
+      :inscripciones="inscripciones"
+      :libros="libros"
+      :paquetes="paquetes"
+      :guardando="guardandoCreacion"
+      :error="errorCreacion"
+      @guardar="onGuardarPago"
+    />
+
+    <DetallePagoLibro :pago="pagoDetalle" :cargando="cargandoDetalle" :error="errorDetalle" />
+
+    <ModalConfirmacion
+      id="modalConfirmarAnulacionPagoLibro"
+      ref="refConfirmarAnulacion"
+      icono="bi-slash-circle"
+      titulo="Anular Pago de Libros"
+      :mensaje="`¿Deseas anular el pago de &quot;${pagoParaAnular?.encargado ?? ''}&quot; por Q${Number(pagoParaAnular?.total ?? 0).toFixed(2)}? Esta acción repone las existencias de los libros involucrados. Esta acción no se puede deshacer.`"
+      texto-confirmar="Anular Pago"
+      texto-confirmando="Anulando…"
+      variante="peligro"
+      :confirmando="anulando"
+      @confirmar="confirmarAnulacion"
+    />
+  </div>
+</template>
+
+<style scoped>
+/* La paleta institucional (--bs-primary/--bs-dark/etc.) ya no se redeclara
+   aquí: vive una sola vez en src/assets/tema.css (:root) y se hereda. */
+.pagina-pago-libros {
+  font-family: 'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #1f2937;
+}
+
+.fuente-marca {
+  font-family: Merriweather, Georgia, serif;
+}
+
+.pagina-pago-libros .btn-primary {
+  --bs-btn-bg: var(--bs-primary);
+  --bs-btn-border-color: var(--bs-primary);
+  --bs-btn-hover-bg: var(--bs-dark);
+  --bs-btn-hover-border-color: var(--bs-dark);
+}
+
+.pagina-pago-libros .btn-outline-secondary {
+  --bs-btn-color: var(--bs-dark);
+  --bs-btn-hover-bg: var(--bs-dark);
+  --bs-btn-hover-border-color: var(--bs-dark);
+}
+
+.pagina-pago-libros .form-control:focus,
+.pagina-pago-libros .form-select:focus {
+  border-color: var(--bs-primary);
+  box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.15);
+}
+
+.pagina-pago-libros thead th {
+  background: var(--bs-dark);
+  color: #fff;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: none;
+}
+</style>

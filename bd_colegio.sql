@@ -1676,3 +1676,25 @@ ALTER TABLE encargados
 -- 4 constraints quedaron activos, y se probó en una transacción con ROLLBACK
 -- que un UPDATE con teléfono '5555-555' y con nit '123-456' los rechaza
 -- (ERROR 3819, Check constraint violated).
+
+-- ================================================
+-- Permisos: módulo Pago-Libros (Requerimiento 16: pago de libros, migrado a
+-- cabecera + detalle — ver ALTER/CREATE de pagos_libros/detalle_pago_libro
+-- más arriba)
+-- ================================================
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('PAGO_LIBROS.VER',    'Pago-Libros', 'Ver',    'Ver_PagoLibros',    'Permite ver el listado de pagos de libros.'),
+('PAGO_LIBROS.CREAR',  'Pago-Libros', 'Crear',  'Crear_PagoLibros',  'Permite registrar pagos de libros.'),
+('PAGO_LIBROS.ANULAR', 'Pago-Libros', 'Anular', 'Anular_PagoLibros', 'Permite anular pagos de libros.');
+
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso from roles r
+join permisos p on p.modulo = 'Pago-Libros'
+where r.nombre = 'ADMINISTRADOR';
+
+-- --- Verificación ---
+-- Ejecutado el 2026-08-26 contra la base de datos en uso. Se confirmó con
+-- `SELECT p.codigo, p.modulo, p.accion, p.estado, r.nombre AS rol FROM permisos p
+--  LEFT JOIN rol_permiso rp ON rp.id_permiso = p.id_permiso LEFT JOIN roles r
+--  ON r.id_rol = rp.id_rol WHERE p.modulo = 'Pago-Libros' ORDER BY p.codigo;`
+-- que las 3 filas quedaron con estado=1 y otorgadas al rol ADMINISTRADOR.

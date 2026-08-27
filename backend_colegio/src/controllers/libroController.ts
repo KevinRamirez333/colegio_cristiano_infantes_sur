@@ -45,8 +45,14 @@ export class LibroController {
   public async actualizarLibro(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
-      const { nombre, descripcion, monto, existencias } = req.body;
-      await this.libroService.actualizarLibro(id, { nombre, descripcion, monto, existencias } as Libro);
+      const { nombre, descripcion, monto, existencias, motivo, fecha_modificacion } = req.body;
+      await this.libroService.actualizarLibro(
+        id,
+        { nombre, descripcion, monto, existencias } as Libro,
+        req.usuario.id_usuario,
+        motivo ?? null,
+        fecha_modificacion,
+      );
       res.status(200).send({ message: 'Libro actualizado exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -104,6 +110,17 @@ export class LibroController {
       res.status(200).send({ message: 'Grado desactivado correctamente del libro' });
     } catch (error) {
       res.status(500).send('Error al desactivar el grado del libro');
+    }
+  }
+  @route('/:id/historial')
+  @GET()
+  public async obtenerHistorialPrecio(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const historial = await this.libroService.obtenerHistorialPrecio(id);
+      res.status(200).send(historial);
+    } catch (error) {
+      res.status(500).send({ message: 'Error al obtener el historial del libro' });
     }
   }
 }
