@@ -36,8 +36,8 @@ export class CalificacionService implements CalificacionServiceInterface {
   }
 
   private validarNota(nota: number): void {
-    if (typeof nota !== 'number' || Number.isNaN(nota) || nota < 0 || nota > 100) {
-      throw new Error('La nota debe estar entre 0 y 100');
+    if (typeof nota !== 'number' || Number.isNaN(nota) || !Number.isInteger(nota) || nota < 0 || nota > 100) {
+      throw new Error('La nota debe ser un número entero entre 0 y 100');
     }
   }
 

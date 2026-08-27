@@ -87,7 +87,12 @@ defineExpose({ cerrar });
             <td v-for="bimestre in bimestres" :key="bimestre" class="text-center">
               {{ materia.notas[bimestre] ?? '—' }}
             </td>
-            <td class="text-center fw-semibold text-dark">{{ materia.promedio ?? '—' }}</td>
+            <td
+              class="text-center fw-semibold text-dark"
+              :title="materia.promedio !== null ? `Promedio exacto: ${materia.promedio}` : undefined"
+            >
+              {{ materia.promedio !== null ? Math.round(materia.promedio) : '—' }}
+            </td>
           </tr>
         </tbody>
       </table>

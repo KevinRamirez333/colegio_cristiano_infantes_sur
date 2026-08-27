@@ -5,6 +5,7 @@ import permisosService from '@/services/permisos.service';
 import AvisoExito from '@/components/alertas/AvisoExito.vue';
 import AvisoError from '@/components/alertas/AvisoError.vue';
 import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
+import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
 import BoletaAlumno from './BoletaAlumno.vue';
 import type {
   AlumnoDeGrado,
@@ -264,6 +265,10 @@ function alQuitarFocoNota(idMateria: number) {
 // evento input lo bloqueen de forma confiable, porque el navegador es quien decide
 // cuándo sanea ese valor. Con type="text" controlamos nosotros el texto crudo en cada
 // tecla contra la regex de abajo y revertimos si no cumple, sin depender del navegador.
+// Solo enteros a propósito (sin punto decimal): el promedio que se ve en la boleta sí
+// puede salir con decimales (es un cálculo sobre varias notas enteras), pero la nota que
+// se captura por bimestre no — evita ambigüedad de a cuántos decimales redondear al
+// capturar.
 function actualizarNota(fila: NotaMateriaPlanilla, evento: Event) {
   const input = evento.target as HTMLInputElement;
   const texto = input.value;
@@ -273,7 +278,7 @@ function actualizarNota(fila: NotaMateriaPlanilla, evento: Event) {
     return;
   }
 
-  if (!/^\d{0,3}(\.\d{0,2})?$/.test(texto)) {
+  if (!/^\d{0,3}$/.test(texto)) {
     input.value = fila.nota !== null ? String(fila.nota) : '';
     return;
   }
@@ -317,6 +322,7 @@ async function abrirBoleta() {
 
 <template>
   <div class="pagina-calificaciones min-vh-100 bg-light">
+    <EvitarAutoCompletado />
     <AvisoExito ref="refAvisoExito" />
 
     <div class="container-fluid p-4">
@@ -465,7 +471,7 @@ async function abrirBoleta() {
                       @focus="alEnfocarNota(fila.id_materia)"
                       @blur="alQuitarFocoNota(fila.id_materia)"
                       type="text"
-                      inputmode="decimal"
+                      inputmode="numeric"
                       class="form-control form-control-sm text-center"
                       :disabled="!permisosService.puede('calificaciones', 'registrar') || guardando"
                       :readonly="!materiasConFoco.has(fila.id_materia)"
