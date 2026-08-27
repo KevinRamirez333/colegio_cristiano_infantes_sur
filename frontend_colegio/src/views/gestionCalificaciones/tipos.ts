@@ -6,8 +6,19 @@
 export interface GradoDelUsuario {
   id_grado: number;
   grado: string;
+  nivel: string;
   id_seccion?: number;
   seccion?: string;
+}
+
+/** Catálogo de secciones activas (viene de GET /secciones), usado solo para poblar el
+ *  selector de Sección cuando el usuario es ADMINISTRADOR (sin restricción de asignación,
+ *  ve todas las secciones activas del grado elegido). */
+export interface SeccionCatalogo {
+  id_seccion: number;
+  id_grado: number;
+  nombre: string;
+  estado: 'activo' | 'inactivo';
 }
 
 /** Forma que expone GET /calificaciones/grado/:idGrado/alumnos: alumnos inscritos activos

@@ -1,29 +1,83 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import api from '@/services/api';
 import permisosService from '@/services/permisos.service';
 import AvisoExito from '@/components/alertas/AvisoExito.vue';
 import AvisoError from '@/components/alertas/AvisoError.vue';
 import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 import BoletaAlumno from './BoletaAlumno.vue';
-import type { AlumnoDeGrado, DatosGuardarNotas, FilaBoleta, GradoDelUsuario, NotaMateriaPlanilla } from './tipos';
+import type {
+  AlumnoDeGrado,
+  DatosGuardarNotas,
+  FilaBoleta,
+  GradoDelUsuario,
+  NotaMateriaPlanilla,
+  SeccionCatalogo,
+} from './tipos';
 import { TOTAL_BIMESTRES } from './constantes';
 import { abrirModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
+import { capitalizarTexto } from '@/utils/capitalizarTexto';
 
 const bimestresDisponibles = Array.from({ length: TOTAL_BIMESTRES }, (_, i) => i + 1);
 
-// Cada elemento es una combinación grado+sección (o solo grado, para ADMINISTRADOR sin
-// restricción). El <select> del template hace v-model directo sobre estos objetos.
+// Catálogo crudo de GET /calificaciones/mis-grados: para ADMINISTRADOR, una fila por
+// grado activo sin sección (sin restricción). Para catedrático, una fila por cada
+// combinación grado+sección de sus asignaciones activas del ciclo.
 const gradosDelUsuario = ref<GradoDelUsuario[]>([]);
 const cargandoGrados = ref(false);
 const errorGrados = ref<string | null>(null);
-const opcionElegida = ref<GradoDelUsuario | null>(null);
+
+// Catálogo de secciones activas de todo el colegio: solo se usa para ADMINISTRADOR (cuyas
+// filas en gradosDelUsuario no traen sección) para poblar el selector de Sección.
+const seccionesCatalogo = ref<SeccionCatalogo[]>([]);
+
+const idGradoElegido = ref<number | null>(null);
+const idSeccionElegida = ref<number | null>(null);
 const bimestre = ref<number | null>(null);
 
-function etiquetaOpcion(opcion: GradoDelUsuario): string {
-  return opcion.seccion ? `${opcion.grado} - Sección ${opcion.seccion}` : opcion.grado;
+// Grados distintos (deduplicados por id_grado) para el primer selector.
+const gradosUnicos = computed(() => {
+  const vistos = new Map<number, GradoDelUsuario>();
+  for (const opcion of gradosDelUsuario.value) {
+    if (!vistos.has(opcion.id_grado)) {
+      vistos.set(opcion.id_grado, opcion);
+    }
+  }
+  return Array.from(vistos.values());
+});
+
+function etiquetaGrado(grado: GradoDelUsuario): string {
+  return `${capitalizarTexto(grado.grado)} - ${capitalizarTexto(grado.nivel)}`;
 }
+
+interface SeccionDisponible {
+  id_seccion: number;
+  seccion: string;
+}
+
+// Secciones del grado elegido: si el usuario tiene restricción (catedrático, sus filas
+// en gradosDelUsuario sí traen id_seccion), solo las de sus propias asignaciones ahí;
+// si no (ADMINISTRADOR), todas las secciones activas del catálogo general.
+const seccionesDisponibles = computed<SeccionDisponible[]>(() => {
+  if (!idGradoElegido.value) {
+    return [];
+  }
+  const entradas = gradosDelUsuario.value.filter((g) => g.id_grado === idGradoElegido.value);
+  const restringidas = entradas.filter((g): g is GradoDelUsuario & { id_seccion: number; seccion: string } =>
+    g.id_seccion != null,
+  );
+  if (restringidas.length > 0) {
+    const vistas = new Map<number, SeccionDisponible>();
+    for (const entrada of restringidas) {
+      vistas.set(entrada.id_seccion, { id_seccion: entrada.id_seccion, seccion: entrada.seccion });
+    }
+    return Array.from(vistas.values());
+  }
+  return seccionesCatalogo.value
+    .filter((s) => s.id_grado === idGradoElegido.value && s.estado === 'activo')
+    .map((s) => ({ id_seccion: s.id_seccion, seccion: s.nombre }));
+});
 
 async function cargarGradosDelUsuario() {
   cargandoGrados.value = true;
@@ -31,9 +85,9 @@ async function cargarGradosDelUsuario() {
   try {
     const response = await api.get('/calificaciones/mis-grados');
     gradosDelUsuario.value = response.data;
-    // Si solo tiene una combinación grado+sección, se salta el selector y se carga directo.
-    if (gradosDelUsuario.value.length === 1) {
-      opcionElegida.value = gradosDelUsuario.value[0]!;
+    // Si solo tiene un grado, se salta ese selector y se pasa directo a Sección.
+    if (gradosUnicos.value.length === 1) {
+      idGradoElegido.value = gradosUnicos.value[0]!.id_grado;
     }
   } catch (err: any) {
     errorGrados.value = err.response?.data?.message ?? 'No se pudieron cargar tus grados asignados';
@@ -42,21 +96,40 @@ async function cargarGradosDelUsuario() {
   }
 }
 
+async function cargarSeccionesCatalogo() {
+  try {
+    const response = await api.get('/secciones');
+    seccionesCatalogo.value = response.data;
+  } catch (err) {
+    // Si falla, el selector de Sección para ADMINISTRADOR simplemente queda sin
+    // opciones (los catedráticos no dependen de este catálogo).
+  }
+}
+
 onMounted(() => {
   if (permisosService.puede('calificaciones', 'ver')) {
     cargarGradosDelUsuario();
+    cargarSeccionesCatalogo();
+  }
+});
+
+// Al cambiar de grado, la sección elegida ya no aplica; si el grado nuevo solo tiene una
+// sección disponible, se salta también ese selector.
+watch(idGradoElegido, (idGrado) => {
+  idSeccionElegida.value = null;
+  if (idGrado && seccionesDisponibles.value.length === 1) {
+    idSeccionElegida.value = seccionesDisponibles.value[0]!.id_seccion;
   }
 });
 
 const alumnosDelGrado = ref<AlumnoDeGrado[]>([]);
 const cargandoAlumnos = ref(false);
 
-async function cargarAlumnosDelGrado(opcion: GradoDelUsuario) {
+async function cargarAlumnosDelGrado(idGrado: number, idSeccion: number) {
   cargandoAlumnos.value = true;
   errorGrados.value = null;
   try {
-    const query = opcion.id_seccion ? `?idSeccion=${opcion.id_seccion}` : '';
-    const response = await api.get(`/calificaciones/grado/${opcion.id_grado}/alumnos${query}`);
+    const response = await api.get(`/calificaciones/grado/${idGrado}/alumnos?idSeccion=${idSeccion}`);
     alumnosDelGrado.value = response.data;
   } catch (err: any) {
     errorGrados.value = err.response?.data?.message ?? 'No se pudo cargar el listado de alumnos';
@@ -82,12 +155,13 @@ function seleccionarAlumno(alumno: AlumnoDeGrado) {
   textoAlumnoBuscado.value = obtenerTextoAlumno(alumno);
 }
 
-// Al cambiar de grado/sección, el alumno elegido ya no aplica (pertenece a la combinación anterior).
-watch(opcionElegida, (opcion) => {
+// Al cambiar de grado o de sección, el alumno elegido ya no aplica (pertenece a la
+// combinación anterior).
+watch([idGradoElegido, idSeccionElegida], ([idGrado, idSeccion]) => {
   limpiarBusquedaAlumno();
   alumnosDelGrado.value = [];
-  if (opcion) {
-    cargarAlumnosDelGrado(opcion);
+  if (idGrado && idSeccion) {
+    cargarAlumnosDelGrado(idGrado, idSeccion);
   }
 });
 
@@ -113,14 +187,21 @@ async function cargarPlanilla(idInscripcion: number, bimestreElegido: number) {
 }
 
 // Verificación previa solo para no hacer esperar al usuario hasta el POST: el backend
-// igual valida esto mismo al guardar (ver CalificacionService.guardarNotas).
+// igual valida esto mismo al guardar (ver CalificacionService.guardarNotas), y ahí el
+// chequeo mira TODAS las materias del alumno, no solo las del catedrático logueado. Por
+// eso se consulta la boleta (sin filtrar por asignación) en vez de la planilla del
+// bimestre anterior — la planilla ahora sí viene acotada a las materias del usuario, y
+// usarla aquí daría falsos positivos si otro catedrático ya cargó el bimestre anterior.
 async function verificarBimestreAnterior(idInscripcion: number, bimestreElegido: number) {
   advertenciaBimestreAnterior.value = null;
   if (bimestreElegido <= 1) return;
   try {
-    const response = await api.get(`/calificaciones/inscripcion/${idInscripcion}/bimestre/${bimestreElegido - 1}`);
-    const filas: NotaMateriaPlanilla[] = response.data;
-    if (filas.every((fila) => fila.nota === null)) {
+    const response = await api.get(`/calificaciones/inscripcion/${idInscripcion}`);
+    const filas: FilaBoleta[] = response.data;
+    const tieneNotasBimestreAnterior = filas.some(
+      (fila) => fila.bimestre === bimestreElegido - 1 && fila.nota !== null,
+    );
+    if (!tieneNotasBimestreAnterior) {
       advertenciaBimestreAnterior.value = `El bimestre ${bimestreElegido - 1} no tiene notas registradas para este alumno`;
     }
   } catch {
@@ -261,17 +342,35 @@ async function abrirBoleta() {
 
       <template v-else>
         <div class="row g-3 align-items-end mb-3">
-          <div class="col-12 col-md-3">
+          <div class="col-6 col-md-2">
             <label class="etiqueta-campo form-label">Grado</label>
-            <select v-if="gradosDelUsuario.length > 1" v-model="opcionElegida" class="form-select">
+            <select v-if="gradosUnicos.length > 1" v-model.number="idGradoElegido" class="form-select">
               <option :value="null" disabled>Selecciona…</option>
-              <option v-for="opcion in gradosDelUsuario" :key="`${opcion.id_grado}-${opcion.id_seccion}`" :value="opcion">
-                {{ etiquetaOpcion(opcion) }}
+              <option v-for="grado in gradosUnicos" :key="grado.id_grado" :value="grado.id_grado">
+                {{ etiquetaGrado(grado) }}
               </option>
             </select>
-            <p v-else class="form-control-plaintext fw-semibold text-dark mb-0 text-capitalize">
-              {{ etiquetaOpcion(gradosDelUsuario[0]!) }}
+            <p v-else class="form-control-plaintext fw-semibold text-dark mb-0">
+              {{ etiquetaGrado(gradosUnicos[0]!) }}
             </p>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="etiqueta-campo form-label">Sección</label>
+            <select
+              v-if="seccionesDisponibles.length > 1"
+              v-model.number="idSeccionElegida"
+              class="form-select"
+              :disabled="!idGradoElegido"
+            >
+              <option :value="null" disabled>Selecciona…</option>
+              <option v-for="seccion in seccionesDisponibles" :key="seccion.id_seccion" :value="seccion.id_seccion">
+                {{ seccion.seccion }}
+              </option>
+            </select>
+            <p v-else-if="seccionesDisponibles.length === 1" class="form-control-plaintext fw-semibold text-dark mb-0">
+              {{ seccionesDisponibles[0]!.seccion }}
+            </p>
+            <p v-else class="form-control-plaintext text-secondary mb-0">—</p>
           </div>
           <div class="col-12 col-md-4">
             <label class="etiqueta-campo form-label">Alumno</label>
@@ -281,7 +380,7 @@ async function abrirBoleta() {
               :obtener-texto="obtenerTextoAlumno"
               placeholder="Escribe para buscar un alumno…"
               ancho-maximo="100%"
-              :disabled="!opcionElegida || cargandoAlumnos"
+              :disabled="!idSeccionElegida || cargandoAlumnos"
               @seleccionar="seleccionarAlumno"
             />
           </div>
@@ -292,21 +391,24 @@ async function abrirBoleta() {
               <option v-for="b in bimestresDisponibles" :key="b" :value="b">Bimestre {{ b }}</option>
             </select>
           </div>
-          <div class="col-4 col-md-3 text-md-end">
+          <div class="col-4 col-md-2 text-md-end">
             <button
               type="button"
               class="btn btn-outline-secondary"
               :disabled="!idInscripcionElegido"
               @click="abrirBoleta"
             >
-              <i class="bi bi-journal-text me-1"></i>Ver boleta completa
+              <i class="bi bi-journal-text me-1"></i>Boleta
             </button>
           </div>
         </div>
 
         <AvisoError v-if="errorGrados" :mensaje="errorGrados" variante="pagina" />
 
-        <div v-if="cargandoAlumnos" class="text-center text-secondary py-3">Cargando alumnos…</div>
+        <div v-if="!idSeccionElegida" class="text-center text-secondary py-3">
+          Selecciona grado y sección para ver el listado de alumnos.
+        </div>
+        <div v-else-if="cargandoAlumnos" class="text-center text-secondary py-3">Cargando alumnos…</div>
         <div v-else-if="alumnosDelGrado.length === 0" class="alert alert-secondary">
           Esta sección no tiene alumnos inscritos.
         </div>
@@ -347,7 +449,7 @@ async function abrirBoleta() {
               <tbody v-if="planilla.length === 0">
                 <tr>
                   <td colspan="2" class="text-center text-secondary py-3">
-                    Este alumno no tiene materias asignadas en su grado.
+                    No tienes materias asignadas para este alumno en este grado y sección.
                   </td>
                 </tr>
               </tbody>

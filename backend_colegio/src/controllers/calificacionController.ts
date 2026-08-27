@@ -11,7 +11,12 @@ export class CalificacionController {
     try {
       const idInscripcion = parseInt(req.params.idInscripcion);
       const bimestre = parseInt(req.params.bimestre);
-      const planilla = await this.calificacionService.obtenerPlanillaAlumnoBimestre(idInscripcion, bimestre);
+      const usuarioActual = { id_empleado: req.usuario.id_empleado, rol: req.usuario.rol };
+      const planilla = await this.calificacionService.obtenerPlanillaAlumnoBimestre(
+        idInscripcion,
+        bimestre,
+        usuarioActual,
+      );
       res.status(200).send(planilla);
     } catch (error) {
       const err = error as Error;

@@ -92,9 +92,42 @@ export class CalificacionService implements CalificacionServiceInterface {
     }
   }
 
+  // Filtra el catálogo de materias del grado a las que el usuario puede tocar: sin
+  // restricción para ADMINISTRADOR, o solo las de sus asignaciones activas (grado+
+  // sección+materia) para un catedrático — ya sea que se las hayan asignado una por
+  // una o mediante "asignar grado completo" (ambas terminan como filas individuales
+  // en asignaciones_docente, ver CatedraticoService.asignarGradoCompletoACatedratico).
+  private async filtrarMateriasPorUsuario(
+    materias: MateriaDeGrado[],
+    idGrado: number,
+    idSeccion: number,
+    usuarioActual: UsuarioActual,
+  ): Promise<MateriaDeGrado[]> {
+    if (usuarioActual.rol === ROL_ADMINISTRADOR) {
+      return materias;
+    }
+    const cicloActivo = await this.obtenerCicloActivo();
+    const asignaciones = await this.asignacionDocenteRepository.obtenerAsignacionesDeEmpleado(
+      usuarioActual.id_empleado,
+      cicloActivo.id_ciclo as number,
+    );
+    const materiasAsignadas = new Set(
+      asignaciones
+        .filter(
+          (asignacion) =>
+            asignacion.estado === 'activo' &&
+            asignacion.id_grado === idGrado &&
+            asignacion.id_seccion === idSeccion,
+        )
+        .map((asignacion) => asignacion.id_materia),
+    );
+    return materias.filter((materia) => materiasAsignadas.has(materia.id_materia));
+  }
+
   async obtenerPlanillaAlumnoBimestre(
     idInscripcion: number,
     bimestre: number,
+    usuarioActual: UsuarioActual,
   ): Promise<NotaDeMateriaPlanilla[]> {
     if (!idInscripcion) {
       throw new Error('El id de la inscripción es requerido');
@@ -102,7 +135,13 @@ export class CalificacionService implements CalificacionServiceInterface {
     this.validarBimestre(bimestre);
     const inscripcion = await this.obtenerInscripcionExistente(idInscripcion);
     const idGrado = await this.obtenerIdGradoDeSeccion(inscripcion.id_seccion);
-    const materias = await this.obtenerMateriasActivasDeGrado(idGrado);
+    const materiasDelGrado = await this.obtenerMateriasActivasDeGrado(idGrado);
+    const materias = await this.filtrarMateriasPorUsuario(
+      materiasDelGrado,
+      idGrado,
+      inscripcion.id_seccion,
+      usuarioActual,
+    );
     const notas = await this.calificacionRepository.obtenerNotasDeInscripcion(idInscripcion);
 
     return materias.map((materia) => {
@@ -169,14 +208,25 @@ export class CalificacionService implements CalificacionServiceInterface {
       const grados = await this.gradoRepository.obtenerGrados();
       return grados
         .filter((grado) => grado.estado === 'activo')
-        .map((grado) => ({ id_grado: grado.id_grado as number, grado: grado.nombre }));
+        .map((grado) => ({
+          id_grado: grado.id_grado as number,
+          grado: grado.nombre,
+          nivel: grado.nivel as string,
+        }));
     }
 
     const cicloActivo = await this.obtenerCicloActivo();
-    const asignaciones = await this.asignacionDocenteRepository.obtenerAsignacionesDeEmpleado(
-      usuarioActual.id_empleado,
-      cicloActivo.id_ciclo as number,
-    );
+    // asignaciones_docente no trae el nivel educativo (solo une contra grados, no contra
+    // nivel_educativo); se resuelve con el catálogo completo de grados en vez de tocar
+    // esa consulta compartida con otros módulos (Horarios, Catedráticos).
+    const [asignaciones, catalogoGrados] = await Promise.all([
+      this.asignacionDocenteRepository.obtenerAsignacionesDeEmpleado(
+        usuarioActual.id_empleado,
+        cicloActivo.id_ciclo as number,
+      ),
+      this.gradoRepository.obtenerGrados(),
+    ]);
+    const nivelPorGrado = new Map(catalogoGrados.map((grado) => [grado.id_grado as number, grado.nivel as string]));
 
     // Un catedrático puede dar distintas materias en la misma combinación grado+sección,
     // o dar clase en varias secciones de un mismo grado (ej. Primero A y Primero B): se
@@ -189,6 +239,7 @@ export class CalificacionService implements CalificacionServiceInterface {
         combinaciones.set(clave, {
           id_grado: asignacion.id_grado,
           grado: asignacion.grado as string,
+          nivel: nivelPorGrado.get(asignacion.id_grado) ?? '',
           id_seccion: asignacion.id_seccion,
           seccion: asignacion.seccion as string,
         });
