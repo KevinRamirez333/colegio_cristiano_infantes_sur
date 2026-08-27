@@ -33,11 +33,61 @@ const errorGrados = ref<string | null>(null);
 // filas en gradosDelUsuario no traen sección) para poblar el selector de Sección.
 const seccionesCatalogo = ref<SeccionCatalogo[]>([]);
 
-const idGradoElegido = ref<number | null>(null);
 const idSeccionElegida = ref<number | null>(null);
 const bimestre = ref<number | null>(null);
 
-// Grados distintos (deduplicados por id_grado) para el primer selector.
+// Quita tildes/puntos sueltos para comparar sin depender de cómo haya quedado escrito el
+// dato semilla (ej. "segundo.", "pre-primaria." con punto final, "básico" con o sin tilde).
+function normalizarParaComparar(texto: string): string {
+  return texto
+    .trim()
+    .toLowerCase()
+    .replace(/\.$/, '')
+    .replace(/[áàäâ]/g, 'a')
+    .replace(/[éèëê]/g, 'e')
+    .replace(/[íìïî]/g, 'i')
+    .replace(/[óòöô]/g, 'o')
+    .replace(/[úùüû]/g, 'u');
+}
+
+// Orden pedido: de mayor a menor nivel académico (Básico → Primaria → Preparatoria →
+// Kinder → Pre-kinder), y dentro de Básico/Primaria, de grado más alto a más bajo
+// (ej. Tercero Básico antes que Primero Básico). No es un orden alfabético ni por id,
+// así que se arma a mano — no viene así de la BD.
+const PRIORIDAD_NIVEL: Record<string, number> = {
+  basico: 0,
+  primaria: 1,
+  'pre-primaria': 2,
+};
+
+const ORDEN_NUMERICO: Record<string, number> = {
+  primero: 1,
+  segundo: 2,
+  tercero: 3,
+  cuarto: 4,
+  quinto: 5,
+  sexto: 6,
+};
+
+const PRIORIDAD_PREPRIMARIA: Record<string, number> = {
+  preparatoria: 0,
+  kinder: 1,
+  'pre-kinder': 2,
+  prekinder: 2,
+};
+
+function clavesOrdenGrado(grado: GradoDelUsuario): [number, number] {
+  const nivel = normalizarParaComparar(grado.nivel);
+  const nombreGrado = normalizarParaComparar(grado.grado);
+  const prioridadNivel = PRIORIDAD_NIVEL[nivel] ?? 99;
+  if (nivel === 'pre-primaria') {
+    return [prioridadNivel, PRIORIDAD_PREPRIMARIA[nombreGrado] ?? 99];
+  }
+  // Negativo: los grados numerados se ordenan descendente (6°, 5°, 4°... en vez de 1°, 2°...).
+  return [prioridadNivel, -(ORDEN_NUMERICO[nombreGrado] ?? 0)];
+}
+
+// Grados distintos (deduplicados por id_grado), ya en el orden de arriba.
 const gradosUnicos = computed(() => {
   const vistos = new Map<number, GradoDelUsuario>();
   for (const opcion of gradosDelUsuario.value) {
@@ -45,11 +95,27 @@ const gradosUnicos = computed(() => {
       vistos.set(opcion.id_grado, opcion);
     }
   }
-  return Array.from(vistos.values());
+  return Array.from(vistos.values()).sort((a, b) => {
+    const [nivelA, gradoA] = clavesOrdenGrado(a);
+    const [nivelB, gradoB] = clavesOrdenGrado(b);
+    return nivelA - nivelB || gradoA - gradoB;
+  });
 });
 
 function etiquetaGrado(grado: GradoDelUsuario): string {
   return `${capitalizarTexto(grado.grado)} - ${capitalizarTexto(grado.nivel)}`;
+}
+
+const {
+  textoBuscado: textoGradoBuscado,
+  idElegido: idGradoElegido,
+  opcionesFiltradas: gradosFiltrados,
+  obtenerTexto: obtenerTextoGrado,
+  limpiar: limpiarBusquedaGrado,
+} = crearBuscadorListado(gradosUnicos, (g) => g.id_grado, etiquetaGrado);
+
+function seleccionarGrado(grado: GradoDelUsuario) {
+  textoGradoBuscado.value = obtenerTextoGrado(grado);
 }
 
 interface SeccionDisponible {
@@ -86,9 +152,11 @@ async function cargarGradosDelUsuario() {
   try {
     const response = await api.get('/calificaciones/mis-grados');
     gradosDelUsuario.value = response.data;
-    // Si solo tiene un grado, se salta ese selector y se pasa directo a Sección.
+    // Si solo tiene un grado, se salta ese selector y se pasa directo a Sección. Se
+    // asigna vía el texto (no idGradoElegido directo) para que el buscador quede en
+    // sync con lo que muestra el input, igual que seleccionarGrado().
     if (gradosUnicos.value.length === 1) {
-      idGradoElegido.value = gradosUnicos.value[0]!.id_grado;
+      seleccionarGrado(gradosUnicos.value[0]!);
     }
   } catch (err: any) {
     errorGrados.value = err.response?.data?.message ?? 'No se pudieron cargar tus grados asignados';
@@ -348,14 +416,17 @@ async function abrirBoleta() {
 
       <template v-else>
         <div class="row g-3 align-items-end mb-3">
-          <div class="col-6 col-md-2">
+          <div class="col-6 col-md-3">
             <label class="etiqueta-campo form-label">Grado</label>
-            <select v-if="gradosUnicos.length > 1" v-model.number="idGradoElegido" class="form-select">
-              <option :value="null" disabled>Selecciona…</option>
-              <option v-for="grado in gradosUnicos" :key="grado.id_grado" :value="grado.id_grado">
-                {{ etiquetaGrado(grado) }}
-              </option>
-            </select>
+            <CampoAutocompletado
+              v-if="gradosUnicos.length > 1"
+              v-model="textoGradoBuscado"
+              :opciones="gradosFiltrados"
+              :obtener-texto="obtenerTextoGrado"
+              placeholder="Escribe para buscar un grado…"
+              ancho-maximo="100%"
+              @seleccionar="seleccionarGrado"
+            />
             <p v-else class="form-control-plaintext fw-semibold text-dark mb-0">
               {{ etiquetaGrado(gradosUnicos[0]!) }}
             </p>
@@ -378,7 +449,7 @@ async function abrirBoleta() {
             </p>
             <p v-else class="form-control-plaintext text-secondary mb-0">—</p>
           </div>
-          <div class="col-12 col-md-4">
+          <div class="col-12 col-md-3">
             <label class="etiqueta-campo form-label">Alumno</label>
             <CampoAutocompletado
               v-model="textoAlumnoBuscado"
