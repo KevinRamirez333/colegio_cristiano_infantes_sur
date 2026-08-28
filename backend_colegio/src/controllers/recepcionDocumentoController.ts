@@ -1,0 +1,65 @@
+import { GET, PATCH, POST, route } from 'awilix-express';
+import { RecepcionDocumentoServiceInterface } from '../services/interfaces/recepcionDocumento.service.interface';
+import { RecepcionDocumento } from '../services/repositories/domain/recepcionDocumento';
+
+@route('/recepcion-documentos')
+export class RecepcionDocumentoController {
+  constructor(private recepcionDocumentoService: RecepcionDocumentoServiceInterface) {}
+  @GET()
+  public async obtenerRecepciones(req: any, res: any) {
+    try {
+      const { id_alumno, id_ciclo } = req.query;
+      const recepciones = await this.recepcionDocumentoService.obtenerRecepciones({
+        id_alumno: id_alumno ? String(id_alumno) : undefined,
+        id_ciclo: id_ciclo ? parseInt(id_ciclo) : undefined,
+      });
+      res.status(200).send(recepciones);
+    } catch (error) {
+      res.status(500).send('Error al obtener las recepciones de documentos');
+    }
+  }
+  @route('/:id')
+  @GET()
+  public async obtenerRecepcionPorId(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const recepcion = await this.recepcionDocumentoService.obtenerRecepcionPorId(id);
+      if (recepcion) {
+        res.status(200).send(recepcion);
+      } else if (recepcion === null) {
+        res.status(404).send({ message: 'Recepción no encontrada' });
+      }
+    } catch (error) {
+      res.status(500).send('Error al obtener la recepción de documento');
+    }
+  }
+  @POST()
+  public async crearRecepcion(req: any, res: any) {
+    try {
+      const { id_alumno, id_tipo_documento, id_ciclo, fecha_recepcion } = req.body;
+      const id = await this.recepcionDocumentoService.crearRecepcion({
+        id_alumno,
+        id_tipo_documento,
+        id_ciclo,
+        fecha_recepcion,
+      } as RecepcionDocumento);
+      res.status(201).send({ id_recepcion: id, message: 'Recepción de documento creada exitosamente' });
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+  @route('/:id')
+  @PATCH()
+  public async editarRecepcion(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const { estado, fecha_recepcion } = req.body;
+      await this.recepcionDocumentoService.editarRecepcion(id, { estado, fecha_recepcion } as RecepcionDocumento);
+      res.status(200).send({ message: 'Recepción de documento actualizada exitosamente' });
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+}

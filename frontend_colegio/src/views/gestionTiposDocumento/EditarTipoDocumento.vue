@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, reactive } from 'vue';
+import { onMounted, onUnmounted, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
-import type { DatosNuevoDocumento } from './tipos';
+import type { TipoDocumento, DatosEdicionTipoDocumento } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
+    tipoDocumento: TipoDocumento | null;
     guardando?: boolean;
     error?: string | null;
   }>(),
@@ -16,7 +17,7 @@ withDefaults(
 );
 
 const emit = defineEmits<{
-  guardar: [datos: DatosNuevoDocumento];
+  guardar: [datos: DatosEdicionTipoDocumento];
 }>();
 
 const form = reactive({
@@ -24,42 +25,53 @@ const form = reactive({
   descripcion: '',
 });
 
-function limpiarFormulario() {
-  form.nombre = '';
-  form.descripcion = '';
+function cargarFormulario(tipoDocumento: TipoDocumento | null) {
+  form.nombre = tipoDocumento?.nombre ?? '';
+  form.descripcion = tipoDocumento?.descripcion ?? '';
 }
 
+// Precarga el formulario cada vez que se selecciona un tipo de documento distinto para editar.
+watch(() => props.tipoDocumento, cargarFormulario, { immediate: true });
+
+// Si se reabre el modal para el mismo tipo de documento (misma referencia, el watch de arriba
+// no se dispara), se vuelve a cargar desde props.tipoDocumento para descartar cualquier
+// cambio sin guardar de una apertura anterior.
+function recargarAlAbrir() {
+  cargarFormulario(props.tipoDocumento);
+}
+let elementoModal: HTMLElement | null = null;
+onMounted(() => {
+  elementoModal = document.getElementById('modalEditarTipoDocumento');
+  elementoModal?.addEventListener('show.bs.modal', recargarAlAbrir);
+});
+onUnmounted(() => {
+  elementoModal?.removeEventListener('show.bs.modal', recargarAlAbrir);
+});
+
 function guardar() {
+  if (!props.tipoDocumento) {
+    return;
+  }
   emit('guardar', {
+    id_tipo_documento: props.tipoDocumento.id_tipo_documento,
     nombre: form.nombre,
     descripcion: form.descripcion,
   });
 }
 
 function cerrar() {
-  cerrarModal('modalCrearDocumento');
+  cerrarModal('modalEditarTipoDocumento');
 }
-
-// Limpia los campos cada vez que se abre el modal, para que no arrastre
-// los datos del documento creado en la apertura anterior.
-let elementoModal: HTMLElement | null = null;
-onMounted(() => {
-  elementoModal = document.getElementById('modalCrearDocumento');
-  elementoModal?.addEventListener('show.bs.modal', limpiarFormulario);
-});
-onUnmounted(() => {
-  elementoModal?.removeEventListener('show.bs.modal', limpiarFormulario);
-});
 
 defineExpose({ cerrar });
 </script>
 
 <template>
   <ModalBase
-    id="modalCrearDocumento"
-    icono="bi-journal-bookmark"
-    titulo="Crear Nuevo Documento"
-    texto-guardar="Guardar Documento"
+    id="modalEditarTipoDocumento"
+    icono="bi-pencil-square"
+    titulo="Editar Tipo de Documento"
+    texto-guardar="Guardar Cambios"
     :error="error"
     :guardando="guardando"
     @guardar="guardar"

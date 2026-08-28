@@ -1,45 +1,45 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import documentoService from '@/services/documento.service';
+import tipoDocumentoService from '@/services/tipoDocumento.service';
 import permisosService from '@/services/permisos.service';
 import AvisoExito from '@/components/alertas/AvisoExito.vue';
 import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import CrearDocumento from './CrearDocumento.vue';
-import EditarDocumento from './EditarDocumento.vue';
-import type { Documento, DatosEdicionDocumento, DatosNuevoDocumento } from './tipos';
+import CrearTipoDocumento from './CrearTipoDocumento.vue';
+import EditarTipoDocumento from './EditarTipoDocumento.vue';
+import type { TipoDocumento, DatosEdicionTipoDocumento, DatosNuevoTipoDocumento } from './tipos';
 import { abrirModal } from '@/utils/modal';
 
-const documentos = ref<Documento[]>([]);
+const tiposDocumento = ref<TipoDocumento[]>([]);
 const cargando = ref(false);
 const error = ref('');
 
-async function cargarDocumentos() {
+async function cargarTiposDocumento() {
   cargando.value = true;
   error.value = '';
 
   try {
-    documentos.value = await documentoService.obtenerDocumentos();
+    tiposDocumento.value = await tipoDocumentoService.obtenerTiposDocumento();
   } catch (err) {
-    error.value = 'No se pudieron cargar los documentos';
+    error.value = 'No se pudieron cargar los tipos de documento';
   } finally {
     cargando.value = false;
   }
 }
 
 onMounted(() => {
-  if (permisosService.puede('documentos', 'ver')) {
-    cargarDocumentos();
+  if (permisosService.puede('tipos-de-documento', 'ver')) {
+    cargarTiposDocumento();
   }
 });
 
 const busqueda = ref('');
 const filtroEstado = ref('');
-const documentoSeleccionado = ref<Documento | null>(null);
-const refCrearDocumento = ref<InstanceType<typeof CrearDocumento> | null>(null);
-const refEditarDocumento = ref<InstanceType<typeof EditarDocumento> | null>(null);
+const tipoDocumentoSeleccionado = ref<TipoDocumento | null>(null);
+const refCrearTipoDocumento = ref<InstanceType<typeof CrearTipoDocumento> | null>(null);
+const refEditarTipoDocumento = ref<InstanceType<typeof EditarTipoDocumento> | null>(null);
 const guardandoCreacion = ref(false);
 const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
@@ -48,76 +48,76 @@ const idCambiandoEstado = ref<number | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
-const documentosFiltrados = computed(() =>
-  documentos.value.filter((d) => {
+const tiposDocumentoFiltrados = computed(() =>
+  tiposDocumento.value.filter((d) => {
     const coincideTexto = d.nombre.toLowerCase().includes(busqueda.value.toLowerCase());
     const coincideEstado = !filtroEstado.value || d.estado === filtroEstado.value;
     return coincideTexto && coincideEstado;
   }),
 );
 
-const totalActivos = computed(() => documentos.value.filter((d) => d.estado === 'activo').length);
-const totalInactivos = computed(() => documentos.value.filter((d) => d.estado === 'inactivo').length);
+const totalActivos = computed(() => tiposDocumento.value.filter((d) => d.estado === 'activo').length);
+const totalInactivos = computed(() => tiposDocumento.value.filter((d) => d.estado === 'inactivo').length);
 
 const tarjetasEstadisticas = computed(() => [
-  { etiqueta: 'Documentos Activos', valor: totalActivos.value, icono: 'bi-check-circle', clase: 'bg-success-subtle text-success' },
-  { etiqueta: 'Documentos Inactivos', valor: totalInactivos.value, icono: 'bi-slash-circle', clase: 'bg-danger-subtle text-danger' },
-  { etiqueta: 'Total de Documentos', valor: documentos.value.length, icono: 'bi-journal-bookmark', clase: 'bg-warning-subtle text-warning-emphasis' },
+  { etiqueta: 'Tipos de Documento Activos', valor: totalActivos.value, icono: 'bi-check-circle', clase: 'bg-success-subtle text-success' },
+  { etiqueta: 'Tipos de Documento Inactivos', valor: totalInactivos.value, icono: 'bi-slash-circle', clase: 'bg-danger-subtle text-danger' },
+  { etiqueta: 'Total de Tipos de Documento', valor: tiposDocumento.value.length, icono: 'bi-journal-bookmark', clase: 'bg-warning-subtle text-warning-emphasis' },
 ]);
 
 function abrirCreacion() {
   errorCreacion.value = null;
-  abrirModal('modalCrearDocumento');
+  abrirModal('modalCrearTipoDocumento');
 }
 
-function abrirEdicion(documento: Documento) {
+function abrirEdicion(tipoDocumento: TipoDocumento) {
   errorEdicion.value = null;
-  documentoSeleccionado.value = documento;
-  abrirModal('modalEditarDocumento');
+  tipoDocumentoSeleccionado.value = tipoDocumento;
+  abrirModal('modalEditarTipoDocumento');
 }
 
-async function onGuardarDocumento(datos: DatosNuevoDocumento) {
+async function onGuardarTipoDocumento(datos: DatosNuevoTipoDocumento) {
   errorCreacion.value = null;
   guardandoCreacion.value = true;
 
   try {
-    await documentoService.crearDocumento(datos);
-    refCrearDocumento.value?.cerrar();
-    await cargarDocumentos();
-    refAvisoExito.value?.mostrar('Documento creado correctamente');
+    await tipoDocumentoService.crearTipoDocumento(datos);
+    refCrearTipoDocumento.value?.cerrar();
+    await cargarTiposDocumento();
+    refAvisoExito.value?.mostrar('Tipo de documento creado correctamente');
   } catch (err: any) {
-    errorCreacion.value = err.response?.data?.message ?? 'No se pudo guardar el documento';
+    errorCreacion.value = err.response?.data?.message ?? 'No se pudo guardar el tipo de documento';
   } finally {
     guardandoCreacion.value = false;
   }
 }
 
-async function onEditarDocumento(datos: DatosEdicionDocumento) {
+async function onEditarTipoDocumento(datos: DatosEdicionTipoDocumento) {
   errorEdicion.value = null;
   guardandoEdicion.value = true;
 
   try {
-    await documentoService.actualizarDocumento(datos);
-    refEditarDocumento.value?.cerrar();
-    await cargarDocumentos();
-    refAvisoExito.value?.mostrar('Documento actualizado correctamente');
+    await tipoDocumentoService.actualizarTipoDocumento(datos);
+    refEditarTipoDocumento.value?.cerrar();
+    await cargarTiposDocumento();
+    refAvisoExito.value?.mostrar('Tipo de documento actualizado correctamente');
   } catch (err: any) {
-    errorEdicion.value = err.response?.data?.message ?? 'No se pudo actualizar el documento';
+    errorEdicion.value = err.response?.data?.message ?? 'No se pudo actualizar el tipo de documento';
   } finally {
     guardandoEdicion.value = false;
   }
 }
 
-async function alternarEstadoDocumento(documento: Documento) {
-  idCambiandoEstado.value = documento.id_documento;
+async function alternarEstadoTipoDocumento(tipoDocumento: TipoDocumento) {
+  idCambiandoEstado.value = tipoDocumento.id_tipo_documento;
   error.value = '';
 
   try {
-    const activo = documento.estado !== 'activo';
-    await documentoService.cambiarEstadoDocumento(documento.id_documento, activo);
-    await cargarDocumentos();
+    const activo = tipoDocumento.estado !== 'activo';
+    await tipoDocumentoService.cambiarEstadoTipoDocumento(tipoDocumento.id_tipo_documento, activo);
+    await cargarTiposDocumento();
   } catch (err) {
-    error.value = 'No se pudo cambiar el estado del documento';
+    error.value = 'No se pudo cambiar el estado del tipo de documento';
   } finally {
     idCambiandoEstado.value = null;
   }
@@ -130,12 +130,12 @@ async function alternarEstadoDocumento(documento: Documento) {
 
     <div class="container-fluid p-4">
       <div class="mb-4">
-        <h1 class="fuente-marca fs-4 text-dark mb-1">Gestión de Documentos</h1>
-        <p class="text-secondary mb-0">Crear, modificar y desactivar los documentos del catálogo maestro.</p>
+        <h1 class="fuente-marca fs-4 text-dark mb-1">Gestión de Tipos de Documento</h1>
+        <p class="text-secondary mb-0">Crear, modificar y desactivar los tipos de documento del catálogo maestro.</p>
       </div>
 
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div v-if="permisosService.puede('documentos', 'ver')" class="d-flex flex-wrap gap-2">
+        <div v-if="permisosService.puede('tipos-de-documento', 'ver')" class="d-flex flex-wrap gap-2">
           <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por nombre…" />
           <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
             <option value="">Todos los estados</option>
@@ -144,30 +144,30 @@ async function alternarEstadoDocumento(documento: Documento) {
           </select>
         </div>
         <button
-          v-if="permisosService.puede('documentos', 'crear')"
+          v-if="permisosService.puede('tipos-de-documento', 'crear')"
           type="button"
           class="btn btn-primary"
           @click="abrirCreacion"
         >
-          <i class="bi bi-plus-lg me-1"></i>Nuevo Documento
+          <i class="bi bi-plus-lg me-1"></i>Nuevo Tipo de Documento
         </button>
       </div>
 
       <AvisoError :mensaje="error" variante="pagina" />
 
-      <div v-if="!permisosService.puede('documentos', 'ver')" class="alert alert-secondary">
-        No tienes permiso para ver el listado de documentos.
+      <div v-if="!permisosService.puede('tipos-de-documento', 'ver')" class="alert alert-secondary">
+        No tienes permiso para ver el listado de tipos de documento.
       </div>
 
       <template v-else>
       <TarjetasEstadisticas :tarjetas="tarjetasEstadisticas" />
 
       <TablaListado
-        :items="documentosFiltrados"
+        :items="tiposDocumentoFiltrados"
         :cargando="cargando"
         :cantidad-columnas="4"
-        nombre-entidad-plural="documentos"
-        :total-sin-filtrar="documentos.length"
+        nombre-entidad-plural="tipos de documento"
+        :total-sin-filtrar="tiposDocumento.length"
         :total-activos="totalActivos"
         :total-inactivos="totalInactivos"
       >
@@ -179,38 +179,38 @@ async function alternarEstadoDocumento(documento: Documento) {
             <th class="text-center">Acciones</th>
           </tr>
         </template>
-        <template #fila="{ item: documento }">
+        <template #fila="{ item: tipoDocumento }">
           <tr>
-            <td class="fw-semibold text-dark text-capitalize">{{ documento.nombre }}</td>
-            <td>{{ documento.descripcion || '—' }}</td>
+            <td class="fw-semibold text-dark text-capitalize">{{ tipoDocumento.nombre }}</td>
+            <td>{{ tipoDocumento.descripcion || '—' }}</td>
             <td>
               <span
                 class="badge rounded-pill"
-                :class="documento.estado === 'activo' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
+                :class="tipoDocumento.estado === 'activo' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
               >
-                {{ documento.estado === 'activo' ? 'ACTIVO' : 'INACTIVO' }}
+                {{ tipoDocumento.estado === 'activo' ? 'ACTIVO' : 'INACTIVO' }}
               </span>
             </td>
             <td class="text-center">
               <div class="btn-group" role="group">
                 <button
-                  v-if="permisosService.puede('documentos', 'editar')"
+                  v-if="permisosService.puede('tipos-de-documento', 'editar')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   title="Editar"
-                  @click="abrirEdicion(documento)"
+                  @click="abrirEdicion(tipoDocumento)"
                 >
                   <i class="bi bi-pencil"></i>
                 </button>
                 <button
-                  v-if="permisosService.puede('documentos', documento.estado === 'activo' ? 'desactivar' : 'activar')"
+                  v-if="permisosService.puede('tipos-de-documento', tipoDocumento.estado === 'activo' ? 'desactivar' : 'activar')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
-                  :title="documento.estado === 'activo' ? 'Desactivar' : 'Activar'"
-                  :disabled="idCambiandoEstado === documento.id_documento"
-                  @click="alternarEstadoDocumento(documento)"
+                  :title="tipoDocumento.estado === 'activo' ? 'Desactivar' : 'Activar'"
+                  :disabled="idCambiandoEstado === tipoDocumento.id_tipo_documento"
+                  @click="alternarEstadoTipoDocumento(tipoDocumento)"
                 >
-                  <i class="bi" :class="documento.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
+                  <i class="bi" :class="tipoDocumento.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
               </div>
             </td>
@@ -220,19 +220,19 @@ async function alternarEstadoDocumento(documento: Documento) {
       </template>
     </div>
 
-    <CrearDocumento
-      ref="refCrearDocumento"
+    <CrearTipoDocumento
+      ref="refCrearTipoDocumento"
       :guardando="guardandoCreacion"
       :error="errorCreacion"
-      @guardar="onGuardarDocumento"
+      @guardar="onGuardarTipoDocumento"
     />
 
-    <EditarDocumento
-      ref="refEditarDocumento"
-      :documento="documentoSeleccionado"
+    <EditarTipoDocumento
+      ref="refEditarTipoDocumento"
+      :tipo-documento="tipoDocumentoSeleccionado"
       :guardando="guardandoEdicion"
       :error="errorEdicion"
-      @guardar="onEditarDocumento"
+      @guardar="onEditarTipoDocumento"
     />
   </div>
 </template>

@@ -84,8 +84,8 @@ const rutaPorClave: Record<string, string> = {
   alumnos: 'gestion-alumnos',
   'padres-encargados': 'gestion-encargados',
   suspensiones: 'gestion-suspensiones',
-  documentos: 'gestion-documentos',
-  'entregas-documentos': 'gestion-entregas-documentos',
+  'tipos-documento': 'gestion-tipos-documento',
+  'recepcion-documentos': 'gestion-recepcion-documentos',
   'recepcion-estudiantes': 'gestion-recepcion',
 };
 
@@ -101,7 +101,8 @@ const permisoModuloPorClave: Record<string, string> = {
   'pagos-inscripcion': 'pago-inscripciones',
   'precios-inscripcion': 'precios-inscripcion',
   'padres-encargados': 'encargados',
-  'entregas-documentos': 'entregas-de-documentos',
+  'tipos-documento': 'tipos-de-documento',
+  'recepcion-documentos': 'recepcion-de-documentos',
   'recepcion-estudiantes': 'recepcion',
 };
 
@@ -180,11 +181,11 @@ const seccionesMenu: SeccionMenu[] = [
       { clave: 'suspensiones', texto: 'Control de suspensiones', icono: 'bi-exclamation-octagon' },
       {
         clave: 'documentacion-grupo',
-        texto: 'Entrega de documentación académica',
+        texto: 'Recepción de documentación académica',
         icono: 'bi-file-earmark-text',
         subenlaces: [
-          { clave: 'documentos', texto: 'Documentos Academicos ', icono: 'bi-journal-bookmark' },
-          { clave: 'entregas-documentos', texto: 'Entregas de Documentos Academicos', icono: 'bi-clipboard-check' },
+          { clave: 'tipos-documento', texto: 'Tipos de Documento', icono: 'bi-journal-bookmark' },
+          { clave: 'recepcion-documentos', texto: 'Recepción de Documentos', icono: 'bi-clipboard-check' },
         ],
       },
     ],

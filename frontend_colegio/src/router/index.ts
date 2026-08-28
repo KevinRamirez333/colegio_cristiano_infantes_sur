@@ -30,8 +30,8 @@ import GestionAdelanto from '@/views/gestionAdelantos/GestionAdelanto.vue';
 import GestionAlumno from '@/views/gestionAlumnos/GestionAlumno.vue';
 import GestionEncargado from '@/views/gestionEncargados/GestionEncargado.vue';
 import GestionSuspension from '@/views/gestionSuspensiones/GestionSuspension.vue';
-import GestionDocumento from '@/views/gestionDocumentos/GestionDocumento.vue';
-import GestionEntregaDocumento from '@/views/gestionEntregaDocumentos/GestionEntregaDocumento.vue';
+import GestionTipoDocumento from '@/views/gestionTiposDocumento/GestionTipoDocumento.vue';
+import GestionRecepcionDocumento from '@/views/gestionRecepcionDocumentos/GestionRecepcionDocumento.vue';
 import GestionRecepcion from '@/views/gestionRecepcion/GestionRecepcion.vue';
 import GestionInscripcion from '@/views/gestionInscripciones/GestionInscripcion.vue';
 import GestionCalificacion from '@/views/gestionCalificaciones/GestionCalificacion.vue';
@@ -228,16 +228,16 @@ const router = createRouter({
           meta: { clave: 'suspensiones', permisoModulo: 'suspensiones' },
         },
         {
-          path: 'gestion-documentos',
-          name: 'gestion-documentos',
-          component: GestionDocumento,
-          meta: { clave: 'documentos', permisoModulo: 'Documentos' },
+          path: 'gestion-tipos-documento',
+          name: 'gestion-tipos-documento',
+          component: GestionTipoDocumento,
+          meta: { clave: 'tipos-documento', permisoModulo: 'tipos-de-documento' },
         },
         {
-          path: 'gestion-entregas-documentos',
-          name: 'gestion-entregas-documentos',
-          component: GestionEntregaDocumento,
-          meta: { clave: 'entregas-documentos', permisoModulo: 'entregas-de-documentos' },
+          path: 'gestion-recepcion-documentos',
+          name: 'gestion-recepcion-documentos',
+          component: GestionRecepcionDocumento,
+          meta: { clave: 'recepcion-documentos', permisoModulo: 'recepcion-de-documentos' },
         },
         {
           path: 'gestion-recepcion',

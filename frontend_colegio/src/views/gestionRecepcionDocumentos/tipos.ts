@@ -1,0 +1,45 @@
+/** Forma que expone GET /recepcion-documentos. El backend solo hace JOIN con alumnos
+ *  (nombre/apellido); el nombre del tipo de documento se resuelve en el frontend contra el
+ *  catálogo de /tipos-documento ya cargado, no viaja en esta respuesta. */
+export interface RecepcionDocumento {
+  id_recepcion: number;
+  id_alumno: string;
+  id_tipo_documento: number;
+  id_ciclo: number;
+  fecha_recepcion: string | null;
+  estado: 'pendiente' | 'entregado' | 'incompleto';
+  nombre: string;
+  apellido: string;
+}
+
+/** Alumno tal como lo expone GET /alumnos (solo lo que necesita el buscador de este módulo). */
+export interface AlumnoDisponible {
+  id_alumno: string;
+  nombre: string;
+  apellido: string;
+  estado: 'activo' | 'inactivo';
+}
+
+/** Ciclo escolar activo (viene de GET /ciclo-escolar): el id_ciclo de una recepción
+ *  no lo elige el usuario, siempre es el ciclo activo al momento de crearla. */
+export interface CicloEscolarActivo {
+  id_ciclo: number;
+  anio: number;
+}
+
+/** Datos que emite el modal de creación (CrearRecepcionDocumento.vue). */
+export interface DatosNuevaRecepcion {
+  id_alumno: string;
+  id_tipo_documento: number;
+  id_ciclo: number;
+  fecha_recepcion: string;
+}
+
+/** Datos que emite el modal de edición (EditarRecepcionDocumento.vue). No incluye id_alumno
+ *  ni id_tipo_documento: si hay que corregir el alumno o el documento, se anula esta recepción
+ *  (fuera de alcance por ahora) y se crea una nueva. */
+export interface DatosEdicionRecepcion {
+  id_recepcion: number;
+  estado: 'pendiente' | 'entregado' | 'incompleto';
+  fecha_recepcion: string;
+}

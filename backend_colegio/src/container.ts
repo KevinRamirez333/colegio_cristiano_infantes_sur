@@ -33,10 +33,10 @@ import { LibroRepositoryMySQL } from './services/repositories/implements/mysql/l
 import { LibroService } from './services/libro.service';
 import { SuspensionRepositoryMySQL } from './services/repositories/implements/mysql/suspension.repository.mysql';
 import { SuspensionService } from './services/suspension.service';
-import { DocumentoRepositoryMySQL } from './services/repositories/implements/mysql/documento.repository.mysql';
-import { DocumentoService } from './services/documento.service';
-import { EntregaDocumentoRepositoryMySQL } from './services/repositories/implements/mysql/entregaDocumento.repository.mysql';
-import { EntregaDocumentoService } from './services/entregaDocumento.service';
+import { TipoDocumentoRepositoryMySQL } from './services/repositories/implements/mysql/tipoDocumento.repository.mysql';
+import { TipoDocumentoService } from './services/tipoDocumento.service';
+import { RecepcionDocumentoRepositoryMySQL } from './services/repositories/implements/mysql/recepcionDocumento.repository.mysql';
+import { RecepcionDocumentoService } from './services/recepcionDocumento.service';
 import { RecepcionRepositoryMySQL } from './services/repositories/implements/mysql/recepcion.repository.mysql';
 import { RecepcionService } from './services/recepcion.service';
 import { ActividadRepositoryMySQL } from './services/repositories/implements/mysql/actividad.repository.mysql';
@@ -90,8 +90,8 @@ export default (app: express.Application) => {
     materiaRepository: asClass(MateriaRepositoryMySQL).scoped(),
     libroRepository: asClass(LibroRepositoryMySQL).scoped(),
     suspensionRepository: asClass(SuspensionRepositoryMySQL).scoped(),
-    documentoRepository: asClass(DocumentoRepositoryMySQL).scoped(),
-    entregaDocumentoRepository: asClass(EntregaDocumentoRepositoryMySQL).scoped(),
+    tipoDocumentoRepository: asClass(TipoDocumentoRepositoryMySQL).scoped(),
+    recepcionDocumentoRepository: asClass(RecepcionDocumentoRepositoryMySQL).scoped(),
     recepcionRepository: asClass(RecepcionRepositoryMySQL).scoped(),
     actividadRepository: asClass(ActividadRepositoryMySQL).scoped(),
     nivelEducativoRepository: asClass(NivelEducativoRepositoryMySQL).scoped(),
@@ -126,8 +126,8 @@ export default (app: express.Application) => {
     materiaService: asClass(MateriaService).scoped(),
     libroService: asClass(LibroService).scoped(),
     suspensionService: asClass(SuspensionService).scoped(),
-    documentoService: asClass(DocumentoService).scoped(),
-    entregaDocumentoService: asClass(EntregaDocumentoService).scoped(),
+    tipoDocumentoService: asClass(TipoDocumentoService).scoped(),
+    recepcionDocumentoService: asClass(RecepcionDocumentoService).scoped(),
     recepcionService: asClass(RecepcionService).scoped(),
     actividadService: asClass(ActividadService).scoped(),
     nivelEducativoService: asClass(NivelEducativoService).scoped(),

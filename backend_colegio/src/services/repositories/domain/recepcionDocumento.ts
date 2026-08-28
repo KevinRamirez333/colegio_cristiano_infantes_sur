@@ -1,9 +1,9 @@
-export interface EntregaDocumento {
-  id_entrega?: number;
+export interface RecepcionDocumento {
+  id_recepcion?: number;
   id_alumno: string;
-  id_documento: number;
+  id_tipo_documento: number;
   id_ciclo: number;
-  fecha_entrega?: string;
+  fecha_recepcion?: string;
   estado?: 'pendiente' | 'entregado' | 'incompleto';
   nombre?: string;
   apellido?: string;

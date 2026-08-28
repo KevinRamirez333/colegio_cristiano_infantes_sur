@@ -24,7 +24,7 @@ const props = withDefaults(
     totalActivos: number;
     totalInactivos: number;
     // La mayoría de catálogos son binarios (activo/inactivo), pero algunos listados
-    // (ej. entregas de documentos, con estado pendiente/entregado/incompleto) reutilizan
+    // (ej. recepciones de documentos, con estado pendiente/entregado/incompleto) reutilizan
     // estos mismos contadores con otro significado; estas etiquetas permiten que el pie
     // de tabla lo refleje sin tocar el resto del componente.
     etiquetaActivos?: string;

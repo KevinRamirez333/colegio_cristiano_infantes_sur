@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
-import type { Documento } from '@/views/gestionDocumentos/tipos';
-import type { AlumnoDisponible, CicloEscolarActivo, DatosNuevaEntrega } from './tipos';
+import type { TipoDocumento } from '@/views/gestionTiposDocumento/tipos';
+import type { AlumnoDisponible, CicloEscolarActivo, DatosNuevaRecepcion } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
 
 const props = withDefaults(
   defineProps<{
     catalogoAlumnos: AlumnoDisponible[];
-    catalogoDocumentos: Documento[];
+    catalogoTiposDocumento: TipoDocumento[];
     cicloActivo: CicloEscolarActivo | null;
     guardando?: boolean;
     error?: string | null;
@@ -21,25 +21,25 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  guardar: [datos: DatosNuevaEntrega];
+  guardar: [datos: DatosNuevaRecepcion];
 }>();
 
 const form = reactive({
-  fecha_entrega: '',
+  fecha_recepcion: '',
 });
 
 function textoOpcionAlumno(alumno: AlumnoDisponible) {
   return `${alumno.id_alumno} — ${alumno.nombre} ${alumno.apellido}`;
 }
 
-function textoOpcionDocumento(documento: Documento) {
-  return documento.nombre;
+function textoOpcionTipoDocumento(tipoDocumento: TipoDocumento) {
+  return tipoDocumento.nombre;
 }
 
 const alumnosActivos = computed(() => props.catalogoAlumnos.filter((alumno) => alumno.estado === 'activo'));
-// Solo se ofrecen documentos activos: si el que se busca no aparece, hay que darlo
-// de alta primero en el catálogo de Documentos (este modal no crea documentos).
-const documentosActivos = computed(() => props.catalogoDocumentos.filter((documento) => documento.estado === 'activo'));
+// Solo se ofrecen tipos de documento activos: si el que se busca no aparece, hay que darlo
+// de alta primero en el catálogo de Tipos de Documento (este modal no crea tipos de documento).
+const tiposDocumentoActivos = computed(() => props.catalogoTiposDocumento.filter((tipoDocumento) => tipoDocumento.estado === 'activo'));
 
 const {
   textoBuscado: textoAlumnoBuscado,
@@ -49,39 +49,39 @@ const {
 } = crearBuscadorListado(alumnosActivos, (a) => a.id_alumno, textoOpcionAlumno);
 
 const {
-  textoBuscado: textoDocumentoBuscado,
-  idElegido: idDocumentoElegido,
-  opcionesFiltradas: documentosFiltrados,
-  limpiar: limpiarBusquedaDocumento,
-} = crearBuscadorListado(documentosActivos, (d) => d.id_documento, textoOpcionDocumento);
+  textoBuscado: textoTipoDocumentoBuscado,
+  idElegido: idTipoDocumentoElegido,
+  opcionesFiltradas: tiposDocumentoFiltrados,
+  limpiar: limpiarBusquedaTipoDocumento,
+} = crearBuscadorListado(tiposDocumentoActivos, (d) => d.id_tipo_documento, textoOpcionTipoDocumento);
 
 function limpiarFormulario() {
-  form.fecha_entrega = '';
+  form.fecha_recepcion = '';
   limpiarBusquedaAlumno();
-  limpiarBusquedaDocumento();
+  limpiarBusquedaTipoDocumento();
 }
 
 function guardar() {
-  if (!idAlumnoElegido.value || !idDocumentoElegido.value || !props.cicloActivo) {
+  if (!idAlumnoElegido.value || !idTipoDocumentoElegido.value || !props.cicloActivo) {
     return;
   }
   emit('guardar', {
     id_alumno: idAlumnoElegido.value,
-    id_documento: idDocumentoElegido.value,
+    id_tipo_documento: idTipoDocumentoElegido.value,
     id_ciclo: props.cicloActivo.id_ciclo,
-    fecha_entrega: form.fecha_entrega,
+    fecha_recepcion: form.fecha_recepcion,
   });
 }
 
 function cerrar() {
-  cerrarModal('modalCrearEntregaDocumento');
+  cerrarModal('modalCrearRecepcionDocumento');
 }
 
 // Limpia los campos cada vez que se abre el modal, para que no arrastre
-// los datos de la entrega creada en la apertura anterior.
+// los datos de la recepción creada en la apertura anterior.
 let elementoModal: HTMLElement | null = null;
 onMounted(() => {
-  elementoModal = document.getElementById('modalCrearEntregaDocumento');
+  elementoModal = document.getElementById('modalCrearRecepcionDocumento');
   elementoModal?.addEventListener('show.bs.modal', limpiarFormulario);
 });
 onUnmounted(() => {
@@ -93,26 +93,26 @@ defineExpose({ cerrar });
 
 <template>
   <ModalBase
-    id="modalCrearEntregaDocumento"
+    id="modalCrearRecepcionDocumento"
     icono="bi-clipboard-check"
-    titulo="Registrar Nueva Entrega"
-    texto-guardar="Guardar Entrega"
+    titulo="Registrar Nueva Recepción"
+    texto-guardar="Guardar Recepción"
     :error="error"
     :guardando="guardando"
-    :deshabilitar-guardar="!idAlumnoElegido || !idDocumentoElegido || !cicloActivo"
+    :deshabilitar-guardar="!idAlumnoElegido || !idTipoDocumentoElegido || !cicloActivo"
     @guardar="guardar"
   >
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Alumno <span class="text-danger">*</span></label>
       <input
         v-model="textoAlumnoBuscado"
-        list="listaAlumnosEntrega"
+        list="listaAlumnosRecepcion"
         type="text"
         class="form-control"
         placeholder="Escribe para buscar un alumno…"
         autocomplete="off"
       />
-      <datalist id="listaAlumnosEntrega">
+      <datalist id="listaAlumnosRecepcion">
         <option v-for="alumno in alumnosFiltrados" :key="alumno.id_alumno" :value="textoOpcionAlumno(alumno)" />
       </datalist>
     </div>
@@ -120,17 +120,21 @@ defineExpose({ cerrar });
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Documento <span class="text-danger">*</span></label>
       <input
-        v-model="textoDocumentoBuscado"
-        list="listaDocumentosEntrega"
+        v-model="textoTipoDocumentoBuscado"
+        list="listaTiposDocumentoRecepcion"
         type="text"
         class="form-control"
         placeholder="Escribe para buscar un documento…"
         autocomplete="off"
       />
-      <datalist id="listaDocumentosEntrega">
-        <option v-for="documento in documentosFiltrados" :key="documento.id_documento" :value="textoOpcionDocumento(documento)" />
+      <datalist id="listaTiposDocumentoRecepcion">
+        <option
+          v-for="tipoDocumento in tiposDocumentoFiltrados"
+          :key="tipoDocumento.id_tipo_documento"
+          :value="textoOpcionTipoDocumento(tipoDocumento)"
+        />
       </datalist>
-      <div class="form-text">¿No encuentras el documento? Créalo primero en el catálogo de Documentos.</div>
+      <div class="form-text">¿No encuentras el documento? Créalo primero en el catálogo de Tipos de Documento.</div>
     </div>
 
     <div class="mb-3">
@@ -144,8 +148,8 @@ defineExpose({ cerrar });
     </div>
 
     <div class="mb-3">
-      <label class="etiqueta-campo form-label">Fecha de Entrega</label>
-      <input v-model="form.fecha_entrega" type="date" class="form-control" />
+      <label class="etiqueta-campo form-label">Fecha de Recepción</label>
+      <input v-model="form.fecha_recepcion" type="date" class="form-control" />
     </div>
   </ModalBase>
 </template>

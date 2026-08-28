@@ -363,19 +363,19 @@ CREATE TABLE suspensiones (
     CONSTRAINT fk_susp_ciclo FOREIGN KEY (id_ciclo) REFERENCES ciclo_escolar(id_ciclo)
 );
 
-CREATE TABLE documentos_entrega (
-    id_documento INT AUTO_INCREMENT,
+CREATE TABLE tipo_documento (
+    id_tipo_documento INT AUTO_INCREMENT,
     nombre       VARCHAR(100) NOT NULL,
     descripcion  VARCHAR(200),
     CONSTRAINT pk_documento PRIMARY KEY (id_documento)
 );
 
-CREATE TABLE entrega_documentos (
-    id_entrega    INT AUTO_INCREMENT,
+CREATE TABLE recepcion_documentos (
+    id_recepcion    INT AUTO_INCREMENT,
     id_alumno     varchar(20)  NOT NULL,
-    id_documento  INT  NOT NULL,
+    id_tipo_documento  INT  NOT NULL,
     id_ciclo      INT  NOT NULL,
-    fecha_entrega DATE,
+    fecha_recepcion DATE,
     estado        ENUM('pendiente','entregado','incompleto') NOT NULL DEFAULT 'pendiente',
     CONSTRAINT pk_entrega        PRIMARY KEY (id_entrega),
     CONSTRAINT fk_entrega_alumno FOREIGN KEY (id_alumno)    REFERENCES alumnos(id_alumno),
@@ -1698,3 +1698,71 @@ where r.nombre = 'ADMINISTRADOR';
 --  LEFT JOIN rol_permiso rp ON rp.id_permiso = p.id_permiso LEFT JOIN roles r
 --  ON r.id_rol = rp.id_rol WHERE p.modulo = 'Pago-Libros' ORDER BY p.codigo;`
 -- que las 3 filas quedaron con estado=1 y otorgadas al rol ADMINISTRADOR.
+
+-- ================================================
+-- Migración (2026-08-28): Documentación Académica — "entrega" pasa a ser
+-- "recepción", y el catálogo "documentos_entrega" pasa a ser "tipo_documento"
+-- ================================================
+-- Motivo: el módulo registra la recepción de documentos que la escuela recibe
+-- del alumno/encargado, no una entrega que la escuela hace; "entrega" describía
+-- mal la operación real. De paso, "documentos_entrega" (catálogo de tipos de
+-- documento) se renombra a "tipo_documento": las dos tablas originales tenían
+-- casi el mismo nombre en orden invertido (documentos_entrega / entrega_documentos),
+-- que era la causa de fondo de la confusión.
+-- Los CREATE TABLE originales de arriba (línea ~290, "documentos_entrega" y
+-- "entrega_documentos"), el ALTER de estado/UNIQUE (línea ~1253) y el INSERT de
+-- permisos original (línea ~1267, "Permisos: módulos Documentos y Entregas de
+-- Documentos") NO se modifican ni se borran: siguen representando el estado con
+-- el que se crearon. Lo de abajo es lo que se ejecutó contra la base de datos en
+-- uso para aplicar el rename, dentro de una transacción.
+
+-- --- Tabla transaccional: entrega_documentos -> recepcion_documentos ---
+ALTER TABLE entrega_documentos DROP FOREIGN KEY fk_entrega_alumno;
+ALTER TABLE entrega_documentos DROP FOREIGN KEY fk_entrega_doc;
+ALTER TABLE entrega_documentos DROP FOREIGN KEY fk_entrega_ciclo;
+
+RENAME TABLE entrega_documentos TO recepcion_documentos;
+
+ALTER TABLE recepcion_documentos
+    RENAME INDEX uq_entrega_alumno_doc_ciclo TO uq_recepcion_alumno_tipo_ciclo;
+
+ALTER TABLE recepcion_documentos
+    CHANGE COLUMN id_entrega    id_recepcion      INT  NOT NULL AUTO_INCREMENT,
+    CHANGE COLUMN id_documento  id_tipo_documento INT  NOT NULL,
+    CHANGE COLUMN fecha_entrega fecha_recepcion   DATE NULL;
+
+-- --- Tabla catálogo: documentos_entrega -> tipo_documento ---
+RENAME TABLE documentos_entrega TO tipo_documento;
+
+ALTER TABLE tipo_documento
+    RENAME INDEX uq_documento_entrega TO uq_tipo_documento;
+
+ALTER TABLE tipo_documento
+    CHANGE COLUMN id_documento id_tipo_documento INT NOT NULL AUTO_INCREMENT;
+
+-- --- Se recrean las FK de recepcion_documentos apuntando a los nombres nuevos ---
+ALTER TABLE recepcion_documentos
+    ADD CONSTRAINT fk_recepcion_alumno        FOREIGN KEY (id_alumno)         REFERENCES alumnos(id_alumno),
+    ADD CONSTRAINT fk_recepcion_tipo_documento FOREIGN KEY (id_tipo_documento) REFERENCES tipo_documento(id_tipo_documento),
+    ADD CONSTRAINT fk_recepcion_ciclo         FOREIGN KEY (id_ciclo)          REFERENCES ciclo_escolar(id_ciclo);
+
+-- --- Permisos: se actualizan en el lugar (mismo id_permiso, para no romper
+-- las filas ya existentes en rol_permiso) ---
+UPDATE permisos SET codigo='TIPOS_DOCUMENTO.VER',        modulo='Tipos-de-Documento', nombre='Ver_TiposDocumento',        descripcion='Permite ver el listado de tipos de documento.'        WHERE codigo='DOCUMENTOS.VER';
+UPDATE permisos SET codigo='TIPOS_DOCUMENTO.CREAR',      modulo='Tipos-de-Documento', nombre='Crear_TiposDocumento',      descripcion='Permite crear tipos de documento.'                    WHERE codigo='DOCUMENTOS.CREAR';
+UPDATE permisos SET codigo='TIPOS_DOCUMENTO.EDITAR',     modulo='Tipos-de-Documento', nombre='Editar_TiposDocumento',     descripcion='Permite editar tipos de documento.'                   WHERE codigo='DOCUMENTOS.EDITAR';
+UPDATE permisos SET codigo='TIPOS_DOCUMENTO.ACTIVAR',    modulo='Tipos-de-Documento', nombre='Activar_TiposDocumento',    descripcion='Permite activar tipos de documento.'                  WHERE codigo='DOCUMENTOS.ACTIVAR';
+UPDATE permisos SET codigo='TIPOS_DOCUMENTO.DESACTIVAR', modulo='Tipos-de-Documento', nombre='Desactivar_TiposDocumento', descripcion='Permite desactivar tipos de documento.'               WHERE codigo='DOCUMENTOS.DESACTIVAR';
+
+UPDATE permisos SET codigo='RECEPCION_DOCUMENTOS.VER',    modulo='Recepcion-de-Documentos', nombre='Ver_RecepcionDocumentos',    descripcion='Permite ver el listado de recepciones de documentos.' WHERE codigo='ENTREGAS_DOCUMENTOS.VER';
+UPDATE permisos SET codigo='RECEPCION_DOCUMENTOS.CREAR',  modulo='Recepcion-de-Documentos', nombre='Crear_RecepcionDocumentos',  descripcion='Permite registrar recepciones de documentos.'         WHERE codigo='ENTREGAS_DOCUMENTOS.CREAR';
+UPDATE permisos SET codigo='RECEPCION_DOCUMENTOS.EDITAR', modulo='Recepcion-de-Documentos', nombre='Editar_RecepcionDocumentos', descripcion='Permite editar recepciones de documentos.'            WHERE codigo='ENTREGAS_DOCUMENTOS.EDITAR';
+
+-- --- Verificación ---
+-- Ejecutado el 2026-08-28 contra la base de datos en uso, dentro de una
+-- transacción: `SHOW CREATE TABLE tipo_documento;` y `SHOW CREATE TABLE
+-- recepcion_documentos;` confirmaron nombres de tabla, columnas, índice único
+-- y las 3 foreign keys ya apuntando a tipo_documento(id_tipo_documento); un
+-- SELECT sobre `permisos` confirmó las 8 filas (5 TIPOS_DOCUMENTO.* + 3
+-- RECEPCION_DOCUMENTOS.*) con el codigo/modulo/nombre/descripcion nuevos y el
+-- mismo id_permiso de antes (rol_permiso no se tocó), antes de hacer COMMIT.

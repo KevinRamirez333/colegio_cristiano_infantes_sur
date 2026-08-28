@@ -1,35 +1,35 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import api from '@/services/api';
-import documentoService from '@/services/documento.service';
-import entregaDocumentoService from '@/services/entregaDocumento.service';
+import tipoDocumentoService from '@/services/tipoDocumento.service';
+import recepcionDocumentoService from '@/services/recepcionDocumento.service';
 import permisosService from '@/services/permisos.service';
 import AvisoExito from '@/components/alertas/AvisoExito.vue';
 import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import CrearEntregaDocumento from './CrearEntregaDocumento.vue';
-import EditarEntregaDocumento from './EditarEntregaDocumento.vue';
-import type { Documento } from '@/views/gestionDocumentos/tipos';
-import type { AlumnoDisponible, CicloEscolarActivo, DatosEdicionEntrega, DatosNuevaEntrega, EntregaDocumento } from './tipos';
+import CrearRecepcionDocumento from './CrearRecepcionDocumento.vue';
+import EditarRecepcionDocumento from './EditarRecepcionDocumento.vue';
+import type { TipoDocumento } from '@/views/gestionTiposDocumento/tipos';
+import type { AlumnoDisponible, CicloEscolarActivo, DatosEdicionRecepcion, DatosNuevaRecepcion, RecepcionDocumento } from './tipos';
 import { abrirModal } from '@/utils/modal';
 
-const entregas = ref<EntregaDocumento[]>([]);
+const recepciones = ref<RecepcionDocumento[]>([]);
 const catalogoAlumnos = ref<AlumnoDisponible[]>([]);
-const catalogoDocumentos = ref<Documento[]>([]);
+const catalogoTiposDocumento = ref<TipoDocumento[]>([]);
 const cicloActivo = ref<CicloEscolarActivo | null>(null);
 const cargando = ref(false);
 const error = ref('');
 
-async function cargarEntregas() {
+async function cargarRecepciones() {
   cargando.value = true;
   error.value = '';
 
   try {
-    entregas.value = await entregaDocumentoService.obtenerEntregas();
+    recepciones.value = await recepcionDocumentoService.obtenerRecepciones();
   } catch (err) {
-    error.value = 'No se pudieron cargar las entregas de documentos';
+    error.value = 'No se pudieron cargar las recepciones de documentos';
   } finally {
     cargando.value = false;
   }
@@ -40,16 +40,16 @@ async function cargarCatalogoAlumnos() {
     const response = await api.get('/alumnos');
     catalogoAlumnos.value = response.data;
   } catch (err) {
-    // El catálogo solo alimenta el buscador de CrearEntregaDocumento; si falla, el
-    // listado de entregas (lo importante de esta pantalla) igual se ve.
+    // El catálogo solo alimenta el buscador de CrearRecepcionDocumento; si falla, el
+    // listado de recepciones (lo importante de esta pantalla) igual se ve.
   }
 }
 
-async function cargarCatalogoDocumentos() {
+async function cargarCatalogoTiposDocumento() {
   try {
-    catalogoDocumentos.value = await documentoService.obtenerDocumentos();
+    catalogoTiposDocumento.value = await tipoDocumentoService.obtenerTiposDocumento();
   } catch (err) {
-    catalogoDocumentos.value = [];
+    catalogoTiposDocumento.value = [];
   }
 }
 
@@ -66,11 +66,11 @@ async function cargarCicloActivo() {
 }
 
 onMounted(() => {
-  if (permisosService.puede('entregas-de-documentos', 'ver')) {
-    cargarEntregas();
+  if (permisosService.puede('recepcion-de-documentos', 'ver')) {
+    cargarRecepciones();
   }
-  cargarCatalogoDocumentos();
-  if (permisosService.puede('entregas-de-documentos', 'crear')) {
+  cargarCatalogoTiposDocumento();
+  if (permisosService.puede('recepcion-de-documentos', 'crear')) {
     cargarCatalogoAlumnos();
     cargarCicloActivo();
   }
@@ -78,9 +78,9 @@ onMounted(() => {
 
 const busqueda = ref('');
 const filtroEstado = ref('');
-const entregaSeleccionada = ref<EntregaDocumento | null>(null);
-const refCrearEntregaDocumento = ref<InstanceType<typeof CrearEntregaDocumento> | null>(null);
-const refEditarEntregaDocumento = ref<InstanceType<typeof EditarEntregaDocumento> | null>(null);
+const recepcionSeleccionada = ref<RecepcionDocumento | null>(null);
+const refCrearRecepcionDocumento = ref<InstanceType<typeof CrearRecepcionDocumento> | null>(null);
+const refEditarRecepcionDocumento = ref<InstanceType<typeof EditarRecepcionDocumento> | null>(null);
 const guardandoCreacion = ref(false);
 const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
@@ -88,72 +88,75 @@ const errorEdicion = ref<string | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
-function nombreDocumento(id_documento: number): string {
-  return catalogoDocumentos.value.find((d) => d.id_documento === id_documento)?.nombre ?? `Documento #${id_documento}`;
+function nombreTipoDocumento(id_tipo_documento: number): string {
+  return (
+    catalogoTiposDocumento.value.find((d) => d.id_tipo_documento === id_tipo_documento)?.nombre ??
+    `Documento #${id_tipo_documento}`
+  );
 }
 
-const entregasFiltradas = computed(() =>
-  entregas.value.filter((e) => {
+const recepcionesFiltradas = computed(() =>
+  recepciones.value.filter((r) => {
     const texto = busqueda.value.toLowerCase();
     const coincideTexto =
       !texto ||
-      e.nombre.toLowerCase().includes(texto) ||
-      e.apellido.toLowerCase().includes(texto) ||
-      nombreDocumento(e.id_documento).toLowerCase().includes(texto);
-    const coincideEstado = !filtroEstado.value || e.estado === filtroEstado.value;
+      r.nombre.toLowerCase().includes(texto) ||
+      r.apellido.toLowerCase().includes(texto) ||
+      nombreTipoDocumento(r.id_tipo_documento).toLowerCase().includes(texto);
+    const coincideEstado = !filtroEstado.value || r.estado === filtroEstado.value;
     return coincideTexto && coincideEstado;
   }),
 );
 
-const totalPendientes = computed(() => entregas.value.filter((e) => e.estado === 'pendiente').length);
-const totalEntregados = computed(() => entregas.value.filter((e) => e.estado === 'entregado').length);
-const totalIncompletos = computed(() => entregas.value.filter((e) => e.estado === 'incompleto').length);
+const totalPendientes = computed(() => recepciones.value.filter((r) => r.estado === 'pendiente').length);
+const totalEntregados = computed(() => recepciones.value.filter((r) => r.estado === 'entregado').length);
+const totalIncompletos = computed(() => recepciones.value.filter((r) => r.estado === 'incompleto').length);
 
 const tarjetasEstadisticas = computed(() => [
   { etiqueta: 'Pendientes', valor: totalPendientes.value, icono: 'bi-hourglass-split', clase: 'bg-warning-subtle text-warning-emphasis' },
   { etiqueta: 'Entregados', valor: totalEntregados.value, icono: 'bi-check-circle', clase: 'bg-success-subtle text-success' },
   { etiqueta: 'Incompletos', valor: totalIncompletos.value, icono: 'bi-exclamation-octagon', clase: 'bg-danger-subtle text-danger' },
-  { etiqueta: 'Total de Entregas', valor: entregas.value.length, icono: 'bi-clipboard-data', clase: 'bg-secondary-subtle text-secondary' },
+  { etiqueta: 'Total de Recepciones', valor: recepciones.value.length, icono: 'bi-clipboard-data', clase: 'bg-secondary-subtle text-secondary' },
 ]);
 
 function abrirCreacion() {
   errorCreacion.value = null;
-  abrirModal('modalCrearEntregaDocumento');
+  abrirModal('modalCrearRecepcionDocumento');
 }
 
-function abrirEdicion(entrega: EntregaDocumento) {
+function abrirEdicion(recepcion: RecepcionDocumento) {
   errorEdicion.value = null;
-  entregaSeleccionada.value = entrega;
-  abrirModal('modalEditarEntregaDocumento');
+  recepcionSeleccionada.value = recepcion;
+  abrirModal('modalEditarRecepcionDocumento');
 }
 
-async function onGuardarEntrega(datos: DatosNuevaEntrega) {
+async function onGuardarRecepcion(datos: DatosNuevaRecepcion) {
   errorCreacion.value = null;
   guardandoCreacion.value = true;
 
   try {
-    await entregaDocumentoService.crearEntrega(datos);
-    refCrearEntregaDocumento.value?.cerrar();
-    await cargarEntregas();
-    refAvisoExito.value?.mostrar('Entrega registrada correctamente');
+    await recepcionDocumentoService.crearRecepcion(datos);
+    refCrearRecepcionDocumento.value?.cerrar();
+    await cargarRecepciones();
+    refAvisoExito.value?.mostrar('Recepción registrada correctamente');
   } catch (err: any) {
-    errorCreacion.value = err.response?.data?.message ?? 'No se pudo registrar la entrega';
+    errorCreacion.value = err.response?.data?.message ?? 'No se pudo registrar la recepción';
   } finally {
     guardandoCreacion.value = false;
   }
 }
 
-async function onEditarEntrega(datos: DatosEdicionEntrega) {
+async function onEditarRecepcion(datos: DatosEdicionRecepcion) {
   errorEdicion.value = null;
   guardandoEdicion.value = true;
 
   try {
-    await entregaDocumentoService.editarEntrega(datos);
-    refEditarEntregaDocumento.value?.cerrar();
-    await cargarEntregas();
-    refAvisoExito.value?.mostrar('Entrega actualizada correctamente');
+    await recepcionDocumentoService.editarRecepcion(datos);
+    refEditarRecepcionDocumento.value?.cerrar();
+    await cargarRecepciones();
+    refAvisoExito.value?.mostrar('Recepción actualizada correctamente');
   } catch (err: any) {
-    errorEdicion.value = err.response?.data?.message ?? 'No se pudo actualizar la entrega';
+    errorEdicion.value = err.response?.data?.message ?? 'No se pudo actualizar la recepción';
   } finally {
     guardandoEdicion.value = false;
   }
@@ -161,17 +164,17 @@ async function onEditarEntrega(datos: DatosEdicionEntrega) {
 </script>
 
 <template>
-  <div class="pagina-entregas min-vh-100 bg-light">
+  <div class="pagina-recepciones min-vh-100 bg-light">
     <AvisoExito ref="refAvisoExito" />
 
     <div class="container-fluid p-4">
       <div class="mb-4">
-        <h1 class="fuente-marca fs-4 text-dark mb-1">Entregas de Documentos</h1>
-        <p class="text-secondary mb-0">Registrar y actualizar el estado de la entrega de documentos por alumno.</p>
+        <h1 class="fuente-marca fs-4 text-dark mb-1">Recepción de Documentos</h1>
+        <p class="text-secondary mb-0">Registrar y actualizar el estado de la recepción de documentos por alumno.</p>
       </div>
 
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div v-if="permisosService.puede('entregas-de-documentos', 'ver')" class="d-flex flex-wrap gap-2">
+        <div v-if="permisosService.puede('recepcion-de-documentos', 'ver')" class="d-flex flex-wrap gap-2">
           <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por alumno o documento…" anchoMaximo="320px" />
           <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
             <option value="">Todos los estados</option>
@@ -181,72 +184,72 @@ async function onEditarEntrega(datos: DatosEdicionEntrega) {
           </select>
         </div>
         <button
-          v-if="permisosService.puede('entregas-de-documentos', 'crear')"
+          v-if="permisosService.puede('recepcion-de-documentos', 'crear')"
           type="button"
           class="btn btn-primary"
           @click="abrirCreacion"
         >
-          <i class="bi bi-plus-lg me-1"></i>Nueva Entrega
+          <i class="bi bi-plus-lg me-1"></i>Nueva Recepción
         </button>
       </div>
 
       <AvisoError :mensaje="error" variante="pagina" />
 
-      <div v-if="!permisosService.puede('entregas-de-documentos', 'ver')" class="alert alert-secondary">
-        No tienes permiso para ver el listado de entregas de documentos.
+      <div v-if="!permisosService.puede('recepcion-de-documentos', 'ver')" class="alert alert-secondary">
+        No tienes permiso para ver el listado de recepciones de documentos.
       </div>
 
       <template v-else>
       <TarjetasEstadisticas :tarjetas="tarjetasEstadisticas" :columnas-md="4" />
 
       <TablaListado
-        :items="entregasFiltradas"
+        :items="recepcionesFiltradas"
         :cargando="cargando"
         :cantidad-columnas="5"
-        nombre-entidad-plural="entregas de documentos"
-        :total-sin-filtrar="entregas.length"
+        nombre-entidad-plural="recepciones de documentos"
+        :total-sin-filtrar="recepciones.length"
         :total-activos="totalEntregados"
         :total-inactivos="totalPendientes + totalIncompletos"
         etiqueta-activos="Entregados"
-        etiqueta-inactivos="Por entregar"
+        etiqueta-inactivos="Por recibir"
       >
         <template #encabezado>
           <tr>
             <th>Alumno</th>
             <th>Documento</th>
-            <th>Fecha de Entrega</th>
+            <th>Fecha de Recepción</th>
             <th>Estado</th>
             <th class="text-center">Acciones</th>
           </tr>
         </template>
-        <template #fila="{ item: entrega }">
+        <template #fila="{ item: recepcion }">
           <tr>
             <td>
-              <div class="fw-semibold text-dark">{{ entrega.nombre }} {{ entrega.apellido }}</div>
-              <div class="small text-secondary">{{ entrega.id_alumno }}</div>
+              <div class="fw-semibold text-dark">{{ recepcion.nombre }} {{ recepcion.apellido }}</div>
+              <div class="small text-secondary">{{ recepcion.id_alumno }}</div>
             </td>
-            <td>{{ nombreDocumento(entrega.id_documento) }}</td>
-            <td>{{ entrega.fecha_entrega ? String(entrega.fecha_entrega).slice(0, 10) : '—' }}</td>
+            <td>{{ nombreTipoDocumento(recepcion.id_tipo_documento) }}</td>
+            <td>{{ recepcion.fecha_recepcion ? String(recepcion.fecha_recepcion).slice(0, 10) : '—' }}</td>
             <td>
               <span
                 class="badge rounded-pill"
                 :class="{
-                  'bg-success-subtle text-success': entrega.estado === 'entregado',
-                  'bg-warning-subtle text-warning-emphasis': entrega.estado === 'pendiente',
-                  'bg-danger-subtle text-danger': entrega.estado === 'incompleto',
+                  'bg-success-subtle text-success': recepcion.estado === 'entregado',
+                  'bg-warning-subtle text-warning-emphasis': recepcion.estado === 'pendiente',
+                  'bg-danger-subtle text-danger': recepcion.estado === 'incompleto',
                 }"
               >
-                {{ entrega.estado.toUpperCase() }}
+                {{ recepcion.estado.toUpperCase() }}
               </span>
             </td>
             <td class="text-center">
               <div class="btn-group" role="group">
                 <button
-                  v-if="permisosService.puede('entregas-de-documentos', 'editar')"
+                  v-if="permisosService.puede('recepcion-de-documentos', 'editar')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   title="Editar"
-                  @click="abrirEdicion(entrega)"
+                  @click="abrirEdicion(recepcion)"
                 >
                   <i class="bi bi-pencil"></i>
                 </button>
@@ -258,23 +261,23 @@ async function onEditarEntrega(datos: DatosEdicionEntrega) {
       </template>
     </div>
 
-    <CrearEntregaDocumento
-      ref="refCrearEntregaDocumento"
+    <CrearRecepcionDocumento
+      ref="refCrearRecepcionDocumento"
       :catalogo-alumnos="catalogoAlumnos"
-      :catalogo-documentos="catalogoDocumentos"
+      :catalogo-tipos-documento="catalogoTiposDocumento"
       :ciclo-activo="cicloActivo"
       :guardando="guardandoCreacion"
       :error="errorCreacion"
-      @guardar="onGuardarEntrega"
+      @guardar="onGuardarRecepcion"
     />
 
-    <EditarEntregaDocumento
-      ref="refEditarEntregaDocumento"
-      :entrega="entregaSeleccionada"
-      :nombre-documento="entregaSeleccionada ? nombreDocumento(entregaSeleccionada.id_documento) : ''"
+    <EditarRecepcionDocumento
+      ref="refEditarRecepcionDocumento"
+      :recepcion="recepcionSeleccionada"
+      :nombre-tipo-documento="recepcionSeleccionada ? nombreTipoDocumento(recepcionSeleccionada.id_tipo_documento) : ''"
       :guardando="guardandoEdicion"
       :error="errorEdicion"
-      @guardar="onEditarEntrega"
+      @guardar="onEditarRecepcion"
     />
   </div>
 </template>
@@ -282,7 +285,7 @@ async function onEditarEntrega(datos: DatosEdicionEntrega) {
 <style scoped>
 /* La paleta institucional (--bs-primary/--bs-dark/etc.) ya no se redeclara
    aquí: vive una sola vez en src/assets/tema.css (:root) y se hereda. */
-.pagina-entregas {
+.pagina-recepciones {
   font-family: 'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   color: #1f2937;
 }
@@ -291,26 +294,26 @@ async function onEditarEntrega(datos: DatosEdicionEntrega) {
   font-family: Merriweather, Georgia, serif;
 }
 
-.pagina-entregas .btn-primary {
+.pagina-recepciones .btn-primary {
   --bs-btn-bg: var(--bs-primary);
   --bs-btn-border-color: var(--bs-primary);
   --bs-btn-hover-bg: var(--bs-dark);
   --bs-btn-hover-border-color: var(--bs-dark);
 }
 
-.pagina-entregas .btn-outline-secondary {
+.pagina-recepciones .btn-outline-secondary {
   --bs-btn-color: var(--bs-dark);
   --bs-btn-hover-bg: var(--bs-dark);
   --bs-btn-hover-border-color: var(--bs-dark);
 }
 
-.pagina-entregas .form-control:focus,
-.pagina-entregas .form-select:focus {
+.pagina-recepciones .form-control:focus,
+.pagina-recepciones .form-select:focus {
   border-color: var(--bs-primary);
   box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.15);
 }
 
-.pagina-entregas thead th {
+.pagina-recepciones thead th {
   background: var(--bs-dark);
   color: #fff;
   font-size: 0.74rem;

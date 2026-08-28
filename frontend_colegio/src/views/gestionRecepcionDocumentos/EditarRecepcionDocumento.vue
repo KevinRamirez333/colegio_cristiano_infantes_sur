@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
-import type { DatosEdicionEntrega, EntregaDocumento } from './tipos';
+import type { DatosEdicionRecepcion, RecepcionDocumento } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 
 const props = withDefaults(
   defineProps<{
-    entrega: EntregaDocumento | null;
-    nombreDocumento: string;
+    recepcion: RecepcionDocumento | null;
+    nombreTipoDocumento: string;
     guardando?: boolean;
     error?: string | null;
   }>(),
@@ -18,31 +18,31 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  guardar: [datos: DatosEdicionEntrega];
+  guardar: [datos: DatosEdicionRecepcion];
 }>();
 
 const form = reactive({
-  estado: 'pendiente' as EntregaDocumento['estado'],
-  fecha_entrega: '',
+  estado: 'pendiente' as RecepcionDocumento['estado'],
+  fecha_recepcion: '',
 });
 
-function cargarFormulario(entrega: EntregaDocumento | null) {
-  form.estado = entrega?.estado ?? 'pendiente';
-  form.fecha_entrega = entrega?.fecha_entrega?.slice(0, 10) ?? '';
+function cargarFormulario(recepcion: RecepcionDocumento | null) {
+  form.estado = recepcion?.estado ?? 'pendiente';
+  form.fecha_recepcion = recepcion?.fecha_recepcion?.slice(0, 10) ?? '';
 }
 
-// Precarga el formulario cada vez que se selecciona una entrega distinta para editar.
-watch(() => props.entrega, cargarFormulario, { immediate: true });
+// Precarga el formulario cada vez que se selecciona una recepción distinta para editar.
+watch(() => props.recepcion, cargarFormulario, { immediate: true });
 
-// Si se reabre el modal para la misma entrega (misma referencia, el watch de arriba
-// no se dispara), se vuelve a cargar desde props.entrega para descartar cualquier
+// Si se reabre el modal para la misma recepción (misma referencia, el watch de arriba
+// no se dispara), se vuelve a cargar desde props.recepcion para descartar cualquier
 // cambio sin guardar de una apertura anterior.
 function recargarAlAbrir() {
-  cargarFormulario(props.entrega);
+  cargarFormulario(props.recepcion);
 }
 let elementoModal: HTMLElement | null = null;
 onMounted(() => {
-  elementoModal = document.getElementById('modalEditarEntregaDocumento');
+  elementoModal = document.getElementById('modalEditarRecepcionDocumento');
   elementoModal?.addEventListener('show.bs.modal', recargarAlAbrir);
 });
 onUnmounted(() => {
@@ -50,18 +50,18 @@ onUnmounted(() => {
 });
 
 function guardar() {
-  if (!props.entrega) {
+  if (!props.recepcion) {
     return;
   }
   emit('guardar', {
-    id_entrega: props.entrega.id_entrega,
+    id_recepcion: props.recepcion.id_recepcion,
     estado: form.estado,
-    fecha_entrega: form.fecha_entrega,
+    fecha_recepcion: form.fecha_recepcion,
   });
 }
 
 function cerrar() {
-  cerrarModal('modalEditarEntregaDocumento');
+  cerrarModal('modalEditarRecepcionDocumento');
 }
 
 defineExpose({ cerrar });
@@ -69,9 +69,9 @@ defineExpose({ cerrar });
 
 <template>
   <ModalBase
-    id="modalEditarEntregaDocumento"
+    id="modalEditarRecepcionDocumento"
     icono="bi-pencil-square"
-    titulo="Editar Entrega de Documento"
+    titulo="Editar Recepción de Documento"
     texto-guardar="Guardar Cambios"
     :error="error"
     :guardando="guardando"
@@ -80,13 +80,13 @@ defineExpose({ cerrar });
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Alumno</label>
       <p class="form-control-plaintext fw-semibold text-dark mb-0">
-        {{ entrega?.nombre }} {{ entrega?.apellido }}
+        {{ recepcion?.nombre }} {{ recepcion?.apellido }}
       </p>
     </div>
 
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Documento</label>
-      <p class="form-control-plaintext fw-semibold text-dark mb-0">{{ nombreDocumento }}</p>
+      <p class="form-control-plaintext fw-semibold text-dark mb-0">{{ nombreTipoDocumento }}</p>
     </div>
 
     <div class="mb-3">
@@ -99,8 +99,8 @@ defineExpose({ cerrar });
     </div>
 
     <div class="mb-3">
-      <label class="etiqueta-campo form-label">Fecha de Entrega</label>
-      <input v-model="form.fecha_entrega" type="date" class="form-control" />
+      <label class="etiqueta-campo form-label">Fecha de Recepción</label>
+      <input v-model="form.fecha_recepcion" type="date" class="form-control" />
     </div>
   </ModalBase>
 </template>
