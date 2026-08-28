@@ -16,6 +16,7 @@ export class RecepcionDocumentoRepositoryMySQL implements RecepcionDocumentoRepo
   }
   async obtenerRecepciones(filtros?: RecepcionDocumentoFiltros): Promise<RecepcionDocumento[]> {
     let query = `SELECT r.id_recepcion, r.id_alumno, r.id_tipo_documento, r.id_ciclo, r.fecha_recepcion, r.estado,
+      CASE WHEN r.activo = 1 THEN 'activo' ELSE 'inactivo' END AS estadoRegistro,
       a.nombre, a.apellido
       FROM recepcion_documentos r
       JOIN alumnos a ON a.id_alumno = r.id_alumno`;
@@ -37,6 +38,7 @@ export class RecepcionDocumentoRepositoryMySQL implements RecepcionDocumentoRepo
   }
   async obtenerRecepcionPorId(id: number): Promise<RecepcionDocumento | null> {
     const query = `SELECT r.id_recepcion, r.id_alumno, r.id_tipo_documento, r.id_ciclo, r.fecha_recepcion, r.estado,
+      CASE WHEN r.activo = 1 THEN 'activo' ELSE 'inactivo' END AS estadoRegistro,
       a.nombre, a.apellido
       FROM recepcion_documentos r
       JOIN alumnos a ON a.id_alumno = r.id_alumno
@@ -53,10 +55,11 @@ export class RecepcionDocumentoRepositoryMySQL implements RecepcionDocumentoRepo
     id_ciclo: number,
   ): Promise<RecepcionDocumento | null> {
     const query = `SELECT r.id_recepcion, r.id_alumno, r.id_tipo_documento, r.id_ciclo, r.fecha_recepcion, r.estado,
+      CASE WHEN r.activo = 1 THEN 'activo' ELSE 'inactivo' END AS estadoRegistro,
       a.nombre, a.apellido
       FROM recepcion_documentos r
       JOIN alumnos a ON a.id_alumno = r.id_alumno
-      WHERE r.id_alumno = ? AND r.id_tipo_documento = ? AND r.id_ciclo = ?`;
+      WHERE r.id_alumno = ? AND r.id_tipo_documento = ? AND r.id_ciclo = ? AND r.activo = 1`;
     const [rows]: any = await connector.query(query, [id_alumno, id_tipo_documento, id_ciclo]);
     if (rows.length === 0) {
       return null;
@@ -66,5 +69,13 @@ export class RecepcionDocumentoRepositoryMySQL implements RecepcionDocumentoRepo
   async editarRecepcion(id: number, recepcion: RecepcionDocumento): Promise<void> {
     const query = 'update recepcion_documentos set estado = ?, fecha_recepcion = ? where id_recepcion = ?';
     await connector.query(query, [recepcion.estado, recepcion.fecha_recepcion, id]);
+  }
+  async anularRecepcion(id: number): Promise<void> {
+    const query = 'update recepcion_documentos set activo = 0 where id_recepcion = ?';
+    await connector.query(query, [id]);
+  }
+  async activarRecepcion(id: number): Promise<void> {
+    const query = 'update recepcion_documentos set activo = 1 where id_recepcion = ?';
+    await connector.query(query, [id]);
   }
 }

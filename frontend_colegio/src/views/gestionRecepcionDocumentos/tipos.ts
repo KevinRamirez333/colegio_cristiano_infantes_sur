@@ -7,7 +7,8 @@ export interface RecepcionDocumento {
   id_tipo_documento: number;
   id_ciclo: number;
   fecha_recepcion: string | null;
-  estado: 'pendiente' | 'entregado' | 'incompleto';
+  estado: 'pendiente' | 'recibido' | 'incompleto';
+  estadoRegistro: 'activo' | 'inactivo';
   nombre: string;
   apellido: string;
 }
@@ -40,6 +41,6 @@ export interface DatosNuevaRecepcion {
  *  (fuera de alcance por ahora) y se crea una nueva. */
 export interface DatosEdicionRecepcion {
   id_recepcion: number;
-  estado: 'pendiente' | 'entregado' | 'incompleto';
+  estado: 'pendiente' | 'recibido' | 'incompleto';
   fecha_recepcion: string;
 }

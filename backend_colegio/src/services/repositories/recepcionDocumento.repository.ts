@@ -15,4 +15,6 @@ export interface RecepcionDocumentoRepository {
     id_ciclo: number,
   ): Promise<RecepcionDocumento | null>;
   editarRecepcion(id: number, recepcion: RecepcionDocumento): Promise<void>;
+  anularRecepcion(id: number): Promise<void>;
+  activarRecepcion(id: number): Promise<void>;
 }

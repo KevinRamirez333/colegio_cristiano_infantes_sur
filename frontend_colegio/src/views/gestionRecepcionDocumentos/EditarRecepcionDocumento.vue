@@ -93,7 +93,7 @@ defineExpose({ cerrar });
       <label class="etiqueta-campo form-label">Estado <span class="text-danger">*</span></label>
       <select v-model="form.estado" class="form-select">
         <option value="pendiente">Pendiente</option>
-        <option value="entregado">Entregado</option>
+        <option value="recibido">Recibido</option>
         <option value="incompleto">Incompleto</option>
       </select>
     </div>

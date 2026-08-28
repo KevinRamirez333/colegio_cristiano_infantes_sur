@@ -62,4 +62,22 @@ export class RecepcionDocumentoController {
       res.status(400).send({ message: err.message });
     }
   }
+  @route('/:id/estado')
+  @PATCH()
+  public async actualizarEstadoRecepcion(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const { activo } = req.body;
+      if (activo) {
+        await this.recepcionDocumentoService.activarRecepcion(id);
+        res.status(200).send({ message: 'Recepción activada exitosamente' });
+      } else {
+        await this.recepcionDocumentoService.anularRecepcion(id);
+        res.status(200).send({ message: 'Recepción anulada exitosamente' });
+      }
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
 }

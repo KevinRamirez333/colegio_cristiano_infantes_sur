@@ -6,4 +6,6 @@ export interface RecepcionDocumentoServiceInterface {
   obtenerRecepciones(filtros?: RecepcionDocumentoFiltros): Promise<RecepcionDocumento[]>;
   obtenerRecepcionPorId(id: number): Promise<RecepcionDocumento | null>;
   editarRecepcion(id: number, recepcion: RecepcionDocumento): Promise<void>;
+  anularRecepcion(id: number): Promise<void>;
+  activarRecepcion(id: number): Promise<void>;
 }

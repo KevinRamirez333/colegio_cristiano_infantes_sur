@@ -78,6 +78,7 @@ onMounted(() => {
 
 const busqueda = ref('');
 const filtroEstado = ref('');
+const filtroRegistro = ref('');
 const recepcionSeleccionada = ref<RecepcionDocumento | null>(null);
 const refCrearRecepcionDocumento = ref<InstanceType<typeof CrearRecepcionDocumento> | null>(null);
 const refEditarRecepcionDocumento = ref<InstanceType<typeof EditarRecepcionDocumento> | null>(null);
@@ -85,6 +86,7 @@ const guardandoCreacion = ref(false);
 const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
+const idCambiandoRegistro = ref<number | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -104,19 +106,21 @@ const recepcionesFiltradas = computed(() =>
       r.apellido.toLowerCase().includes(texto) ||
       nombreTipoDocumento(r.id_tipo_documento).toLowerCase().includes(texto);
     const coincideEstado = !filtroEstado.value || r.estado === filtroEstado.value;
-    return coincideTexto && coincideEstado;
+    const coincideRegistro = !filtroRegistro.value || r.estadoRegistro === filtroRegistro.value;
+    return coincideTexto && coincideEstado && coincideRegistro;
   }),
 );
 
 const totalPendientes = computed(() => recepciones.value.filter((r) => r.estado === 'pendiente').length);
-const totalEntregados = computed(() => recepciones.value.filter((r) => r.estado === 'entregado').length);
+const totalRecibidos = computed(() => recepciones.value.filter((r) => r.estado === 'recibido').length);
 const totalIncompletos = computed(() => recepciones.value.filter((r) => r.estado === 'incompleto').length);
+const totalAnuladas = computed(() => recepciones.value.filter((r) => r.estadoRegistro === 'inactivo').length);
 
 const tarjetasEstadisticas = computed(() => [
   { etiqueta: 'Pendientes', valor: totalPendientes.value, icono: 'bi-hourglass-split', clase: 'bg-warning-subtle text-warning-emphasis' },
-  { etiqueta: 'Entregados', valor: totalEntregados.value, icono: 'bi-check-circle', clase: 'bg-success-subtle text-success' },
+  { etiqueta: 'Recibidos', valor: totalRecibidos.value, icono: 'bi-check-circle', clase: 'bg-success-subtle text-success' },
   { etiqueta: 'Incompletos', valor: totalIncompletos.value, icono: 'bi-exclamation-octagon', clase: 'bg-danger-subtle text-danger' },
-  { etiqueta: 'Total de Recepciones', valor: recepciones.value.length, icono: 'bi-clipboard-data', clase: 'bg-secondary-subtle text-secondary' },
+  { etiqueta: 'Anuladas', valor: totalAnuladas.value, icono: 'bi-slash-circle', clase: 'bg-secondary-subtle text-secondary' },
 ]);
 
 function abrirCreacion() {
@@ -161,6 +165,21 @@ async function onEditarRecepcion(datos: DatosEdicionRecepcion) {
     guardandoEdicion.value = false;
   }
 }
+
+async function alternarRegistroRecepcion(recepcion: RecepcionDocumento) {
+  idCambiandoRegistro.value = recepcion.id_recepcion;
+  error.value = '';
+
+  try {
+    const activo = recepcion.estadoRegistro !== 'activo';
+    await recepcionDocumentoService.cambiarEstadoRecepcion(recepcion.id_recepcion, activo);
+    await cargarRecepciones();
+  } catch (err: any) {
+    error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado de la recepción';
+  } finally {
+    idCambiandoRegistro.value = null;
+  }
+}
 </script>
 
 <template>
@@ -179,8 +198,13 @@ async function onEditarRecepcion(datos: DatosEdicionRecepcion) {
           <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
             <option value="">Todos los estados</option>
             <option value="pendiente">Pendiente</option>
-            <option value="entregado">Entregado</option>
+            <option value="recibido">Recibido</option>
             <option value="incompleto">Incompleto</option>
+          </select>
+          <select v-model="filtroRegistro" class="form-select" style="max-width: 180px">
+            <option value="">Activas y anuladas</option>
+            <option value="activo">Activas</option>
+            <option value="inactivo">Anuladas</option>
           </select>
         </div>
         <button
@@ -205,12 +229,12 @@ async function onEditarRecepcion(datos: DatosEdicionRecepcion) {
       <TablaListado
         :items="recepcionesFiltradas"
         :cargando="cargando"
-        :cantidad-columnas="5"
+        :cantidad-columnas="6"
         nombre-entidad-plural="recepciones de documentos"
         :total-sin-filtrar="recepciones.length"
-        :total-activos="totalEntregados"
+        :total-activos="totalRecibidos"
         :total-inactivos="totalPendientes + totalIncompletos"
-        etiqueta-activos="Entregados"
+        etiqueta-activos="Recibidos"
         etiqueta-inactivos="Por recibir"
       >
         <template #encabezado>
@@ -219,11 +243,12 @@ async function onEditarRecepcion(datos: DatosEdicionRecepcion) {
             <th>Documento</th>
             <th>Fecha de Recepción</th>
             <th>Estado</th>
+            <th>Registro</th>
             <th class="text-center">Acciones</th>
           </tr>
         </template>
         <template #fila="{ item: recepcion }">
-          <tr>
+          <tr :class="{ 'opacity-50': recepcion.estadoRegistro === 'inactivo' }">
             <td>
               <div class="fw-semibold text-dark">{{ recepcion.nombre }} {{ recepcion.apellido }}</div>
               <div class="small text-secondary">{{ recepcion.id_alumno }}</div>
@@ -234,12 +259,20 @@ async function onEditarRecepcion(datos: DatosEdicionRecepcion) {
               <span
                 class="badge rounded-pill"
                 :class="{
-                  'bg-success-subtle text-success': recepcion.estado === 'entregado',
+                  'bg-success-subtle text-success': recepcion.estado === 'recibido',
                   'bg-warning-subtle text-warning-emphasis': recepcion.estado === 'pendiente',
                   'bg-danger-subtle text-danger': recepcion.estado === 'incompleto',
                 }"
               >
                 {{ recepcion.estado.toUpperCase() }}
+              </span>
+            </td>
+            <td>
+              <span
+                class="badge rounded-pill"
+                :class="recepcion.estadoRegistro === 'activo' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'"
+              >
+                {{ recepcion.estadoRegistro === 'activo' ? 'ACTIVA' : 'ANULADA' }}
               </span>
             </td>
             <td class="text-center">
@@ -252,6 +285,16 @@ async function onEditarRecepcion(datos: DatosEdicionRecepcion) {
                   @click="abrirEdicion(recepcion)"
                 >
                   <i class="bi bi-pencil"></i>
+                </button>
+                <button
+                  v-if="permisosService.puede('recepcion-de-documentos', recepcion.estadoRegistro === 'activo' ? 'anular' : 'activar')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  :title="recepcion.estadoRegistro === 'activo' ? 'Anular' : 'Activar'"
+                  :disabled="idCambiandoRegistro === recepcion.id_recepcion"
+                  @click="alternarRegistroRecepcion(recepcion)"
+                >
+                  <i class="bi" :class="recepcion.estadoRegistro === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
               </div>
             </td>

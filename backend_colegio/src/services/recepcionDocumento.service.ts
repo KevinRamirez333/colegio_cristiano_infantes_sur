@@ -38,4 +38,32 @@ export class RecepcionDocumentoService implements RecepcionDocumentoServiceInter
     }
     await this.recepcionDocumentoRepository.editarRecepcion(id, recepcion);
   }
+  async anularRecepcion(id: number): Promise<void> {
+    if (!id) {
+      throw new Error('El id de la recepción es requerido');
+    }
+    const recepcionExistente = await this.recepcionDocumentoRepository.obtenerRecepcionPorId(id);
+    if (!recepcionExistente) {
+      throw new Error('Recepción no encontrada');
+    }
+    await this.recepcionDocumentoRepository.anularRecepcion(id);
+  }
+  async activarRecepcion(id: number): Promise<void> {
+    if (!id) {
+      throw new Error('El id de la recepción es requerido');
+    }
+    const recepcionExistente = await this.recepcionDocumentoRepository.obtenerRecepcionPorId(id);
+    if (!recepcionExistente) {
+      throw new Error('Recepción no encontrada');
+    }
+    const otraVigente = await this.recepcionDocumentoRepository.obtenerRecepcionPorAlumnoTipoDocumentoCiclo(
+      recepcionExistente.id_alumno,
+      recepcionExistente.id_tipo_documento,
+      recepcionExistente.id_ciclo,
+    );
+    if (otraVigente && otraVigente.id_recepcion !== id) {
+      throw new Error('Ya existe una recepción activa para este alumno, documento y ciclo. No se puede reactivar esta.');
+    }
+    await this.recepcionDocumentoRepository.activarRecepcion(id);
+  }
 }

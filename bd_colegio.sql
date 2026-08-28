@@ -1766,3 +1766,79 @@ UPDATE permisos SET codigo='RECEPCION_DOCUMENTOS.EDITAR', modulo='Recepcion-de-D
 -- SELECT sobre `permisos` confirmó las 8 filas (5 TIPOS_DOCUMENTO.* + 3
 -- RECEPCION_DOCUMENTOS.*) con el codigo/modulo/nombre/descripcion nuevos y el
 -- mismo id_permiso de antes (rol_permiso no se tocó), antes de hacer COMMIT.
+
+-- ================================================
+-- Migración (2026-08-28): Recepción de Documentos — anular/activar registro,
+-- y "entregado" pasa a llamarse "recibido" en el estado del trámite
+-- ================================================
+-- Motivo: se pidió poder anular una recepción registrada por error (alumno o
+-- documento equivocado) y, si hace falta, activarla de nuevo — igual patrón
+-- que activar/desactivar en el resto de catálogos. Esto es una dimensión
+-- aparte del `estado` (pendiente/entregado/incompleto), que sigue midiendo el
+-- avance del trámite: `activo` (boolean, TRUE = vigente) dice si el registro
+-- cuenta o fue anulado. Se mantienen separados a propósito, para no perder el
+-- estado del trámite al anular/activar y, sobre todo, porque el
+-- UNIQUE(alumno, documento, ciclo) original no distinguía valores de un mismo
+-- enum: si "anulado" fuera un cuarto valor de `estado`, una fila anulada
+-- seguiría bloqueando para siempre volver a registrar esa misma combinación.
+-- Con `activo` aparte, el UNIQUE se reconstruye sobre una columna generada
+-- (`id_tipo_documento_activo`, NULL cuando activo=FALSE) para que solo exija
+-- unicidad entre las filas vigentes; una anulada libera el lugar.
+--
+-- De paso, se corrigió el nombre del valor 'entregado' del enum `estado` a
+-- 'recibido' (describe mejor que la escuela es quien recibe el documento, no
+-- quien lo entrega — mismo motivo por el que el módulo ya se había renombrado
+-- de "entrega" a "recepción" en la migración de arriba).
+--
+-- El CREATE TABLE original de entrega_documentos (línea ~297) y la migración
+-- de rename de arriba (línea ~1702) NO se modifican ni se borran. Lo de abajo
+-- es lo que se ejecutó contra la base de datos en uso, dentro de una
+-- transacción.
+
+-- --- activo: bandera de vigencia, separada de estado ---
+-- uq_recepcion_alumno_tipo_ciclo era el único índice que arrancaba con
+-- id_alumno, del que dependía fk_recepcion_alumno; se agrega un índice propio
+-- antes de poder soltar ese unique para reconstruirlo.
+ALTER TABLE recepcion_documentos ADD INDEX idx_recepcion_alumno (id_alumno);
+ALTER TABLE recepcion_documentos DROP INDEX uq_recepcion_alumno_tipo_ciclo;
+
+ALTER TABLE recepcion_documentos ADD COLUMN activo BOOLEAN NOT NULL DEFAULT TRUE;
+
+ALTER TABLE recepcion_documentos
+    ADD COLUMN id_tipo_documento_activo INT
+        GENERATED ALWAYS AS (CASE WHEN activo THEN id_tipo_documento ELSE NULL END) VIRTUAL;
+
+ALTER TABLE recepcion_documentos
+    ADD CONSTRAINT uq_recepcion_alumno_tipo_ciclo UNIQUE (id_alumno, id_tipo_documento_activo, id_ciclo);
+
+-- --- estado: 'entregado' -> 'recibido' (se agrega el valor nuevo, se migran
+-- los datos existentes, y luego se quita el valor viejo) ---
+ALTER TABLE recepcion_documentos
+    MODIFY COLUMN estado ENUM('pendiente','entregado','incompleto','recibido') NOT NULL DEFAULT 'pendiente';
+UPDATE recepcion_documentos SET estado = 'recibido' WHERE estado = 'entregado';
+ALTER TABLE recepcion_documentos
+    MODIFY COLUMN estado ENUM('pendiente','recibido','incompleto') NOT NULL DEFAULT 'pendiente';
+
+-- --- Permisos: se agregan ANULAR/ACTIVAR al módulo ya existente ---
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('RECEPCION_DOCUMENTOS.ANULAR',  'Recepcion-de-Documentos', 'Anular',  'Anular_RecepcionDocumentos',  'Permite anular una recepcion de documento registrada por error.'),
+('RECEPCION_DOCUMENTOS.ACTIVAR', 'Recepcion-de-Documentos', 'Activar', 'Activar_RecepcionDocumentos', 'Permite reactivar una recepcion de documento previamente anulada.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo IN ('RECEPCION_DOCUMENTOS.ANULAR', 'RECEPCION_DOCUMENTOS.ACTIVAR')
+WHERE r.nombre = 'ADMINISTRADOR';
+
+-- --- Verificación ---
+-- Ejecutado el 2026-08-28 contra la base de datos en uso, dentro de una
+-- transacción. `SHOW CREATE TABLE recepcion_documentos;` confirmó la columna
+-- `activo`, la columna generada `id_tipo_documento_activo` y el UNIQUE
+-- reconstruido sobre ella; `SELECT DISTINCT estado ...` confirmó que ya no
+-- queda ningún 'entregado', solo 'recibido'/'pendiente'/'incompleto'. Se probó
+-- además, en una segunda transacción con ROLLBACK: (1) anular una fila
+-- (activo=0) y confirmar que se pudo insertar una nueva fila vigente con la
+-- misma combinación alumno+documento+ciclo (el UNIQUE no bloqueó); (2) que
+-- reactivar (activo=1) esa misma fila anulada mientras la nueva vigente sigue
+-- existiendo choca con el UNIQUE (ER_DUP_ENTRY), como se esperaba. Se
+-- confirmaron las 2 filas nuevas en `permisos` (RECEPCION_DOCUMENTOS.ANULAR y
+-- .ACTIVAR) otorgadas al rol ADMINISTRADOR antes de hacer COMMIT.

@@ -18,6 +18,10 @@ class RecepcionDocumentoService {
       fecha_recepcion: datos.fecha_recepcion,
     });
   }
+
+  async cambiarEstadoRecepcion(id_recepcion: number, activo: boolean): Promise<void> {
+    await api.patch(`/recepcion-documentos/${id_recepcion}/estado`, { activo });
+  }
 }
 
 export default new RecepcionDocumentoService();
