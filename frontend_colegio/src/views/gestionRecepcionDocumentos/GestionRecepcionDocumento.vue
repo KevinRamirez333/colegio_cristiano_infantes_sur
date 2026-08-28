@@ -11,6 +11,7 @@ import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearRecepcionDocumento from './CrearRecepcionDocumento.vue';
 import EditarRecepcionDocumento from './EditarRecepcionDocumento.vue';
+import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import type { TipoDocumento } from '@/views/gestionTiposDocumento/tipos';
 import type { AlumnoDisponible, CicloEscolarActivo, DatosEdicionRecepcion, DatosNuevaRecepcion, RecepcionDocumento } from './tipos';
 import { abrirModal } from '@/utils/modal';
@@ -87,6 +88,9 @@ const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoRegistro = ref<number | null>(null);
+const recepcionParaAnular = ref<RecepcionDocumento | null>(null);
+const anulando = ref(false);
+const refConfirmarAnulacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -166,18 +170,38 @@ async function onEditarRecepcion(datos: DatosEdicionRecepcion) {
   }
 }
 
-async function alternarRegistroRecepcion(recepcion: RecepcionDocumento) {
+async function activarRegistroRecepcion(recepcion: RecepcionDocumento) {
   idCambiandoRegistro.value = recepcion.id_recepcion;
   error.value = '';
 
   try {
-    const activo = recepcion.estadoRegistro !== 'activo';
-    await recepcionDocumentoService.cambiarEstadoRecepcion(recepcion.id_recepcion, activo);
+    await recepcionDocumentoService.cambiarEstadoRecepcion(recepcion.id_recepcion, true);
     await cargarRecepciones();
   } catch (err: any) {
-    error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado de la recepción';
+    error.value = err.response?.data?.message ?? 'No se pudo activar la recepción';
   } finally {
     idCambiandoRegistro.value = null;
+  }
+}
+
+function solicitarAnulacion(recepcion: RecepcionDocumento) {
+  recepcionParaAnular.value = recepcion;
+  abrirModal('modalConfirmarAnulacionRecepcion');
+}
+
+async function confirmarAnulacion() {
+  if (!recepcionParaAnular.value) return;
+
+  anulando.value = true;
+  error.value = '';
+  try {
+    await recepcionDocumentoService.cambiarEstadoRecepcion(recepcionParaAnular.value.id_recepcion, false);
+    await cargarRecepciones();
+    refConfirmarAnulacion.value?.cerrar();
+  } catch (err: any) {
+    error.value = err.response?.data?.message ?? 'No se pudo anular la recepción';
+  } finally {
+    anulando.value = false;
   }
 }
 </script>
@@ -202,9 +226,9 @@ async function alternarRegistroRecepcion(recepcion: RecepcionDocumento) {
             <option value="incompleto">Incompleto</option>
           </select>
           <select v-model="filtroRegistro" class="form-select" style="max-width: 180px">
-            <option value="">Activas y anuladas</option>
-            <option value="activo">Activas</option>
-            <option value="inactivo">Anuladas</option>
+            <option value="">Activos y anulados</option>
+            <option value="activo">Activos</option>
+            <option value="inactivo">Anulados</option>
           </select>
         </div>
         <button
@@ -272,7 +296,7 @@ async function alternarRegistroRecepcion(recepcion: RecepcionDocumento) {
                 class="badge rounded-pill"
                 :class="recepcion.estadoRegistro === 'activo' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'"
               >
-                {{ recepcion.estadoRegistro === 'activo' ? 'ACTIVA' : 'ANULADA' }}
+                {{ recepcion.estadoRegistro === 'activo' ? 'ACTIVO' : 'ANULADO' }}
               </span>
             </td>
             <td class="text-center">
@@ -287,14 +311,23 @@ async function alternarRegistroRecepcion(recepcion: RecepcionDocumento) {
                   <i class="bi bi-pencil"></i>
                 </button>
                 <button
-                  v-if="permisosService.puede('recepcion-de-documentos', recepcion.estadoRegistro === 'activo' ? 'anular' : 'activar')"
+                  v-if="recepcion.estadoRegistro === 'activo' && permisosService.puede('recepcion-de-documentos', 'anular')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
-                  :title="recepcion.estadoRegistro === 'activo' ? 'Anular' : 'Activar'"
-                  :disabled="idCambiandoRegistro === recepcion.id_recepcion"
-                  @click="alternarRegistroRecepcion(recepcion)"
+                  title="Anular"
+                  @click="solicitarAnulacion(recepcion)"
                 >
-                  <i class="bi" :class="recepcion.estadoRegistro === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
+                  <i class="bi bi-slash-circle"></i>
+                </button>
+                <button
+                  v-if="recepcion.estadoRegistro === 'inactivo' && permisosService.puede('recepcion-de-documentos', 'activar')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Activar"
+                  :disabled="idCambiandoRegistro === recepcion.id_recepcion"
+                  @click="activarRegistroRecepcion(recepcion)"
+                >
+                  <i class="bi bi-check-circle"></i>
                 </button>
               </div>
             </td>
@@ -321,6 +354,19 @@ async function alternarRegistroRecepcion(recepcion: RecepcionDocumento) {
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarRecepcion"
+    />
+
+    <ModalConfirmacion
+      id="modalConfirmarAnulacionRecepcion"
+      ref="refConfirmarAnulacion"
+      icono="bi-slash-circle"
+      titulo="Anular Recepción de Documento"
+      :mensaje="`¿Deseas anular la recepción de &quot;${nombreTipoDocumento(recepcionParaAnular?.id_tipo_documento ?? 0)}&quot; de ${recepcionParaAnular?.nombre ?? ''} ${recepcionParaAnular?.apellido ?? ''}? Podrás activarla de nuevo más adelante si fue un error.`"
+      texto-confirmar="Anular Recepción"
+      texto-confirmando="Anulando…"
+      variante="peligro"
+      :confirmando="anulando"
+      @confirmar="confirmarAnulacion"
     />
   </div>
 </template>
