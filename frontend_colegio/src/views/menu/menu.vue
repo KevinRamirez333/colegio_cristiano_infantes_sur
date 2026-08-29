@@ -182,18 +182,11 @@ const seccionesMenu: SeccionMenu[] = [
       { clave: 'suspensiones', texto: 'Control de suspensiones', icono: 'bi-exclamation-octagon' },
       {
         clave: 'documentacion-grupo',
-        texto: 'Recepción de documentación académica',
+        texto: 'Documentación Académica',
         icono: 'bi-file-earmark-text',
         subenlaces: [
           { clave: 'tipos-documento', texto: 'Tipos de Documento', icono: 'bi-journal-bookmark' },
           { clave: 'recepcion-documentos', texto: 'Recepción de Documentos', icono: 'bi-clipboard-check' },
-        ],
-      },
-      {
-        clave: 'entrega-documentacion-grupo',
-        texto: 'Entrega de documentación académica',
-        icono: 'bi-send-check',
-        subenlaces: [
           { clave: 'entrega-documentos', texto: 'Entrega de Documentos', icono: 'bi-send-check' },
         ],
       },
