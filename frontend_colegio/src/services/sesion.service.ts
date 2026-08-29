@@ -2,6 +2,7 @@ import permisosService from './permisos.service';
 
 export interface DatosSesion {
   id_usuario: number;
+  id_empleado: number | null;
   usuario: string;
   rol: string | null;
 }

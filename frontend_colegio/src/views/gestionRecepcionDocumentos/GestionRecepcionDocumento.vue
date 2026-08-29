@@ -15,6 +15,7 @@ import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import type { TipoDocumento } from '@/views/gestionTiposDocumento/tipos';
 import type { AlumnoDisponible, CicloEscolarActivo, DatosEdicionRecepcion, DatosNuevaRecepcion, RecepcionDocumento } from './tipos';
 import { abrirModal } from '@/utils/modal';
+import { capitalizarTexto } from '@/utils/capitalizarTexto';
 
 const recepciones = ref<RecepcionDocumento[]>([]);
 const catalogoAlumnos = ref<AlumnoDisponible[]>([]);
@@ -95,10 +96,10 @@ const refConfirmarAnulacion = ref<InstanceType<typeof ModalConfirmacion> | null>
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
 function nombreTipoDocumento(id_tipo_documento: number): string {
-  return (
-    catalogoTiposDocumento.value.find((d) => d.id_tipo_documento === id_tipo_documento)?.nombre ??
-    `Documento #${id_tipo_documento}`
-  );
+  const nombre = catalogoTiposDocumento.value.find(
+    (d) => d.id_tipo_documento === id_tipo_documento,
+  )?.nombre;
+  return nombre ? capitalizarTexto(nombre) : `Documento #${id_tipo_documento}`;
 }
 
 const recepcionesFiltradas = computed(() =>

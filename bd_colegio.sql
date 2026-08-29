@@ -1842,3 +1842,101 @@ WHERE r.nombre = 'ADMINISTRADOR';
 -- existiendo choca con el UNIQUE (ER_DUP_ENTRY), como se esperaba. Se
 -- confirmaron las 2 filas nuevas en `permisos` (RECEPCION_DOCUMENTOS.ANULAR y
 -- .ACTIVAR) otorgadas al rol ADMINISTRADOR antes de hacer COMMIT.
+
+-- ================================================
+-- Migración (2026-08-28): tabla nueva entrega_documentos (el colegio ENTREGA
+-- un documento al encargado, en vez de recibirlo)
+-- ================================================
+-- Motivo: el nombre `entrega_documentos` existió antes en esta base de datos
+-- y fue renombrado a `recepcion_documentos` (ver migración de arriba,
+-- "entrega" pasa a ser "recepción"). No hay colisión real -- aquella tabla
+-- fue un RENAME TABLE, así que el nombre `entrega_documentos` está libre --
+-- pero se deja explícito aquí que esta es una tabla NUEVA para un concepto
+-- distinto, no la tabla vieja resucitada: `recepcion_documentos` registra
+-- cuando el colegio RECIBE un documento del alumno/encargado (constancias de
+-- inscripción externa, partidas, etc.); esta tabla registra el caso inverso,
+-- cuando el colegio ENTREGA un documento (constancia, certificado, etc.) al
+-- encargado, a nombre de un alumno, dejando constancia de qué empleado lo
+-- entregó y a qué encargado. Comparte el catálogo `tipo_documento` con
+-- recepción -- no se crea un catálogo aparte porque ambos módulos manejan el
+-- mismo universo de tipos de documento (constancia, certificado, etc.), solo
+-- que en sentido de flujo distinto.
+-- Mismo patrón que `recepcion_documentos`: `activo` (boolean, vigencia del
+-- registro) es independiente de `estado` (enum, progreso del trámite); la
+-- columna virtual `id_tipo_documento_activo` es lo que permite que solo haya
+-- UNA entrega activa por alumno+tipo_documento+ciclo, pero sí se puedan crear
+-- registros nuevos si el anterior fue anulado.
+
+CREATE TABLE entrega_documentos (
+    id_entrega                 INT AUTO_INCREMENT,
+    id_alumno                  VARCHAR(20) NOT NULL,
+    id_tipo_documento          INT NOT NULL,
+    id_ciclo                   INT NOT NULL,
+    id_empleado                INT NOT NULL,
+    id_encargado               INT NOT NULL,
+    fecha_entrega               DATE NULL,
+    estado                     ENUM('pendiente','entregado','incompleto') NOT NULL DEFAULT 'pendiente',
+    activo                     BOOLEAN NOT NULL DEFAULT TRUE,
+    id_tipo_documento_activo   INT GENERATED ALWAYS AS (CASE WHEN activo THEN id_tipo_documento ELSE NULL END) VIRTUAL,
+    CONSTRAINT pk_entrega_documentos PRIMARY KEY (id_entrega),
+    CONSTRAINT fk_entrega_alumno         FOREIGN KEY (id_alumno)         REFERENCES alumnos(id_alumno),
+    CONSTRAINT fk_entrega_tipo_documento FOREIGN KEY (id_tipo_documento) REFERENCES tipo_documento(id_tipo_documento),
+    CONSTRAINT fk_entrega_ciclo          FOREIGN KEY (id_ciclo)          REFERENCES ciclo_escolar(id_ciclo),
+    CONSTRAINT fk_entrega_empleado       FOREIGN KEY (id_empleado)       REFERENCES empleados(id_empleado),
+    CONSTRAINT fk_entrega_encargado      FOREIGN KEY (id_encargado)      REFERENCES encargados(id_encargado),
+    CONSTRAINT uq_entrega_alumno_tipo_ciclo UNIQUE (id_alumno, id_tipo_documento_activo, id_ciclo),
+    INDEX idx_entrega_alumno (id_alumno)
+);
+
+-- --- Permisos: módulo nuevo "Entrega-Documentos" (sin "de" en medio, a
+-- diferencia de "Recepcion-de-Documentos", por pedido explícito) ---
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('ENTREGA_DOCUMENTOS.VER',     'Entrega-Documentos', 'Ver',     'Ver_EntregaDocumentos',     'Permite ver el listado de entregas de documentos.'),
+('ENTREGA_DOCUMENTOS.CREAR',   'Entrega-Documentos', 'Crear',   'Crear_EntregaDocumentos',   'Permite registrar una nueva entrega de documento.'),
+('ENTREGA_DOCUMENTOS.EDITAR',  'Entrega-Documentos', 'Editar',  'Editar_EntregaDocumentos',  'Permite editar el estado/fecha de una entrega de documento.'),
+('ENTREGA_DOCUMENTOS.ANULAR',  'Entrega-Documentos', 'Anular',  'Anular_EntregaDocumentos',  'Permite anular una entrega de documento registrada por error.'),
+('ENTREGA_DOCUMENTOS.ACTIVAR', 'Entrega-Documentos', 'Activar', 'Activar_EntregaDocumentos', 'Permite reactivar una entrega de documento previamente anulada.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo IN (
+  'ENTREGA_DOCUMENTOS.VER', 'ENTREGA_DOCUMENTOS.CREAR', 'ENTREGA_DOCUMENTOS.EDITAR',
+  'ENTREGA_DOCUMENTOS.ANULAR', 'ENTREGA_DOCUMENTOS.ACTIVAR'
+)
+WHERE r.nombre = 'ADMINISTRADOR';
+
+-- --- Verificación ---
+-- Ejecutado el 2026-08-28 contra la base de datos en uso, dentro de una
+-- transacción. Antes de crear la tabla se confirmó con `SHOW TABLES LIKE
+-- 'entrega_documentos'` que el nombre estaba libre (0 filas). Tras el COMMIT,
+-- `SHOW CREATE TABLE entrega_documentos;` devolvió:
+--
+-- CREATE TABLE `entrega_documentos` (
+--   `id_entrega` int NOT NULL AUTO_INCREMENT,
+--   `id_alumno` varchar(20) NOT NULL,
+--   `id_tipo_documento` int NOT NULL,
+--   `id_ciclo` int NOT NULL,
+--   `id_empleado` int NOT NULL,
+--   `id_encargado` int NOT NULL,
+--   `fecha_entrega` date DEFAULT NULL,
+--   `estado` enum('pendiente','entregado','incompleto') NOT NULL DEFAULT 'pendiente',
+--   `activo` tinyint(1) NOT NULL DEFAULT '1',
+--   `id_tipo_documento_activo` int GENERATED ALWAYS AS ((case when `activo` then `id_tipo_documento` else NULL end)) VIRTUAL,
+--   PRIMARY KEY (`id_entrega`),
+--   UNIQUE KEY `uq_entrega_alumno_tipo_ciclo` (`id_alumno`,`id_tipo_documento_activo`,`id_ciclo`),
+--   KEY `fk_entrega_tipo_documento` (`id_tipo_documento`),
+--   KEY `fk_entrega_ciclo` (`id_ciclo`),
+--   KEY `fk_entrega_empleado` (`id_empleado`),
+--   KEY `fk_entrega_encargado` (`id_encargado`),
+--   KEY `idx_entrega_alumno` (`id_alumno`),
+--   CONSTRAINT `fk_entrega_alumno` FOREIGN KEY (`id_alumno`) REFERENCES `alumnos` (`id_alumno`),
+--   CONSTRAINT `fk_entrega_ciclo` FOREIGN KEY (`id_ciclo`) REFERENCES `ciclo_escolar` (`id_ciclo`),
+--   CONSTRAINT `fk_entrega_empleado` FOREIGN KEY (`id_empleado`) REFERENCES `empleados` (`id_empleado`),
+--   CONSTRAINT `fk_entrega_encargado` FOREIGN KEY (`id_encargado`) REFERENCES `encargados` (`id_encargado`),
+--   CONSTRAINT `fk_entrega_tipo_documento` FOREIGN KEY (`id_tipo_documento`) REFERENCES `tipo_documento` (`id_tipo_documento`)
+-- ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+--
+-- Un SELECT sobre `permisos` confirmó las 5 filas ENTREGA_DOCUMENTOS.* (VER,
+-- CREAR, EDITAR, ANULAR, ACTIVAR) y un SELECT sobre `rol_permiso` (con JOIN a
+-- `permisos` y `roles`) confirmó las 5 otorgadas al rol ADMINISTRADOR, antes
+-- de hacer COMMIT.

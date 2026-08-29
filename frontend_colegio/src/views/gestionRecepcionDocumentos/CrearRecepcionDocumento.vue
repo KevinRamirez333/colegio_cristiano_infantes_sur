@@ -5,6 +5,7 @@ import type { TipoDocumento } from '@/views/gestionTiposDocumento/tipos';
 import type { AlumnoDisponible, CicloEscolarActivo, DatosNuevaRecepcion } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
+import { capitalizarTexto } from '@/utils/capitalizarTexto';
 
 const props = withDefaults(
   defineProps<{
@@ -33,7 +34,7 @@ function textoOpcionAlumno(alumno: AlumnoDisponible) {
 }
 
 function textoOpcionTipoDocumento(tipoDocumento: TipoDocumento) {
-  return tipoDocumento.nombre;
+  return capitalizarTexto(tipoDocumento.nombre);
 }
 
 const alumnosActivos = computed(() => props.catalogoAlumnos.filter((alumno) => alumno.estado === 'activo'));

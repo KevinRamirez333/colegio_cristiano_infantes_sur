@@ -1,0 +1,473 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import api from '@/services/api';
+import tipoDocumentoService from '@/services/tipoDocumento.service';
+import sesionService from '@/services/sesion.service';
+import permisosService from '@/services/permisos.service';
+import AvisoExito from '@/components/alertas/AvisoExito.vue';
+import AvisoError from '@/components/alertas/AvisoError.vue';
+import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
+import TablaListado from '@/components/tablas/TablaListado.vue';
+import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import CrearEntregaDocumento from './CrearEntregaDocumento.vue';
+import EditarEntregaDocumento from './EditarEntregaDocumento.vue';
+import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import type { TipoDocumento } from '@/views/gestionTiposDocumento/tipos';
+import type {
+  AlumnoDisponible,
+  CicloEscolarActivo,
+  DatosEdicionEntrega,
+  DatosNuevaEntrega,
+  EmpleadoDisponible,
+  EncargadoDisponible,
+  EntregaDocumento,
+} from './tipos';
+import { abrirModal } from '@/utils/modal';
+import { capitalizarTexto } from '@/utils/capitalizarTexto';
+
+const entregas = ref<EntregaDocumento[]>([]);
+const catalogoAlumnos = ref<AlumnoDisponible[]>([]);
+const catalogoTiposDocumento = ref<TipoDocumento[]>([]);
+const catalogoEmpleados = ref<EmpleadoDisponible[]>([]);
+const catalogoEncargados = ref<EncargadoDisponible[]>([]);
+const cicloActivo = ref<CicloEscolarActivo | null>(null);
+const cargando = ref(false);
+const error = ref('');
+
+async function cargarEntregas() {
+  cargando.value = true;
+  error.value = '';
+
+  try {
+    const response = await api.get('/entrega-documentos');
+    entregas.value = response.data;
+  } catch (err) {
+    error.value = 'No se pudieron cargar las entregas de documentos';
+  } finally {
+    cargando.value = false;
+  }
+}
+
+async function cargarCatalogoAlumnos() {
+  try {
+    const response = await api.get('/alumnos');
+    catalogoAlumnos.value = response.data;
+  } catch (err) {
+    // El catálogo solo alimenta el buscador de CrearEntregaDocumento; si falla, el
+    // listado de entregas (lo importante de esta pantalla) igual se ve.
+  }
+}
+
+async function cargarCatalogoTiposDocumento() {
+  try {
+    catalogoTiposDocumento.value = await tipoDocumentoService.obtenerTiposDocumento();
+  } catch (err) {
+    catalogoTiposDocumento.value = [];
+  }
+}
+
+async function cargarCatalogoEmpleados() {
+  try {
+    const response = await api.get('/empleados');
+    catalogoEmpleados.value = response.data;
+  } catch (err) {
+    catalogoEmpleados.value = [];
+  }
+}
+
+async function cargarCatalogoEncargados() {
+  try {
+    const response = await api.get('/encargados');
+    catalogoEncargados.value = response.data;
+  } catch (err) {
+    catalogoEncargados.value = [];
+  }
+}
+
+async function cargarCicloActivo() {
+  try {
+    const response = await api.get('/ciclo-escolar');
+    const ciclo = (response.data as Array<{ id_ciclo: number; anio: number; estado: string }>).find(
+      (c) => c.estado === 'activo',
+    );
+    cicloActivo.value = ciclo ? { id_ciclo: ciclo.id_ciclo, anio: ciclo.anio } : null;
+  } catch (err) {
+    cicloActivo.value = null;
+  }
+}
+
+// El empleado que entrega siempre es el de la sesión (no se elige, ver
+// CrearEntregaDocumento.vue). Aquí solo se resuelve su nombre para mostrarlo.
+const idEmpleadoSesion = computed(() => sesionService.obtenerDatosSesion()?.id_empleado ?? null);
+const nombreEmpleadoSesion = computed(() => {
+  const empleado = catalogoEmpleados.value.find((e) => e.id_empleado === idEmpleadoSesion.value);
+  return empleado ? `${empleado.nombre} ${empleado.apellido}` : '';
+});
+
+onMounted(() => {
+  if (permisosService.puede('entrega-documentos', 'ver')) {
+    cargarEntregas();
+  }
+  cargarCatalogoTiposDocumento();
+  cargarCatalogoEncargados();
+  if (permisosService.puede('entrega-documentos', 'crear')) {
+    cargarCatalogoAlumnos();
+    cargarCatalogoEmpleados();
+    cargarCicloActivo();
+  }
+});
+
+const busqueda = ref('');
+const filtroEstado = ref('');
+const filtroRegistro = ref('');
+const entregaSeleccionada = ref<EntregaDocumento | null>(null);
+const refCrearEntregaDocumento = ref<InstanceType<typeof CrearEntregaDocumento> | null>(null);
+const refEditarEntregaDocumento = ref<InstanceType<typeof EditarEntregaDocumento> | null>(null);
+const guardandoCreacion = ref(false);
+const errorCreacion = ref<string | null>(null);
+const guardandoEdicion = ref(false);
+const errorEdicion = ref<string | null>(null);
+const idCambiandoRegistro = ref<number | null>(null);
+const entregaParaAnular = ref<EntregaDocumento | null>(null);
+const anulando = ref(false);
+const refConfirmarAnulacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+
+const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
+
+function nombreTipoDocumento(id_tipo_documento: number): string {
+  const nombre = catalogoTiposDocumento.value.find(
+    (d) => d.id_tipo_documento === id_tipo_documento,
+  )?.nombre;
+  return nombre ? capitalizarTexto(nombre) : `Documento #${id_tipo_documento}`;
+}
+
+function nombreEncargado(id_encargado: number): string {
+  const encargado = catalogoEncargados.value.find((e) => e.id_encargado === id_encargado);
+  return encargado ? `${encargado.nombre} ${encargado.apellido}` : `Encargado #${id_encargado}`;
+}
+
+function nombreEmpleado(id_empleado: number): string {
+  const empleado = catalogoEmpleados.value.find((e) => e.id_empleado === id_empleado);
+  return empleado ? `${empleado.nombre} ${empleado.apellido}` : `Empleado #${id_empleado}`;
+}
+
+const entregasFiltradas = computed(() =>
+  entregas.value.filter((e) => {
+    const texto = busqueda.value.toLowerCase();
+    const coincideTexto =
+      !texto ||
+      e.nombre.toLowerCase().includes(texto) ||
+      e.apellido.toLowerCase().includes(texto) ||
+      nombreTipoDocumento(e.id_tipo_documento).toLowerCase().includes(texto) ||
+      nombreEncargado(e.id_encargado).toLowerCase().includes(texto);
+    const coincideEstado = !filtroEstado.value || e.estado === filtroEstado.value;
+    const coincideRegistro = !filtroRegistro.value || e.estadoRegistro === filtroRegistro.value;
+    return coincideTexto && coincideEstado && coincideRegistro;
+  }),
+);
+
+const totalPendientes = computed(() => entregas.value.filter((e) => e.estado === 'pendiente').length);
+const totalEntregados = computed(() => entregas.value.filter((e) => e.estado === 'entregado').length);
+const totalIncompletos = computed(() => entregas.value.filter((e) => e.estado === 'incompleto').length);
+const totalAnuladas = computed(() => entregas.value.filter((e) => e.estadoRegistro === 'inactivo').length);
+
+const tarjetasEstadisticas = computed(() => [
+  { etiqueta: 'Pendientes', valor: totalPendientes.value, icono: 'bi-hourglass-split', clase: 'bg-warning-subtle text-warning-emphasis' },
+  { etiqueta: 'Entregados', valor: totalEntregados.value, icono: 'bi-check-circle', clase: 'bg-success-subtle text-success' },
+  { etiqueta: 'Incompletos', valor: totalIncompletos.value, icono: 'bi-exclamation-octagon', clase: 'bg-danger-subtle text-danger' },
+  { etiqueta: 'Anuladas', valor: totalAnuladas.value, icono: 'bi-slash-circle', clase: 'bg-secondary-subtle text-secondary' },
+]);
+
+function abrirCreacion() {
+  errorCreacion.value = null;
+  abrirModal('modalCrearEntregaDocumento');
+}
+
+function abrirEdicion(entrega: EntregaDocumento) {
+  errorEdicion.value = null;
+  entregaSeleccionada.value = entrega;
+  abrirModal('modalEditarEntregaDocumento');
+}
+
+async function onGuardarEntrega(datos: DatosNuevaEntrega) {
+  errorCreacion.value = null;
+  guardandoCreacion.value = true;
+
+  try {
+    await api.post('/entrega-documentos', datos);
+    refCrearEntregaDocumento.value?.cerrar();
+    await cargarEntregas();
+    refAvisoExito.value?.mostrar('Entrega registrada correctamente');
+  } catch (err: any) {
+    errorCreacion.value = err.response?.data?.message ?? 'No se pudo registrar la entrega';
+  } finally {
+    guardandoCreacion.value = false;
+  }
+}
+
+async function onEditarEntrega(datos: DatosEdicionEntrega) {
+  errorEdicion.value = null;
+  guardandoEdicion.value = true;
+
+  try {
+    await api.patch(`/entrega-documentos/${datos.id_entrega}`, {
+      estado: datos.estado,
+      fecha_entrega: datos.fecha_entrega,
+    });
+    refEditarEntregaDocumento.value?.cerrar();
+    await cargarEntregas();
+    refAvisoExito.value?.mostrar('Entrega actualizada correctamente');
+  } catch (err: any) {
+    errorEdicion.value = err.response?.data?.message ?? 'No se pudo actualizar la entrega';
+  } finally {
+    guardandoEdicion.value = false;
+  }
+}
+
+async function activarRegistroEntrega(entrega: EntregaDocumento) {
+  idCambiandoRegistro.value = entrega.id_entrega;
+  error.value = '';
+
+  try {
+    await api.patch(`/entrega-documentos/${entrega.id_entrega}/estado`, { activo: true });
+    await cargarEntregas();
+  } catch (err: any) {
+    error.value = err.response?.data?.message ?? 'No se pudo activar la entrega';
+  } finally {
+    idCambiandoRegistro.value = null;
+  }
+}
+
+function solicitarAnulacion(entrega: EntregaDocumento) {
+  entregaParaAnular.value = entrega;
+  abrirModal('modalConfirmarAnulacionEntrega');
+}
+
+async function confirmarAnulacion() {
+  if (!entregaParaAnular.value) return;
+
+  anulando.value = true;
+  error.value = '';
+  try {
+    await api.patch(`/entrega-documentos/${entregaParaAnular.value.id_entrega}/estado`, { activo: false });
+    await cargarEntregas();
+    refConfirmarAnulacion.value?.cerrar();
+  } catch (err: any) {
+    error.value = err.response?.data?.message ?? 'No se pudo anular la entrega';
+  } finally {
+    anulando.value = false;
+  }
+}
+</script>
+
+<template>
+  <div class="pagina-entregas min-vh-100 bg-light">
+    <AvisoExito ref="refAvisoExito" />
+
+    <div class="container-fluid p-4">
+      <div class="mb-4">
+        <h1 class="fuente-marca fs-4 text-dark mb-1">Entrega de Documentos</h1>
+        <p class="text-secondary mb-0">Registrar y actualizar el estado de la entrega de documentos por alumno.</p>
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div v-if="permisosService.puede('entrega-documentos', 'ver')" class="d-flex flex-wrap gap-2">
+          <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por alumno, documento o encargado…" anchoMaximo="320px" />
+          <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
+            <option value="">Todos los estados</option>
+            <option value="pendiente">Pendiente</option>
+            <option value="entregado">Entregado</option>
+            <option value="incompleto">Incompleto</option>
+          </select>
+          <select v-model="filtroRegistro" class="form-select" style="max-width: 180px">
+            <option value="">Activos y anulados</option>
+            <option value="activo">Activos</option>
+            <option value="inactivo">Anulados</option>
+          </select>
+        </div>
+        <button
+          v-if="permisosService.puede('entrega-documentos', 'crear')"
+          type="button"
+          class="btn btn-primary"
+          @click="abrirCreacion"
+        >
+          <i class="bi bi-plus-lg me-1"></i>Nueva Entrega
+        </button>
+      </div>
+
+      <AvisoError :mensaje="error" variante="pagina" />
+
+      <div v-if="!permisosService.puede('entrega-documentos', 'ver')" class="alert alert-secondary">
+        No tienes permiso para ver el listado de entregas de documentos.
+      </div>
+
+      <template v-else>
+      <TarjetasEstadisticas :tarjetas="tarjetasEstadisticas" :columnas-md="4" />
+
+      <TablaListado
+        :items="entregasFiltradas"
+        :cargando="cargando"
+        :cantidad-columnas="7"
+        nombre-entidad-plural="entregas de documentos"
+        :total-sin-filtrar="entregas.length"
+        :total-activos="totalEntregados"
+        :total-inactivos="totalPendientes + totalIncompletos"
+        etiqueta-activos="Entregados"
+        etiqueta-inactivos="Por entregar"
+      >
+        <template #encabezado>
+          <tr>
+            <th>Alumno</th>
+            <th>Documento</th>
+            <th>Encargado</th>
+            <th>Fecha de Entrega</th>
+            <th>Estado</th>
+            <th>Registro</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </template>
+        <template #fila="{ item: entrega }">
+          <tr :class="{ 'opacity-50': entrega.estadoRegistro === 'inactivo' }">
+            <td>
+              <div class="fw-semibold text-dark">{{ entrega.nombre }} {{ entrega.apellido }}</div>
+              <div class="small text-secondary">{{ entrega.id_alumno }}</div>
+            </td>
+            <td>{{ nombreTipoDocumento(entrega.id_tipo_documento) }}</td>
+            <td>{{ nombreEncargado(entrega.id_encargado) }}</td>
+            <td>{{ entrega.fecha_entrega ? String(entrega.fecha_entrega).slice(0, 10) : '—' }}</td>
+            <td>
+              <span
+                class="badge rounded-pill"
+                :class="{
+                  'bg-success-subtle text-success': entrega.estado === 'entregado',
+                  'bg-warning-subtle text-warning-emphasis': entrega.estado === 'pendiente',
+                  'bg-danger-subtle text-danger': entrega.estado === 'incompleto',
+                }"
+              >
+                {{ entrega.estado.toUpperCase() }}
+              </span>
+            </td>
+            <td>
+              <span
+                class="badge rounded-pill"
+                :class="entrega.estadoRegistro === 'activo' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'"
+              >
+                {{ entrega.estadoRegistro === 'activo' ? 'ACTIVO' : 'ANULADO' }}
+              </span>
+            </td>
+            <td class="text-center">
+              <div class="btn-group" role="group">
+                <button
+                  v-if="permisosService.puede('entrega-documentos', 'editar')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Editar"
+                  @click="abrirEdicion(entrega)"
+                >
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button
+                  v-if="entrega.estadoRegistro === 'activo' && permisosService.puede('entrega-documentos', 'anular')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Anular"
+                  @click="solicitarAnulacion(entrega)"
+                >
+                  <i class="bi bi-slash-circle"></i>
+                </button>
+                <button
+                  v-if="entrega.estadoRegistro === 'inactivo' && permisosService.puede('entrega-documentos', 'activar')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Activar"
+                  :disabled="idCambiandoRegistro === entrega.id_entrega"
+                  @click="activarRegistroEntrega(entrega)"
+                >
+                  <i class="bi bi-check-circle"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </template>
+      </TablaListado>
+      </template>
+    </div>
+
+    <CrearEntregaDocumento
+      ref="refCrearEntregaDocumento"
+      :catalogo-alumnos="catalogoAlumnos"
+      :catalogo-tipos-documento="catalogoTiposDocumento"
+      :ciclo-activo="cicloActivo"
+      :id-empleado-sesion="idEmpleadoSesion"
+      :nombre-empleado-sesion="nombreEmpleadoSesion"
+      :guardando="guardandoCreacion"
+      :error="errorCreacion"
+      @guardar="onGuardarEntrega"
+    />
+
+    <EditarEntregaDocumento
+      ref="refEditarEntregaDocumento"
+      :entrega="entregaSeleccionada"
+      :nombre-tipo-documento="entregaSeleccionada ? nombreTipoDocumento(entregaSeleccionada.id_tipo_documento) : ''"
+      :nombre-encargado="entregaSeleccionada ? nombreEncargado(entregaSeleccionada.id_encargado) : ''"
+      :nombre-empleado="entregaSeleccionada ? nombreEmpleado(entregaSeleccionada.id_empleado) : ''"
+      :guardando="guardandoEdicion"
+      :error="errorEdicion"
+      @guardar="onEditarEntrega"
+    />
+
+    <ModalConfirmacion
+      id="modalConfirmarAnulacionEntrega"
+      ref="refConfirmarAnulacion"
+      icono="bi-slash-circle"
+      titulo="Anular Entrega de Documento"
+      :mensaje="`¿Deseas anular la entrega de &quot;${nombreTipoDocumento(entregaParaAnular?.id_tipo_documento ?? 0)}&quot; a ${entregaParaAnular?.nombre ?? ''} ${entregaParaAnular?.apellido ?? ''}? Podrás activarla de nuevo más adelante si fue un error.`"
+      texto-confirmar="Anular Entrega"
+      texto-confirmando="Anulando…"
+      variante="peligro"
+      :confirmando="anulando"
+      @confirmar="confirmarAnulacion"
+    />
+  </div>
+</template>
+
+<style scoped>
+/* La paleta institucional (--bs-primary/--bs-dark/etc.) ya no se redeclara
+   aquí: vive una sola vez en src/assets/tema.css (:root) y se hereda. */
+.pagina-entregas {
+  font-family: 'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #1f2937;
+}
+
+.fuente-marca {
+  font-family: Merriweather, Georgia, serif;
+}
+
+.pagina-entregas .btn-primary {
+  --bs-btn-bg: var(--bs-primary);
+  --bs-btn-border-color: var(--bs-primary);
+  --bs-btn-hover-bg: var(--bs-dark);
+  --bs-btn-hover-border-color: var(--bs-dark);
+}
+
+.pagina-entregas .btn-outline-secondary {
+  --bs-btn-color: var(--bs-dark);
+  --bs-btn-hover-bg: var(--bs-dark);
+  --bs-btn-hover-border-color: var(--bs-dark);
+}
+
+.pagina-entregas .form-control:focus,
+.pagina-entregas .form-select:focus {
+  border-color: var(--bs-primary);
+  box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.15);
+}
+
+.pagina-entregas thead th {
+  background: var(--bs-dark);
+  color: #fff;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: none;
+}
+</style>

@@ -37,6 +37,8 @@ import { TipoDocumentoRepositoryMySQL } from './services/repositories/implements
 import { TipoDocumentoService } from './services/tipoDocumento.service';
 import { RecepcionDocumentoRepositoryMySQL } from './services/repositories/implements/mysql/recepcionDocumento.repository.mysql';
 import { RecepcionDocumentoService } from './services/recepcionDocumento.service';
+import { EntregaDocumentoRepositoryMySQL } from './services/repositories/implements/mysql/entregaDocumento.repository.mysql';
+import { EntregaDocumentoService } from './services/entregaDocumento.service';
 import { RecepcionRepositoryMySQL } from './services/repositories/implements/mysql/recepcion.repository.mysql';
 import { RecepcionService } from './services/recepcion.service';
 import { ActividadRepositoryMySQL } from './services/repositories/implements/mysql/actividad.repository.mysql';
@@ -92,6 +94,7 @@ export default (app: express.Application) => {
     suspensionRepository: asClass(SuspensionRepositoryMySQL).scoped(),
     tipoDocumentoRepository: asClass(TipoDocumentoRepositoryMySQL).scoped(),
     recepcionDocumentoRepository: asClass(RecepcionDocumentoRepositoryMySQL).scoped(),
+    entregaDocumentoRepository: asClass(EntregaDocumentoRepositoryMySQL).scoped(),
     recepcionRepository: asClass(RecepcionRepositoryMySQL).scoped(),
     actividadRepository: asClass(ActividadRepositoryMySQL).scoped(),
     nivelEducativoRepository: asClass(NivelEducativoRepositoryMySQL).scoped(),
@@ -128,6 +131,7 @@ export default (app: express.Application) => {
     suspensionService: asClass(SuspensionService).scoped(),
     tipoDocumentoService: asClass(TipoDocumentoService).scoped(),
     recepcionDocumentoService: asClass(RecepcionDocumentoService).scoped(),
+    entregaDocumentoService: asClass(EntregaDocumentoService).scoped(),
     recepcionService: asClass(RecepcionService).scoped(),
     actividadService: asClass(ActividadService).scoped(),
     nivelEducativoService: asClass(NivelEducativoService).scoped(),

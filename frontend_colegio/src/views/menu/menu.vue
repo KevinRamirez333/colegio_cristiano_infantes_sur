@@ -86,6 +86,7 @@ const rutaPorClave: Record<string, string> = {
   suspensiones: 'gestion-suspensiones',
   'tipos-documento': 'gestion-tipos-documento',
   'recepcion-documentos': 'gestion-recepcion-documentos',
+  'entrega-documentos': 'gestion-entrega-documentos',
   'recepcion-estudiantes': 'gestion-recepcion',
 };
 
@@ -186,6 +187,14 @@ const seccionesMenu: SeccionMenu[] = [
         subenlaces: [
           { clave: 'tipos-documento', texto: 'Tipos de Documento', icono: 'bi-journal-bookmark' },
           { clave: 'recepcion-documentos', texto: 'Recepción de Documentos', icono: 'bi-clipboard-check' },
+        ],
+      },
+      {
+        clave: 'entrega-documentacion-grupo',
+        texto: 'Entrega de documentación académica',
+        icono: 'bi-send-check',
+        subenlaces: [
+          { clave: 'entrega-documentos', texto: 'Entrega de Documentos', icono: 'bi-send-check' },
         ],
       },
     ],

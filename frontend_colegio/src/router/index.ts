@@ -32,6 +32,7 @@ import GestionEncargado from '@/views/gestionEncargados/GestionEncargado.vue';
 import GestionSuspension from '@/views/gestionSuspensiones/GestionSuspension.vue';
 import GestionTipoDocumento from '@/views/gestionTiposDocumento/GestionTipoDocumento.vue';
 import GestionRecepcionDocumento from '@/views/gestionRecepcionDocumentos/GestionRecepcionDocumento.vue';
+import GestionEntregaDocumento from '@/views/gestionEntregaDocumentos/GestionEntregaDocumento.vue';
 import GestionRecepcion from '@/views/gestionRecepcion/GestionRecepcion.vue';
 import GestionInscripcion from '@/views/gestionInscripciones/GestionInscripcion.vue';
 import GestionCalificacion from '@/views/gestionCalificaciones/GestionCalificacion.vue';
@@ -238,6 +239,12 @@ const router = createRouter({
           name: 'gestion-recepcion-documentos',
           component: GestionRecepcionDocumento,
           meta: { clave: 'recepcion-documentos', permisoModulo: 'recepcion-de-documentos' },
+        },
+        {
+          path: 'gestion-entrega-documentos',
+          name: 'gestion-entrega-documentos',
+          component: GestionEntregaDocumento,
+          meta: { clave: 'entrega-documentos', permisoModulo: 'entrega-documentos' },
         },
         {
           path: 'gestion-recepcion',
