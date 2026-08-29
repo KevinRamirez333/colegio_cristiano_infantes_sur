@@ -12,6 +12,7 @@ import type {
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
 import { capitalizarTexto } from '@/utils/capitalizarTexto';
+import { fechaLocalHoy } from '@/utils/fechaLocal';
 
 const props = withDefaults(
   defineProps<{
@@ -33,8 +34,11 @@ const emit = defineEmits<{
   guardar: [datos: DatosNuevaEntrega];
 }>();
 
+// La fecha de entrega siempre es la de hoy (igual que en CrearPagoInscripcion.vue y
+// el resto de módulos de pago): no se deja elegir, para que nadie registre una
+// entrega con una fecha distinta a cuando realmente ocurrió.
 const form = reactive({
-  fecha_entrega: '',
+  fecha_entrega: fechaLocalHoy(),
 });
 
 function textoOpcionAlumno(alumno: AlumnoDisponible) {
@@ -93,7 +97,7 @@ watch(idAlumnoElegido, async (idAlumno) => {
 });
 
 function limpiarFormulario() {
-  form.fecha_entrega = '';
+  form.fecha_entrega = fechaLocalHoy();
   limpiarBusquedaAlumno();
   limpiarBusquedaTipoDocumento();
   encargadosDelAlumno.value = [];
@@ -223,6 +227,7 @@ defineExpose({ cerrar });
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Fecha de Entrega</label>
       <input v-model="form.fecha_entrega" type="date" class="form-control" />
+      <div class="form-text">Sugerida la fecha de hoy; puedes cambiarla si es necesario.</div>
     </div>
   </ModalBase>
 </template>

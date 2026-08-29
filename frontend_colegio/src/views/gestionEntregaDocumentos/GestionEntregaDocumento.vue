@@ -110,9 +110,12 @@ onMounted(() => {
   }
   cargarCatalogoTiposDocumento();
   cargarCatalogoEncargados();
+  // catalogoEmpleados no solo alimenta el modal de creación (empleado de sesión):
+  // también resuelve la columna "Entregado Por" del listado, así que se carga
+  // siempre que se pueda ver, no solo cuando se puede crear.
+  cargarCatalogoEmpleados();
   if (permisosService.puede('entrega-documentos', 'crear')) {
     cargarCatalogoAlumnos();
-    cargarCatalogoEmpleados();
     cargarCicloActivo();
   }
 });
@@ -159,7 +162,8 @@ const entregasFiltradas = computed(() =>
       e.nombre.toLowerCase().includes(texto) ||
       e.apellido.toLowerCase().includes(texto) ||
       nombreTipoDocumento(e.id_tipo_documento).toLowerCase().includes(texto) ||
-      nombreEncargado(e.id_encargado).toLowerCase().includes(texto);
+      nombreEncargado(e.id_encargado).toLowerCase().includes(texto) ||
+      nombreEmpleado(e.id_empleado).toLowerCase().includes(texto);
     const coincideEstado = !filtroEstado.value || e.estado === filtroEstado.value;
     const coincideRegistro = !filtroRegistro.value || e.estadoRegistro === filtroRegistro.value;
     return coincideTexto && coincideEstado && coincideRegistro;
@@ -307,7 +311,7 @@ async function confirmarAnulacion() {
       <TablaListado
         :items="entregasFiltradas"
         :cargando="cargando"
-        :cantidad-columnas="7"
+        :cantidad-columnas="8"
         nombre-entidad-plural="entregas de documentos"
         :total-sin-filtrar="entregas.length"
         :total-activos="totalEntregados"
@@ -317,9 +321,10 @@ async function confirmarAnulacion() {
       >
         <template #encabezado>
           <tr>
+            <th>Entregado Por</th>
             <th>Alumno</th>
-            <th>Documento</th>
             <th>Encargado</th>
+            <th>Documento</th>
             <th>Fecha de Entrega</th>
             <th>Estado</th>
             <th>Registro</th>
@@ -328,12 +333,13 @@ async function confirmarAnulacion() {
         </template>
         <template #fila="{ item: entrega }">
           <tr :class="{ 'opacity-50': entrega.estadoRegistro === 'inactivo' }">
+            <td>{{ nombreEmpleado(entrega.id_empleado) }}</td>
             <td>
               <div class="fw-semibold text-dark">{{ entrega.nombre }} {{ entrega.apellido }}</div>
               <div class="small text-secondary">{{ entrega.id_alumno }}</div>
             </td>
-            <td>{{ nombreTipoDocumento(entrega.id_tipo_documento) }}</td>
             <td>{{ nombreEncargado(entrega.id_encargado) }}</td>
+            <td>{{ nombreTipoDocumento(entrega.id_tipo_documento) }}</td>
             <td>{{ entrega.fecha_entrega ? String(entrega.fecha_entrega).slice(0, 10) : '—' }}</td>
             <td>
               <span
