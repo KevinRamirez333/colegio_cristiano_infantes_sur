@@ -16,6 +16,7 @@ import type { TipoDocumento } from '@/views/gestionTiposDocumento/tipos';
 import type { AlumnoDisponible, CicloEscolarActivo, DatosEdicionRecepcion, DatosNuevaRecepcion, RecepcionDocumento } from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { capitalizarTexto } from '@/utils/capitalizarTexto';
+import { formatearFecha } from '@/utils/formatearFecha.ts';
 
 const recepciones = ref<RecepcionDocumento[]>([]);
 const catalogoAlumnos = ref<AlumnoDisponible[]>([]);
@@ -279,7 +280,7 @@ async function confirmarAnulacion() {
               <div class="small text-secondary">{{ recepcion.id_alumno }}</div>
             </td>
             <td>{{ nombreTipoDocumento(recepcion.id_tipo_documento) }}</td>
-            <td>{{ recepcion.fecha_recepcion ? String(recepcion.fecha_recepcion).slice(0, 10) : '—' }}</td>
+            <td>{{ recepcion.fecha_recepcion ? formatearFecha(recepcion.fecha_recepcion) : '—' }}</td>
             <td>
               <span
                 class="badge rounded-pill"

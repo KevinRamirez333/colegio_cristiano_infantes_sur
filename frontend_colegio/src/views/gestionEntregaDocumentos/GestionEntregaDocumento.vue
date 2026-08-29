@@ -13,6 +13,7 @@ import CrearEntregaDocumento from './CrearEntregaDocumento.vue';
 import EditarEntregaDocumento from './EditarEntregaDocumento.vue';
 import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import type { TipoDocumento } from '@/views/gestionTiposDocumento/tipos';
+import { formatearFecha } from '@/utils/formatearFecha';
 import type {
   AlumnoDisponible,
   CicloEscolarActivo,
@@ -340,7 +341,7 @@ async function confirmarAnulacion() {
             </td>
             <td>{{ nombreEncargado(entrega.id_encargado) }}</td>
             <td>{{ nombreTipoDocumento(entrega.id_tipo_documento) }}</td>
-            <td>{{ entrega.fecha_entrega ? String(entrega.fecha_entrega).slice(0, 10) : '—' }}</td>
+            <td>{{ entrega.fecha_entrega ? formatearFecha(entrega.fecha_entrega) : '—' }}</td>
             <td>
               <span
                 class="badge rounded-pill"
