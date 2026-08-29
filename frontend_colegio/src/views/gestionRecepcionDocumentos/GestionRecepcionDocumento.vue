@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import api from '@/services/api';
-import tipoDocumentoService from '@/services/tipoDocumento.service';
-import recepcionDocumentoService from '@/services/recepcionDocumento.service';
 import permisosService from '@/services/permisos.service';
 import AvisoExito from '@/components/alertas/AvisoExito.vue';
 import AvisoError from '@/components/alertas/AvisoError.vue';
@@ -30,7 +28,8 @@ async function cargarRecepciones() {
   error.value = '';
 
   try {
-    recepciones.value = await recepcionDocumentoService.obtenerRecepciones();
+    const response = await api.get('/recepcion-documentos');
+    recepciones.value = response.data;
   } catch (err) {
     error.value = 'No se pudieron cargar las recepciones de documentos';
   } finally {
@@ -50,7 +49,8 @@ async function cargarCatalogoAlumnos() {
 
 async function cargarCatalogoTiposDocumento() {
   try {
-    catalogoTiposDocumento.value = await tipoDocumentoService.obtenerTiposDocumento();
+    const response = await api.get('/tipos-documento');
+    catalogoTiposDocumento.value = response.data;
   } catch (err) {
     catalogoTiposDocumento.value = [];
   }
@@ -145,7 +145,7 @@ async function onGuardarRecepcion(datos: DatosNuevaRecepcion) {
   guardandoCreacion.value = true;
 
   try {
-    await recepcionDocumentoService.crearRecepcion(datos);
+    await api.post('/recepcion-documentos', datos);
     refCrearRecepcionDocumento.value?.cerrar();
     await cargarRecepciones();
     refAvisoExito.value?.mostrar('Recepción registrada correctamente');
@@ -161,7 +161,10 @@ async function onEditarRecepcion(datos: DatosEdicionRecepcion) {
   guardandoEdicion.value = true;
 
   try {
-    await recepcionDocumentoService.editarRecepcion(datos);
+    await api.patch(`/recepcion-documentos/${datos.id_recepcion}`, {
+      estado: datos.estado,
+      fecha_recepcion: datos.fecha_recepcion,
+    });
     refEditarRecepcionDocumento.value?.cerrar();
     await cargarRecepciones();
     refAvisoExito.value?.mostrar('Recepción actualizada correctamente');
@@ -177,7 +180,7 @@ async function activarRegistroRecepcion(recepcion: RecepcionDocumento) {
   error.value = '';
 
   try {
-    await recepcionDocumentoService.cambiarEstadoRecepcion(recepcion.id_recepcion, true);
+    await api.patch(`/recepcion-documentos/${recepcion.id_recepcion}/estado`, { activo: true });
     await cargarRecepciones();
   } catch (err: any) {
     error.value = err.response?.data?.message ?? 'No se pudo activar la recepción';
@@ -197,7 +200,7 @@ async function confirmarAnulacion() {
   anulando.value = true;
   error.value = '';
   try {
-    await recepcionDocumentoService.cambiarEstadoRecepcion(recepcionParaAnular.value.id_recepcion, false);
+    await api.patch(`/recepcion-documentos/${recepcionParaAnular.value.id_recepcion}/estado`, { activo: false });
     await cargarRecepciones();
     refConfirmarAnulacion.value?.cerrar();
   } catch (err: any) {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import tipoDocumentoService from '@/services/tipoDocumento.service';
+import api from '@/services/api';
 import permisosService from '@/services/permisos.service';
 import AvisoExito from '@/components/alertas/AvisoExito.vue';
 import AvisoError from '@/components/alertas/AvisoError.vue';
@@ -21,7 +21,8 @@ async function cargarTiposDocumento() {
   error.value = '';
 
   try {
-    tiposDocumento.value = await tipoDocumentoService.obtenerTiposDocumento();
+    const response = await api.get('/tipos-documento');
+    tiposDocumento.value = response.data;
   } catch (err) {
     error.value = 'No se pudieron cargar los tipos de documento';
   } finally {
@@ -81,7 +82,7 @@ async function onGuardarTipoDocumento(datos: DatosNuevoTipoDocumento) {
   guardandoCreacion.value = true;
 
   try {
-    await tipoDocumentoService.crearTipoDocumento(datos);
+    await api.post('/tipos-documento', datos);
     refCrearTipoDocumento.value?.cerrar();
     await cargarTiposDocumento();
     refAvisoExito.value?.mostrar('Tipo de documento creado correctamente');
@@ -97,7 +98,10 @@ async function onEditarTipoDocumento(datos: DatosEdicionTipoDocumento) {
   guardandoEdicion.value = true;
 
   try {
-    await tipoDocumentoService.actualizarTipoDocumento(datos);
+    await api.patch(`/tipos-documento/${datos.id_tipo_documento}`, {
+      nombre: datos.nombre,
+      descripcion: datos.descripcion,
+    });
     refEditarTipoDocumento.value?.cerrar();
     await cargarTiposDocumento();
     refAvisoExito.value?.mostrar('Tipo de documento actualizado correctamente');
@@ -114,7 +118,7 @@ async function alternarEstadoTipoDocumento(tipoDocumento: TipoDocumento) {
 
   try {
     const activo = tipoDocumento.estado !== 'activo';
-    await tipoDocumentoService.cambiarEstadoTipoDocumento(tipoDocumento.id_tipo_documento, activo);
+    await api.patch(`/tipos-documento/${tipoDocumento.id_tipo_documento}/estado`, { activo });
     await cargarTiposDocumento();
   } catch (err) {
     error.value = 'No se pudo cambiar el estado del tipo de documento';

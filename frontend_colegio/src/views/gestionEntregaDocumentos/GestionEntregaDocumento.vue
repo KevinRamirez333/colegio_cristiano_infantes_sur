@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import api from '@/services/api';
-import tipoDocumentoService from '@/services/tipoDocumento.service';
 import sesionService from '@/services/sesion.service';
 import permisosService from '@/services/permisos.service';
 import AvisoExito from '@/components/alertas/AvisoExito.vue';
@@ -61,7 +60,8 @@ async function cargarCatalogoAlumnos() {
 
 async function cargarCatalogoTiposDocumento() {
   try {
-    catalogoTiposDocumento.value = await tipoDocumentoService.obtenerTiposDocumento();
+    const response = await api.get('/tipos-documento');
+    catalogoTiposDocumento.value = response.data;
   } catch (err) {
     catalogoTiposDocumento.value = [];
   }
