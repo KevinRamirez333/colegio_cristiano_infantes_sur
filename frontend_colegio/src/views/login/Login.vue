@@ -141,7 +141,7 @@ const   MostrarPassword = () => {
                   v-model="password"
                   :type="showPassword ? 'text' : 'password'"
                   class="form-control"
-                  placeholder="••••••••"
+                  placeholder="Ingrese su contraseña"
                   autocomplete="current-password"
                 />
                 <button
@@ -153,9 +153,7 @@ const   MostrarPassword = () => {
                   <i :class="showPassword ? 'bi bi-eye-slash' : 'bi bi-eye'" aria-hidden="true"></i>
                 </button>
               </div>
-              <a href="#" class="enlace-olvido d-block text-end small fw-medium mt-1"
-                >¿Olvidó su contraseña?</a
-              >
+              
             </div>
 
             <button
