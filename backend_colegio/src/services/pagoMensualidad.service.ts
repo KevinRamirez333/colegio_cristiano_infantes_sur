@@ -1,0 +1,162 @@
+import {
+  PagoMensualidadServiceInterface,
+  LineaPagoMensualidad,
+} from './interfaces/pagoMensualidad.service.interface';
+import { PagoMensualidadRepository } from './repositories/pagoMensualidad.repository';
+import { EncargadoRepository } from './repositories/encargado.repository';
+import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
+import { InscripcionRepository } from './repositories/inscripcion.repository';
+import { PagoMensualidad, PagoMensualidadConDetalle } from './repositories/domain/pagoMensualidad';
+import { ControlMensualidadFila, MesPendiente } from './repositories/domain/controlMensualidad';
+
+export class PagoMensualidadService implements PagoMensualidadServiceInterface {
+  constructor(
+    private pagoMensualidadRepository: PagoMensualidadRepository,
+    private encargadoRepository: EncargadoRepository,
+    private cicloEscolarRepository: CicloEscolarRepository,
+    private inscripcionRepository: InscripcionRepository,
+  ) {}
+
+  private async obtenerCicloActivo() {
+    const ciclos = await this.cicloEscolarRepository.obtenerCiclos();
+    const cicloActivo = ciclos.find((ciclo) => ciclo.estado === 'activo');
+    if (!cicloActivo) {
+      throw new Error('No hay un ciclo escolar activo');
+    }
+    return cicloActivo;
+  }
+
+  async crearPago(idEncargado: number, fecha: string, detalle: LineaPagoMensualidad[]): Promise<number> {
+    if (!idEncargado) {
+      throw new Error('El encargado es requerido');
+    }
+    if (!fecha) {
+      throw new Error('La fecha del pago es requerida');
+    }
+    if (!Array.isArray(detalle) || detalle.length === 0) {
+      throw new Error('Debe incluir al menos una línea de detalle');
+    }
+
+    const encargado = await this.encargadoRepository.obtenerEncargadoPorId(idEncargado);
+    if (!encargado) {
+      throw new Error('Encargado no encontrado');
+    }
+
+    for (const linea of detalle) {
+      if (!linea.id_alumno || !linea.id_inscripcion) {
+        throw new Error('Cada línea debe indicar el alumno y la inscripción');
+      }
+      if (!Number.isInteger(linea.mes) || linea.mes < 1 || linea.mes > 12) {
+        throw new Error('El mes debe estar entre 1 y 12');
+      }
+      if (!linea.anio) {
+        throw new Error('El año es requerido');
+      }
+    }
+
+    // Evita líneas duplicadas (mismo alumno + mismo mes/año) dentro del mismo recibo
+    const combinacionesVistas = new Set<string>();
+    for (const linea of detalle) {
+      const clave = `${linea.id_alumno}-${linea.mes}-${linea.anio}`;
+      if (combinacionesVistas.has(clave)) {
+        throw new Error(`El alumno ${linea.id_alumno} está duplicado para el mes ${linea.mes}/${linea.anio} en este pago`);
+      }
+      combinacionesVistas.add(clave);
+    }
+
+    const alumnosDelEncargado = await this.encargadoRepository.obtenerAlumnosDeEncargado(idEncargado);
+    for (const linea of detalle) {
+      const perteneceAlEncargado = alumnosDelEncargado.some((alumno) => alumno.id_alumno === linea.id_alumno);
+      if (!perteneceAlEncargado) {
+        throw new Error(`El alumno ${linea.id_alumno} no pertenece al encargado indicado`);
+      }
+    }
+
+    const cicloActivo = await this.obtenerCicloActivo();
+
+    for (const linea of detalle) {
+      const inscripcion = await this.inscripcionRepository.obtenerInscripcionPorId(linea.id_inscripcion);
+      if (!inscripcion) {
+        throw new Error('La inscripción indicada no existe');
+      }
+      if (inscripcion.id_alumno !== linea.id_alumno) {
+        throw new Error(`La inscripción indicada no pertenece al alumno ${linea.id_alumno}`);
+      }
+      if (inscripcion.id_ciclo !== cicloActivo.id_ciclo) {
+        throw new Error(`La inscripción del alumno ${linea.id_alumno} no pertenece al ciclo escolar activo`);
+      }
+    }
+
+    return await this.pagoMensualidadRepository.crearPagoConDetalle(
+      { id_encargado: idEncargado, id_ciclo: cicloActivo.id_ciclo as number, fecha } as PagoMensualidad,
+      detalle.map((linea) => ({
+        id_alumno: linea.id_alumno,
+        id_inscripcion: linea.id_inscripcion,
+        mes: linea.mes,
+        anio: linea.anio,
+      })),
+    );
+  }
+
+  async obtenerPagos(): Promise<PagoMensualidad[]> {
+    return await this.pagoMensualidadRepository.obtenerPagos();
+  }
+
+  async obtenerPagoConDetalle(id: number): Promise<PagoMensualidadConDetalle | null> {
+    if (!id) {
+      throw new Error('El id del pago es requerido');
+    }
+    return await this.pagoMensualidadRepository.obtenerPagoConDetalle(id);
+  }
+
+  async anularPago(id: number): Promise<void> {
+    if (!id) {
+      throw new Error('El id del pago es requerido');
+    }
+    const pagoExistente = await this.pagoMensualidadRepository.obtenerPagoPorId(id);
+    if (!pagoExistente) {
+      throw new Error('Pago no encontrado');
+    }
+    if (pagoExistente.estado !== 'activo') {
+      throw new Error('Este pago ya fue anulado.');
+    }
+    await this.pagoMensualidadRepository.anularPago(id);
+  }
+
+  async obtenerMesesPendientes(idInscripcion: number): Promise<MesPendiente[]> {
+    if (!idInscripcion) {
+      throw new Error('El id de la inscripción es requerido');
+    }
+    const inscripcion = await this.inscripcionRepository.obtenerInscripcionPorId(idInscripcion);
+    if (!inscripcion) {
+      throw new Error('Inscripción no encontrada');
+    }
+    const cicloActivo = await this.obtenerCicloActivo();
+    if (inscripcion.id_ciclo !== cicloActivo.id_ciclo) {
+      throw new Error('La inscripción no pertenece al ciclo escolar activo');
+    }
+    return await this.pagoMensualidadRepository.obtenerMesesPendientes(idInscripcion, cicloActivo.id_ciclo as number);
+  }
+
+  async obtenerControlMensualidades(
+    mes: number,
+    anio: number,
+    idGrado?: number | null,
+    idSeccion?: number | null,
+  ): Promise<ControlMensualidadFila[]> {
+    if (!Number.isInteger(mes) || mes < 1 || mes > 12) {
+      throw new Error('El mes debe estar entre 1 y 12');
+    }
+    if (!anio) {
+      throw new Error('El año es requerido');
+    }
+    const cicloActivo = await this.obtenerCicloActivo();
+    return await this.pagoMensualidadRepository.obtenerControlMensualidades(
+      cicloActivo.id_ciclo as number,
+      mes,
+      anio,
+      idGrado ?? null,
+      idSeccion ?? null,
+    );
+  }
+}

@@ -1,0 +1,93 @@
+import { GET, PATCH, POST, route } from 'awilix-express';
+import { PagoMensualidadServiceInterface } from '../services/interfaces/pagoMensualidad.service.interface';
+
+@route('/pagos-mensualidades')
+export class PagoMensualidadController {
+  constructor(private pagoMensualidadService: PagoMensualidadServiceInterface) {}
+
+  @GET()
+  public async obtenerPagos(req: any, res: any) {
+    try {
+      const pagos = await this.pagoMensualidadService.obtenerPagos();
+      res.status(200).send(pagos);
+    } catch (error) {
+      res.status(500).send({ message: 'Error al obtener los pagos de mensualidades' });
+    }
+  }
+
+  // Rutas literales antes de "/:id" para que Express no las confunda con un id.
+  @route('/control')
+  @GET()
+  public async obtenerControlMensualidades(req: any, res: any) {
+    try {
+      const mes = parseInt(req.query.mes);
+      const anio = parseInt(req.query.anio);
+      if (!mes || !anio) {
+        res.status(400).send({ message: 'El mes y el año son requeridos' });
+        return;
+      }
+      const idGrado = req.query.id_grado ? parseInt(req.query.id_grado) : null;
+      const idSeccion = req.query.id_seccion ? parseInt(req.query.id_seccion) : null;
+      const control = await this.pagoMensualidadService.obtenerControlMensualidades(mes, anio, idGrado, idSeccion);
+      res.status(200).send(control);
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+
+  @route('/meses-pendientes/:idInscripcion')
+  @GET()
+  public async obtenerMesesPendientes(req: any, res: any) {
+    try {
+      const idInscripcion = parseInt(req.params.idInscripcion);
+      const meses = await this.pagoMensualidadService.obtenerMesesPendientes(idInscripcion);
+      res.status(200).send(meses);
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+
+  @route('/:id')
+  @GET()
+  public async obtenerPagoPorId(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const pago = await this.pagoMensualidadService.obtenerPagoConDetalle(id);
+      if (pago) {
+        res.status(200).send(pago);
+      } else if (pago === null) {
+        res.status(404).send({ message: 'Pago no encontrado' });
+      }
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+
+  @POST()
+  public async crearPago(req: any, res: any) {
+    try {
+      const { id_encargado, fecha, detalle } = req.body;
+      const id = await this.pagoMensualidadService.crearPago(id_encargado, fecha, detalle);
+      res.status(201).send({ id_pago_mensualidad: id, message: 'Pago de mensualidad registrado exitosamente' });
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+
+  @route('/:id/anular')
+  @PATCH()
+  public async anularPago(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      await this.pagoMensualidadService.anularPago(id);
+      res.status(200).send({ message: 'Pago anulado exitosamente' });
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+}

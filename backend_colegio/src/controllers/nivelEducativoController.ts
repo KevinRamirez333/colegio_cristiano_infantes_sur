@@ -48,12 +48,28 @@ export class NivelEducativoController {
   public async actualizarNivel(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
-      const { nombre, monto_mensual } = req.body;
-      await this.nivelEducativoService.actualizarNivel(id, {
-        nombre,
-        monto_mensual,
-      } as NivelEducativo);
+      const { nombre, monto_mensual, motivo, fecha_modificacion } = req.body;
+      await this.nivelEducativoService.actualizarNivel(
+        id,
+        { nombre, monto_mensual } as NivelEducativo,
+        req.usuario.id_usuario,
+        motivo ?? null,
+        fecha_modificacion ?? null,
+      );
       res.status(200).send({ message: 'Nivel educativo actualizado exitosamente' });
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+
+  @route('/:id/historial-precio')
+  @GET()
+  public async obtenerHistorialPrecio(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const historial = await this.nivelEducativoService.obtenerHistorialPrecio(id);
+      res.status(200).send(historial);
     } catch (error) {
       const err = error as Error;
       res.status(400).send({ message: err.message });

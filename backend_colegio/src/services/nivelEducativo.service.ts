@@ -1,6 +1,7 @@
 import { NivelEducativoServiceInterface } from './interfaces/nivelEducativo.service.interface';
 import { NivelEducativoRepository } from './repositories/nivelEducativo.repository';
 import { NivelEducativo } from './repositories/domain/nivelEducativo';
+import { HistorialPrecioMensualidad } from './repositories/domain/historialPrecioMensualidad';
 
 export class NivelEducativoService implements NivelEducativoServiceInterface {
   constructor(private nivelEducativoRepository: NivelEducativoRepository) {}
@@ -28,7 +29,13 @@ export class NivelEducativoService implements NivelEducativoServiceInterface {
     }
     return await this.nivelEducativoRepository.obtenerNivelPorId(id);
   }
-  async actualizarNivel(id: number, nivel: NivelEducativo): Promise<void> {
+  async actualizarNivel(
+    id: number,
+    nivel: NivelEducativo,
+    idUsuario: number,
+    motivo: string | null,
+    fechaModificacion: string | null,
+  ): Promise<void> {
     if (!id || !nivel.nombre || nivel.monto_mensual === undefined || nivel.monto_mensual === null) {
       throw new Error('Faltan datos para actualizar el nivel educativo');
     }
@@ -44,7 +51,26 @@ export class NivelEducativoService implements NivelEducativoServiceInterface {
     if (nivelConMismoNombre && nivelConMismoNombre.id_nivel !== id) {
       throw new Error('Ya existe un nivel educativo con ese nombre');
     }
-    await this.nivelEducativoRepository.actualizarNivel(id, { ...nivel, nombre });
+
+    const montoCambio = Number(nivelExistente.monto_mensual) !== Number(nivel.monto_mensual);
+    if (montoCambio) {
+      if (!motivo?.trim()) {
+        throw new Error('Debes indicar el motivo para modificar el monto mensual de un nivel educativo');
+      }
+      if (!fechaModificacion) {
+        throw new Error('La fecha de modificación es requerida');
+      }
+      await this.nivelEducativoRepository.actualizarNivelConHistorial(
+        id,
+        { ...nivel, nombre },
+        idUsuario,
+        Number(nivelExistente.monto_mensual),
+        motivo.trim(),
+        fechaModificacion,
+      );
+    } else {
+      await this.nivelEducativoRepository.actualizarNivel(id, { ...nivel, nombre });
+    }
   }
   async activarNivel(id: number): Promise<void> {
     if (!id) {
@@ -65,5 +91,11 @@ export class NivelEducativoService implements NivelEducativoServiceInterface {
       throw new Error('Nivel educativo no encontrado');
     }
     await this.nivelEducativoRepository.desactivarNivel(id);
+  }
+  async obtenerHistorialPrecio(idNivel: number): Promise<HistorialPrecioMensualidad[]> {
+    if (!idNivel) {
+      throw new Error('El id del nivel educativo es requerido');
+    }
+    return await this.nivelEducativoRepository.obtenerHistorialPrecio(idNivel);
   }
 }

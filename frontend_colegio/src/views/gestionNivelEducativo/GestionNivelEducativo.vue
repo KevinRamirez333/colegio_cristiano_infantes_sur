@@ -9,7 +9,8 @@ import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearNivelEducativo from './CrearNivelEducativo.vue';
 import EditarNivelEducativo from './EditarNivelEducativo.vue';
-import type { NivelEducativo, DatosEdicionNivel, DatosNuevoNivel } from './tipos';
+import HistorialPrecioNivel from './HistorialPrecioNivel.vue';
+import type { NivelEducativo, DatosEdicionNivel, DatosNuevoNivel, HistorialPrecioNivel as HistorialPrecio } from './tipos';
 import { abrirModal } from '@/utils/modal';
 
 const niveles = ref<NivelEducativo[]>([]);
@@ -108,6 +109,8 @@ async function onEditarNivel(datos: DatosEdicionNivel) {
     await api.patch(`/niveles-educativos/${datos.id_nivel}`, {
       nombre: datos.nombre,
       monto_mensual: datos.monto_mensual,
+      motivo: datos.motivo ?? null,
+      fecha_modificacion: datos.fecha_modificacion ?? null,
     });
     refEditarNivel.value?.cerrar();
     await cargarNiveles();
@@ -116,6 +119,28 @@ async function onEditarNivel(datos: DatosEdicionNivel) {
     errorEdicion.value = err.response?.data?.message ?? 'No se pudo actualizar el nivel educativo';
   } finally {
     guardandoEdicion.value = false;
+  }
+}
+
+const historialPrecio = ref<HistorialPrecio[]>([]);
+const nivelHistorialPrecio = ref<string | null>(null);
+const cargandoHistorialPrecio = ref(false);
+const errorHistorialPrecio = ref<string | null>(null);
+
+async function abrirHistorialPrecio(nivel: NivelEducativo) {
+  nivelHistorialPrecio.value = nivel.nombre;
+  historialPrecio.value = [];
+  errorHistorialPrecio.value = null;
+  cargandoHistorialPrecio.value = true;
+  abrirModal('modalHistorialPrecioNivel');
+
+  try {
+    const response = await api.get(`/niveles-educativos/${nivel.id_nivel}/historial-precio`);
+    historialPrecio.value = response.data;
+  } catch (err) {
+    errorHistorialPrecio.value = 'No se pudo cargar el historial de precio de este nivel';
+  } finally {
+    cargandoHistorialPrecio.value = false;
   }
 }
 
@@ -223,6 +248,15 @@ async function alternarEstadoNivel(nivel: NivelEducativo) {
                 >
                   <i class="bi" :class="nivel.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
+                <button
+                  v-if="permisosService.puede('nivel-educativo', 'ver')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Ver historial de precio"
+                  @click="abrirHistorialPrecio(nivel)"
+                >
+                  <i class="bi bi-clock-history"></i>
+                </button>
               </div>
             </td>
           </tr>
@@ -244,6 +278,13 @@ async function alternarEstadoNivel(nivel: NivelEducativo) {
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarNivel"
+    />
+
+    <HistorialPrecioNivel
+      :nivel="nivelHistorialPrecio"
+      :historial="historialPrecio"
+      :cargando="cargandoHistorialPrecio"
+      :error="errorHistorialPrecio"
     />
   </div>
 </template>

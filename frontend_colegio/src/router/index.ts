@@ -22,6 +22,8 @@ import GestionPagoUniforme from '@/views/gestionPagoUniformes/GestionPagoUniform
 import GestionPagoActividad from '@/views/gestionPagoActividades/GestionPagoActividad.vue';
 import GestionPagoInscripcion from '@/views/gestionPagoInscripciones/GestionPagoInscripcion.vue';
 import GestionPagoLibro from '@/views/gestionPagoLibros/GestionPagoLibro.vue';
+import GestionPagoMensualidad from '@/views/gestionPagoMensualidad/GestionPagoMensualidad.vue';
+import ControlMensualidades from '@/views/gestionPagoMensualidad/ControlMensualidades.vue';
 import GestionPrecioInscripcion from '@/views/gestionPreciosInscripcion/GestionPrecioInscripcion.vue';
 import GestionPaquete from '@/views/gestionPaquetesLibros/GestionPaquete.vue';
 import GestionCicloEscolar from '@/views/gestionCicloEscolar/GestionCicloEscolar.vue';
@@ -173,6 +175,18 @@ const router = createRouter({
           name: 'gestion-pago-libros',
           component: GestionPagoLibro,
           meta: { clave: 'pago-libros', permisoModulo: 'pago-libros' },
+        },
+        {
+          path: 'gestion-pago-mensualidad',
+          name: 'gestion-pago-mensualidad',
+          component: GestionPagoMensualidad,
+          meta: { clave: 'pago-mensualidades', permisoModulo: 'pago-mensualidades' },
+        },
+        {
+          path: 'gestion-control-mensualidades',
+          name: 'gestion-control-mensualidades',
+          component: ControlMensualidades,
+          meta: { clave: 'control-mensualidades', permisoModulo: 'control-mensualidades' },
         },
         {
           path: 'gestion-precios-inscripcion',

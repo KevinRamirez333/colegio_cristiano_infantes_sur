@@ -1940,3 +1940,28 @@ WHERE r.nombre = 'ADMINISTRADOR';
 -- CREAR, EDITAR, ANULAR, ACTIVAR) y un SELECT sobre `rol_permiso` (con JOIN a
 -- `permisos` y `roles`) confirmó las 5 otorgadas al rol ADMINISTRADOR, antes
 -- de hacer COMMIT.
+
+-- ================================================
+-- Permisos (2026-09-04): módulos Pago-Mensualidades y Control-Mensualidades
+-- ================================================
+-- Pago-Mensualidades: registrar/anular/ver el recibo de mensualidad (Prompt 1,
+-- Tarea 1). Control-Mensualidades es un permiso separado porque es una
+-- pantalla distinta en el menú (reporte de quién pagó/debe por grado y mes,
+-- Tarea 3), mismo criterio ya usado para separar Precios-Inscripcion de
+-- Pago-Inscripciones. La auditoría de precio de mensualidad (Tarea 4) no
+-- suma permisos nuevos: reutiliza NIVEL_EDUCATIVO.EDITAR (motivo al cambiar
+-- el monto) y NIVEL_EDUCATIVO.VER (ver el historial), igual que
+-- Precios-Inscripcion reutiliza permisos existentes para su propia auditoría.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('PAGO_MENSUALIDADES.VER',    'Pago-Mensualidades', 'Ver',    'Ver_PagoMensualidades',    'Permite ver el listado de pagos de mensualidades.'),
+('PAGO_MENSUALIDADES.CREAR',  'Pago-Mensualidades', 'Crear',  'Crear_PagoMensualidades',  'Permite registrar pagos de mensualidades.'),
+('PAGO_MENSUALIDADES.ANULAR', 'Pago-Mensualidades', 'Anular', 'Anular_PagoMensualidades', 'Permite anular pagos de mensualidades.'),
+('CONTROL_MENSUALIDADES.VER', 'Control-Mensualidades', 'Ver', 'Ver_ControlMensualidades', 'Permite ver el control de mensualidades pagadas y pendientes por grado.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo IN (
+  'PAGO_MENSUALIDADES.VER', 'PAGO_MENSUALIDADES.CREAR', 'PAGO_MENSUALIDADES.ANULAR',
+  'CONTROL_MENSUALIDADES.VER'
+)
+WHERE r.nombre = 'ADMINISTRADOR';

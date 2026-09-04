@@ -1,0 +1,23 @@
+import { PagoMensualidad, PagoMensualidadConDetalle } from '../repositories/domain/pagoMensualidad';
+import { ControlMensualidadFila, MesPendiente } from '../repositories/domain/controlMensualidad';
+
+export interface LineaPagoMensualidad {
+  id_alumno: string;
+  id_inscripcion: number;
+  mes: number;
+  anio: number;
+}
+
+export interface PagoMensualidadServiceInterface {
+  crearPago(idEncargado: number, fecha: string, detalle: LineaPagoMensualidad[]): Promise<number>;
+  obtenerPagos(): Promise<PagoMensualidad[]>;
+  obtenerPagoConDetalle(id: number): Promise<PagoMensualidadConDetalle | null>;
+  anularPago(id: number): Promise<void>;
+  obtenerMesesPendientes(idInscripcion: number): Promise<MesPendiente[]>;
+  obtenerControlMensualidades(
+    mes: number,
+    anio: number,
+    idGrado?: number | null,
+    idSeccion?: number | null,
+  ): Promise<ControlMensualidadFila[]>;
+}

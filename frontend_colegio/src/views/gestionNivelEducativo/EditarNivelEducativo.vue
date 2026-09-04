@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, reactive, watch } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { NivelEducativo, DatosEdicionNivel } from './tipos';
 import { cerrarModal } from '@/utils/modal';
+import { fechaHoraLocalAhora } from '@/utils/fechaLocal';
 
 const props = withDefaults(
   defineProps<{
@@ -23,11 +24,24 @@ const emit = defineEmits<{
 const form = reactive({
   nombre: '',
   montoMensual: 0,
+  motivo: '',
 });
 
 function cargarFormulario(nivel: NivelEducativo | null) {
   form.nombre = nivel?.nombre ?? '';
   form.montoMensual = nivel?.monto_mensual ?? 0;
+  form.motivo = '';
+}
+
+// El motivo solo es obligatorio cuando el monto mensual realmente cambia
+// respecto al valor guardado: el backend audita esa edición en
+// historial_precio_mensualidad y exige justificación (igual criterio que
+// Precios de Inscripción). Cambiar solo el nombre no genera historial.
+const montoCambio = computed(() => Number(form.montoMensual) !== Number(props.nivel?.monto_mensual ?? 0));
+
+function puedeGuardar(): boolean {
+  if (!montoCambio.value) return true;
+  return form.motivo.trim().length > 0;
 }
 
 // Precarga el formulario cada vez que se selecciona un nivel distinto para editar.
@@ -56,6 +70,8 @@ function guardar() {
     id_nivel: props.nivel.id_nivel,
     nombre: form.nombre,
     monto_mensual: form.montoMensual,
+    motivo: montoCambio.value ? form.motivo.trim() : null,
+    fecha_modificacion: montoCambio.value ? fechaHoraLocalAhora() : null,
   });
 }
 
@@ -74,6 +90,7 @@ defineExpose({ cerrar });
     texto-guardar="Guardar Cambios"
     :error="error"
     :guardando="guardando"
+    :deshabilitar-guardar="!puedeGuardar()"
     @guardar="guardar"
   >
     <div class="mb-3">
@@ -87,6 +104,38 @@ defineExpose({ cerrar });
         <span class="input-group-text">Q</span>
         <input v-model.number="form.montoMensual" type="number" min="0" step="0.01" class="form-control" placeholder="0.00" />
       </div>
+    </div>
+
+    <div v-if="montoCambio" class="mb-3">
+      <label class="etiqueta-campo form-label">Motivo del cambio <span class="text-danger">*</span></label>
+      <!-- Campos señuelo para engañar al autocompletado del navegador -->
+      <input
+        type="text"
+        name="falsausernameremembered"
+        style="width: 0; height: 0; position: absolute; opacity: 0; overflow: hidden; z-index: -1"
+        tabindex="-1"
+      />
+      <input
+        type="password"
+        name="falsapasswordremembered"
+        style="width: 0; height: 0; position: absolute; opacity: 0; overflow: hidden; z-index: -1"
+        tabindex="-1"
+      />
+      <textarea
+        v-model="form.motivo"
+        class="form-control"
+        rows="2"
+        maxlength="500"
+        placeholder="Ej. ajuste anual de precios"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        data-form-type="other"
+        data-lpignore="true"
+        data-1p-ignore
+      ></textarea>
+      <div class="form-text">El monto mensual ya estaba configurado; queda registro de este cambio en el historial.</div>
     </div>
   </ModalBase>
 </template>

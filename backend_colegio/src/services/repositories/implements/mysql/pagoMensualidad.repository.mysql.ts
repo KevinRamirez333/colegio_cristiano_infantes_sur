@@ -1,0 +1,242 @@
+import { PagoMensualidadRepository } from '../../pagoMensualidad.repository';
+import { PagoMensualidad, PagoMensualidadConDetalle } from '../../domain/pagoMensualidad';
+import { DetallePagoMensualidad } from '../../domain/detallePagoMensualidad';
+import { ControlMensualidadFila, MesPendiente } from '../../domain/controlMensualidad';
+import connector from '../../../../common/persistence/persistence.mysql';
+
+// alumnos: mismo patrón de subconsulta GROUP_CONCAT que ya usan pago_inscripciones
+// y encargados.alumnos, para poder buscar el recibo por alumno o por encargado.
+const QUERY_CABECERA = `SELECT p.id_pago_mensualidad, p.id_encargado, p.id_ciclo, p.fecha, p.total,
+  CASE WHEN p.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
+  CONCAT(e.nombre, ' ', e.apellido) AS encargado,
+  c.anio AS ciclo_anio, c.descripcion AS ciclo_descripcion,
+  (SELECT GROUP_CONCAT(CONCAT(al.nombre, ' ', al.apellido) SEPARATOR ', ')
+   FROM detalle_pago_mensualidad d
+   INNER JOIN alumnos al ON al.id_alumno = d.id_alumno
+   WHERE d.id_pago_mensualidad = p.id_pago_mensualidad) AS alumnos
+  FROM pagos_mensualidades p
+  INNER JOIN encargados e ON e.id_encargado = p.id_encargado
+  INNER JOIN ciclo_escolar c ON c.id_ciclo = p.id_ciclo`;
+
+// Genera la lista de (mes, año) que cubre un ciclo escolar, mes a mes, a partir de
+// fechas en texto 'YYYY-MM-DD' (nunca objetos Date: evita el corrimiento de zona
+// horaria entre el servidor y la BD que ya se cuidó en el resto del proyecto).
+function mesesDelCiclo(fechaInicio: string, fechaFin: string): MesPendiente[] {
+  const partesInicio = fechaInicio.split('-');
+  const partesFin = fechaFin.split('-');
+  const anioInicio = Number(partesInicio[0]);
+  const mesInicio = Number(partesInicio[1]);
+  const anioFin = Number(partesFin[0]);
+  const mesFin = Number(partesFin[1]);
+  const meses: MesPendiente[] = [];
+  let anio = anioInicio;
+  let mes = mesInicio;
+  while (anio < anioFin || (anio === anioFin && mes <= mesFin)) {
+    meses.push({ mes, anio });
+    mes++;
+    if (mes > 12) {
+      mes = 1;
+      anio++;
+    }
+  }
+  return meses;
+}
+
+export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository {
+  async crearPagoConDetalle(pago: PagoMensualidad, lineas: DetallePagoMensualidad[]): Promise<number> {
+    const conexion = await connector.getConnection();
+    try {
+      await conexion.beginTransaction();
+
+      const lineasCalculadas: DetallePagoMensualidad[] = [];
+      let total = 0;
+      for (const linea of lineas) {
+        const [filasExistente]: any = await conexion.query(
+          `SELECT d.id_detalle
+           FROM detalle_pago_mensualidad d
+           INNER JOIN pagos_mensualidades p ON p.id_pago_mensualidad = d.id_pago_mensualidad
+           WHERE d.id_inscripcion = ? AND d.mes = ? AND d.anio = ? AND p.estado = 1
+           LIMIT 1`,
+          [linea.id_inscripcion, linea.mes, linea.anio],
+        );
+        if (filasExistente.length > 0) {
+          throw new Error(
+            `El alumno ${linea.id_alumno} ya tiene pagada la mensualidad de ${linea.mes}/${linea.anio}`,
+          );
+        }
+
+        const [filasMonto]: any = await conexion.query(
+          `SELECT ne.monto_mensual
+           FROM inscripciones i
+           INNER JOIN secciones s ON s.id_seccion = i.id_seccion
+           INNER JOIN grados g ON g.id_grado = s.id_grado
+           INNER JOIN nivel_educativo ne ON ne.id_nivel = g.id_nivel
+           WHERE i.id_inscripcion = ?
+           FOR UPDATE`,
+          [linea.id_inscripcion],
+        );
+        if (filasMonto.length === 0) {
+          throw new Error('No se pudo resolver el nivel educativo de la inscripción');
+        }
+        const montoPagado = Number(filasMonto[0].monto_mensual);
+        total += montoPagado;
+        lineasCalculadas.push({ ...linea, monto_pagado: montoPagado });
+      }
+
+      const queryPago = 'insert into pagos_mensualidades (id_encargado, id_ciclo, fecha, total) values (?, ?, ?, ?)';
+      const [resultPago]: any = await conexion.query(queryPago, [
+        pago.id_encargado,
+        pago.id_ciclo,
+        pago.fecha,
+        total,
+      ]);
+      const idPagoMensualidad = resultPago.insertId;
+
+      const queryDetalle = `insert into detalle_pago_mensualidad
+        (id_pago_mensualidad, id_alumno, id_inscripcion, mes, anio, monto_pagado) values ?`;
+      const values = lineasCalculadas.map((l) => [
+        idPagoMensualidad,
+        l.id_alumno,
+        l.id_inscripcion,
+        l.mes,
+        l.anio,
+        l.monto_pagado,
+      ]);
+      try {
+        await conexion.query(queryDetalle, [values]);
+      } catch (error) {
+        const err = error as { code?: string };
+        if (err.code === 'ER_DUP_ENTRY') {
+          throw new Error('Una de las mensualidades de este pago ya se encuentra registrada. Verifique e intente nuevamente.');
+        }
+        throw error;
+      }
+
+      await conexion.commit();
+      return idPagoMensualidad;
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
+  }
+
+  async obtenerPagos(): Promise<PagoMensualidad[]> {
+    const query = `${QUERY_CABECERA} ORDER BY p.fecha DESC, p.id_pago_mensualidad DESC`;
+    const [rows]: any = await connector.query(query);
+    return rows;
+  }
+
+  async obtenerPagoPorId(id: number): Promise<PagoMensualidad | null> {
+    const query = `SELECT id_pago_mensualidad, id_encargado, id_ciclo, fecha, total,
+      CASE WHEN estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
+      FROM pagos_mensualidades WHERE id_pago_mensualidad = ?`;
+    const [rows]: any = await connector.query(query, [id]);
+    if (rows.length === 0) {
+      return null;
+    }
+    return rows[0] as PagoMensualidad;
+  }
+
+  async obtenerPagoConDetalle(id: number): Promise<PagoMensualidadConDetalle | null> {
+    const queryCabecera = `${QUERY_CABECERA} WHERE p.id_pago_mensualidad = ?`;
+    const [filasCabecera]: any = await connector.query(queryCabecera, [id]);
+    if (filasCabecera.length === 0) {
+      return null;
+    }
+    const queryDetalle = `SELECT d.id_detalle, d.id_pago_mensualidad, d.id_alumno, d.id_inscripcion,
+      d.mes, d.anio, d.monto_pagado,
+      CONCAT(a.nombre, ' ', a.apellido) AS alumno,
+      g.nombre AS grado, s.nombre AS seccion
+      FROM detalle_pago_mensualidad d
+      INNER JOIN alumnos a ON a.id_alumno = d.id_alumno
+      INNER JOIN inscripciones i ON i.id_inscripcion = d.id_inscripcion
+      INNER JOIN secciones s ON s.id_seccion = i.id_seccion
+      INNER JOIN grados g ON g.id_grado = s.id_grado
+      WHERE d.id_pago_mensualidad = ?
+      ORDER BY d.anio, d.mes, a.nombre, a.apellido`;
+    const [detalle]: any = await connector.query(queryDetalle, [id]);
+    return { ...(filasCabecera[0] as PagoMensualidad), detalle };
+  }
+
+  async anularPago(id: number): Promise<void> {
+    const conexion = await connector.getConnection();
+    try {
+      await conexion.beginTransaction();
+      await conexion.query('update pagos_mensualidades set estado = false where id_pago_mensualidad = ?', [id]);
+      await conexion.commit();
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
+  }
+
+  async obtenerMesesPendientes(idInscripcion: number, idCiclo: number): Promise<MesPendiente[]> {
+    const [filasCiclo]: any = await connector.query(
+      `SELECT DATE_FORMAT(fecha_inicio, '%Y-%m-%d') AS fecha_inicio,
+        DATE_FORMAT(fecha_fin, '%Y-%m-%d') AS fecha_fin
+       FROM ciclo_escolar WHERE id_ciclo = ?`,
+      [idCiclo],
+    );
+    if (filasCiclo.length === 0) {
+      throw new Error('Ciclo escolar no encontrado');
+    }
+    const todosLosMeses = mesesDelCiclo(filasCiclo[0].fecha_inicio, filasCiclo[0].fecha_fin);
+
+    const [filasPagados]: any = await connector.query(
+      `SELECT d.mes, d.anio
+       FROM detalle_pago_mensualidad d
+       INNER JOIN pagos_mensualidades p ON p.id_pago_mensualidad = d.id_pago_mensualidad
+       WHERE d.id_inscripcion = ? AND p.id_ciclo = ? AND p.estado = 1`,
+      [idInscripcion, idCiclo],
+    );
+    const pagados = new Set(filasPagados.map((f: any) => `${f.mes}-${f.anio}`));
+
+    return todosLosMeses.filter((m) => !pagados.has(`${m.mes}-${m.anio}`));
+  }
+
+  async obtenerControlMensualidades(
+    idCiclo: number,
+    mes: number,
+    anio: number,
+    idGrado: number | null,
+    idSeccion: number | null,
+  ): Promise<ControlMensualidadFila[]> {
+    const condiciones = ['i.id_ciclo = ?', 'i.estado = 1'];
+    const parametros: any[] = [idCiclo];
+    if (idGrado) {
+      condiciones.push('g.id_grado = ?');
+      parametros.push(idGrado);
+    }
+    if (idSeccion) {
+      condiciones.push('s.id_seccion = ?');
+      parametros.push(idSeccion);
+    }
+
+    const query = `SELECT i.id_inscripcion, i.id_alumno,
+      CONCAT(a.nombre, ' ', a.apellido) AS alumno,
+      g.id_grado, g.nombre AS grado,
+      s.id_seccion, s.nombre AS seccion,
+      CASE WHEN pm.id_pago_mensualidad IS NULL THEN 'pendiente' ELSE 'pagado' END AS estado,
+      dm.monto_pagado,
+      pm.fecha,
+      (SELECT COUNT(*)
+       FROM detalle_pago_mensualidad d2
+       INNER JOIN pagos_mensualidades p2 ON p2.id_pago_mensualidad = d2.id_pago_mensualidad
+       WHERE d2.id_inscripcion = i.id_inscripcion AND p2.id_ciclo = ? AND p2.estado = 1) AS meses_pagados
+      FROM inscripciones i
+      INNER JOIN alumnos a ON a.id_alumno = i.id_alumno
+      INNER JOIN secciones s ON s.id_seccion = i.id_seccion
+      INNER JOIN grados g ON g.id_grado = s.id_grado
+      LEFT JOIN detalle_pago_mensualidad dm ON dm.id_inscripcion = i.id_inscripcion AND dm.mes = ? AND dm.anio = ?
+      LEFT JOIN pagos_mensualidades pm ON pm.id_pago_mensualidad = dm.id_pago_mensualidad AND pm.estado = 1
+      WHERE ${condiciones.join(' AND ')}
+      ORDER BY g.nombre, s.nombre, a.nombre, a.apellido`;
+
+    const [rows]: any = await connector.query(query, [idCiclo, mes, anio, ...parametros]);
+    return rows;
+  }
+}
