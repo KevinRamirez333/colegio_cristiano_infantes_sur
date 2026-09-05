@@ -11,6 +11,7 @@ import CrearSuspension from './CrearSuspension.vue';
 import EditarSuspension from './EditarSuspension.vue';
 import type { AlumnoDisponible, DatosEdicionSuspension, DatosNuevaSuspension, Suspension } from './tipos';
 import { abrirModal } from '@/utils/modal';
+import { formatearFecha } from '@/utils/formatearFecha.ts';
 
 const suspensiones = ref<Suspension[]>([]);
 const catalogoAlumnos = ref<AlumnoDisponible[]>([]);
@@ -213,8 +214,8 @@ async function alternarEstadoSuspension(suspension: Suspension) {
               <div class="small text-secondary">{{ suspension.id_alumno }}</div>
             </td>
             <td>{{ suspension.motivo }}</td>
-            <td>{{ suspension.fecha_inicio }}</td>
-            <td>{{ suspension.fecha_fin }}</td>
+            <td>{{ formatearFecha(suspension.fecha_inicio ?? '') || '—' }}</td>
+            <td>{{ formatearFecha(suspension.fecha_fin?? '') || '—' }}</td>
             <td>
               <span
                 class="badge rounded-pill"
