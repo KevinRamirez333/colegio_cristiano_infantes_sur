@@ -1,10 +1,13 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { AsignacionDocenteServiceInterface } from '../services/interfaces/asignacionDocente.service.interface';
 import { AsignacionDocente } from '../services/repositories/domain/asignacionDocente';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/asignaciones-docente')
 export class AsignacionDocenteController {
   constructor(private asignacionDocenteService: AsignacionDocenteServiceInterface) {}
+  // Sin permiso de módulo: horarios también consulta este listado para su combo de
+  // asignaciones, y no exige el permiso "asignaciones-docente.ver" para hacerlo.
   @GET()
   public async obtenerAsignaciones(req: any, res: any) {
     try {
@@ -16,6 +19,7 @@ export class AsignacionDocenteController {
     }
   }
   @POST()
+  @before(requierePermiso('asignaciones-docente', 'crear'))
   public async crearAsignacion(req: any, res: any) {
     try {
       const { id_empleado, id_materia, id_grado, id_seccion } = req.body;
@@ -33,6 +37,7 @@ export class AsignacionDocenteController {
   }
   @route('/:id')
   @PATCH()
+  @before(requierePermiso('asignaciones-docente', 'editar'))
   public async editarAsignacion(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -51,6 +56,7 @@ export class AsignacionDocenteController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('asignaciones-docente', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
   public async actualizarEstadoAsignacion(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

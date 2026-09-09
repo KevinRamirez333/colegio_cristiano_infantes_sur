@@ -1,11 +1,13 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { PagoMensualidadServiceInterface } from '../services/interfaces/pagoMensualidad.service.interface';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/pagos-mensualidades')
 export class PagoMensualidadController {
   constructor(private pagoMensualidadService: PagoMensualidadServiceInterface) {}
 
   @GET()
+  @before(requierePermiso('Pago-Mensualidades', 'ver'))
   public async obtenerPagos(req: any, res: any) {
     try {
       const pagos = await this.pagoMensualidadService.obtenerPagos();
@@ -18,6 +20,7 @@ export class PagoMensualidadController {
   // Rutas literales antes de "/:id" para que Express no las confunda con un id.
   @route('/control')
   @GET()
+  @before(requierePermiso('Control-Mensualidades', 'ver'))
   public async obtenerControlMensualidades(req: any, res: any) {
     try {
       const mes = parseInt(req.query.mes);
@@ -38,6 +41,7 @@ export class PagoMensualidadController {
 
   @route('/meses-pendientes/:idInscripcion')
   @GET()
+  @before(requierePermiso('Pago-Mensualidades', 'crear'))
   public async obtenerMesesPendientes(req: any, res: any) {
     try {
       const idInscripcion = parseInt(req.params.idInscripcion);
@@ -51,6 +55,7 @@ export class PagoMensualidadController {
 
   @route('/:id')
   @GET()
+  @before(requierePermiso('Pago-Mensualidades', 'ver'))
   public async obtenerPagoPorId(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -67,6 +72,7 @@ export class PagoMensualidadController {
   }
 
   @POST()
+  @before(requierePermiso('Pago-Mensualidades', 'crear'))
   public async crearPago(req: any, res: any) {
     try {
       const { id_encargado, fecha, detalle } = req.body;
@@ -80,6 +86,7 @@ export class PagoMensualidadController {
 
   @route('/:id/anular')
   @PATCH()
+  @before(requierePermiso('Pago-Mensualidades', 'anular'))
   public async anularPago(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

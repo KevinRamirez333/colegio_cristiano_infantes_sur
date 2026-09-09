@@ -1,10 +1,13 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { TipoDocumentoServiceInterface } from '../services/interfaces/tipoDocumento.service.interface';
 import { TipoDocumento } from '../services/repositories/domain/tipoDocumento';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/tipos-documento')
 export class TipoDocumentoController {
   constructor(private tipoDocumentoService: TipoDocumentoServiceInterface) {}
+  // Sin permiso de módulo: entrega-documentos y recepcion-de-documentos también
+  // consultan este listado como referencia.
   @GET()
   public async obtenerTiposDocumento(req: any, res: any) {
     try {
@@ -16,6 +19,7 @@ export class TipoDocumentoController {
   }
   @route('/:id')
   @GET()
+  @before(requierePermiso('tipos-de-documento', 'ver'))
   public async obtenerTipoDocumentoPorId(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -30,6 +34,7 @@ export class TipoDocumentoController {
     }
   }
   @POST()
+  @before(requierePermiso('tipos-de-documento', 'crear'))
   public async crearTipoDocumento(req: any, res: any) {
     try {
       const { nombre, descripcion } = req.body;
@@ -42,6 +47,7 @@ export class TipoDocumentoController {
   }
   @route('/:id')
   @PATCH()
+  @before(requierePermiso('tipos-de-documento', 'editar'))
   public async actualizarTipoDocumento(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -55,6 +61,7 @@ export class TipoDocumentoController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('tipos-de-documento', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
   public async actualizarEstadoTipoDocumento(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

@@ -1,10 +1,13 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { EncargadoServiceInterface } from '../services/interfaces/encargado.service.interface';
 import { Encargado } from '../services/repositories/domain/encargado';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/encargados')
 export class EncargadoController {
   constructor(private encargadoService: EncargadoServiceInterface) {}
+  // Sin permiso de módulo: alumnos y varias pantallas de pagos también consultan este
+  // listado como referencia para sus combos de encargados.
   @GET()
   public async obtenerEncargados(req: any, res: any) {
     try {
@@ -30,6 +33,7 @@ export class EncargadoController {
     }
   }
   @POST()
+  @before(requierePermiso('encargados', 'crear'))
   public async crearEncargado(req: any, res: any) {
     try {
       const { nombre, apellido, telefono, direccion } = req.body;
@@ -47,6 +51,7 @@ export class EncargadoController {
   }
   @route('/:id')
   @PATCH()
+  @before(requierePermiso('encargados', 'editar'))
   public async actualizarEncargado(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -65,6 +70,7 @@ export class EncargadoController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('encargados', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
   public async actualizarEstadoEncargado(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -82,6 +88,7 @@ export class EncargadoController {
   }
   @route('/:id/alumnos')
   @GET()
+  @before(requierePermiso('encargados', 'gestionar-alumnos'))
   public async obtenerAlumnosDeEncargado(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

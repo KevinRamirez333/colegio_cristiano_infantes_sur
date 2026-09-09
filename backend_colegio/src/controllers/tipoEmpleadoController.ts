@@ -1,10 +1,12 @@
-import { GET, PATCH, POST, PUT, route } from 'awilix-express';
+import { GET, PATCH, POST, PUT, before, route } from 'awilix-express';
 import { TipoEmpleadoServiceInterface } from '../services/interfaces/tipoEmpleado.service.interface';
 import { TipoEmpleado } from '../services/repositories/domain/tipoEmpleado';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/tipos-empleado')
 export class TipoEmpleadoController {
   constructor(private tipoEmpleadoService: TipoEmpleadoServiceInterface) {}
+  // Sin permiso de módulo: empleados también consulta este listado como referencia.
   @GET()
   public async obtenerTiposEmpleado(req: any, res: any) {
     try {
@@ -16,6 +18,7 @@ export class TipoEmpleadoController {
   }
   @route('/:id')
   @GET()
+  @before(requierePermiso('tipos-de-empleado', 'ver'))
   public async obtenerTipoEmpleadoPorId(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -30,6 +33,7 @@ export class TipoEmpleadoController {
     }
   }
   @POST()
+  @before(requierePermiso('tipos-de-empleado', 'crear'))
   public async crearTipoEmpleado(req: any, res: any) {
     try {
       const { nombre } = req.body;
@@ -41,6 +45,7 @@ export class TipoEmpleadoController {
   }
   @route('/:id')
   @PATCH()
+  @before(requierePermiso('tipos-de-empleado', 'editar'))
   public async actualizarTipoEmpleado(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -53,6 +58,7 @@ export class TipoEmpleadoController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('tipos-de-empleado', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
   public async actualizarEstadoTipoEmpleado(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -70,6 +76,7 @@ export class TipoEmpleadoController {
   }
   @route('/:id/cargos')
   @GET()
+  @before(requierePermiso('tipos-de-empleado', 'gestionar-cargos'))
   public async obtenerCargosDeTipo(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -81,6 +88,7 @@ export class TipoEmpleadoController {
   }
   @route('/:id/cargos/:idCargo')
   @PUT()
+  @before(requierePermiso('tipos-de-empleado', 'gestionar-cargos'))
   public async asignarCargoATipo(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -98,6 +106,7 @@ export class TipoEmpleadoController {
   }
   @route('/:id/cargos/:idCargo/estado')
   @PATCH()
+  @before(requierePermiso('tipos-de-empleado', 'gestionar-cargos'))
   public async desactivarCargoDeTipo(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

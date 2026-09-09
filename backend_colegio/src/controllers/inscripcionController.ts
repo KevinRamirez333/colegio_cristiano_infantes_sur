@@ -1,10 +1,12 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { InscripcionServiceInterface } from '../services/interfaces/inscripcion.service.interface';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/inscripciones')
 export class InscripcionController {
   constructor(private inscripcionService: InscripcionServiceInterface) {}
   @GET()
+  @before(requierePermiso('inscripciones', 'ver'))
   public async obtenerInscripciones(req: any, res: any) {
     try {
       const inscripciones = await this.inscripcionService.obtenerInscripciones();
@@ -15,6 +17,7 @@ export class InscripcionController {
     }
   }
   @POST()
+  @before(requierePermiso('inscripciones', 'crear'))
   public async crearInscripcion(req: any, res: any) {
     try {
       const { id_alumno, id_seccion, fecha_inscripcion } = req.body;
@@ -27,6 +30,7 @@ export class InscripcionController {
   }
   @route('/:id')
   @PATCH()
+  @before(requierePermiso('inscripciones', 'editar'))
   public async cambiarSeccion(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -40,6 +44,7 @@ export class InscripcionController {
   }
   @route('/:id/traslados')
   @GET()
+  @before(requierePermiso('inscripciones', 'ver'))
   public async obtenerHistorialTraslados(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -52,6 +57,7 @@ export class InscripcionController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('inscripciones', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
   public async actualizarEstadoInscripcion(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

@@ -1,10 +1,12 @@
-import { GET, PATCH, POST, PUT, route } from 'awilix-express';
+import { GET, PATCH, POST, PUT, before, route } from 'awilix-express';
 import { PaqueteServiceInterface } from '../services/interfaces/paquete.service.interface';
 import { Paquete } from '../services/repositories/domain/paquete';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/paquetes')
 export class PaqueteController {
   constructor(private paqueteService: PaqueteServiceInterface) {}
+  // Sin permiso de módulo: pago-libros también consulta este listado.
   @GET()
   public async obtenerPaquetes(req: any, res: any) {
     try {
@@ -16,6 +18,7 @@ export class PaqueteController {
   }
   @route('/:id')
   @GET()
+  @before(requierePermiso('paquetes', 'ver'))
   public async obtenerPaquetePorId(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -30,6 +33,7 @@ export class PaqueteController {
     }
   }
   @POST()
+  @before(requierePermiso('paquetes', 'crear'))
   public async crearPaquete(req: any, res: any) {
     try {
       const { id_grado, nombre, descripcion } = req.body;
@@ -42,6 +46,7 @@ export class PaqueteController {
   }
   @route('/:id')
   @PATCH()
+  @before(requierePermiso('paquetes', 'editar'))
   public async actualizarPaquete(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -55,6 +60,7 @@ export class PaqueteController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('paquetes', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
   public async actualizarEstadoPaquete(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -72,6 +78,7 @@ export class PaqueteController {
   }
   @route('/:id/libros')
   @GET()
+  @before(requierePermiso('paquetes', 'gestionar-libros'))
   public async obtenerLibrosDePaquete(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -83,6 +90,7 @@ export class PaqueteController {
   }
   @route('/:id/libros/:idLibro')
   @PUT()
+  @before(requierePermiso('paquetes', 'gestionar-libros'))
   public async asignarLibroAPaquete(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -96,6 +104,7 @@ export class PaqueteController {
   }
   @route('/:id/libros/:idLibro/estado')
   @PATCH()
+  @before(requierePermiso('paquetes', 'gestionar-libros'))
   public async desactivarLibroDePaquete(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

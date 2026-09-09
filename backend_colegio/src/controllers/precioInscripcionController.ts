@@ -1,11 +1,13 @@
-import { GET, PATCH, PUT, route } from 'awilix-express';
+import { GET, PATCH, PUT, before, route } from 'awilix-express';
 import { PrecioInscripcionRepository } from '../services/repositories/precioInscripcion.repository';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/precios-inscripcion')
 export class PrecioInscripcionController {
   constructor(private precioInscripcionRepository: PrecioInscripcionRepository) {}
 
   @GET()
+  @before(requierePermiso('Precios-Inscripcion', 'ver'))
   public async obtenerPrecios(req: any, res: any) {
     try {
       const idCiclo = parseInt(req.query.id_ciclo);
@@ -21,6 +23,7 @@ export class PrecioInscripcionController {
   }
 
   @PUT()
+  @before(requierePermiso('Precios-Inscripcion', 'editar'))
   public async guardarPrecio(req: any, res: any) {
     try {
       const { id_grado, id_ciclo, monto, motivo, fecha_modificacion } = req.body;
@@ -49,6 +52,7 @@ export class PrecioInscripcionController {
 
   @route('/:id/historial')
   @GET()
+  @before(requierePermiso('Precios-Inscripcion', 'ver'))
   public async obtenerHistorial(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -61,6 +65,7 @@ export class PrecioInscripcionController {
 
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('Precios-Inscripcion', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
   public async cambiarEstado(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

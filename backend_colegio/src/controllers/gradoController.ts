@@ -1,6 +1,7 @@
-import { GET, PATCH, POST, PUT, route } from 'awilix-express';
+import { GET, PATCH, POST, PUT, before, route } from 'awilix-express';
 import { GradoServiceInterface } from '../services/interfaces/grado.service.interface';
 import { Grado } from '../services/repositories/domain/grado';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/grados')
 export class GradoController {
@@ -30,6 +31,7 @@ export class GradoController {
     }
   }
   @POST()
+  @before(requierePermiso('grados', 'crear'))
   public async crearGrado(req: any, res: any) {
     try {
       const { id_nivel, nombre } = req.body;
@@ -42,6 +44,7 @@ export class GradoController {
   }
   @route('/:id')
   @PATCH()
+  @before(requierePermiso('grados', 'editar'))
   public async actualizarGrado(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -55,6 +58,7 @@ export class GradoController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('grados', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
   public async actualizarEstadoGrado(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -81,6 +85,7 @@ export class GradoController {
       res.status(500).send('Error al obtener los libros del grado');
     }
   }
+  // Sin permiso de módulo: GestionMateriasPorCatedratico también consulta este listado.
   @route('/:id/materias')
   @GET()
   public async obtenerMateriasDeGrado(req: any, res: any) {
@@ -94,6 +99,7 @@ export class GradoController {
   }
   @route('/:id/materias/:idMateria')
   @PUT()
+  @before(requierePermiso('grados', 'gestionar-materias'))
   public async asignarMateriaAGrado(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -107,6 +113,7 @@ export class GradoController {
   }
   @route('/:id/materias/:idMateria/estado')
   @PATCH()
+  @before(requierePermiso('grados', 'gestionar-materias'))
   public async desactivarMateriaDeGrado(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

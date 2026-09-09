@@ -1,9 +1,12 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { PermisoService } from '../services/permiso.service';
 import { Permiso } from '../services/repositories/domain/permiso';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 @route('/permisos')
 export class PermisoController {
   constructor(private permisoService: PermisoService) {}
+  // Sin permiso de módulo: roles y usuarios también consultan este catálogo completo
+  // para armar la matriz de permisos y las excepciones por usuario.
   @GET()
   public async obtenerTodosPermisos(req: any, res: any) {
     try {
@@ -15,6 +18,7 @@ export class PermisoController {
   }
   @route('/:id')
   @GET()
+  @before(requierePermiso('permisos', 'ver'))
   public async obtenerPermisoPorId(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -25,6 +29,7 @@ export class PermisoController {
     }
   }
   @POST()
+  @before(requierePermiso('permisos', 'crear'))
   public async crearPermiso(req: any, res: any) {
     try {
       const { codigo, modulo, accion, nombre, descripcion } = req.body;
@@ -42,6 +47,7 @@ export class PermisoController {
   }
   @route('/:id')
   @PATCH()
+  @before(requierePermiso('permisos', 'editar'))
   public async actualizarPermiso(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -59,6 +65,7 @@ export class PermisoController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('permisos', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
   public async actualizarEstadoPermiso(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

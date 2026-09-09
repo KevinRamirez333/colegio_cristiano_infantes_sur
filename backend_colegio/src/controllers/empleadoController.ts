@@ -1,10 +1,13 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { EmpleadoServiceInterface } from '../services/interfaces/empleado.service.interface';
 import { Empleado } from '../services/repositories/domain/empleado';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/empleados')
 export class EmpleadoController {
   constructor(private empleadoService: EmpleadoServiceInterface) {}
+  // Sin permiso de módulo: adelantos, entrega-documentos y usuarios también consultan
+  // este listado como referencia para sus combos de empleados.
   @GET()
   public async obtenerEmpleados(req: any, res: any) {
     try {
@@ -30,6 +33,7 @@ export class EmpleadoController {
     }
   }
   @POST()
+  @before(requierePermiso('empleados', 'crear'))
   public async crearEmpleado(req: any, res: any) {
     try {
       const {
@@ -64,6 +68,7 @@ export class EmpleadoController {
   }
   @route('/:id')
   @PATCH()
+  @before(requierePermiso('empleados', 'editar'))
   public async actualizarEmpleado(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -99,6 +104,7 @@ export class EmpleadoController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('empleados', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
   public async actualizarEstadoEmpleado(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

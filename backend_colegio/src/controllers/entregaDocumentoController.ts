@@ -1,11 +1,13 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { EntregaDocumentoServiceInterface } from '../services/interfaces/entregaDocumento.service.interface';
 import { EntregaDocumento } from '../services/repositories/domain/entregaDocumento';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/entrega-documentos')
 export class EntregaDocumentoController {
   constructor(private entregaDocumentoService: EntregaDocumentoServiceInterface) {}
   @GET()
+  @before(requierePermiso('entrega-documentos', 'ver'))
   public async obtenerEntregas(req: any, res: any) {
     try {
       const { id_alumno, id_ciclo } = req.query;
@@ -20,6 +22,7 @@ export class EntregaDocumentoController {
   }
   @route('/:id')
   @GET()
+  @before(requierePermiso('entrega-documentos', 'ver'))
   public async obtenerEntregaPorId(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -34,6 +37,7 @@ export class EntregaDocumentoController {
     }
   }
   @POST()
+  @before(requierePermiso('entrega-documentos', 'crear'))
   public async crearEntrega(req: any, res: any) {
     try {
       const { id_alumno, id_tipo_documento, id_ciclo, id_empleado, id_encargado, fecha_entrega } = req.body;
@@ -53,6 +57,7 @@ export class EntregaDocumentoController {
   }
   @route('/:id')
   @PATCH()
+  @before(requierePermiso('entrega-documentos', 'editar'))
   public async editarEntrega(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -66,6 +71,7 @@ export class EntregaDocumentoController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('entrega-documentos', (req: any) => (req.body.activo ? 'activar' : 'anular')))
   public async actualizarEstadoEntrega(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

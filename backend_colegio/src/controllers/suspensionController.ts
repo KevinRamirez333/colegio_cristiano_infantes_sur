@@ -1,11 +1,13 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { SuspensionServiceInterface } from '../services/interfaces/suspension.service.interface';
 import { Suspension } from '../services/repositories/domain/suspension';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/suspensiones')
 export class SuspensionController {
   constructor(private suspensionService: SuspensionServiceInterface) {}
   @GET()
+  @before(requierePermiso('suspensiones', 'ver'))
   public async obtenerSuspensiones(req: any, res: any) {
     try {
       const suspensiones = await this.suspensionService.obtenerSuspensiones();
@@ -16,6 +18,7 @@ export class SuspensionController {
   }
   @route('/:id')
   @GET()
+  @before(requierePermiso('suspensiones', 'ver'))
   public async obtenerSuspensionPorId(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -30,6 +33,7 @@ export class SuspensionController {
     }
   }
   @POST()
+  @before(requierePermiso('suspensiones', 'crear'))
   public async crearSuspension(req: any, res: any) {
     try {
       const { id_alumno, motivo, fecha_inicio, fecha_fin, observaciones } = req.body;
@@ -48,6 +52,7 @@ export class SuspensionController {
   }
   @route('/:id')
   @PATCH()
+  @before(requierePermiso('suspensiones', 'editar'))
   public async editarSuspension(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -61,6 +66,7 @@ export class SuspensionController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('suspensiones', (req: any) => (req.body.activo ? 'activar' : 'anular')))
   public async actualizarEstadoSuspension(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

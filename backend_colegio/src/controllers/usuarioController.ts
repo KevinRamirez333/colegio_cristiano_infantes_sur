@@ -1,11 +1,13 @@
-import { GET, PATCH, POST, PUT, route } from 'awilix-router-core';
+import { GET, PATCH, POST, PUT, before, route } from 'awilix-router-core';
 import { Request, Response } from 'express';
 import { UsuarioServiceInterface } from '../services/interfaces/usuario.service.interface';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/usuarios')
 export class UsuarioController {
   constructor(private usuarioService: UsuarioServiceInterface) {}
   @POST()
+  @before(requierePermiso('usuarios', 'crear'))
   public async crearUsuario(req: Request, res: Response) {
     try {
       const { nombre_usuario, password_hash, id_empleado, email, id_rol } = req.body;
@@ -23,6 +25,7 @@ export class UsuarioController {
     }
   }
   @GET()
+  @before(requierePermiso('usuarios', 'ver'))
   public async obtenerUsuarios(req: Request, res: Response) {
     try {
       const usuarios = await this.usuarioService.obtenerUsuarios();
@@ -34,6 +37,7 @@ export class UsuarioController {
   }
   @GET()
   @route('/:id')
+  @before(requierePermiso('usuarios', 'ver'))
   public async obtenerUsuarioPorId(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
@@ -49,6 +53,7 @@ export class UsuarioController {
   }
   @PATCH()
   @route('/:id/estado')
+  @before(requierePermiso('usuarios', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
   public async actualizarEstadoUsuario(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
@@ -66,6 +71,7 @@ export class UsuarioController {
   }
   @PATCH()
   @route('/:id/nombre')
+  @before(requierePermiso('usuarios', 'editar'))
   public async actualizarNombreUsuario(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
@@ -78,6 +84,7 @@ export class UsuarioController {
   }
   @PATCH()
   @route('/:id/email')
+  @before(requierePermiso('usuarios', 'editar'))
   public async actualizarEmailUsuario(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
@@ -90,6 +97,7 @@ export class UsuarioController {
   }
   @PATCH()
   @route('/:id/rol')
+  @before(requierePermiso('usuarios', 'editar'))
   public async actualizarRolUsuario(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
@@ -102,6 +110,7 @@ export class UsuarioController {
   }
   @route('/:id/password')
   @PUT()
+  @before(requierePermiso('usuarios', 'cambiar-contraseña'))
   public async resetPassword(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
@@ -115,6 +124,8 @@ export class UsuarioController {
       res.status(500).send({ message: err.message });
     }
   }
+  // Sin permiso de módulo: se consulta justo después del login, antes de que el
+  // frontend sepa qué permisos tiene el usuario (es la fuente de esos permisos).
   @GET()
   @route('/:id/permisos-efectivos')
   public async obtenerPermisosEfectivos(req: Request, res: Response) {
@@ -128,6 +139,7 @@ export class UsuarioController {
   }
   @GET()
   @route('/:id/permisos')
+  @before(requierePermiso('usuarios', 'gestionar-permisos'))
   public async obtenerPermisosEspecialesDeUsuario(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
@@ -139,6 +151,7 @@ export class UsuarioController {
   }
   @PUT()
   @route('/:id/permisos/:idPermiso')
+  @before(requierePermiso('usuarios', 'gestionar-permisos'))
   public async asignarPermisoEspecial(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
@@ -152,6 +165,7 @@ export class UsuarioController {
   }
   @PATCH()
   @route('/:id/permisos/:idPermiso/estado')
+  @before(requierePermiso('usuarios', 'gestionar-permisos'))
   public async desactivarPermisoEspecial(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
@@ -162,6 +176,8 @@ export class UsuarioController {
       res.status(500).send('Error al desactivar el permiso especial');
     }
   }
+  // Sin permiso de módulo: es el usuario cambiando su propia contraseña (autoservicio
+  // desde el menú), no una acción de administración sobre otros usuarios.
   @route('/:id/password')
   @PATCH()
   public async cambiarPassword(req: Request, res: Response) {

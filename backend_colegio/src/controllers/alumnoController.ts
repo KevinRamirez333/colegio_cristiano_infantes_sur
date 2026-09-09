@@ -1,10 +1,13 @@
-import { GET, PATCH, POST, PUT, route } from 'awilix-express';
+import { GET, PATCH, POST, PUT, before, route } from 'awilix-express';
 import { AlumnoServiceInterface } from '../services/interfaces/alumno.service.interface';
 import { Alumno } from '../services/repositories/domain/alumno';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/alumnos')
 export class AlumnoController {
   constructor(private alumnoService: AlumnoServiceInterface) {}
+  // Sin permiso de módulo: encargados, inscripciones, pagos, suspensiones, entrega/
+  // recepción de documentos, etc. también consultan este listado como referencia.
   @GET()
   public async obtenerAlumnos(req: any, res: any) {
     try {
@@ -30,6 +33,7 @@ export class AlumnoController {
     }
   }
   @POST()
+  @before(requierePermiso('alumnos', 'crear'))
   public async crearAlumno(req: any, res: any) {
     try {
       const { id_alumno, nombre, apellido, cui, fecha_nacimiento, genero, direccion } = req.body;
@@ -50,6 +54,7 @@ export class AlumnoController {
   }
   @route('/:id')
   @PATCH()
+  @before(requierePermiso('alumnos', 'editar'))
   public async actualizarAlumno(req: any, res: any) {
     try {
       const id = req.params.id;
@@ -70,6 +75,7 @@ export class AlumnoController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('alumnos', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
   public async actualizarEstadoAlumno(req: any, res: any) {
     try {
       const id = req.params.id;
@@ -87,6 +93,7 @@ export class AlumnoController {
   }
   @route('/:id/encargados')
   @GET()
+  @before(requierePermiso('alumnos', 'gestionar-encargados'))
   public async obtenerEncargadosDeAlumno(req: any, res: any) {
     try {
       const id = req.params.id;
@@ -98,6 +105,7 @@ export class AlumnoController {
   }
   @route('/:id/encargados/:idEncargado')
   @PUT()
+  @before(requierePermiso('alumnos', 'gestionar-encargados'))
   public async vincularEncargadoAAlumno(req: any, res: any) {
     try {
       const id = req.params.id;
@@ -111,6 +119,7 @@ export class AlumnoController {
   }
   @route('/:id/encargados/:idEncargado/estado')
   @PATCH()
+  @before(requierePermiso('alumnos', 'gestionar-encargados'))
   public async desvincularEncargadoDeAlumno(req: any, res: any) {
     try {
       const id = req.params.id;

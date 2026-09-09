@@ -1,10 +1,13 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { MateriaServiceInterface } from '../services/interfaces/materia.service.interface';
 import { Materia } from '../services/repositories/domain/materia';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/materias')
 export class MateriaController {
   constructor(private materiaService: MateriaServiceInterface) {}
+  // Sin permiso de módulo: grados y asignaciones-docente también consultan este
+  // listado como referencia para sus combos de materias.
   @GET()
   public async obtenerMaterias(req: any, res: any) {
     try {
@@ -16,6 +19,7 @@ export class MateriaController {
   }
   @route('/:id')
   @GET()
+  @before(requierePermiso('materias', 'ver'))
   public async obtenerMateriaPorId(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -30,6 +34,7 @@ export class MateriaController {
     }
   }
   @POST()
+  @before(requierePermiso('materias', 'crear'))
   public async crearMateria(req: any, res: any) {
     try {
       const { nombre } = req.body;
@@ -42,6 +47,7 @@ export class MateriaController {
   }
   @route('/:id')
   @PATCH()
+  @before(requierePermiso('materias', 'editar'))
   public async actualizarMateria(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -55,6 +61,7 @@ export class MateriaController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('materias', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
   public async actualizarEstadoMateria(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

@@ -1,10 +1,13 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { ActividadServiceInterface } from '../services/interfaces/actividad.service.interface';
 import { Actividad } from '../services/repositories/domain/actividad';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/actividades')
 export class ActividadController {
   constructor(private actividadService: ActividadServiceInterface) {}
+  // Sin permiso de módulo: pago-actividades también consulta este listado para su
+  // combo de actividades, y no exige el permiso "actividades.ver" para hacerlo.
   @GET()
   public async obtenerActividades(req: any, res: any) {
     try {
@@ -30,6 +33,7 @@ export class ActividadController {
     }
   }
   @POST()
+  @before(requierePermiso('actividades', 'crear'))
   public async crearActividad(req: any, res: any) {
     try {
       const { nombre, descripcion, tipo, monto, fecha_actividad, hora_inicio } = req.body;
@@ -49,6 +53,7 @@ export class ActividadController {
   }
   @route('/:id')
   @PATCH()
+  @before(requierePermiso('actividades', 'editar'))
   public async actualizarActividad(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -69,6 +74,7 @@ export class ActividadController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('actividades', (req: any) => (req.body.activo ? 'activar' : 'anular')))
   public async actualizarEstadoActividad(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

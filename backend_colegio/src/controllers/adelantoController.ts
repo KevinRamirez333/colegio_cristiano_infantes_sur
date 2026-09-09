@@ -1,11 +1,13 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { AdelantoServiceInterface } from '../services/interfaces/adelanto.service.interface';
 import { Adelanto } from '../services/repositories/domain/adelanto';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/adelantos')
 export class AdelantoController {
   constructor(private adelantoService: AdelantoServiceInterface) {}
   @GET()
+  @before(requierePermiso('adelantos', 'ver'))
   public async obtenerAdelantos(req: any, res: any) {
     try {
       const adelantos = await this.adelantoService.obtenerAdelantos();
@@ -16,6 +18,7 @@ export class AdelantoController {
   }
   @route('/:id')
   @GET()
+  @before(requierePermiso('adelantos', 'ver'))
   public async obtenerAdelantoPorId(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -30,6 +33,7 @@ export class AdelantoController {
     }
   }
   @POST()
+  @before(requierePermiso('adelantos', 'crear'))
   public async crearAdelanto(req: any, res: any) {
     try {
       const { id_empleado, monto_total, fecha } = req.body;
@@ -45,6 +49,7 @@ export class AdelantoController {
   }
   @route('/:id')
   @PATCH()
+  @before(requierePermiso('adelantos', 'editar'))
   public async actualizarAdelanto(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -61,6 +66,7 @@ export class AdelantoController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('adelantos', 'anular'))
   public async actualizarEstadoAdelanto(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

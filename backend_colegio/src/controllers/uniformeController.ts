@@ -1,10 +1,12 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { UniformeServiceInterface } from '../services/interfaces/uniforme.service.interface';
 import { Uniforme } from '../services/repositories/domain/uniforme';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/uniformes')
 export class UniformeController {
   constructor(private uniformeService: UniformeServiceInterface) {}
+  // Sin permiso de módulo: pago-uniformes también consulta este listado.
   @GET()
   public async obtenerUniformes(req: any, res: any) {
     try {
@@ -16,6 +18,7 @@ export class UniformeController {
   }
   @route('/:id')
   @GET()
+  @before(requierePermiso('uniformes', 'ver'))
   public async obtenerUniformePorId(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -30,6 +33,7 @@ export class UniformeController {
     }
   }
   @POST()
+  @before(requierePermiso('uniformes', 'crear'))
   public async crearUniforme(req: any, res: any) {
     try {
       const { nombre, descripcion, monto, existencias } = req.body;
@@ -42,6 +46,7 @@ export class UniformeController {
   }
   @route('/:id')
   @PATCH()
+  @before(requierePermiso('uniformes', 'editar'))
   public async actualizarUniforme(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -55,6 +60,7 @@ export class UniformeController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('uniformes', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
   public async actualizarEstadoUniforme(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

@@ -1,11 +1,13 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { HorarioServiceInterface } from '../services/interfaces/horario.service.interface';
 import { Horario } from '../services/repositories/domain/horario';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/horarios')
 export class HorarioController {
   constructor(private horarioService: HorarioServiceInterface) {}
   @GET()
+  @before(requierePermiso('horarios', 'ver'))
   public async obtenerHorarios(req: any, res: any) {
     try {
       const horarios = await this.horarioService.obtenerHorarios();
@@ -16,6 +18,7 @@ export class HorarioController {
     }
   }
   @POST()
+  @before(requierePermiso('horarios', 'crear'))
   public async crearHorario(req: any, res: any) {
     try {
       const { id_asignacion, dia, hora_inicio, hora_fin } = req.body;
@@ -33,6 +36,7 @@ export class HorarioController {
   }
   @route('/:id')
   @PATCH()
+  @before(requierePermiso('horarios', 'editar'))
   public async editarHorario(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -46,6 +50,7 @@ export class HorarioController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('horarios', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
   public async actualizarEstadoHorario(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

@@ -1,10 +1,13 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { CargoServiceInterface } from '../services/interfaces/cargo.service.interface';
 import { Cargo } from '../services/repositories/domain/cargo';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/cargos')
 export class CargoController {
   constructor(private cargoService: CargoServiceInterface) {}
+  // Sin permiso de módulo: tipos-de-empleado también consulta este listado como
+  // referencia para su combo de cargos.
   @GET()
   public async obtenerCargos(req: any, res: any) {
     try {
@@ -30,6 +33,7 @@ export class CargoController {
     }
   }
   @POST()
+  @before(requierePermiso('cargos', 'crear'))
   public async crearCargo(req: any, res: any) {
     try {
       const { nombre } = req.body;
@@ -41,6 +45,7 @@ export class CargoController {
   }
   @route('/:id')
   @PATCH()
+  @before(requierePermiso('cargos', 'editar'))
   public async actualizarCargo(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -53,6 +58,7 @@ export class CargoController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('cargos', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
   public async actualizarEstadoCargo(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

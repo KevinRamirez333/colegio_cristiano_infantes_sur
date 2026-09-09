@@ -1,11 +1,13 @@
-import { GET, PATCH, POST, PUT, route } from 'awilix-express';
+import { GET, PATCH, POST, PUT, before, route } from 'awilix-express';
 import { RecepcionServiceInterface } from '../services/interfaces/recepcion.service.interface';
 import { RecepcionSemanal } from '../services/repositories/domain/recepcionSemanal';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/recepciones')
 export class RecepcionController {
   constructor(private recepcionService: RecepcionServiceInterface) {}
   @GET()
+  @before(requierePermiso('recepcion', 'ver'))
   public async obtenerRecepciones(req: any, res: any) {
     try {
       const recepciones = await this.recepcionService.obtenerRecepciones();
@@ -16,6 +18,7 @@ export class RecepcionController {
   }
   @route('/:id')
   @GET()
+  @before(requierePermiso('recepcion', 'ver'))
   public async obtenerRecepcionPorId(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -30,6 +33,7 @@ export class RecepcionController {
     }
   }
   @POST()
+  @before(requierePermiso('recepcion', 'crear'))
   public async crearRecepcion(req: any, res: any) {
     try {
       const { id_ciclo, semana_inicio, semana_fin } = req.body;
@@ -45,6 +49,7 @@ export class RecepcionController {
   }
   @route('/:id')
   @PATCH()
+  @before(requierePermiso('recepcion', 'editar'))
   public async actualizarRecepcion(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -61,6 +66,7 @@ export class RecepcionController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('recepcion', (req: any) => (req.body.activo ? 'activar' : 'anular')))
   public async actualizarEstadoRecepcion(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -78,6 +84,7 @@ export class RecepcionController {
   }
   @route('/:id/catedraticos')
   @GET()
+  @before(requierePermiso('recepcion', 'gestionar-catedraticos'))
   public async obtenerCatedraticosDeRecepcion(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -89,6 +96,7 @@ export class RecepcionController {
   }
   @route('/:id/catedraticos/:idEmpleado')
   @PUT()
+  @before(requierePermiso('recepcion', 'gestionar-catedraticos'))
   public async asignarCatedraticoARecepcion(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -102,6 +110,7 @@ export class RecepcionController {
   }
   @route('/:id/catedraticos/:idEmpleado/estado')
   @PATCH()
+  @before(requierePermiso('recepcion', 'gestionar-catedraticos'))
   public async desvincularCatedraticoDeRecepcion(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

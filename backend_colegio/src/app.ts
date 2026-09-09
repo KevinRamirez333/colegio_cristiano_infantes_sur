@@ -10,7 +10,7 @@ dotenv.config({
 import express = require('express');
 import { loadControllers } from 'awilix-express';
 import loadContainer from './container';
-import { verificarToken } from './services/autenticacion.middleware';
+import { verificarToken } from './services/middlewares/autenticacion.middleware';
 
 const app = express();
 app.use(cors());

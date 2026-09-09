@@ -1,10 +1,13 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { CicloEscolarServiceInterface } from '../services/interfaces/cicloEscolar.service.interface';
 import { CicloEscolar } from '../services/repositories/domain/cicloEscolar';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/ciclo-escolar')
 export class CicloEscolarController {
   constructor(private cicloEscolarService: CicloEscolarServiceInterface) {}
+  // Sin permiso de módulo: casi todos los módulos financieros y académicos consultan
+  // este listado como referencia (para elegir el ciclo escolar vigente).
   @GET()
   public async obtenerCiclos(req: any, res: any) {
     try {
@@ -30,6 +33,7 @@ export class CicloEscolarController {
     }
   }
   @POST()
+  @before(requierePermiso('Ciclo-Escolar', 'crear'))
   public async crearCiclo(req: any, res: any) {
     try {
       const { anio, descripcion, fecha_inicio, fecha_fin } = req.body;
@@ -46,6 +50,7 @@ export class CicloEscolarController {
   }
   @route('/:id')
   @PATCH()
+  @before(requierePermiso('Ciclo-Escolar', 'editar'))
   public async actualizarCiclo(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -63,6 +68,7 @@ export class CicloEscolarController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('Ciclo-Escolar', (req: any) => (req.body.activo ? 'reabrir' : 'cerrar')))
   public async actualizarEstadoCiclo(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

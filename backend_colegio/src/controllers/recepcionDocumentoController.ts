@@ -1,11 +1,13 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { RecepcionDocumentoServiceInterface } from '../services/interfaces/recepcionDocumento.service.interface';
 import { RecepcionDocumento } from '../services/repositories/domain/recepcionDocumento';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/recepcion-documentos')
 export class RecepcionDocumentoController {
   constructor(private recepcionDocumentoService: RecepcionDocumentoServiceInterface) {}
   @GET()
+  @before(requierePermiso('recepcion-de-documentos', 'ver'))
   public async obtenerRecepciones(req: any, res: any) {
     try {
       const { id_alumno, id_ciclo } = req.query;
@@ -20,6 +22,7 @@ export class RecepcionDocumentoController {
   }
   @route('/:id')
   @GET()
+  @before(requierePermiso('recepcion-de-documentos', 'ver'))
   public async obtenerRecepcionPorId(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -34,6 +37,7 @@ export class RecepcionDocumentoController {
     }
   }
   @POST()
+  @before(requierePermiso('recepcion-de-documentos', 'crear'))
   public async crearRecepcion(req: any, res: any) {
     try {
       const { id_alumno, id_tipo_documento, id_ciclo, fecha_recepcion } = req.body;
@@ -51,6 +55,7 @@ export class RecepcionDocumentoController {
   }
   @route('/:id')
   @PATCH()
+  @before(requierePermiso('recepcion-de-documentos', 'editar'))
   public async editarRecepcion(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -64,6 +69,7 @@ export class RecepcionDocumentoController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('recepcion-de-documentos', (req: any) => (req.body.activo ? 'activar' : 'anular')))
   public async actualizarEstadoRecepcion(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

@@ -1,10 +1,13 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { SeccionServiceInterface } from '../services/interfaces/seccion.service.interface';
 import { Seccion } from '../services/repositories/domain/seccion';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/secciones')
 export class SeccionController {
   constructor(private seccionService: SeccionServiceInterface) {}
+  // Sin permiso de módulo: calificaciones, inscripciones, asignaciones-docente y
+  // control-mensualidades también consultan este listado como referencia.
   @GET()
   public async obtenerSecciones(req: any, res: any) {
     try {
@@ -16,6 +19,7 @@ export class SeccionController {
   }
   @route('/:id')
   @GET()
+  @before(requierePermiso('secciones', 'ver'))
   public async obtenerSeccionPorId(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -30,6 +34,7 @@ export class SeccionController {
     }
   }
   @POST()
+  @before(requierePermiso('secciones', 'crear'))
   public async crearSeccion(req: any, res: any) {
     try {
       const { id_grado, nombre, capacidad } = req.body;
@@ -46,6 +51,7 @@ export class SeccionController {
   }
   @route('/:id')
   @PATCH()
+  @before(requierePermiso('secciones', 'editar'))
   public async actualizarSeccion(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -63,6 +69,7 @@ export class SeccionController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('secciones', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
   public async actualizarEstadoSeccion(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

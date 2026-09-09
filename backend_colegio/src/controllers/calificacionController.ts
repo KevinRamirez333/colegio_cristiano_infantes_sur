@@ -1,5 +1,6 @@
-import { GET, POST, route } from 'awilix-express';
+import { GET, POST, before, route } from 'awilix-express';
 import { CalificacionServiceInterface } from '../services/interfaces/calificacion.service.interface';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/calificaciones')
 export class CalificacionController {
@@ -7,6 +8,7 @@ export class CalificacionController {
 
   @route('/inscripcion/:idInscripcion/bimestre/:bimestre')
   @GET()
+  @before(requierePermiso('calificaciones', 'ver'))
   public async obtenerPlanillaAlumnoBimestre(req: any, res: any) {
     try {
       const idInscripcion = parseInt(req.params.idInscripcion);
@@ -25,6 +27,7 @@ export class CalificacionController {
   }
 
   @POST()
+  @before(requierePermiso('calificaciones', 'registrar'))
   public async guardarNotas(req: any, res: any) {
     try {
       const { id_inscripcion, bimestre, notas } = req.body;
@@ -39,6 +42,7 @@ export class CalificacionController {
 
   @route('/inscripcion/:idInscripcion')
   @GET()
+  @before(requierePermiso('calificaciones', 'ver'))
   public async obtenerBoletaDeInscripcion(req: any, res: any) {
     try {
       const idInscripcion = parseInt(req.params.idInscripcion);
@@ -52,6 +56,7 @@ export class CalificacionController {
 
   @route('/mis-grados')
   @GET()
+  @before(requierePermiso('calificaciones', 'ver'))
   public async obtenerMisGrados(req: any, res: any) {
     try {
       const usuarioActual = { id_empleado: req.usuario.id_empleado, rol: req.usuario.rol };
@@ -65,6 +70,7 @@ export class CalificacionController {
 
   @route('/grado/:idGrado/alumnos')
   @GET()
+  @before(requierePermiso('calificaciones', 'ver'))
   public async obtenerAlumnosDeGrado(req: any, res: any) {
     try {
       const idGrado = parseInt(req.params.idGrado);

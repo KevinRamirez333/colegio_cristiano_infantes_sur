@@ -1,10 +1,12 @@
-import { GET, PATCH, POST, PUT, route } from 'awilix-express';
+import { GET, PATCH, POST, PUT, before, route } from 'awilix-express';
 import { LibroServiceInterface } from '../services/interfaces/libro.service.interface';
 import { Libro } from '../services/repositories/domain/libro';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/libros')
 export class LibroController {
   constructor(private libroService: LibroServiceInterface) {}
+  // Sin permiso de módulo: grados y pago-libros también consultan este listado.
   @GET()
   public async obtenerLibros(req: any, res: any) {
     try {
@@ -16,6 +18,7 @@ export class LibroController {
   }
   @route('/:id')
   @GET()
+  @before(requierePermiso('libros', 'ver'))
   public async obtenerLibroPorId(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -30,6 +33,7 @@ export class LibroController {
     }
   }
   @POST()
+  @before(requierePermiso('libros', 'crear'))
   public async crearLibro(req: any, res: any) {
     try {
       const { nombre, descripcion, monto, existencias } = req.body;
@@ -42,6 +46,7 @@ export class LibroController {
   }
   @route('/:id')
   @PATCH()
+  @before(requierePermiso('libros', 'editar'))
   public async actualizarLibro(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -61,6 +66,7 @@ export class LibroController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('libros', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
   public async actualizarEstadoLibro(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -78,6 +84,7 @@ export class LibroController {
   }
   @route('/:id/grados')
   @GET()
+  @before(requierePermiso('libros', 'gestionar-grados'))
   public async obtenerGradosDeLibro(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -89,6 +96,7 @@ export class LibroController {
   }
   @route('/:id/grados/:idGrado')
   @PUT()
+  @before(requierePermiso('libros', 'gestionar-grados'))
   public async asignarGradoALibro(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -102,6 +110,7 @@ export class LibroController {
   }
   @route('/:id/grados/:idGrado/estado')
   @PATCH()
+  @before(requierePermiso('libros', 'gestionar-grados'))
   public async desactivarGradoDeLibro(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -114,6 +123,7 @@ export class LibroController {
   }
   @route('/:id/historial')
   @GET()
+  @before(requierePermiso('libros', 'ver'))
   public async obtenerHistorialPrecio(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

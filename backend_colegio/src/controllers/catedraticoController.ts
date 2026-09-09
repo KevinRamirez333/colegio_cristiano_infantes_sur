@@ -1,9 +1,11 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { CatedraticoServiceInterface } from '../services/interfaces/catedratico.service.interface';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/catedraticos')
 export class CatedraticoController {
   constructor(private catedraticoService: CatedraticoServiceInterface) {}
+  // Sin permiso de módulo: recepción también consulta este listado como referencia.
   @GET()
   public async obtenerCatedraticos(req: any, res: any) {
     try {
@@ -30,6 +32,7 @@ export class CatedraticoController {
   }
   @route('/:idEmpleado/estado')
   @PATCH()
+  @before(requierePermiso('catedraticos', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
   public async actualizarEstadoCatedratico(req: any, res: any) {
     try {
       const idEmpleado = parseInt(req.params.idEmpleado);
@@ -47,6 +50,7 @@ export class CatedraticoController {
   }
   @route('/:idEmpleado/asignaciones')
   @GET()
+  @before(requierePermiso('asignaciones-docente', 'ver'))
   public async obtenerAsignaciones(req: any, res: any) {
     try {
       const idEmpleado = parseInt(req.params.idEmpleado);
@@ -59,6 +63,7 @@ export class CatedraticoController {
   }
   @route('/:idEmpleado/asignaciones/grado')
   @POST()
+  @before(requierePermiso('asignaciones-docente', 'crear'))
   public async asignarGradoCompleto(req: any, res: any) {
     try {
       const idEmpleado = parseInt(req.params.idEmpleado);
@@ -76,6 +81,7 @@ export class CatedraticoController {
   }
   @route('/:idEmpleado/asignaciones/materia')
   @POST()
+  @before(requierePermiso('asignaciones-docente', 'crear'))
   public async asignarMateriaATodosLosGrados(req: any, res: any) {
     try {
       const idEmpleado = parseInt(req.params.idEmpleado);

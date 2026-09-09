@@ -1,11 +1,13 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { PlanillaServiceInterface } from '../services/interfaces/planilla.service.interface';
 import { Planilla } from '../services/repositories/domain/planilla';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/planillas')
 export class PlanillaController {
   constructor(private planillaService: PlanillaServiceInterface) {}
   @GET()
+  @before(requierePermiso('salarios', 'ver'))
   public async obtenerPlanillas(req: any, res: any) {
     try {
       const planillas = await this.planillaService.obtenerPlanillas();
@@ -16,6 +18,7 @@ export class PlanillaController {
   }
   @route('/:id')
   @GET()
+  @before(requierePermiso('salarios', 'ver'))
   public async obtenerPlanillaPorId(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -30,6 +33,7 @@ export class PlanillaController {
     }
   }
   @POST()
+  @before(requierePermiso('salarios', 'crear'))
   public async crearPlanilla(req: any, res: any) {
     try {
       const { id_ciclo, mes, anio, fecha_pago } = req.body;
@@ -46,6 +50,7 @@ export class PlanillaController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('salarios', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
   public async actualizarEstadoPlanilla(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

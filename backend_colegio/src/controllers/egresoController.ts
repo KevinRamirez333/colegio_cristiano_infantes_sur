@@ -1,11 +1,13 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { EgresoServiceInterface } from '../services/interfaces/egreso.service.interface';
 import { Egreso } from '../services/repositories/domain/egreso';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/egresos')
 export class EgresoController {
   constructor(private egresoService: EgresoServiceInterface) {}
   @GET()
+  @before(requierePermiso('Egresos', 'ver'))
   public async obtenerEgresos(req: any, res: any) {
     try {
       const egresos = await this.egresoService.obtenerEgresos();
@@ -16,6 +18,7 @@ export class EgresoController {
   }
   @route('/:id')
   @GET()
+  @before(requierePermiso('Egresos', 'ver'))
   public async obtenerEgresoPorId(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -31,6 +34,7 @@ export class EgresoController {
     }
   }
   @POST()
+  @before(requierePermiso('Egresos', 'crear'))
   public async crearEgreso(req: any, res: any) {
     try {
       const { id_tipo_egreso, fecha, descripcion, monto } = req.body;
@@ -48,6 +52,7 @@ export class EgresoController {
   }
   @route('/:id/anular')
   @PATCH()
+  @before(requierePermiso('Egresos', 'anular'))
   public async anularEgreso(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

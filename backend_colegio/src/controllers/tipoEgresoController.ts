@@ -1,11 +1,13 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { TipoEgresoServiceInterface } from '../services/interfaces/tipoEgreso.service.interface';
 import { TipoEgreso } from '../services/repositories/domain/tipoEgreso';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/tipos-egreso')
 export class TipoEgresoController {
   constructor(private tipoEgresoService: TipoEgresoServiceInterface) {}
   @GET()
+  @before(requierePermiso('Tipos-Egreso', 'ver'))
   public async obtenerTiposEgreso(req: any, res: any) {
     try {
       const tipos = await this.tipoEgresoService.obtenerTiposEgreso();
@@ -16,6 +18,7 @@ export class TipoEgresoController {
   }
   @route('/:id')
   @GET()
+  @before(requierePermiso('Tipos-Egreso', 'ver'))
   public async obtenerTipoEgresoPorId(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -30,6 +33,7 @@ export class TipoEgresoController {
     }
   }
   @POST()
+  @before(requierePermiso('Tipos-Egreso', 'crear'))
   public async crearTipoEgreso(req: any, res: any) {
     try {
       const { nombre } = req.body;
@@ -42,6 +46,7 @@ export class TipoEgresoController {
   }
   @route('/:id')
   @PATCH()
+  @before(requierePermiso('Tipos-Egreso', 'editar'))
   public async actualizarTipoEgreso(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -55,6 +60,7 @@ export class TipoEgresoController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('Tipos-Egreso', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
   public async actualizarEstadoTipoEgreso(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

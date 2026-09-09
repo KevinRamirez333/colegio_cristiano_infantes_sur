@@ -1,10 +1,12 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { PagoActividadServiceInterface } from '../services/interfaces/pagoActividad.service.interface';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/pagos-actividades')
 export class PagoActividadController {
   constructor(private pagoActividadService: PagoActividadServiceInterface) {}
   @GET()
+  @before(requierePermiso('Pago-Actividades', 'ver'))
   public async obtenerPagos(req: any, res: any) {
     try {
       const pagos = await this.pagoActividadService.obtenerPagos();
@@ -15,6 +17,7 @@ export class PagoActividadController {
   }
   @route('/:id')
   @GET()
+  @before(requierePermiso('Pago-Actividades', 'ver'))
   public async obtenerPagoPorId(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -30,6 +33,7 @@ export class PagoActividadController {
     }
   }
   @POST()
+  @before(requierePermiso('Pago-Actividades', 'crear'))
   public async crearPago(req: any, res: any) {
     try {
       const { id_encargado, fecha, detalle } = req.body;
@@ -42,6 +46,7 @@ export class PagoActividadController {
   }
   @route('/:id/anular')
   @PATCH()
+  @before(requierePermiso('Pago-Actividades', 'anular'))
   public async anularPago(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

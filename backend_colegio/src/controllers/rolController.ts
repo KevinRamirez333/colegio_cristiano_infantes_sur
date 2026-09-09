@@ -1,9 +1,11 @@
-import { GET, PATCH, POST, PUT, route } from 'awilix-express';
+import { GET, PATCH, POST, PUT, before, route } from 'awilix-express';
 import { RolService } from '../services/rol.service';
 import { Rol } from '../services/repositories/domain/rol';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 @route('/roles')
 export class RolController {
   constructor(private rolService: RolService) {}
+  // Sin permiso de módulo: usuarios también consulta este listado para su combo de roles.
   @GET()
   public async obtenerTodosRoles(req: any, res: any) {
     try {
@@ -15,6 +17,7 @@ export class RolController {
   }
   @route('/:id')
   @GET()
+  @before(requierePermiso('roles', 'ver'))
   public async obtenerRolPorId(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -25,6 +28,7 @@ export class RolController {
     }
   }
   @POST()
+  @before(requierePermiso('roles', 'crear'))
   public async crearRol(req: any, res: any) {
     try {
       const rol = req.body;
@@ -36,6 +40,7 @@ export class RolController {
   }
   @route('/:id')
   @PATCH()
+  @before(requierePermiso('roles', 'editar'))
   public async actualizarRol(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -49,6 +54,7 @@ export class RolController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('roles', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
   public async actualizarEstadoRol(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -66,6 +72,7 @@ export class RolController {
   }
   @route('/:id/permisos')
   @GET()
+  @before(requierePermiso('roles', 'gestionar-permisos'))
   public async obtenerPermisosDeRol(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -77,6 +84,7 @@ export class RolController {
   }
   @route('/:id/permisos')
   @PUT()
+  @before(requierePermiso('roles', 'gestionar-permisos'))
   public async asignarPermisosARol(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

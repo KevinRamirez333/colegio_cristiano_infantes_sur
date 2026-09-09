@@ -1,11 +1,13 @@
-import { GET, PATCH, POST, route } from 'awilix-express';
+import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { NivelEducativoServiceInterface } from '../services/interfaces/nivelEducativo.service.interface';
 import { NivelEducativo } from '../services/repositories/domain/nivelEducativo';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/niveles-educativos')
 export class NivelEducativoController {
   constructor(private nivelEducativoService: NivelEducativoServiceInterface) {}
   @GET()
+  @before(requierePermiso('nivel-educativo', 'ver'))
   public async obtenerNiveles(req: any, res: any) {
     try {
       const niveles = await this.nivelEducativoService.obtenerNiveles();
@@ -16,6 +18,7 @@ export class NivelEducativoController {
   }
   @route('/:id')
   @GET()
+  @before(requierePermiso('nivel-educativo', 'ver'))
   public async obtenerNivelPorId(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -30,6 +33,7 @@ export class NivelEducativoController {
     }
   }
   @POST()
+  @before(requierePermiso('nivel-educativo', 'crear'))
   public async crearNivel(req: any, res: any) {
     try {
       const { nombre, monto_mensual } = req.body;
@@ -45,6 +49,7 @@ export class NivelEducativoController {
   }
   @route('/:id')
   @PATCH()
+  @before(requierePermiso('nivel-educativo', 'editar'))
   public async actualizarNivel(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -65,6 +70,7 @@ export class NivelEducativoController {
 
   @route('/:id/historial-precio')
   @GET()
+  @before(requierePermiso('nivel-educativo', 'ver'))
   public async obtenerHistorialPrecio(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
@@ -77,6 +83,7 @@ export class NivelEducativoController {
   }
   @route('/:id/estado')
   @PATCH()
+  @before(requierePermiso('nivel-educativo', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
   public async actualizarEstadoNivel(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
