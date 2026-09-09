@@ -34,7 +34,7 @@ const props = withDefaults(
     // decide cuántas filas de ese resultado se muestran por página.
     itemsPorPagina?: number;
   }>(),
-  { itemsPorPagina: 10 },
+  { itemsPorPagina: 7 },
 );
 
 const etiquetaActivos = props.etiquetaActivos ?? 'Activos';

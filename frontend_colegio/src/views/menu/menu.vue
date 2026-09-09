@@ -79,6 +79,8 @@ const rutaPorClave: Record<string, string> = {
   'pago-libros': 'gestion-pago-libros',
   'pago-mensualidades': 'gestion-pago-mensualidad',
   'control-mensualidades': 'gestion-control-mensualidades',
+  'tipos-egreso': 'gestion-tipos-egreso',
+  'control-egresos': 'gestion-egresos',
   paquetes: 'gestion-paquetes',
   'ciclo-escolar': 'gestion-ciclo-escolar',
   salarios: 'gestion-salarios',
@@ -105,6 +107,7 @@ const permisoModuloPorClave: Record<string, string> = {
   'precios-inscripcion': 'precios-inscripcion',
   'pago-mensualidades': 'pago-mensualidades',
   'control-mensualidades': 'control-mensualidades',
+  'control-egresos': 'Egresos',
   'padres-encargados': 'encargados',
   'tipos-documento': 'tipos-de-documento',
   'recepcion-documentos': 'recepcion-de-documentos',
@@ -251,7 +254,15 @@ const seccionesMenu: SeccionMenu[] = [
       },
       { clave: 'pago-uniformes', texto: 'Pago de uniformes', icono: 'bi-bag' },
       { clave: 'pago-actividades', texto: 'Pago de actividades', icono: 'bi-ticket-perforated' },
-      { clave: 'egresos', texto: 'Gestión de egresos', icono: 'bi-box-arrow-up-right' },
+      {
+        clave: 'egresos-grupo',
+        texto: 'Gestión de egresos',
+        icono: 'bi-box-arrow-up-right',
+        subenlaces: [
+          { clave: 'tipos-egreso', texto: 'Tipos de egreso', icono: 'bi-tags' },
+          { clave: 'control-egresos', texto: 'Control de egresos', icono: 'bi-cash-stack' },
+        ],
+      },
     ],
   },
   {

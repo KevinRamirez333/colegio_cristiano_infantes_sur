@@ -924,6 +924,29 @@ select r.id_rol, p.id_permiso
 from roles r
 join permisos p on p.modulo in ('Cargos', 'Tipos de Empleado', 'Empleados')
 where r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos: módulos Tipos-Egreso y Egresos
+-- Nota: se usa 'Tipos-Egreso' con guion (no 'Tipos de Empleado' con espacio)
+-- a propósito, para evitar la inconsistencia que existe en tipos-de-empleado
+-- (permisosService.ts del frontend solo hace trim().toLowerCase(), no quita espacios).
+-- ================================================
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('TIPOS_EGRESO.VER', 'Tipos-Egreso', 'Ver', 'Ver_TiposEgreso', 'Permite ver el listado de tipos de egreso.'),
+('TIPOS_EGRESO.CREAR', 'Tipos-Egreso', 'Crear', 'Crear_TiposEgreso', 'Permite crear tipos de egreso.'),
+('TIPOS_EGRESO.EDITAR', 'Tipos-Egreso', 'Editar', 'Editar_TiposEgreso', 'Permite editar tipos de egreso.'),
+('TIPOS_EGRESO.ACTIVAR', 'Tipos-Egreso', 'Activar', 'Activar_TiposEgreso', 'Permite activar tipos de egreso.'),
+('TIPOS_EGRESO.DESACTIVAR', 'Tipos-Egreso', 'Desactivar', 'Desactivar_TiposEgreso', 'Permite desactivar tipos de egreso.'),
+('EGRESOS.VER', 'Egresos', 'Ver', 'Ver_Egresos', 'Permite ver el listado de egresos.'),
+('EGRESOS.CREAR', 'Egresos', 'Crear', 'Crear_Egresos', 'Permite crear egresos.'),
+('EGRESOS.ANULAR', 'Egresos', 'Anular', 'Anular_Egresos', 'Permite anular egresos.');
+
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo in ('Tipos-Egreso', 'Egresos')
+where r.nombre = 'ADMINISTRADOR';
+
 insert into empleados (id_tipo, id_cargo,nombre, apellido,dpi,nit,fecha_ingreso,salario_base) values
 (1,1,'Kevin', 'Ramirez', '3209506460502', '111037338', '2026-06-29', '3500');
 

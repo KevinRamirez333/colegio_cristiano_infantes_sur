@@ -1,0 +1,294 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import api from '@/services/api';
+import permisosService from '@/services/permisos.service';
+import AvisoExito from '@/components/alertas/AvisoExito.vue';
+import AvisoError from '@/components/alertas/AvisoError.vue';
+import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
+import TablaListado from '@/components/tablas/TablaListado.vue';
+import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import CrearEgreso from './CrearEgreso.vue';
+import type { DatosNuevoEgreso, Egreso, TipoEgresoOpcion } from './tipos';
+import { abrirModal } from '@/utils/modal';
+import { formatearFecha } from '@/utils/formatearFecha';
+import { NOMBRES_MESES } from '@/utils/meses';
+
+const MODULO = 'Egresos';
+
+const egresos = ref<Egreso[]>([]);
+const cargando = ref(false);
+const error = ref('');
+
+async function cargarEgresos() {
+  cargando.value = true;
+  error.value = '';
+
+  try {
+    const response = await api.get('/egresos');
+    egresos.value = response.data;
+  } catch (err) {
+    error.value = 'No se pudieron cargar los egresos';
+  } finally {
+    cargando.value = false;
+  }
+}
+
+// Catálogo para el modal de creación. Si falla, ese modal queda con la lista
+// vacía pero el resto de la pantalla (listado, anular) sigue funcionando normal.
+const catalogoTiposEgreso = ref<TipoEgresoOpcion[]>([]);
+
+async function cargarCatalogoTiposEgreso() {
+  try {
+    const response = await api.get('/tipos-egreso');
+    catalogoTiposEgreso.value = response.data.filter((t: TipoEgresoOpcion) => t.estado === 'activo');
+  } catch {
+    catalogoTiposEgreso.value = [];
+  }
+}
+
+onMounted(() => {
+  if (permisosService.puede(MODULO, 'ver')) {
+    cargarEgresos();
+  }
+  if (permisosService.puede(MODULO, 'crear')) {
+    cargarCatalogoTiposEgreso();
+  }
+});
+
+const busqueda = ref('');
+const filtroEstado = ref('');
+const filtroMes = ref('');
+
+// El mes se extrae directamente del string 'YYYY-MM-DD' (sin pasar por Date) para no
+// arrastrar el mismo problema de zona horaria que formatearFecha ya evita en otras pantallas.
+function mesDeFecha(fecha: string): number {
+  return Number(String(fecha).split('-')[1]);
+}
+
+const egresosFiltrados = computed(() =>
+  egresos.value.filter((e) => {
+    const coincideTexto = e.tipo_egreso.toLowerCase().includes(busqueda.value.toLowerCase());
+    const coincideEstado = !filtroEstado.value || e.estado === filtroEstado.value;
+    const coincideMes = !filtroMes.value || mesDeFecha(e.fecha) === Number(filtroMes.value);
+    return coincideTexto && coincideEstado && coincideMes;
+  }),
+);
+
+const totalActivos = computed(() => egresos.value.filter((e) => e.estado === 'activo').length);
+const totalInactivos = computed(() => egresos.value.filter((e) => e.estado === 'inactivo').length);
+
+const tarjetasEstadisticas = computed(() => [
+  { etiqueta: 'Egresos Activos', valor: totalActivos.value, icono: 'bi-check-circle', clase: 'bg-success-subtle text-success' },
+  { etiqueta: 'Egresos Anulados', valor: totalInactivos.value, icono: 'bi-slash-circle', clase: 'bg-danger-subtle text-danger' },
+  { etiqueta: 'Total de Egresos', valor: egresos.value.length, icono: 'bi-cash-stack', clase: 'bg-warning-subtle text-warning-emphasis' },
+]);
+
+const refCrearEgreso = ref<InstanceType<typeof CrearEgreso> | null>(null);
+const guardandoCreacion = ref(false);
+const errorCreacion = ref<string | null>(null);
+const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
+
+async function onGuardarEgreso(datos: DatosNuevoEgreso) {
+  errorCreacion.value = null;
+  guardandoCreacion.value = true;
+
+  try {
+    await api.post('/egresos', datos);
+    refCrearEgreso.value?.cerrar();
+    await cargarEgresos();
+    refAvisoExito.value?.mostrar('Egreso registrado correctamente');
+  } catch (err: any) {
+    errorCreacion.value = err.response?.data?.message ?? 'No se pudo registrar el egreso';
+  } finally {
+    guardandoCreacion.value = false;
+  }
+}
+
+const egresoParaAnular = ref<Egreso | null>(null);
+const anulando = ref(false);
+const refConfirmarAnulacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+
+function solicitarAnulacion(egreso: Egreso) {
+  egresoParaAnular.value = egreso;
+  abrirModal('modalConfirmarAnulacionEgreso');
+}
+
+async function confirmarAnulacion() {
+  if (!egresoParaAnular.value) return;
+
+  anulando.value = true;
+  error.value = '';
+  try {
+    await api.patch(`/egresos/${egresoParaAnular.value.id_egreso}/anular`);
+    await cargarEgresos();
+    refAvisoExito.value?.mostrar('Egreso anulado correctamente');
+    refConfirmarAnulacion.value?.cerrar();
+  } catch (err) {
+    error.value = 'No se pudo anular el egreso';
+  } finally {
+    anulando.value = false;
+  }
+}
+</script>
+
+<template>
+  <div class="pagina-egresos min-vh-100 bg-light">
+    <AvisoExito ref="refAvisoExito" />
+
+    <div class="container-fluid p-4">
+      <div class="mb-4">
+        <h1 class="fuente-marca fs-4 text-dark mb-1">Control de Egresos</h1>
+        <p class="text-secondary mb-0">Registrar y anular los egresos del colegio.</p>
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div v-if="permisosService.puede(MODULO, 'ver')" class="d-flex flex-wrap gap-2">
+          <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por tipo de egreso…" />
+          <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
+            <option value="">Todos los estados</option>
+            <option value="activo">Activos</option>
+            <option value="inactivo">Anulados</option>
+          </select>
+          <select v-model="filtroMes" class="form-select" style="max-width: 180px">
+            <option value="">Todos los meses</option>
+            <option v-for="(nombreMes, indice) in NOMBRES_MESES" :key="indice" :value="indice + 1">
+              {{ nombreMes }}
+            </option>
+          </select>
+        </div>
+        <button
+          v-if="permisosService.puede(MODULO, 'crear')"
+          type="button"
+          class="btn btn-primary"
+          @click="abrirModal('modalCrearEgreso')"
+        >
+          <i class="bi bi-plus-lg me-1"></i>Registrar Egreso
+        </button>
+      </div>
+
+      <AvisoError :mensaje="error" variante="pagina" />
+
+      <div v-if="!permisosService.puede(MODULO, 'ver')" class="alert alert-secondary">
+        No tienes permiso para ver el listado de egresos.
+      </div>
+
+      <template v-else>
+      <TarjetasEstadisticas :tarjetas="tarjetasEstadisticas" />
+
+      <TablaListado
+        :items="egresosFiltrados"
+        :cargando="cargando"
+        :cantidad-columnas="6"
+        nombre-entidad-plural="egresos"
+        :total-sin-filtrar="egresos.length"
+        :total-activos="totalActivos"
+        :total-inactivos="totalInactivos"
+        etiqueta-inactivos="Anulados"
+      >
+        <template #encabezado>
+          <tr>
+            <th>Fecha</th>
+            <th>Tipo de Egreso</th>
+            <th>Descripción</th>
+            <th class="text-end">Monto</th>
+            <th>Estado</th>
+            <th class="text-center">Acciones</th>
+          </tr>
+        </template>
+        <template #fila="{ item: egreso }">
+          <tr>
+            <td>{{ formatearFecha(egreso.fecha) }}</td>
+            <td class="fw-semibold text-dark text-capitalize">{{ egreso.tipo_egreso }}</td>
+            <td>{{ egreso.descripcion || '—' }}</td>
+            <td class="text-end">Q{{ Number(egreso.monto).toFixed(2) }}</td>
+            <td>
+              <span
+                class="badge rounded-pill"
+                :class="egreso.estado === 'activo' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
+              >
+                {{ egreso.estado === 'activo' ? 'ACTIVO' : 'ANULADO' }}
+              </span>
+            </td>
+            <td class="text-center">
+              <div class="btn-group" role="group">
+                <button
+                  v-if="egreso.estado === 'activo' && permisosService.puede(MODULO, 'anular')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Anular"
+                  @click="solicitarAnulacion(egreso)"
+                >
+                  <i class="bi bi-slash-circle"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </template>
+      </TablaListado>
+      </template>
+    </div>
+
+    <CrearEgreso
+      ref="refCrearEgreso"
+      :tipos-egreso="catalogoTiposEgreso"
+      :guardando="guardandoCreacion"
+      :error="errorCreacion"
+      @guardar="onGuardarEgreso"
+    />
+
+    <ModalConfirmacion
+      id="modalConfirmarAnulacionEgreso"
+      ref="refConfirmarAnulacion"
+      icono="bi-slash-circle"
+      titulo="Anular Egreso"
+      :mensaje="`¿Deseas anular el egreso de &quot;${egresoParaAnular?.tipo_egreso ?? ''}&quot; por Q${Number(egresoParaAnular?.monto ?? 0).toFixed(2)}? Esta acción no se puede deshacer.`"
+      texto-confirmar="Anular Egreso"
+      texto-confirmando="Anulando…"
+      variante="peligro"
+      :confirmando="anulando"
+      @confirmar="confirmarAnulacion"
+    />
+  </div>
+</template>
+
+<style scoped>
+/* La paleta institucional (--bs-primary/--bs-dark/etc.) ya no se redeclara
+   aquí: vive una sola vez en src/assets/tema.css (:root) y se hereda. */
+.pagina-egresos {
+  font-family: 'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #1f2937;
+}
+
+.fuente-marca {
+  font-family: Merriweather, Georgia, serif;
+}
+
+.pagina-egresos .btn-primary {
+  --bs-btn-bg: var(--bs-primary);
+  --bs-btn-border-color: var(--bs-primary);
+  --bs-btn-hover-bg: var(--bs-dark);
+  --bs-btn-hover-border-color: var(--bs-dark);
+}
+
+.pagina-egresos .btn-outline-secondary {
+  --bs-btn-color: var(--bs-dark);
+  --bs-btn-hover-bg: var(--bs-dark);
+  --bs-btn-hover-border-color: var(--bs-dark);
+}
+
+.pagina-egresos .form-control:focus,
+.pagina-egresos .form-select:focus {
+  border-color: var(--bs-primary);
+  box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.15);
+}
+
+.pagina-egresos thead th {
+  background: var(--bs-dark);
+  color: #fff;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: none;
+}
+</style>

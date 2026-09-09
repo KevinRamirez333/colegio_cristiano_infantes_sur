@@ -20,6 +20,8 @@ import GestionLibro from '@/views/gestionLibros/GestionLibro.vue';
 import GestionUniforme from '@/views/gestionUniformes/GestionUniforme.vue';
 import GestionPagoUniforme from '@/views/gestionPagoUniformes/GestionPagoUniforme.vue';
 import GestionPagoActividad from '@/views/gestionPagoActividades/GestionPagoActividad.vue';
+import GestionTipoEgreso from '@/views/gestionTipoEgreso/GestionTipoEgreso.vue';
+import GestionEgreso from '@/views/gestionEgresos/GestionEgreso.vue';
 import GestionPagoInscripcion from '@/views/gestionPagoInscripciones/GestionPagoInscripcion.vue';
 import GestionPagoLibro from '@/views/gestionPagoLibros/GestionPagoLibro.vue';
 import GestionPagoMensualidad from '@/views/gestionPagoMensualidad/GestionPagoMensualidad.vue';
@@ -163,6 +165,18 @@ const router = createRouter({
           name: 'gestion-pago-actividades',
           component: GestionPagoActividad,
           meta: { clave: 'pago-actividades', permisoModulo: 'pago-actividades' },
+        },
+        {
+          path: 'gestion-tipos-egreso',
+          name: 'gestion-tipos-egreso',
+          component: GestionTipoEgreso,
+          meta: { clave: 'tipos-egreso', permisoModulo: 'Tipos-Egreso' },
+        },
+        {
+          path: 'gestion-egresos',
+          name: 'gestion-egresos',
+          component: GestionEgreso,
+          meta: { clave: 'control-egresos', permisoModulo: 'Egresos' },
         },
         {
           path: 'gestion-pago-inscripciones',
