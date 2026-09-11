@@ -47,61 +47,61 @@ export class IngresoVentaUniformeReporte {
     // ===== HEADER INSTITUCIONAL =====
     const rutaLogo = resolverRutaLogo();
     if (fs.existsSync(rutaLogo)) {
-      doc.image(rutaLogo, 50, 35, { width: 55 });
+      doc.image(rutaLogo, 50, 30, { width: 85 });
     }
 
     doc
-      .fontSize(14)
+      .fontSize(15)
       .fillColor(COLOR_TITULO)
       .font('Helvetica-Bold')
-      .text(NOMBRE_COLEGIO, 115, 42);
+      .text(NOMBRE_COLEGIO, 150, 48);
 
     doc
       .fontSize(9)
       .fillColor('#666')
       .font('Helvetica')
-      .text('Escuintla, Guatemala', 115, 60);
+      .text('Escuintla, Guatemala', 150, 68);
 
     // ===== TITULO =====
     doc
       .fontSize(18)
       .fillColor(COLOR_TITULO)
       .font('Helvetica-Bold')
-      .text('Reporte de Ingresos por Venta de Uniformes', 0, 105, { align: 'center' });
+      .text('Reporte de Ingresos por Venta de Uniformes', 0, 125, { align: 'center' });
 
     doc
       .strokeColor(COLOR_TITULO)
       .lineWidth(2)
-      .moveTo(50, 140)
-      .lineTo(550, 140)
+      .moveTo(50, 160)
+      .lineTo(550, 160)
       .stroke();
 
     // ===== DATOS DE LA CONSULTA =====
     doc.fillColor('#000').fontSize(10);
 
-    doc.font('Helvetica-Bold').text('Desde:', 50, 155);
-    doc.font('Helvetica').text(formatearFecha(fechaInicio), 95, 155);
+    doc.font('Helvetica-Bold').text('Desde:', 50, 175);
+    doc.font('Helvetica').text(formatearFecha(fechaInicio), 95, 175);
 
-    doc.font('Helvetica-Bold').text('Hasta:', 220, 155);
-    doc.font('Helvetica').text(formatearFecha(fechaFin), 265, 155);
+    doc.font('Helvetica-Bold').text('Hasta:', 220, 175);
+    doc.font('Helvetica').text(formatearFecha(fechaFin), 265, 175);
 
-    doc.font('Helvetica-Bold').text('Ciclo:', 390, 155);
+    doc.font('Helvetica-Bold').text('Ciclo:', 390, 175);
     doc
       .font('Helvetica')
       .text(
         `${datos.ciclo.anio}${datos.ciclo.descripcion ? ' - ' + datos.ciclo.descripcion : ''}`,
         425,
-        155,
+        175,
       );
 
     doc
       .fontSize(9)
       .fillColor('#666')
-      .text(`Generado el: ${fechaGeneracionCliente}`, 50, 175);
+      .text(`Generado el: ${fechaGeneracionCliente}`, 50, 195);
 
     doc.fillColor('#000');
 
-    let y = 205;
+    let y = 225;
 
     // ===== RESUMEN POR UNIFORME =====
     doc.fontSize(13).font('Helvetica-Bold').text('Resumen por uniforme', 50, y);
@@ -136,44 +136,6 @@ export class IngresoVentaUniformeReporte {
       y += 8;
       doc.font('Helvetica-Bold');
       doc.text('Total general', 50, y, { width: 230 });
-      doc.text(`Q${formatearMoneda(datos.totalGeneral)}`, 420, y, { width: 130, align: 'right' });
-      y += 26;
-    }
-
-    // ===== DETALLE DE PAGOS =====
-    y = asegurarEspacio(doc, y, 70);
-    doc.fontSize(13).fillColor('#000').font('Helvetica-Bold').text('Detalle de pagos', 50, y);
-    y += 20;
-    doc.strokeColor(COLOR_LINEA).lineWidth(1).moveTo(50, y).lineTo(550, y).stroke();
-    y += 10;
-
-    doc.fontSize(10).font('Helvetica-Bold');
-    doc.text('Fecha', 50, y);
-    doc.text('Encargado', 150, y, { width: 270 });
-    doc.text('Total', 420, y, { width: 130, align: 'right' });
-    y += 16;
-    doc.strokeColor(COLOR_LINEA).moveTo(50, y).lineTo(550, y).stroke();
-    y += 8;
-
-    if (datos.pagos.length === 0) {
-      doc.fontSize(10).font('Helvetica').fillColor('#666');
-      doc.text('Sin pagos registrados en el rango seleccionado', 50, y);
-      y += 20;
-    } else {
-      doc.font('Helvetica');
-      for (const pago of datos.pagos) {
-        y = asegurarEspacio(doc, y);
-        doc.fontSize(10).fillColor('#000');
-        doc.text(formatearFecha(pago.fecha), 50, y);
-        doc.text(pago.encargado ?? '', 150, y, { width: 270 });
-        doc.text(`Q${formatearMoneda(pago.total ?? 0)}`, 420, y, { width: 130, align: 'right' });
-        y += 18;
-      }
-      y = asegurarEspacio(doc, y);
-      doc.strokeColor(COLOR_LINEA).moveTo(50, y).lineTo(550, y).stroke();
-      y += 8;
-      doc.font('Helvetica-Bold');
-      doc.text('Total general', 50, y, { width: 270 });
       doc.text(`Q${formatearMoneda(datos.totalGeneral)}`, 420, y, { width: 130, align: 'right' });
       y += 26;
     }
