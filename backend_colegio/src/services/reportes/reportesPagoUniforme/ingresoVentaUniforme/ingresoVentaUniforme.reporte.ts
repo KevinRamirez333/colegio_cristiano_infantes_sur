@@ -148,12 +148,7 @@ export class IngresoVentaUniformeReporte {
     doc.text(`${formatearFecha(fechaInicio)} al ${formatearFecha(fechaFin)}`, MARGEN_IZQ, 212, {
       width: 150,
     });
-    doc.text(
-      `${datos.ciclo.anio}${datos.ciclo.descripcion ? ' - ' + datos.ciclo.descripcion : ''}`,
-      230,
-      212,
-      { width: 130 },
-    );
+    doc.text(String(datos.ciclo.anio), 230, 212, { width: 130 });
     doc.text(fechaGeneracionCliente, 380, 212, { width: 152 });
 
     let y = 247;
