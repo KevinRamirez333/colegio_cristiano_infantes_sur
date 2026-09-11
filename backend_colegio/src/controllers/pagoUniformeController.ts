@@ -1,10 +1,14 @@
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { PagoUniformeServiceInterface } from '../services/interfaces/pagoUniforme.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { IngresoVentaUniformeReporte } from '../services/reportes/reportesPagoUniforme/ingresoVentaUniforme/ingresoVentaUniforme.reporte';
 
 @route('/pagos-uniformes')
 export class PagoUniformeController {
-  constructor(private pagoUniformeService: PagoUniformeServiceInterface) {}
+  constructor(
+    private pagoUniformeService: PagoUniformeServiceInterface,
+    private ingresoVentaUniformeReporte: IngresoVentaUniformeReporte,
+  ) {}
   @GET()
   @before(requierePermiso('Pago-Uniformes', 'ver'))
   public async obtenerPagos(req: any, res: any) {
@@ -13,6 +17,29 @@ export class PagoUniformeController {
       res.status(200).send(pagos);
     } catch (error) {
       res.status(500).send({ message: 'Error al obtener los pagos de uniformes' });
+    }
+  }
+  @route('/reportes/ingresos')
+  @GET()
+  @before(requierePermiso('Pago-Uniformes', 'Reporte-Ingresos'))
+  public async generarReporte(req: any, res: any) {
+    try {
+      const { fechaInicio, fechaFin, idCiclo, fechaGeneracion } = req.query;
+      const { doc, nombreArchivo } = await this.ingresoVentaUniformeReporte.generarReporte(
+        String(fechaInicio),
+        String(fechaFin),
+        Number(idCiclo),
+        String(fechaGeneracion),
+      );
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+
+      doc.pipe(res);
+      doc.end();
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
     }
   }
   @route('/:id')

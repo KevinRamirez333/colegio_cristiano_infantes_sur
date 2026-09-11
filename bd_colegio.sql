@@ -1988,3 +1988,21 @@ JOIN permisos p ON p.codigo IN (
   'CONTROL_MENSUALIDADES.VER'
 )
 WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos (2026-09-10): módulo Pago-Uniformes (reporte de ingresos)
+-- ================================================
+-- Reporte PDF de ingresos por venta de uniformes (GET
+-- /pagos-uniformes/reportes/ingresos). Reutiliza el módulo 'Pago-Uniformes'
+-- ya existente (línea ~1210) y agrega la acción 'Reporte-Ingresos', separada
+-- de 'Ver' porque es una operación distinta: genera un PDF agregado
+-- (resumen por uniforme + detalle de pagos del rango/ciclo consultado), no
+-- el listado/detalle de pagos individuales.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('PAGO_UNIFORMES.REPORTE_INGRESOS', 'Pago-Uniformes', 'Reporte-Ingresos', 'ReporteIngresos_PagoUniformes',
+ 'Permite generar el reporte PDF de ingresos por venta de uniformes.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo = 'PAGO_UNIFORMES.REPORTE_INGRESOS'
+WHERE r.nombre = 'ADMINISTRADOR';

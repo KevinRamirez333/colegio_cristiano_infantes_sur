@@ -1,4 +1,5 @@
 import { PagoUniforme, PagoUniformeConDetalle } from '../repositories/domain/pagoUniforme';
+import { DatosReportePagosUniformes } from './reportes/reportesPagoUniforme/ingresoVentaUniforme/datosReportePagosUniformes';
 
 export interface LineaPagoUniforme {
   id_uniforme: number;
@@ -11,4 +12,5 @@ export interface PagoUniformeServiceInterface {
   obtenerPagos(): Promise<PagoUniforme[]>;
   obtenerPagoConDetalle(id: number): Promise<PagoUniformeConDetalle | null>;
   anularPago(id: number): Promise<void>;
+  generarDatosReporte(fechaInicio: string, fechaFin: string, idCiclo: number): Promise<DatosReportePagosUniformes>;
 }

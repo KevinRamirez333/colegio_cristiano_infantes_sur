@@ -2,6 +2,8 @@ import {
   PagoUniformeServiceInterface,
   LineaPagoUniforme,
 } from './interfaces/pagoUniforme.service.interface';
+import { DatosReportePagosUniformes } from './interfaces/reportes/reportesPagoUniforme/ingresoVentaUniforme/datosReportePagosUniformes';
+import { ResumenUniformeReporte } from './interfaces/reportes/reportesPagoUniforme/ingresoVentaUniforme/resumenUniformeReporte';
 import { PagoUniformeRepository } from './repositories/pagoUniforme.repository';
 import { EncargadoRepository } from './repositories/encargado.repository';
 import { UniformeRepository } from './repositories/uniforme.repository';
@@ -118,5 +120,51 @@ export class PagoUniformeService implements PagoUniformeServiceInterface {
       throw new Error('Este pago ya fue anulado.');
     }
     await this.pagoUniformeRepository.anularPago(id);
+  }
+
+  async generarDatosReporte(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<DatosReportePagosUniformes> {
+    if (!fechaInicio) {
+      throw new Error('La fecha de inicio es requerida');
+    }
+    if (!fechaFin) {
+      throw new Error('La fecha de fin es requerida');
+    }
+    if (fechaInicio > fechaFin) {
+      throw new Error('La fecha de inicio no puede ser mayor a la fecha de fin');
+    }
+    if (!idCiclo) {
+      throw new Error('El ciclo escolar es requerido');
+    }
+
+    const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
+    if (!ciclo) {
+      throw new Error('Ciclo escolar no encontrado');
+    }
+
+    const pagos = await this.pagoUniformeRepository.obtenerPagosParaReporte(fechaInicio, fechaFin, idCiclo);
+
+    const resumenPorUniforme = new Map<string, ResumenUniformeReporte>();
+    for (const pago of pagos) {
+      for (const linea of pago.detalle) {
+        const nombre = linea.uniforme ?? 'Uniforme';
+        const acumulado = resumenPorUniforme.get(nombre) ?? { nombre, cantidad: 0, monto: 0 };
+        acumulado.cantidad += linea.cantidad;
+        acumulado.monto += Number(linea.subtotal ?? 0);
+        resumenPorUniforme.set(nombre, acumulado);
+      }
+    }
+
+    const totalGeneral = pagos.reduce((acumulado, pago) => acumulado + Number(pago.total ?? 0), 0);
+
+    return {
+      pagos,
+      resumenPorUniforme: Array.from(resumenPorUniforme.values()),
+      totalGeneral,
+      ciclo,
+    };
   }
 }

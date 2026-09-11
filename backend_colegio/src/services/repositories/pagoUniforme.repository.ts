@@ -7,4 +7,5 @@ export interface PagoUniformeRepository {
   obtenerPagoPorId(id: number): Promise<PagoUniforme | null>;
   obtenerPagoConDetalle(id: number): Promise<PagoUniformeConDetalle | null>;
   anularPago(id: number): Promise<void>;
+  obtenerPagosParaReporte(fechaInicio: string, fechaFin: string, idCiclo: number): Promise<PagoUniformeConDetalle[]>;
 }

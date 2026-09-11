@@ -107,6 +107,44 @@ export class PagoUniformeRepositoryMySQL implements PagoUniformeRepository {
     return { ...(filasCabecera[0] as PagoUniforme), detalle };
   }
 
+  async obtenerPagosParaReporte(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<PagoUniformeConDetalle[]> {
+    const queryCabecera = `${QUERY_CABECERA}
+      WHERE p.estado = 1 AND p.id_ciclo = ? AND p.fecha BETWEEN ? AND ?
+      ORDER BY p.fecha ASC, p.id_pago ASC`;
+    const [cabeceras]: any = await connector.query(queryCabecera, [idCiclo, fechaInicio, fechaFin]);
+    if (cabeceras.length === 0) {
+      return [];
+    }
+
+    const idsPago = cabeceras.map((cabecera: PagoUniforme) => cabecera.id_pago);
+    const queryDetalle = `SELECT d.id_detalle, d.id_pago, d.id_uniforme, d.id_alumno, d.cantidad,
+      d.precio_unitario, d.subtotal,
+      u.nombre AS uniforme,
+      CONCAT(a.nombre, ' ', a.apellido) AS alumno
+      FROM detalle_pago_uniforme d
+      INNER JOIN uniformes u ON u.id_uniforme = d.id_uniforme
+      INNER JOIN alumnos a ON a.id_alumno = d.id_alumno
+      WHERE d.id_pago IN (?)`;
+    const [detalle]: any = await connector.query(queryDetalle, [idsPago]);
+
+    const detallePorPago = new Map<number, DetallePagoUniforme[]>();
+    for (const linea of detalle as DetallePagoUniforme[]) {
+      const idPago = linea.id_pago as number;
+      const lineasDelPago = detallePorPago.get(idPago) ?? [];
+      lineasDelPago.push(linea);
+      detallePorPago.set(idPago, lineasDelPago);
+    }
+
+    return cabeceras.map((cabecera: PagoUniforme) => ({
+      ...cabecera,
+      detalle: detallePorPago.get(cabecera.id_pago as number) ?? [],
+    }));
+  }
+
   async anularPago(id: number): Promise<void> {
     const conexion = await connector.getConnection();
     try {

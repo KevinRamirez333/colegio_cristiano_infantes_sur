@@ -65,3 +65,20 @@ export interface DatosNuevoPagoUniforme {
   fecha: string;
   detalle: { id_uniforme: number; id_alumno: string; cantidad: number }[];
 }
+
+/** Ciclo escolar (GET /ciclo-escolar), usado para elegir el ciclo del reporte de
+ *  ingresos. A diferencia de otros módulos, aquí SÍ se cargan también los ciclos
+ *  cerrados: el reporte debe poder consultar ciclos anteriores, no solo el activo. */
+export interface CicloOpcion {
+  id_ciclo: number;
+  anio: number;
+  descripcion: string | null;
+  estado: 'activo' | 'cerrado';
+}
+
+/** Filtros que arma el modal de reporte para GET /pagos-uniformes/reportes/ingresos. */
+export interface FiltrosReportePagoUniforme {
+  idCiclo: number;
+  fechaInicio: string;
+  fechaFin: string;
+}
