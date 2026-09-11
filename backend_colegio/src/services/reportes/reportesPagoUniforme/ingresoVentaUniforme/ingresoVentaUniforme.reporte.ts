@@ -141,14 +141,14 @@ export class IngresoVentaUniformeReporte {
     // ===== DATOS DE LA CONSULTA =====
     doc.fontSize(8).fillColor(COLOR_GRIS).font('Helvetica-Bold');
     doc.text('PERÍODO', MARGEN_IZQ, 194);
-    doc.text('CICLO ESCOLAR', 230, 194);
+    doc.text('CICLO ESCOLAR', 230, 194, { width: 130, align: 'center' });
     doc.text('FECHA DE GENERACIÓN', 380, 194, { width: 152 });
 
     doc.fontSize(10).fillColor(COLOR_TEXTO).font('Helvetica');
     doc.text(`${formatearFecha(fechaInicio)} al ${formatearFecha(fechaFin)}`, MARGEN_IZQ, 212, {
       width: 150,
     });
-    doc.text(String(datos.ciclo.anio), 230, 212, { width: 130 });
+    doc.text(String(datos.ciclo.anio), 230, 212, { width: 130, align: 'center' });
     doc.text(fechaGeneracionCliente, 380, 212, { width: 152 });
 
     let y = 247;
