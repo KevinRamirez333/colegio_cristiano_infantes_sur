@@ -5,9 +5,18 @@ import { PagoUniformeServiceInterface } from '../../../interfaces/pagoUniforme.s
 import { formatearMoneda } from '../../../../common/utils/formatearMoneda';
 import { formatearFecha } from '../../../../common/utils/formatearFecha';
 
-const NOMBRE_COLEGIO = 'Colegio Cristiano Infantes del Sur';
-const COLOR_TITULO = '#1F3A5F';
-const COLOR_LINEA = '#D6DCE5';
+const NOMBRE_COLEGIO_LINEA1 = 'COLEGIO CRISTIANO';
+const NOMBRE_COLEGIO_LINEA2 = '“INFANTES DEL SUR”';
+const DIRECCION_COLEGIO = 'COLONIA LAS GOLONDRINAS, ESCUINTLA';
+
+const COLOR_TEXTO = '#000000';
+const COLOR_GRIS = '#595959';
+const COLOR_GRIS_CLARO = '#F0F0F0';
+const COLOR_BORDE = '#D0D0D0';
+
+const MARGEN_IZQ = 50;
+const MARGEN_DER = 550;
+const ANCHO_CONTENIDO = MARGEN_DER - MARGEN_IZQ;
 
 function resolverRutaLogo(): string {
   const rutaPorDefecto = path.join(__dirname, '../../../../assets/logo_colegio.jpeg');
@@ -42,115 +51,178 @@ export class IngresoVentaUniformeReporte {
   ): Promise<{ doc: PDFKit.PDFDocument; nombreArchivo: string }> {
     const datos = await this.pagoUniformeService.generarDatosReporte(fechaInicio, fechaFin, idCiclo);
 
-    const doc = new PDFDocument({ margin: 50, size: 'A4' });
+    const unidadesVendidas = datos.resumenPorUniforme.reduce((acc, item) => acc + item.cantidad, 0);
+    const tiposUniforme = datos.resumenPorUniforme.length;
+
+    const doc = new PDFDocument({ margin: MARGEN_IZQ, size: 'A4' });
 
     // ===== HEADER INSTITUCIONAL =====
     const rutaLogo = resolverRutaLogo();
     if (fs.existsSync(rutaLogo)) {
-      doc.image(rutaLogo, 50, 30, { width: 85 });
+      doc.image(rutaLogo, MARGEN_IZQ, 40, { width: 80 });
     }
 
+    const xTextoHeader = MARGEN_IZQ + 95;
+    const anchoTextoHeader = MARGEN_DER - xTextoHeader;
+
     doc
-      .fontSize(15)
-      .fillColor(COLOR_TITULO)
+      .fontSize(12)
+      .fillColor(COLOR_TEXTO)
       .font('Helvetica-Bold')
-      .text(NOMBRE_COLEGIO, 150, 48);
+      .text(NOMBRE_COLEGIO_LINEA1, xTextoHeader, 48, { width: anchoTextoHeader, align: 'center' });
+
+    doc
+      .fontSize(18)
+      .fillColor(COLOR_TEXTO)
+      .font('Helvetica-Bold')
+      .text(NOMBRE_COLEGIO_LINEA2, xTextoHeader, 63, { width: anchoTextoHeader, align: 'center' });
 
     doc
       .fontSize(9)
-      .fillColor('#666')
-      .font('Helvetica')
-      .text('Escuintla, Guatemala', 150, 68);
+      .fillColor(COLOR_TEXTO)
+      .font('Helvetica-Bold')
+      .text(DIRECCION_COLEGIO, xTextoHeader, 90, { width: anchoTextoHeader, align: 'center' });
 
     // ===== TITULO =====
     doc
-      .fontSize(18)
-      .fillColor(COLOR_TITULO)
+      .fontSize(16)
+      .fillColor(COLOR_TEXTO)
       .font('Helvetica-Bold')
-      .text('Reporte de Ingresos por Venta de Uniformes', 0, 125, { align: 'center' });
+      .text('REPORTE DE INGRESOS POR VENTA DE UNIFORMES', MARGEN_IZQ, 135, {
+        width: ANCHO_CONTENIDO,
+      });
 
     doc
-      .strokeColor(COLOR_TITULO)
-      .lineWidth(2)
-      .moveTo(50, 160)
-      .lineTo(550, 160)
+      .fontSize(10)
+      .fillColor(COLOR_GRIS)
+      .font('Helvetica')
+      .text(`Resumen de ventas correspondientes al ciclo escolar ${datos.ciclo.anio}`, MARGEN_IZQ, 158, {
+        width: ANCHO_CONTENIDO,
+        align: 'center',
+      });
+
+    doc
+      .strokeColor(COLOR_TEXTO)
+      .lineWidth(1.5)
+      .moveTo(MARGEN_IZQ, 178)
+      .lineTo(MARGEN_DER, 178)
       .stroke();
 
     // ===== DATOS DE LA CONSULTA =====
-    doc.fillColor('#000').fontSize(10);
+    doc.fontSize(8).fillColor(COLOR_GRIS).font('Helvetica-Bold');
+    doc.text('PERÍODO', MARGEN_IZQ, 190);
+    doc.text('CICLO ESCOLAR', 230, 190);
+    doc.text('FECHA DE GENERACIÓN', 380, 190, { width: 170 });
 
-    doc.font('Helvetica-Bold').text('Desde:', 50, 175);
-    doc.font('Helvetica').text(formatearFecha(fechaInicio), 95, 175);
+    doc.fontSize(10).fillColor(COLOR_TEXTO).font('Helvetica');
+    doc.text(`${formatearFecha(fechaInicio)} al ${formatearFecha(fechaFin)}`, MARGEN_IZQ, 205, {
+      width: 170,
+    });
+    doc.text(
+      `${datos.ciclo.anio}${datos.ciclo.descripcion ? ' - ' + datos.ciclo.descripcion : ''}`,
+      230,
+      205,
+      { width: 140 },
+    );
+    doc.text(fechaGeneracionCliente, 380, 205, { width: 170 });
 
-    doc.font('Helvetica-Bold').text('Hasta:', 220, 175);
-    doc.font('Helvetica').text(formatearFecha(fechaFin), 265, 175);
+    let y = 235;
 
-    doc.font('Helvetica-Bold').text('Ciclo:', 390, 175);
+    // ===== RESUMEN GENERAL =====
+    doc.fontSize(12).fillColor(COLOR_TEXTO).font('Helvetica-Bold').text('RESUMEN GENERAL', MARGEN_IZQ, y);
+    y += 23;
+
+    const anchoColumna = ANCHO_CONTENIDO / 3;
+    const alturaEncabezadoBox = 24;
+    const alturaValorBox = 34;
+    const yBox = y;
+
+    doc.rect(MARGEN_IZQ, yBox, ANCHO_CONTENIDO, alturaEncabezadoBox).fill(COLOR_GRIS_CLARO);
     doc
-      .font('Helvetica')
-      .text(
-        `${datos.ciclo.anio}${datos.ciclo.descripcion ? ' - ' + datos.ciclo.descripcion : ''}`,
-        425,
-        175,
-      );
-
+      .rect(MARGEN_IZQ, yBox, ANCHO_CONTENIDO, alturaEncabezadoBox + alturaValorBox)
+      .strokeColor(COLOR_BORDE)
+      .lineWidth(1)
+      .stroke();
     doc
-      .fontSize(9)
-      .fillColor('#666')
-      .text(`Generado el: ${fechaGeneracionCliente}`, 50, 195);
+      .strokeColor(COLOR_BORDE)
+      .moveTo(MARGEN_IZQ + anchoColumna, yBox)
+      .lineTo(MARGEN_IZQ + anchoColumna, yBox + alturaEncabezadoBox + alturaValorBox)
+      .stroke();
+    doc
+      .moveTo(MARGEN_IZQ + anchoColumna * 2, yBox)
+      .lineTo(MARGEN_IZQ + anchoColumna * 2, yBox + alturaEncabezadoBox + alturaValorBox)
+      .stroke();
 
-    doc.fillColor('#000');
+    const etiquetasResumen = ['UNIDADES VENDIDAS', 'INGRESOS TOTALES', 'TIPOS DE UNIFORME'];
+    doc.fontSize(8).fillColor(COLOR_GRIS).font('Helvetica-Bold');
+    etiquetasResumen.forEach((etiqueta, i) => {
+      doc.text(etiqueta, MARGEN_IZQ + anchoColumna * i, yBox + 8, {
+        width: anchoColumna,
+        align: 'center',
+      });
+    });
 
-    let y = 225;
+    const valoresResumen = [String(unidadesVendidas), `Q${formatearMoneda(datos.totalGeneral)}`, String(tiposUniforme)];
+    doc.fontSize(16).fillColor(COLOR_TEXTO).font('Helvetica-Bold');
+    valoresResumen.forEach((valor, i) => {
+      doc.text(valor, MARGEN_IZQ + anchoColumna * i, yBox + alturaEncabezadoBox + 10, {
+        width: anchoColumna,
+        align: 'center',
+      });
+    });
 
-    // ===== RESUMEN POR UNIFORME =====
-    doc.fontSize(13).font('Helvetica-Bold').text('Resumen por uniforme', 50, y);
+    y = yBox + alturaEncabezadoBox + alturaValorBox + 25;
+
+    // ===== DETALLE DE VENTAS POR UNIFORME =====
+    y = asegurarEspacio(doc, y, 70);
+    doc
+      .fontSize(12)
+      .fillColor(COLOR_TEXTO)
+      .font('Helvetica-Bold')
+      .text('DETALLE DE VENTAS POR UNIFORME', MARGEN_IZQ, y);
     y += 20;
-    doc.strokeColor(COLOR_LINEA).lineWidth(1).moveTo(50, y).lineTo(550, y).stroke();
-    y += 10;
 
-    doc.fontSize(10).font('Helvetica-Bold');
-    doc.text('Uniforme', 50, y);
-    doc.text('Cantidad vendida', 290, y, { width: 120, align: 'right' });
-    doc.text('Monto total', 420, y, { width: 130, align: 'right' });
-    y += 16;
-    doc.strokeColor(COLOR_LINEA).moveTo(50, y).lineTo(550, y).stroke();
-    y += 8;
+    doc.rect(MARGEN_IZQ, y, ANCHO_CONTENIDO, 20).fill(COLOR_GRIS_CLARO);
+    doc.fontSize(10).fillColor(COLOR_TEXTO).font('Helvetica-Bold');
+    doc.text('Uniforme', MARGEN_IZQ + 10, y + 5, { width: 230 });
+    doc.text('Cantidad vendida', 290, y + 5, { width: 120, align: 'right' });
+    doc.text('Monto total', 420, y + 5, { width: 120, align: 'right' });
+    y += 28;
 
     if (datos.resumenPorUniforme.length === 0) {
-      doc.fontSize(10).font('Helvetica').fillColor('#666');
-      doc.text('Sin pagos registrados en el rango seleccionado', 50, y);
+      doc.fontSize(10).font('Helvetica').fillColor(COLOR_GRIS);
+      doc.text('Sin pagos registrados en el rango seleccionado', MARGEN_IZQ, y);
       y += 20;
     } else {
       doc.font('Helvetica');
       for (const item of datos.resumenPorUniforme) {
         y = asegurarEspacio(doc, y);
-        doc.fontSize(10).fillColor('#000');
-        doc.text(item.nombre, 50, y, { width: 230 });
+        doc.fontSize(10).fillColor(COLOR_TEXTO);
+        doc.text(item.nombre, MARGEN_IZQ + 10, y, { width: 230 });
         doc.text(String(item.cantidad), 290, y, { width: 120, align: 'right' });
-        doc.text(`Q${formatearMoneda(item.monto)}`, 420, y, { width: 130, align: 'right' });
+        doc.text(`Q${formatearMoneda(item.monto)}`, 420, y, { width: 120, align: 'right' });
         y += 18;
       }
       y = asegurarEspacio(doc, y);
-      doc.strokeColor(COLOR_LINEA).moveTo(50, y).lineTo(550, y).stroke();
+      doc.strokeColor(COLOR_BORDE).lineWidth(1).moveTo(MARGEN_IZQ, y).lineTo(MARGEN_DER, y).stroke();
       y += 8;
       doc.font('Helvetica-Bold');
-      doc.text('Total general', 50, y, { width: 230 });
-      doc.text(`Q${formatearMoneda(datos.totalGeneral)}`, 420, y, { width: 130, align: 'right' });
+      doc.text('Total general', MARGEN_IZQ + 10, y, { width: 230 });
+      doc.text(`Q${formatearMoneda(datos.totalGeneral)}`, 420, y, { width: 120, align: 'right' });
       y += 26;
     }
 
     // ===== FOOTER =====
-    y = asegurarEspacio(doc, y, 50);
-    doc.strokeColor(COLOR_LINEA).lineWidth(1).moveTo(50, y).lineTo(550, y).stroke();
-    y += 15;
+    y = asegurarEspacio(doc, y, 40);
+    y += 20;
     doc
       .fontSize(9)
-      .fillColor('#777')
+      .fillColor(COLOR_GRIS)
       .font('Helvetica')
-      .text('Documento generado automáticamente por el sistema.', 50, y, { align: 'center' });
-    y += 14;
-    doc.text(`Fecha de impresión: ${fechaGeneracionCliente}`, 50, y, { align: 'center' });
+      .text('Documento generado automáticamente por el sistema.', MARGEN_IZQ, y, {
+        width: ANCHO_CONTENIDO,
+        align: 'center',
+      });
 
     const nombreArchivo = `reporte-uniformes-${sanearParaNombreArchivo(fechaInicio)}_a_${sanearParaNombreArchivo(fechaFin)}.pdf`;
 
