@@ -79,9 +79,11 @@ const suspensionesFiltradas = computed(() =>
 
 const totalActivas = computed(() => suspensiones.value.filter((s) => s.estado === 'activa').length);
 const totalAnuladas = computed(() => suspensiones.value.filter((s) => s.estado === 'anulada').length);
+const totalFinalizadas = computed(() => suspensiones.value.filter((s) => s.estado === 'finalizada').length);
 
 const tarjetasEstadisticas = computed(() => [
   { etiqueta: 'Suspensiones Activas', valor: totalActivas.value, icono: 'bi-exclamation-octagon', clase: 'bg-danger-subtle text-danger' },
+  { etiqueta: 'Suspensiones Finalizadas', valor: totalFinalizadas.value, icono: 'bi-check2-circle', clase: 'bg-info-subtle text-info-emphasis' },
   { etiqueta: 'Suspensiones Anuladas', valor: totalAnuladas.value, icono: 'bi-slash-circle', clase: 'bg-secondary-subtle text-secondary' },
   { etiqueta: 'Total de Suspensiones', valor: suspensiones.value.length, icono: 'bi-clipboard-data', clase: 'bg-warning-subtle text-warning-emphasis' },
 ]);
@@ -166,6 +168,7 @@ async function alternarEstadoSuspension(suspension: Suspension) {
           <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
             <option value="">Todos los estados</option>
             <option value="activa">Activas</option>
+            <option value="finalizada">Finalizadas</option>
             <option value="anulada">Anuladas</option>
           </select>
         </div>
@@ -195,7 +198,9 @@ async function alternarEstadoSuspension(suspension: Suspension) {
         nombre-entidad-plural="suspensiones"
         :total-sin-filtrar="suspensiones.length"
         :total-activos="totalActivas"
-        :total-inactivos="totalAnuladas"
+        :total-inactivos="totalAnuladas + totalFinalizadas"
+        etiqueta-activos="Activas"
+        etiqueta-inactivos="No vigentes"
       >
         <template #encabezado>
           <tr>
@@ -219,13 +224,17 @@ async function alternarEstadoSuspension(suspension: Suspension) {
             <td>
               <span
                 class="badge rounded-pill"
-                :class="suspension.estado === 'activa' ? 'bg-danger-subtle text-danger' : 'bg-secondary-subtle text-secondary'"
+                :class="{
+                  'bg-danger-subtle text-danger': suspension.estado === 'activa',
+                  'bg-info-subtle text-info-emphasis': suspension.estado === 'finalizada',
+                  'bg-secondary-subtle text-secondary': suspension.estado === 'anulada',
+                }"
               >
-                {{ suspension.estado === 'activa' ? 'ACTIVA' : 'ANULADA' }}
+                {{ suspension.estado === 'activa' ? 'ACTIVA' : suspension.estado === 'finalizada' ? 'FINALIZADA' : 'ANULADA' }}
               </span>
             </td>
             <td class="text-center">
-              <div class="btn-group" role="group">
+              <div v-if="suspension.estado !== 'finalizada'" class="btn-group" role="group">
                 <button
                   v-if="permisosService.puede('suspensiones', 'editar') && suspension.estado === 'activa'"
                   type="button"
@@ -246,6 +255,7 @@ async function alternarEstadoSuspension(suspension: Suspension) {
                   <i class="bi" :class="suspension.estado === 'activa' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
               </div>
+              <span v-else class="text-secondary small">—</span>
             </td>
           </tr>
         </template>

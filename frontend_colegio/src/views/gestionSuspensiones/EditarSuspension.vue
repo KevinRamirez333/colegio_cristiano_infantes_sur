@@ -27,10 +27,12 @@ const form = reactive({
   observaciones: '',
 });
 
+// fecha_inicio/fecha_fin llegan como fecha/hora completa (el driver de MySQL serializa DATE como
+// Date), por eso se recorta a los primeros 10 caracteres (yyyy-MM-dd) que espera <input type="date">.
 function cargarFormulario(suspension: Suspension | null) {
   form.motivo = suspension?.motivo ?? '';
-  form.fecha_inicio = suspension?.fecha_inicio ?? '';
-  form.fecha_fin = suspension?.fecha_fin ?? '';
+  form.fecha_inicio = suspension?.fecha_inicio ? String(suspension.fecha_inicio).slice(0, 10) : '';
+  form.fecha_fin = suspension?.fecha_fin ? String(suspension.fecha_fin).slice(0, 10) : '';
   form.observaciones = suspension?.observaciones ?? '';
 }
 

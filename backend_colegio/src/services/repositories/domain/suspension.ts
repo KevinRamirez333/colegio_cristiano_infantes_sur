@@ -6,7 +6,7 @@ export interface Suspension {
   fecha_inicio: string;
   fecha_fin: string;
   observaciones?: string;
-  estado?: 'activa' | 'anulada';
+  estado?: 'activa' | 'anulada' | 'finalizada';
   nombre?: string;
   apellido?: string;
 }

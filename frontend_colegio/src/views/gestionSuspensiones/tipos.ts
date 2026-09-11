@@ -10,7 +10,9 @@ export interface Suspension {
   fecha_inicio: string;
   fecha_fin: string;
   observaciones: string | null;
-  estado: 'activa' | 'anulada';
+  /** 'finalizada' la pone sola el backend cuando fecha_fin ya pasó (comparado
+   *  contra la fecha del servidor de BD); no se elige a mano. */
+  estado: 'activa' | 'anulada' | 'finalizada';
 }
 
 /** Alumno tal como lo expone GET /alumnos (solo lo que necesita el buscador de este módulo). */

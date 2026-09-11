@@ -16,9 +16,20 @@ export class SuspensionRepositoryMySQL implements SuspensionRepository {
     ]);
     return result.insertId;
   }
+  // Sincroniza a 'finalizada' las suspensiones activas cuya fecha_fin ya pasó,
+  // comparando contra CURDATE() del propio servidor de BD (no la fecha del
+  // navegador de quien consulta). Se corre antes de cada SELECT en vez de con
+  // un cron: así el dato siempre queda correcto sin depender de que exista un
+  // proceso programado corriendo en el servicio de backend en la nube. El
+  // WHERE usa idx_susp_estado_fecha, así que si no hay nada vencido esto es
+  // una búsqueda indexada, no un recorrido de toda la tabla.
+  private async sincronizarFinalizadas(): Promise<void> {
+    const query = `UPDATE suspensiones SET estado = 'finalizada' WHERE estado = 'activa' AND fecha_fin < CURDATE()`;
+    await connector.query(query);
+  }
   async obtenerSuspensiones(): Promise<Suspension[]> {
-    const query = `SELECT s.id_suspension, s.id_alumno, s.id_ciclo, s.motivo, s.fecha_inicio, s.fecha_fin, s.observaciones,
-      CASE WHEN s.estado = 1 THEN 'activa' ELSE 'anulada' END AS estado,
+    await this.sincronizarFinalizadas();
+    const query = `SELECT s.id_suspension, s.id_alumno, s.id_ciclo, s.motivo, s.fecha_inicio, s.fecha_fin, s.observaciones, s.estado,
       a.nombre, a.apellido
       FROM suspensiones s
       JOIN alumnos a ON a.id_alumno = s.id_alumno`;
@@ -26,8 +37,8 @@ export class SuspensionRepositoryMySQL implements SuspensionRepository {
     return rows;
   }
   async obtenerSuspensionPorId(id: number): Promise<Suspension | null> {
-    const query = `SELECT s.id_suspension, s.id_alumno, s.id_ciclo, s.motivo, s.fecha_inicio, s.fecha_fin, s.observaciones,
-      CASE WHEN s.estado = 1 THEN 'activa' ELSE 'anulada' END AS estado,
+    await this.sincronizarFinalizadas();
+    const query = `SELECT s.id_suspension, s.id_alumno, s.id_ciclo, s.motivo, s.fecha_inicio, s.fecha_fin, s.observaciones, s.estado,
       a.nombre, a.apellido
       FROM suspensiones s
       JOIN alumnos a ON a.id_alumno = s.id_alumno
@@ -43,11 +54,11 @@ export class SuspensionRepositoryMySQL implements SuspensionRepository {
     await connector.query(query, [suspension.motivo, suspension.fecha_inicio, suspension.fecha_fin, suspension.observaciones, id]);
   }
   async activarSuspension(id: number): Promise<void> {
-    const query = 'update suspensiones set estado = 1 where id_suspension = ?';
+    const query = `update suspensiones set estado = 'activa' where id_suspension = ?`;
     await connector.query(query, [id]);
   }
   async anularSuspension(id: number): Promise<void> {
-    const query = 'update suspensiones set estado = 0 where id_suspension = ?';
+    const query = `update suspensiones set estado = 'anulada' where id_suspension = ?`;
     await connector.query(query, [id]);
   }
 }

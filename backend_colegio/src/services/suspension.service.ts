@@ -48,8 +48,8 @@ export class SuspensionService implements SuspensionServiceInterface {
     if (!suspensionExistente) {
       throw new Error('Suspensión no encontrada');
     }
-    if (suspensionExistente.estado === 'anulada') {
-      throw new Error('No se puede editar una suspensión anulada');
+    if (suspensionExistente.estado !== 'activa') {
+      throw new Error('No se puede editar una suspensión anulada o finalizada');
     }
     await this.suspensionRepository.editarSuspension(id, suspension);
   }
@@ -61,6 +61,9 @@ export class SuspensionService implements SuspensionServiceInterface {
     if (!suspensionExistente) {
       throw new Error('Suspensión no encontrada');
     }
+    if (suspensionExistente.estado === 'finalizada') {
+      throw new Error('No se puede reactivar una suspensión finalizada');
+    }
     await this.suspensionRepository.activarSuspension(id);
   }
   async anularSuspension(id: number): Promise<void> {
@@ -70,6 +73,9 @@ export class SuspensionService implements SuspensionServiceInterface {
     const suspensionExistente = await this.suspensionRepository.obtenerSuspensionPorId(id);
     if (!suspensionExistente) {
       throw new Error('Suspensión no encontrada');
+    }
+    if (suspensionExistente.estado === 'finalizada') {
+      throw new Error('No se puede anular una suspensión finalizada');
     }
     await this.suspensionRepository.anularSuspension(id);
   }

@@ -349,6 +349,12 @@ CREATE TABLE paquete_libros (
 -- paquete_libros: no se borra físicamente la vinculación, igual que tipo_empleado_cargo.
 ALTER TABLE paquete_libros ADD COLUMN estado BOOLEAN NOT NULL DEFAULT TRUE;
 
+-- estado: 'finalizada' no la pone a mano nadie -- el backend la sincroniza
+-- solo (UPDATE ... WHERE estado='activa' AND fecha_fin < CURDATE()) antes de
+-- cada SELECT de suspensiones, así que siempre queda correcta sin depender de
+-- un cron ni del reloj del navegador de quien consulte. Ver migración
+-- (2026-09-11) al final de este archivo para el detalle de por qué dejó de
+-- ser boolean.
 CREATE TABLE suspensiones (
     id_suspension INT AUTO_INCREMENT,
     id_alumno     VARCHAR(20)  NOT NULL,
@@ -357,7 +363,7 @@ CREATE TABLE suspensiones (
     fecha_inicio  DATE NOT NULL,
     fecha_fin     DATE NOT NULL,
     observaciones VARCHAR(255),
-    estado        boolean NOT NULL DEFAULT TRUE,
+    estado        ENUM('activa','anulada','finalizada') NOT NULL DEFAULT 'activa',
     CONSTRAINT pk_suspension PRIMARY KEY (id_suspension),
     CONSTRAINT fk_susp_alumno FOREIGN KEY (id_alumno) REFERENCES alumnos(id_alumno),
     CONSTRAINT fk_susp_ciclo FOREIGN KEY (id_ciclo) REFERENCES ciclo_escolar(id_ciclo)
@@ -2006,3 +2012,39 @@ INSERT INTO rol_permiso (id_rol, id_permiso)
 SELECT r.id_rol, p.id_permiso FROM roles r
 JOIN permisos p ON p.codigo = 'PAGO_UNIFORMES.REPORTE_INGRESOS'
 WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Migración (2026-09-11): suspensiones.estado pasa de boolean a un tercer
+-- estado 'finalizada'
+-- ================================================
+-- Motivo: al llegar fecha_fin, una suspensión debía finalizar sola, sin que
+-- nadie la anule a mano. Backend y frontend corren en la nube (reloj/zona
+-- horaria de cada máquina puede variar), así que NO se decide en el frontend
+-- ni con un cron -- se decidió que el backend sincronice `estado` a
+-- 'finalizada' con un UPDATE (comparando fecha_fin contra CURDATE(), la
+-- fecha del propio servidor de BD) justo antes de cada SELECT de
+-- suspensiones (`obtenerSuspensiones`/`obtenerSuspensionPorId` en
+-- suspension.repository.mysql.ts). Efecto: se auto-corrige solo cada vez que
+-- se consulta el listado, sin depender de que alguien abra la pantalla justo
+-- ese día ni de infraestructura nueva (el proyecto no tenía scheduler). Una
+-- suspensión 'finalizada' es de solo lectura en el frontend (sin
+-- editar/anular/activar), igual que ya era 'anulada'.
+-- Un boolean no alcanza para 3 valores, así que la columna deja de ser
+-- `boolean` y pasa a `ENUM('activa','anulada','finalizada')`, guardando el
+-- string directamente (ya no hace falta el CASE WHEN 1/0 -> texto que usaban
+-- las queries).
+ALTER TABLE suspensiones ADD COLUMN estado_nuevo ENUM('activa','anulada','finalizada') NOT NULL DEFAULT 'activa';
+
+UPDATE suspensiones SET estado_nuevo = CASE
+  WHEN estado = 0 THEN 'anulada'
+  WHEN fecha_fin < CURDATE() THEN 'finalizada'
+  ELSE 'activa'
+END;
+
+ALTER TABLE suspensiones DROP COLUMN estado;
+ALTER TABLE suspensiones CHANGE estado_nuevo estado ENUM('activa','anulada','finalizada') NOT NULL DEFAULT 'activa';
+
+-- Índice para que el UPDATE de sincronización (WHERE estado='activa' AND
+-- fecha_fin < CURDATE(), que corre antes de cada SELECT de suspensiones) use
+-- una búsqueda indexada en vez de escanear toda la tabla.
+CREATE INDEX idx_susp_estado_fecha ON suspensiones(estado, fecha_fin);
