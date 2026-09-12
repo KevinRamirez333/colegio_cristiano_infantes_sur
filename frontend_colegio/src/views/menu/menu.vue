@@ -297,16 +297,9 @@ const seccionesMenu: SeccionMenu[] = [
   {
     titulo: 'Reportería',
     enlaces: [
-      {
-        clave: 'reportes-grupo',
-        texto: 'Reportes',
-        icono: 'bi-bar-chart',
-        subenlaces: [
-          { clave: 'reportes-financieros', texto: 'Reportes Financieros', icono: 'bi-cash-coin' },
-          { clave: 'reportes-academicos', texto: 'Reportes Académicos', icono: 'bi-mortarboard' },
-          { clave: 'reportes-administrativos', texto: 'Reportes Administrativos', icono: 'bi-clipboard-data' },
-        ],
-      },
+      { clave: 'reportes-financieros', texto: 'Reportes Financieros', icono: 'bi-cash-coin' },
+      { clave: 'reportes-academicos', texto: 'Reportes Académicos', icono: 'bi-mortarboard' },
+      { clave: 'reportes-administrativos', texto: 'Reportes Administrativos', icono: 'bi-clipboard-data' },
     ],
   },
 ];
