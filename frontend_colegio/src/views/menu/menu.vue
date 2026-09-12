@@ -92,6 +92,9 @@ const rutaPorClave: Record<string, string> = {
   'recepcion-documentos': 'gestion-recepcion-documentos',
   'entrega-documentos': 'gestion-entrega-documentos',
   'recepcion-estudiantes': 'gestion-recepcion',
+  'reportes-financieros': 'gestion-reportes-financieros',
+  'reportes-academicos': 'gestion-reportes-academicos',
+  'reportes-administrativos': 'gestion-reportes-administrativos',
 };
 
 // El permiso de un enlace normalmente coincide con su clave, salvo cuando el
@@ -293,7 +296,18 @@ const seccionesMenu: SeccionMenu[] = [
   },
   {
     titulo: 'Reportería',
-    enlaces: [{ clave: 'reportes', texto: 'Reportes', icono: 'bi-bar-chart' }],
+    enlaces: [
+      {
+        clave: 'reportes-grupo',
+        texto: 'Reportes',
+        icono: 'bi-bar-chart',
+        subenlaces: [
+          { clave: 'reportes-financieros', texto: 'Reportes Financieros', icono: 'bi-cash-coin' },
+          { clave: 'reportes-academicos', texto: 'Reportes Académicos', icono: 'bi-mortarboard' },
+          { clave: 'reportes-administrativos', texto: 'Reportes Administrativos', icono: 'bi-clipboard-data' },
+        ],
+      },
+    ],
   },
 ];
 </script>

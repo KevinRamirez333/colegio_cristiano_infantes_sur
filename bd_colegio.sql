@@ -2048,3 +2048,24 @@ ALTER TABLE suspensiones CHANGE estado_nuevo estado ENUM('activa','anulada','fin
 -- fecha_fin < CURDATE(), que corre antes de cada SELECT de suspensiones) use
 -- una búsqueda indexada en vez de escanear toda la tabla.
 CREATE INDEX idx_susp_estado_fecha ON suspensiones(estado, fecha_fin);
+
+-- ================================================
+-- Permisos (2026-09-11): módulo Reportes-Financieros (sección del menú)
+-- ================================================
+-- Nuevo apartado "Reportería" > "Reportes Financieros" (frontend:
+-- src/views/gestionReportes/reportesFinancieros/). Este permiso NO reemplaza
+-- ni duplica 'Pago-Uniformes'/'Reporte-Ingresos': es un permiso de dos capas.
+-- 'Reportes-Financieros'.'Ver' controla si el usuario puede entrar a la
+-- SECCIÓN del menú; 'Pago-Uniformes'.'Reporte-Ingresos' (ya existente, línea
+-- ~2008) sigue controlando si esa tarjeta de reporte en particular se
+-- muestra DENTRO de la sección. Se necesitan ambos para ver ese reporte
+-- desde Reportería. A futuro, cada reporte financiero nuevo agrega su propio
+-- permiso puntual sin tocar este.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('REPORTES_FINANCIEROS.VER', 'Reportes-Financieros', 'Ver', 'Ver_ReportesFinancieros',
+ 'Permite entrar al apartado de Reportería > Reportes Financieros.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo = 'REPORTES_FINANCIEROS.VER'
+WHERE r.nombre = 'ADMINISTRADOR';

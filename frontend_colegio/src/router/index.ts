@@ -40,6 +40,9 @@ import GestionEntregaDocumento from '@/views/gestionEntregaDocumentos/GestionEnt
 import GestionRecepcion from '@/views/gestionRecepcion/GestionRecepcion.vue';
 import GestionInscripcion from '@/views/gestionInscripciones/GestionInscripcion.vue';
 import GestionCalificacion from '@/views/gestionCalificaciones/GestionCalificacion.vue';
+import ReportesFinancieros from '@/views/gestionReportes/reportesFinancieros/ReportesFinancieros.vue';
+import ReportesAcademicos from '@/views/gestionReportes/reportesAcademicos/ReportesAcademicos.vue';
+import ReportesAdministrativos from '@/views/gestionReportes/reportesAdministrativos/ReportesAdministrativos.vue';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -279,6 +282,27 @@ const router = createRouter({
           name: 'gestion-recepcion',
           component: GestionRecepcion,
           meta: { clave: 'recepcion-estudiantes', permisoModulo: 'recepcion' },
+        },
+        {
+          path: 'gestion-reportes-financieros',
+          name: 'gestion-reportes-financieros',
+          component: ReportesFinancieros,
+          // Permiso de sección (módulo Reportes-Financieros, acción "ver"), independiente
+          // del permiso puntual de cada reporte (ej. Pago-Uniformes/Reporte-Ingresos, que
+          // decide si esa tarjeta se ve dentro de la sección). Hacen falta ambos permisos.
+          meta: { clave: 'reportes-financieros', permisoModulo: 'Reportes-Financieros' },
+        },
+        {
+          path: 'gestion-reportes-academicos',
+          name: 'gestion-reportes-academicos',
+          component: ReportesAcademicos,
+          meta: { clave: 'reportes-academicos', permisoModulo: 'Reportes-Academicos' },
+        },
+        {
+          path: 'gestion-reportes-administrativos',
+          name: 'gestion-reportes-administrativos',
+          component: ReportesAdministrativos,
+          meta: { clave: 'reportes-administrativos', permisoModulo: 'Reportes-Administrativos' },
         },
       ],
     },
