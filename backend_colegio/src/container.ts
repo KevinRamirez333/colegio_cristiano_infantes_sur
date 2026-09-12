@@ -63,7 +63,7 @@ import { UniformeRepositoryMySQL } from './services/repositories/implements/mysq
 import { UniformeService } from './services/uniforme.service';
 import { PagoUniformeRepositoryMySQL } from './services/repositories/implements/mysql/pagoUniforme.repository.mysql';
 import { PagoUniformeService } from './services/pagoUniforme.service';
-import { IngresoVentaUniformeReporte } from './services/reportes/reportesPagoUniforme/ingresoVentaUniforme/ingresoVentaUniforme.reporte';
+import { IngresoVentaUniformeReporte } from './services/reportes/reportesFinancieros/reportesPagoUniforme/ingresoVentaUniforme/ingresoVentaUniforme.reporte';
 import { PagoActividadRepositoryMySQL } from './services/repositories/implements/mysql/pagoActividad.repository.mysql';
 import { PagoActividadService } from './services/pagoActividad.service';
 import { PagoInscripcionRepositoryMySQL } from './services/repositories/implements/mysql/pagoInscripcion.repository.mysql';

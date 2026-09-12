@@ -2,8 +2,8 @@ import {
   PagoUniformeServiceInterface,
   LineaPagoUniforme,
 } from './interfaces/pagoUniforme.service.interface';
-import { DatosReportePagosUniformes } from './interfaces/reportes/reportesPagoUniforme/ingresoVentaUniforme/datosReportePagosUniformes';
-import { ResumenUniformeReporte } from './interfaces/reportes/reportesPagoUniforme/ingresoVentaUniforme/resumenUniformeReporte';
+import { DatosReportePagosUniformes } from './interfaces/reportes/reportesFinancieros/reportesPagoUniforme/ingresoVentaUniforme/datosReportePagosUniformes';
+import { ResumenUniformeReporte } from './interfaces/reportes/reportesFinancieros/reportesPagoUniforme/ingresoVentaUniforme/resumenUniformeReporte';
 import { PagoUniformeRepository } from './repositories/pagoUniforme.repository';
 import { EncargadoRepository } from './repositories/encargado.repository';
 import { UniformeRepository } from './repositories/uniforme.repository';
@@ -28,7 +28,11 @@ export class PagoUniformeService implements PagoUniformeServiceInterface {
     return cicloActivo;
   }
 
-  async crearPago(idEncargado: number, fecha: string, detalle: LineaPagoUniforme[]): Promise<number> {
+  async crearPago(
+    idEncargado: number,
+    fecha: string,
+    detalle: LineaPagoUniforme[],
+  ): Promise<number> {
     if (!idEncargado) {
       throw new Error('El encargado es requerido');
     }
@@ -53,9 +57,12 @@ export class PagoUniformeService implements PagoUniformeServiceInterface {
       }
     }
 
-    const alumnosDelEncargado = await this.encargadoRepository.obtenerAlumnosDeEncargado(idEncargado);
+    const alumnosDelEncargado =
+      await this.encargadoRepository.obtenerAlumnosDeEncargado(idEncargado);
     for (const linea of detalle) {
-      const perteneceAlEncargado = alumnosDelEncargado.some((alumno) => alumno.id_alumno === linea.id_alumno);
+      const perteneceAlEncargado = alumnosDelEncargado.some(
+        (alumno) => alumno.id_alumno === linea.id_alumno,
+      );
       if (!perteneceAlEncargado) {
         throw new Error(`El alumno ${linea.id_alumno} no pertenece al encargado indicado`);
       }
@@ -72,7 +79,10 @@ export class PagoUniformeService implements PagoUniformeServiceInterface {
 
     const cantidadPorUniforme = new Map<number, number>();
     for (const linea of detalle) {
-      cantidadPorUniforme.set(linea.id_uniforme, (cantidadPorUniforme.get(linea.id_uniforme) ?? 0) + linea.cantidad);
+      cantidadPorUniforme.set(
+        linea.id_uniforme,
+        (cantidadPorUniforme.get(linea.id_uniforme) ?? 0) + linea.cantidad,
+      );
     }
     for (const [idUniforme, cantidadTotal] of cantidadPorUniforme) {
       const uniforme = uniformesPorId.get(idUniforme) as Uniforme;
@@ -145,7 +155,11 @@ export class PagoUniformeService implements PagoUniformeServiceInterface {
       throw new Error('Ciclo escolar no encontrado');
     }
 
-    const pagos = await this.pagoUniformeRepository.obtenerPagosParaReporte(fechaInicio, fechaFin, idCiclo);
+    const pagos = await this.pagoUniformeRepository.obtenerPagosParaReporte(
+      fechaInicio,
+      fechaFin,
+      idCiclo,
+    );
 
     const resumenPorUniforme = new Map<string, ResumenUniformeReporte>();
     for (const pago of pagos) {

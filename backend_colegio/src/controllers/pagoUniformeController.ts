@@ -1,7 +1,7 @@
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { PagoUniformeServiceInterface } from '../services/interfaces/pagoUniforme.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
-import { IngresoVentaUniformeReporte } from '../services/reportes/reportesPagoUniforme/ingresoVentaUniforme/ingresoVentaUniforme.reporte';
+import { IngresoVentaUniformeReporte } from '../services/reportes/reportesFinancieros/reportesPagoUniforme/ingresoVentaUniforme/ingresoVentaUniforme.reporte';
 
 @route('/pagos-uniformes')
 export class PagoUniformeController {

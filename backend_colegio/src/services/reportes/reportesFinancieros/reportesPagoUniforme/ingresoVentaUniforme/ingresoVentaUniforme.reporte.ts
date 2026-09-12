@@ -1,9 +1,9 @@
 import PDFDocument from 'pdfkit';
 import fs from 'fs';
 import path from 'path';
-import { PagoUniformeServiceInterface } from '../../../interfaces/pagoUniforme.service.interface';
-import { formatearMoneda } from '../../../../common/utils/formatearMoneda';
-import { formatearFecha } from '../../../../common/utils/formatearFecha';
+import { PagoUniformeServiceInterface } from '../../../../interfaces/pagoUniforme.service.interface';
+import { formatearMoneda } from '../../../../../common/utils/formatearMoneda';
+import { formatearFecha } from '../../../../../common/utils/formatearFecha';
 
 const NOMBRE_COLEGIO_LINEA1 = 'COLEGIO CRISTIANO';
 const NOMBRE_COLEGIO_LINEA2 = '“INFANTES DEL SUR”';
@@ -65,7 +65,10 @@ function capitalizarTipoUniforme(nombre: string): string {
   return nombre
     .trim()
     .split(/\s+/)
-    .map((palabra) => palabra.charAt(0).toLocaleUpperCase('es-GT') + palabra.slice(1).toLocaleLowerCase('es-GT'))
+    .map(
+      (palabra) =>
+        palabra.charAt(0).toLocaleUpperCase('es-GT') + palabra.slice(1).toLocaleLowerCase('es-GT'),
+    )
     .join(' ');
 }
 
@@ -78,7 +81,11 @@ export class IngresoVentaUniformeReporte {
     idCiclo: number,
     fechaGeneracionCliente: string,
   ): Promise<{ doc: PDFKit.PDFDocument; nombreArchivo: string }> {
-    const datos = await this.pagoUniformeService.generarDatosReporte(fechaInicio, fechaFin, idCiclo);
+    const datos = await this.pagoUniformeService.generarDatosReporte(
+      fechaInicio,
+      fechaFin,
+      idCiclo,
+    );
 
     const unidadesVendidas = datos.resumenPorUniforme.reduce((acc, item) => acc + item.cantidad, 0);
     const tiposUniforme = datos.resumenPorUniforme.length;
@@ -126,10 +133,15 @@ export class IngresoVentaUniformeReporte {
       .fontSize(10)
       .fillColor(COLOR_GRIS)
       .font('Helvetica')
-      .text(`Resumen de ventas correspondientes al ciclo escolar ${datos.ciclo.anio}`, MARGEN_IZQ, 160, {
-        width: ANCHO_CONTENIDO,
-        align: 'center',
-      });
+      .text(
+        `Resumen de ventas correspondientes al ciclo escolar ${datos.ciclo.anio}`,
+        MARGEN_IZQ,
+        160,
+        {
+          width: ANCHO_CONTENIDO,
+          align: 'center',
+        },
+      );
 
     doc
       .strokeColor(COLOR_TEXTO)
@@ -154,7 +166,11 @@ export class IngresoVentaUniformeReporte {
     let y = 247;
 
     // ===== RESUMEN GENERAL =====
-    doc.fontSize(12).fillColor(COLOR_TEXTO).font('Helvetica-Bold').text('RESUMEN GENERAL', MARGEN_IZQ, y);
+    doc
+      .fontSize(12)
+      .fillColor(COLOR_TEXTO)
+      .font('Helvetica-Bold')
+      .text('RESUMEN GENERAL', MARGEN_IZQ, y);
     y += 23;
 
     const anchoColumna = ANCHO_CONTENIDO / 3;
@@ -187,7 +203,11 @@ export class IngresoVentaUniformeReporte {
       });
     });
 
-    const valoresResumen = [String(unidadesVendidas), `Q${formatearMoneda(datos.totalGeneral)}`, String(tiposUniforme)];
+    const valoresResumen = [
+      String(unidadesVendidas),
+      `Q${formatearMoneda(datos.totalGeneral)}`,
+      String(tiposUniforme),
+    ];
     doc.fontSize(16).fillColor(COLOR_TEXTO).font('Helvetica-Bold');
     valoresResumen.forEach((valor, i) => {
       doc.text(valor, MARGEN_IZQ + anchoColumna * i, yBox + alturaEncabezadoBox + 10, {
@@ -229,7 +249,12 @@ export class IngresoVentaUniformeReporte {
         y += 18;
       }
       y = asegurarEspacio(doc, y);
-      doc.strokeColor(COLOR_BORDE).lineWidth(1).moveTo(MARGEN_IZQ, y).lineTo(MARGEN_DER, y).stroke();
+      doc
+        .strokeColor(COLOR_BORDE)
+        .lineWidth(1)
+        .moveTo(MARGEN_IZQ, y)
+        .lineTo(MARGEN_DER, y)
+        .stroke();
       y += 8;
       doc.font('Helvetica-Bold');
       doc.text('Total general', MARGEN_IZQ + 10, y, { width: 185 });
