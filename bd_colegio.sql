@@ -2069,3 +2069,20 @@ INSERT INTO rol_permiso (id_rol, id_permiso)
 SELECT r.id_rol, p.id_permiso FROM roles r
 JOIN permisos p ON p.codigo = 'REPORTES_FINANCIEROS.VER'
 WHERE r.nombre = 'ADMINISTRADOR';
+
+-- Mismo criterio para los otros dos apartados de Reportería, aunque todavía no
+-- tengan ningún reporte puntual adentro (quedan como pantalla "sin reportes
+-- disponibles" hasta que se defina el primero de cada uno). Sin este permiso
+-- el enlace del menú queda oculto para todos (puedeVerEnlace exige tener
+-- algún permiso del módulo de la ruta), así que se crean ya para que el
+-- apartado sea visible/navegable como el resto.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('REPORTES_ACADEMICOS.VER', 'Reportes-Academicos', 'Ver', 'Ver_ReportesAcademicos',
+ 'Permite entrar al apartado de Reportería > Reportes Académicos.'),
+('REPORTES_ADMINISTRATIVOS.VER', 'Reportes-Administrativos', 'Ver', 'Ver_ReportesAdministrativos',
+ 'Permite entrar al apartado de Reportería > Reportes Administrativos.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo IN ('REPORTES_ACADEMICOS.VER', 'REPORTES_ADMINISTRATIVOS.VER')
+WHERE r.nombre = 'ADMINISTRADOR';
