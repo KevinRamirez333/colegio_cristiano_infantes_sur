@@ -244,7 +244,7 @@ export class IngresoVentaUniformeReporte {
         y = asegurarEspacio(doc, y);
         doc.fontSize(10).fillColor(COLOR_TEXTO);
         doc.text(capitalizarTipoUniforme(item.nombre), MARGEN_IZQ + 10, y, { width: 185 });
-        doc.text(String(item.cantidad), 282, y, { width: 110, align: 'right' });
+        doc.text(String(item.cantidad), 282, y, { width: 110, align: 'center' });
         doc.text(`Q${formatearMoneda(item.monto)}`, 402, y, { width: 120, align: 'right' });
         y += 18;
       }
