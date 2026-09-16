@@ -1,4 +1,5 @@
 import { PagoLibroServiceInterface, LineaPagoLibro } from './interfaces/pagoLibro.service.interface';
+import { DatosReportePagosLibros } from './interfaces/reportes/reportesFinancieros/reportesPagoLibro/ingresoVentaLibro/datosReportePagosLibros';
 import { PagoLibroRepository } from './repositories/pagoLibro.repository';
 import { EncargadoRepository } from './repositories/encargado.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
@@ -86,5 +87,49 @@ export class PagoLibroService implements PagoLibroServiceInterface {
     if (!pagoExistente) throw new Error('Pago no encontrado');
     if (pagoExistente.estado !== 'activo') throw new Error('Este pago ya fue anulado.');
     await this.pagoLibroRepository.anularPago(id);
+  }
+
+  async generarDatosReporte(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<DatosReportePagosLibros> {
+    if (!fechaInicio) {
+      throw new Error('La fecha de inicio es requerida');
+    }
+    if (!fechaFin) {
+      throw new Error('La fecha de fin es requerida');
+    }
+    if (fechaInicio > fechaFin) {
+      throw new Error('La fecha de inicio no puede ser mayor a la fecha de fin');
+    }
+    if (!idCiclo) {
+      throw new Error('El ciclo escolar es requerido');
+    }
+
+    const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
+    if (!ciclo) {
+      throw new Error('Ciclo escolar no encontrado');
+    }
+
+    const [pagos, resumenLibros, resumenPaquetes] = await Promise.all([
+      this.pagoLibroRepository.obtenerPagosParaReporte(fechaInicio, fechaFin, idCiclo),
+      this.pagoLibroRepository.obtenerResumenLibrosVendidos(fechaInicio, fechaFin, idCiclo),
+      this.pagoLibroRepository.obtenerResumenPaquetesVendidos(fechaInicio, fechaFin, idCiclo),
+    ]);
+
+    const totalLibrosVendidos = resumenLibros.reduce((acc, r) => acc + r.cantidad, 0);
+    const totalPaquetesVendidos = resumenPaquetes.reduce((acc, r) => acc + r.cantidad, 0);
+    const totalGeneral = pagos.reduce((acc, p) => acc + Number(p.total ?? 0), 0);
+
+    return {
+      pagos,
+      resumenLibros,
+      resumenPaquetes,
+      totalLibrosVendidos,
+      totalPaquetesVendidos,
+      totalGeneral,
+      ciclo,
+    };
   }
 }

@@ -1,6 +1,8 @@
 import { PagoLibroRepository } from '../../pagoLibro.repository';
 import { PagoLibro, PagoLibroConDetalle } from '../../domain/pagoLibro';
 import { DetallePagoLibro } from '../../domain/detallePagoLibro';
+import { ResumenLibroVendido } from '../../../interfaces/reportes/reportesFinancieros/reportesPagoLibro/ingresoVentaLibro/resumenLibroVendido';
+import { ResumenPaqueteVendido } from '../../../interfaces/reportes/reportesFinancieros/reportesPagoLibro/ingresoVentaLibro/resumenPaqueteVendido';
 import connector from '../../../../common/persistence/persistence.mysql';
 
 // alumnos: mismo patrón de subconsulta GROUP_CONCAT que ya usa pagoInscripcion.
@@ -122,6 +124,111 @@ export class PagoLibroRepositoryMySQL implements PagoLibroRepository {
       WHERE d.id_pago_libro = ?`;
     const [detalle]: any = await connector.query(queryDetalle, [id]);
     return { ...(filasCabecera[0] as PagoLibro), detalle };
+  }
+
+  async obtenerPagosParaReporte(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<PagoLibroConDetalle[]> {
+    const queryCabecera = `${QUERY_CABECERA}
+      WHERE p.estado = 1 AND p.id_ciclo = ? AND p.fecha BETWEEN ? AND ?
+      ORDER BY p.fecha ASC, p.id_pago_libro ASC`;
+    const [cabeceras]: any = await connector.query(queryCabecera, [idCiclo, fechaInicio, fechaFin]);
+    if (cabeceras.length === 0) {
+      return [];
+    }
+
+    const idsPago = cabeceras.map((cabecera: PagoLibro) => cabecera.id_pago_libro);
+    const queryDetalle = `SELECT d.id_detalle, d.id_pago_libro, d.id_alumno, d.tipo, d.id_libro, d.id_paquete,
+      d.precio_unitario, d.subtotal,
+      CONCAT(a.nombre, ' ', a.apellido) AS alumno,
+      COALESCE(l.nombre, pq.nombre) AS nombre
+      FROM detalle_pago_libro d
+      INNER JOIN alumnos a ON a.id_alumno = d.id_alumno
+      LEFT JOIN libros l ON l.id_libro = d.id_libro
+      LEFT JOIN paquetes pq ON pq.id_paquete = d.id_paquete
+      WHERE d.id_pago_libro IN (?)`;
+    const [detalle]: any = await connector.query(queryDetalle, [idsPago]);
+
+    const detallePorPago = new Map<number, DetallePagoLibro[]>();
+    for (const linea of detalle as DetallePagoLibro[]) {
+      const idPago = linea.id_pago_libro as number;
+      const lineasDelPago = detallePorPago.get(idPago) ?? [];
+      lineasDelPago.push(linea);
+      detallePorPago.set(idPago, lineasDelPago);
+    }
+
+    return cabeceras.map((cabecera: PagoLibro) => ({
+      ...cabecera,
+      detalle: detallePorPago.get(cabecera.id_pago_libro as number) ?? [],
+    }));
+  }
+
+  async obtenerResumenLibrosVendidos(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<ResumenLibroVendido[]> {
+    const query = `SELECT
+        l.id_libro,
+        l.nombre,
+        COUNT(*) AS cantidad,
+        SUM(d.subtotal) AS monto,
+        (
+          SELECT GROUP_CONCAT(DISTINCT g.nombre ORDER BY g.nombre SEPARATOR ', ')
+          FROM libro_grado lg
+          INNER JOIN grados g ON g.id_grado = lg.id_grado
+          WHERE lg.id_libro = l.id_libro AND lg.estado = 1
+        ) AS grados
+      FROM detalle_pago_libro d
+      INNER JOIN pagos_libros p ON p.id_pago_libro = d.id_pago_libro
+      INNER JOIN libros l ON l.id_libro = d.id_libro
+      WHERE d.tipo = 'libro'
+        AND p.estado = 1
+        AND p.id_ciclo = ?
+        AND p.fecha BETWEEN ? AND ?
+      GROUP BY l.id_libro, l.nombre
+      ORDER BY l.nombre`;
+    const [filas]: any = await connector.query(query, [idCiclo, fechaInicio, fechaFin]);
+    return (filas as any[]).map((fila) => ({
+      id_libro: fila.id_libro,
+      nombre: fila.nombre,
+      grados: fila.grados,
+      cantidad: Number(fila.cantidad),
+      monto: Number(fila.monto),
+    }));
+  }
+
+  async obtenerResumenPaquetesVendidos(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<ResumenPaqueteVendido[]> {
+    const query = `SELECT
+        pq.id_paquete,
+        pq.nombre,
+        g.nombre AS grado,
+        COUNT(*) AS cantidad,
+        SUM(d.subtotal) AS monto
+      FROM detalle_pago_libro d
+      INNER JOIN pagos_libros p ON p.id_pago_libro = d.id_pago_libro
+      INNER JOIN paquetes pq ON pq.id_paquete = d.id_paquete
+      INNER JOIN grados g ON g.id_grado = pq.id_grado
+      WHERE d.tipo = 'paquete'
+        AND p.estado = 1
+        AND p.id_ciclo = ?
+        AND p.fecha BETWEEN ? AND ?
+      GROUP BY pq.id_paquete, pq.nombre, g.nombre
+      ORDER BY g.nombre, pq.nombre`;
+    const [filas]: any = await connector.query(query, [idCiclo, fechaInicio, fechaFin]);
+    return (filas as any[]).map((fila) => ({
+      id_paquete: fila.id_paquete,
+      nombre: fila.nombre,
+      grado: fila.grado,
+      cantidad: Number(fila.cantidad),
+      monto: Number(fila.monto),
+    }));
   }
 
   async anularPago(id: number): Promise<void> {

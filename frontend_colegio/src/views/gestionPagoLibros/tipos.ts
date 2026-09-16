@@ -149,6 +149,13 @@ export interface LineaDetalleNuevoPagoLibro {
   id_paquete?: number;
 }
 
+/** Filtros que arma el modal de reporte para GET /pagos-libros/reportes/ingresos. */
+export interface FiltrosReportePagoLibro {
+  idCiclo: number;
+  fechaInicio: string;
+  fechaFin: string;
+}
+
 /** Payload que espera POST /pagos-libros. */
 export interface DatosNuevoPagoLibro {
   id_encargado: number;

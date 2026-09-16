@@ -73,6 +73,7 @@ import { PrecioInscripcionRepositoryMySQL } from './services/repositories/implem
 import { DescuentoInscripcionRepositoryMySQL } from './services/repositories/implements/mysql/descuentoInscripcion.repository.mysql';
 import { PagoLibroRepositoryMySQL } from './services/repositories/implements/mysql/pagoLibro.repository.mysql';
 import { PagoLibroService } from './services/pagoLibro.service';
+import { IngresoVentaLibroReporte } from './services/reportes/reportesFinancieros/reportesPagoLibro/ingresoVentaLibro/ingresoVentaLibro.reporte';
 import { PagoMensualidadRepositoryMySQL } from './services/repositories/implements/mysql/pagoMensualidad.repository.mysql';
 import { PagoMensualidadService } from './services/pagoMensualidad.service';
 import { TipoEgresoRepositoryMySQL } from './services/repositories/implements/mysql/tipoEgreso.repository.mysql';
@@ -160,6 +161,7 @@ export default (app: express.Application) => {
     pagoInscripcionService: asClass(PagoInscripcionService).scoped(),
     ingresoInscripcionReporte: asClass(IngresoInscripcionReporte).scoped(),
     pagoLibroService: asClass(PagoLibroService).scoped(),
+    ingresoVentaLibroReporte: asClass(IngresoVentaLibroReporte).scoped(),
     pagoMensualidadService: asClass(PagoMensualidadService).scoped(),
     tipoEgresoService: asClass(TipoEgresoService).scoped(),
     egresoService: asClass(EgresoService).scoped(),

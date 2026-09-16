@@ -5,6 +5,7 @@
 // financiero nuevo solo hace falta crear su carpeta e importarlo aquí.
 import ReporteIngresoUniforme from './reportesPagoUniformes/ReporteIngresoUniforme.vue';
 import ReporteIngresoInscripcion from './reportesPagoInscripciones/ReporteIngresoInscripcion.vue';
+import ReporteIngresoLibro from './reportesPagoLibros/ReporteIngresoLibro.vue';
 </script>
 
 <template>
@@ -18,6 +19,7 @@ import ReporteIngresoInscripcion from './reportesPagoInscripciones/ReporteIngres
       <div class="d-flex flex-column gap-3">
         <ReporteIngresoUniforme />
         <ReporteIngresoInscripcion />
+        <ReporteIngresoLibro />
       </div>
     </div>
   </div>

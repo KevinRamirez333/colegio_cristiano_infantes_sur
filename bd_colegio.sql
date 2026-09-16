@@ -2105,3 +2105,23 @@ INSERT INTO rol_permiso (id_rol, id_permiso)
 SELECT r.id_rol, p.id_permiso FROM roles r
 JOIN permisos p ON p.codigo = 'PAGO_INSCRIPCIONES.REPORTE_INGRESOS'
 WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos (2026-09-16): módulo Pago-Libros (reporte de ingresos)
+-- ================================================
+-- Reporte PDF de ingresos por venta de libros y paquetes de libros (GET
+-- /pagos-libros/reportes/ingresos), calcado del reporte de ingresos de
+-- Pago-Uniformes (línea ~2008) y Pago-Inscripciones (línea ~2101). Reutiliza
+-- el módulo 'Pago-Libros' ya existente y agrega la misma acción
+-- 'Reporte-Ingresos', por el mismo motivo: es una operación distinta de
+-- 'Ver' (genera un PDF con el detalle de libros y paquetes vendidos del
+-- rango/ciclo consultado, agrupado por grado), no el listado/detalle de
+-- pagos individuales.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('PAGO_LIBROS.REPORTE_INGRESOS', 'Pago-Libros', 'Reporte-Ingresos', 'ReporteIngresos_PagoLibros',
+ 'Permite generar el reporte PDF de ingresos por venta de libros y paquetes de libros.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo = 'PAGO_LIBROS.REPORTE_INGRESOS'
+WHERE r.nombre = 'ADMINISTRADOR';

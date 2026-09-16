@@ -1,4 +1,5 @@
 import { PagoLibro, PagoLibroConDetalle } from '../repositories/domain/pagoLibro';
+import { DatosReportePagosLibros } from './reportes/reportesFinancieros/reportesPagoLibro/ingresoVentaLibro/datosReportePagosLibros';
 
 export interface LineaPagoLibro {
   id_alumno: string;
@@ -12,4 +13,9 @@ export interface PagoLibroServiceInterface {
   obtenerPagos(): Promise<PagoLibro[]>;
   obtenerPagoConDetalle(id: number): Promise<PagoLibroConDetalle | null>;
   anularPago(id: number): Promise<void>;
+  generarDatosReporte(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<DatosReportePagosLibros>;
 }
