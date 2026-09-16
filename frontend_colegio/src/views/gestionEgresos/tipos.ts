@@ -26,3 +26,20 @@ export interface DatosNuevoEgreso {
   descripcion?: string | null;
   monto: number;
 }
+
+/** Ciclo escolar (GET /ciclo-escolar), usado para elegir el ciclo del reporte de
+ *  egresos. A diferencia de otros módulos, aquí SÍ se cargan también los ciclos
+ *  cerrados: el reporte debe poder consultar ciclos anteriores, no solo el activo. */
+export interface CicloOpcion {
+  id_ciclo: number;
+  anio: number;
+  descripcion: string | null;
+  estado: 'activo' | 'cerrado';
+}
+
+/** Filtros que arma el modal de reporte para GET /egresos/reportes/egresos. */
+export interface FiltrosReporteEgreso {
+  idCiclo: number;
+  fechaInicio: string;
+  fechaFin: string;
+}

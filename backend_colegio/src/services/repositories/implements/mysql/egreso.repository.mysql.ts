@@ -39,4 +39,11 @@ export class EgresoRepositoryMySQL implements EgresoRepository {
     const query = 'update egresos set estado = false where id_egreso = ?';
     await connector.query(query, [id]);
   }
+  async obtenerEgresosParaReporte(fechaInicio: string, fechaFin: string, idCiclo: number): Promise<Egreso[]> {
+    const query = `${QUERY_CABECERA}
+      WHERE e.estado = 1 AND e.id_ciclo = ? AND e.fecha BETWEEN ? AND ?
+      ORDER BY e.fecha ASC, e.id_egreso ASC`;
+    const [rows]: any = await connector.query(query, [idCiclo, fechaInicio, fechaFin]);
+    return rows;
+  }
 }

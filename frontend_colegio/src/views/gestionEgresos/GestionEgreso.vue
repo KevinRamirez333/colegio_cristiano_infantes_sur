@@ -9,10 +9,12 @@ import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearEgreso from './CrearEgreso.vue';
-import type { DatosNuevoEgreso, Egreso, TipoEgresoOpcion } from './tipos';
+import ReporteEgresos from './ReporteEgresos.vue';
+import type { CicloOpcion, DatosNuevoEgreso, Egreso, FiltrosReporteEgreso, TipoEgresoOpcion } from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
 import { NOMBRES_MESES } from '@/utils/meses';
+import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 
 const MODULO = 'Egresos';
 
@@ -47,12 +49,29 @@ async function cargarCatalogoTiposEgreso() {
   }
 }
 
+// A diferencia de otros módulos, aquí se cargan TODOS los ciclos (activos y
+// cerrados) sin filtrar: el reporte de egresos debe poder consultar también
+// ciclos anteriores, no solo el activo.
+const ciclos = ref<CicloOpcion[]>([]);
+
+async function cargarCiclos() {
+  try {
+    const response = await api.get('/ciclo-escolar');
+    ciclos.value = response.data;
+  } catch {
+    ciclos.value = [];
+  }
+}
+
 onMounted(() => {
   if (permisosService.puede(MODULO, 'ver')) {
     cargarEgresos();
   }
   if (permisosService.puede(MODULO, 'crear')) {
     cargarCatalogoTiposEgreso();
+  }
+  if (permisosService.puede(MODULO, 'Reporte-Egresos')) {
+    cargarCiclos();
   }
 });
 
@@ -102,6 +121,42 @@ async function onGuardarEgreso(datos: DatosNuevoEgreso) {
     errorCreacion.value = err.response?.data?.message ?? 'No se pudo registrar el egreso';
   } finally {
     guardandoCreacion.value = false;
+  }
+}
+
+const refReporteEgresos = ref<InstanceType<typeof ReporteEgresos> | null>(null);
+const generandoReporte = ref(false);
+const errorReporte = ref<string | null>(null);
+
+async function generarReporteEgresos(filtros: FiltrosReporteEgreso) {
+  errorReporte.value = null;
+  generandoReporte.value = true;
+
+  try {
+    // Se manda la fecha/hora del navegador del usuario (no la del servidor) para
+    // que el PDF muestre "Generado el" con la hora local de quien lo pidió.
+    const fechaGeneracion = new Date().toLocaleString();
+
+    const response = await api.get('/egresos/reportes/egresos', {
+      params: {
+        fechaInicio: filtros.fechaInicio,
+        fechaFin: filtros.fechaFin,
+        idCiclo: filtros.idCiclo,
+        fechaGeneracion,
+      },
+      responseType: 'blob',
+    });
+
+    const nombreArchivo =
+      extraerNombreArchivo(response.headers['content-disposition']) ??
+      `reporte-egresos-${filtros.fechaInicio}_a_${filtros.fechaFin}.pdf`;
+
+    descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
+    refReporteEgresos.value?.cerrar();
+  } catch (err) {
+    errorReporte.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
+  } finally {
+    generandoReporte.value = false;
   }
 }
 
@@ -157,14 +212,24 @@ async function confirmarAnulacion() {
             </option>
           </select>
         </div>
-        <button
-          v-if="permisosService.puede(MODULO, 'crear')"
-          type="button"
-          class="btn btn-primary"
-          @click="abrirModal('modalCrearEgreso')"
-        >
-          <i class="bi bi-plus-lg me-1"></i>Registrar Egreso
-        </button>
+        <div class="d-flex gap-2">
+          <button
+            v-if="permisosService.puede(MODULO, 'Reporte-Egresos')"
+            type="button"
+            class="btn btn-outline-primary"
+            @click="abrirModal('modalReporteEgresos')"
+          >
+            <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte de Egresos
+          </button>
+          <button
+            v-if="permisosService.puede(MODULO, 'crear')"
+            type="button"
+            class="btn btn-primary"
+            @click="abrirModal('modalCrearEgreso')"
+          >
+            <i class="bi bi-plus-lg me-1"></i>Registrar Egreso
+          </button>
+        </div>
       </div>
 
       <AvisoError :mensaje="error" variante="pagina" />
@@ -235,6 +300,14 @@ async function confirmarAnulacion() {
       :guardando="guardandoCreacion"
       :error="errorCreacion"
       @guardar="onGuardarEgreso"
+    />
+
+    <ReporteEgresos
+      ref="refReporteEgresos"
+      :ciclos="ciclos"
+      :guardando="generandoReporte"
+      :error="errorReporte"
+      @generar="generarReporteEgresos"
     />
 
     <ModalConfirmacion

@@ -2,10 +2,14 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { EgresoServiceInterface } from '../services/interfaces/egreso.service.interface';
 import { Egreso } from '../services/repositories/domain/egreso';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { EgresosReporte } from '../services/reportes/reportesFinancieros/reportesEgresos/egresos/egresos.reporte';
 
 @route('/egresos')
 export class EgresoController {
-  constructor(private egresoService: EgresoServiceInterface) {}
+  constructor(
+    private egresoService: EgresoServiceInterface,
+    private egresosReporte: EgresosReporte,
+  ) {}
   @GET()
   @before(requierePermiso('Egresos', 'ver'))
   public async obtenerEgresos(req: any, res: any) {
@@ -14,6 +18,29 @@ export class EgresoController {
       res.status(200).send(egresos);
     } catch (error) {
       res.status(500).send({ message: 'Error al obtener los egresos' });
+    }
+  }
+  @route('/reportes/egresos')
+  @GET()
+  @before(requierePermiso('Egresos', 'Reporte-Egresos'))
+  public async generarReporte(req: any, res: any) {
+    try {
+      const { fechaInicio, fechaFin, idCiclo, fechaGeneracion } = req.query;
+      const { doc, nombreArchivo } = await this.egresosReporte.generarReporte(
+        String(fechaInicio),
+        String(fechaFin),
+        Number(idCiclo),
+        String(fechaGeneracion),
+      );
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+
+      doc.pipe(res);
+      doc.end();
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
     }
   }
   @route('/:id')

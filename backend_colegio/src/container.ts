@@ -82,6 +82,7 @@ import { TipoEgresoRepositoryMySQL } from './services/repositories/implements/my
 import { TipoEgresoService } from './services/tipoEgreso.service';
 import { EgresoRepositoryMySQL } from './services/repositories/implements/mysql/egreso.repository.mysql';
 import { EgresoService } from './services/egreso.service';
+import { EgresosReporte } from './services/reportes/reportesFinancieros/reportesEgresos/egresos/egresos.reporte';
 
 export default (app: express.Application) => {
   const container = createContainer({
@@ -169,6 +170,7 @@ export default (app: express.Application) => {
     ingresoMensualidadReporte: asClass(IngresoMensualidadReporte).scoped(),
     tipoEgresoService: asClass(TipoEgresoService).scoped(),
     egresoService: asClass(EgresoService).scoped(),
+    egresosReporte: asClass(EgresosReporte).scoped(),
   });
 
   app.use(scopePerRequest(container));

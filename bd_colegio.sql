@@ -2165,3 +2165,24 @@ INSERT INTO rol_permiso (id_rol, id_permiso)
 SELECT r.id_rol, p.id_permiso FROM roles r
 JOIN permisos p ON p.codigo = 'PAGO_MENSUALIDADES.REPORTE_INGRESOS'
 WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos (2026-09-16): módulo Egresos (reporte de egresos)
+-- ================================================
+-- Reporte PDF de egresos (GET /egresos/reportes/egresos), calcado de los
+-- reportes de ingresos de Pago-Uniformes (línea ~2008), Pago-Inscripciones
+-- (línea ~2101), Pago-Libros (línea ~2121), Pago-Actividades (línea ~2141) y
+-- Pago-Mensualidades (línea ~2161). Reutiliza el módulo 'Egresos' ya existente
+-- y agrega la acción 'Reporte-Egresos' (no 'Reporte-Ingresos': este reporte es
+-- de salidas de dinero, no de ingresos), por el mismo motivo que el resto: es
+-- una operación distinta de 'Ver' (genera un PDF con el resumen general y el
+-- detalle de egresos por tipo del rango/ciclo consultado), no el listado
+-- individual de egresos.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('EGRESOS.REPORTE_EGRESOS', 'Egresos', 'Reporte-Egresos', 'ReporteEgresos_Egresos',
+ 'Permite generar el reporte PDF de egresos.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo = 'EGRESOS.REPORTE_EGRESOS'
+WHERE r.nombre = 'ADMINISTRADOR';

@@ -1,4 +1,6 @@
 import { EgresoServiceInterface } from './interfaces/egreso.service.interface';
+import { DatosReporteEgresos } from './interfaces/reportes/reportesFinancieros/reportesEgresos/egresos/datosReporteEgresos';
+import { ResumenTipoEgresoReporte } from './interfaces/reportes/reportesFinancieros/reportesEgresos/egresos/resumenTipoEgresoReporte';
 import { EgresoRepository } from './repositories/egreso.repository';
 import { TipoEgresoRepository } from './repositories/tipoEgreso.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
@@ -70,5 +72,50 @@ export class EgresoService implements EgresoServiceInterface {
       throw new Error('Este egreso ya fue anulado.');
     }
     await this.egresoRepository.anularEgreso(id);
+  }
+
+  async generarDatosReporte(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<DatosReporteEgresos> {
+    if (!fechaInicio) {
+      throw new Error('La fecha de inicio es requerida');
+    }
+    if (!fechaFin) {
+      throw new Error('La fecha de fin es requerida');
+    }
+    if (fechaInicio > fechaFin) {
+      throw new Error('La fecha de inicio no puede ser mayor a la fecha de fin');
+    }
+    if (!idCiclo) {
+      throw new Error('El ciclo escolar es requerido');
+    }
+
+    const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
+    if (!ciclo) {
+      throw new Error('Ciclo escolar no encontrado');
+    }
+
+    const egresos = await this.egresoRepository.obtenerEgresosParaReporte(fechaInicio, fechaFin, idCiclo);
+
+    const resumenPorTipo = new Map<string, ResumenTipoEgresoReporte>();
+    for (const egreso of egresos) {
+      const nombre = egreso.tipo_egreso ?? 'Egreso';
+      const precio = Number(egreso.monto ?? 0);
+      const acumulado = resumenPorTipo.get(nombre) ?? { nombre, precio, monto: 0 };
+      acumulado.monto += Number(egreso.monto ?? 0);
+      resumenPorTipo.set(nombre, acumulado);
+    }
+
+    const totalGeneral = egresos.reduce((acumulado, egreso) => acumulado + Number(egreso.monto ?? 0), 0);
+
+    return {
+      egresos,
+      resumenPorTipo: Array.from(resumenPorTipo.values()),
+      cantidadEgresos: egresos.length,
+      totalGeneral,
+      ciclo,
+    };
   }
 }
