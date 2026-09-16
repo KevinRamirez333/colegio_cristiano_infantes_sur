@@ -80,40 +80,26 @@ export class IngresoActividadReporte {
       });
 
     doc
-      .fontSize(10)
-      .fillColor(COLOR_GRIS)
-      .font('Helvetica')
-      .text(
-        `Resumen de ingresos por actividades correspondientes al ciclo escolar ${datos.ciclo.anio}`,
-        MARGEN_IZQ,
-        160,
-        {
-          width: ANCHO_CONTENIDO,
-          align: 'center',
-        },
-      );
-
-    doc
       .strokeColor(COLOR_TEXTO)
       .lineWidth(1.5)
-      .moveTo(MARGEN_IZQ, 182)
-      .lineTo(MARGEN_DER, 182)
+      .moveTo(MARGEN_IZQ, 168)
+      .lineTo(MARGEN_DER, 168)
       .stroke();
 
     // ===== DATOS DE LA CONSULTA =====
     doc.fontSize(8).fillColor(COLOR_GRIS).font('Helvetica-Bold');
-    doc.text('PERÍODO', MARGEN_IZQ, 194);
-    doc.text('CICLO ESCOLAR', 230, 194, { width: 130, align: 'center' });
-    doc.text('FECHA DE GENERACIÓN', 380, 194, { width: 152 });
+    doc.text('PERÍODO', MARGEN_IZQ, 180);
+    doc.text('CICLO ESCOLAR', 230, 180, { width: 130, align: 'center' });
+    doc.text('FECHA DE GENERACIÓN', 380, 180, { width: 152 });
 
     doc.fontSize(10).fillColor(COLOR_TEXTO).font('Helvetica');
-    doc.text(`${formatearFecha(fechaInicio)} al ${formatearFecha(fechaFin)}`, MARGEN_IZQ, 212, {
+    doc.text(`${formatearFecha(fechaInicio)} al ${formatearFecha(fechaFin)}`, MARGEN_IZQ, 198, {
       width: 150,
     });
-    doc.text(String(datos.ciclo.anio), 230, 212, { width: 130, align: 'center' });
-    doc.text(fechaGeneracionCliente, 380, 212, { width: 152 });
+    doc.text(String(datos.ciclo.anio), 230, 198, { width: 130, align: 'center' });
+    doc.text(fechaGeneracionCliente, 380, 198, { width: 152 });
 
-    let y = 247;
+    let y = 233;
 
     // ===== RESUMEN GENERAL =====
     doc
