@@ -163,11 +163,21 @@ export class IngresoMensualidadReporte {
       .text('DETALLE DE INGRESOS POR GRADO', MARGEN_IZQ, y);
     y += 20;
 
+    const colGrado = MARGEN_IZQ + 10;
+    const anchoGrado = 140;
+    const colCantidad = 235;
+    const anchoCantidad = 65;
+    const colPrecio = 305;
+    const anchoPrecio = 110;
+    const colSubtotal = 420;
+    const anchoSubtotal = 112;
+
     doc.rect(MARGEN_IZQ, y, ANCHO_CONTENIDO, 20).fill(COLOR_GRIS_CLARO);
     doc.fontSize(10).fillColor(COLOR_TEXTO).font('Helvetica-Bold');
-    doc.text('Grado', MARGEN_IZQ + 10, y + 5, { width: 185 });
-    doc.text('Precio', 282, y + 5, { width: 110, align: 'right' });
-    doc.text('Subtotal', 402, y + 5, { width: 120, align: 'right' });
+    doc.text('Grado', colGrado, y + 5, { width: anchoGrado });
+    doc.text('Cantidad', colCantidad, y + 5, { width: anchoCantidad, align: 'center' });
+    doc.text('Precio', colPrecio, y + 5, { width: anchoPrecio, align: 'right' });
+    doc.text('Subtotal', colSubtotal, y + 5, { width: anchoSubtotal, align: 'right' });
     y += 28;
 
     if (datos.resumenPorGrado.length === 0) {
@@ -179,9 +189,10 @@ export class IngresoMensualidadReporte {
       for (const item of datos.resumenPorGrado) {
         y = asegurarEspacio(doc, y);
         doc.fontSize(10).fillColor(COLOR_TEXTO);
-        doc.text(capitalizarTexto(item.nombre), MARGEN_IZQ + 10, y, { width: 185 });
-        doc.text(`Q${formatearMoneda(item.precio)}`, 282, y, { width: 110, align: 'right' });
-        doc.text(`Q${formatearMoneda(item.monto)}`, 402, y, { width: 120, align: 'right' });
+        doc.text(capitalizarTexto(item.nombre), colGrado, y, { width: anchoGrado });
+        doc.text(String(item.cantidad), colCantidad, y, { width: anchoCantidad, align: 'center' });
+        doc.text(`Q${formatearMoneda(item.precio)}`, colPrecio, y, { width: anchoPrecio, align: 'right' });
+        doc.text(`Q${formatearMoneda(item.monto)}`, colSubtotal, y, { width: anchoSubtotal, align: 'right' });
         y += 18;
       }
       y = asegurarEspacio(doc, y);
@@ -193,8 +204,9 @@ export class IngresoMensualidadReporte {
         .stroke();
       y += 8;
       doc.font('Helvetica-Bold');
-      doc.text('Total general', MARGEN_IZQ + 10, y, { width: 185 });
-      doc.text(`Q${formatearMoneda(datos.totalGeneral)}`, 402, y, { width: 120, align: 'right' });
+      doc.text('Total general', colGrado, y, { width: anchoGrado });
+      doc.text(String(datos.totalMensualidadesPagadas), colCantidad, y, { width: anchoCantidad, align: 'center' });
+      doc.text(`Q${formatearMoneda(datos.totalGeneral)}`, colSubtotal, y, { width: anchoSubtotal, align: 'right' });
       y += 26;
     }
 
