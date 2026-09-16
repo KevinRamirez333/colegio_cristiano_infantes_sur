@@ -91,8 +91,7 @@ defineExpose({ cerrar });
       <select v-model.number="idCicloElegido" class="form-select">
         <option :value="null" disabled>Selecciona un ciclo…</option>
         <option v-for="ciclo in ciclos" :key="ciclo.id_ciclo" :value="ciclo.id_ciclo">
-          {{ ciclo.anio }}<template v-if="ciclo.descripcion"> - {{ ciclo.descripcion }}</template>
-          <template v-if="ciclo.estado === 'cerrado'"> (Cerrado)</template>
+          {{ ciclo.anio }}<template v-if="ciclo.estado === 'cerrado'"> (Cerrado)</template>
         </option>
       </select>
     </div>

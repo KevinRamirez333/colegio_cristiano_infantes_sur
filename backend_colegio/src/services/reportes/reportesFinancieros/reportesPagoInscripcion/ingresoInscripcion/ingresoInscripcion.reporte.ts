@@ -61,6 +61,19 @@ function sanearParaNombreArchivo(valor: string): string {
   return valor.replace(/[^A-Za-z0-9_-]/g, '');
 }
 
+// El grado se guarda en minúscula en la BD para evitar duplicados (ej. "primero"):
+// se capitaliza solo para mostrarlo en el reporte.
+function capitalizarTexto(valor: string): string {
+  return valor
+    .trim()
+    .split(/\s+/)
+    .map(
+      (palabra) =>
+        palabra.charAt(0).toLocaleUpperCase('es-GT') + palabra.slice(1).toLocaleLowerCase('es-GT'),
+    )
+    .join(' ');
+}
+
 export class IngresoInscripcionReporte {
   constructor(private pagoInscripcionService: PagoInscripcionServiceInterface) {}
 
@@ -239,7 +252,7 @@ export class IngresoInscripcionReporte {
     doc.text('Alumno', colAlumno + 4, y + 6, { width: anchoAlumno - 4 });
     doc.text('Grado', colGrado + 4, y + 6, { width: anchoGrado - 4 });
     doc.text('Monto base', colMontoBase, y + 6, { width: anchoMontoBase, align: 'right' });
-    doc.text('Descuento', colDescuento, y + 6, { width: anchoDescuento, align: 'right' });
+    doc.text('Pronto pago', colDescuento, y + 6, { width: anchoDescuento, align: 'right' });
     doc.text('Desc. adic.', colDescuentoAdicional, y + 6, {
       width: anchoDescuentoAdicional,
       align: 'right',
@@ -259,16 +272,18 @@ export class IngresoInscripcionReporte {
           doc.fontSize(7.5).fillColor(COLOR_TEXTO).font('Helvetica');
           doc.text(pago.encargado ?? '', colEncargado + 4, y, { width: anchoEncargado - 4 });
           doc.text(linea.alumno ?? '', colAlumno + 4, y, { width: anchoAlumno - 4 });
-          doc.text(linea.grado ?? '', colGrado + 4, y, { width: anchoGrado - 4 });
+          doc.text(linea.grado ? capitalizarTexto(linea.grado) : '', colGrado + 4, y, {
+            width: anchoGrado - 4,
+          });
           doc.text(`Q${formatearMoneda(linea.monto_base ?? 0)}`, colMontoBase, y, {
             width: anchoMontoBase,
             align: 'right',
           });
-          doc.text(`Q${formatearMoneda(linea.descuento ?? 0)}`, colDescuento, y, {
+          doc.text(`-Q${formatearMoneda(linea.descuento ?? 0)}`, colDescuento, y, {
             width: anchoDescuento,
             align: 'right',
           });
-          doc.text(`Q${formatearMoneda(linea.descuento_adicional ?? 0)}`, colDescuentoAdicional, y, {
+          doc.text(`-Q${formatearMoneda(linea.descuento_adicional ?? 0)}`, colDescuentoAdicional, y, {
             width: anchoDescuentoAdicional,
             align: 'right',
           });
@@ -280,16 +295,7 @@ export class IngresoInscripcionReporte {
             width: anchoFecha,
             align: 'right',
           });
-          y += 14;
-
-          if (Number(linea.descuento_adicional ?? 0) > 0 && linea.motivo_descuento) {
-            doc.fontSize(7).fillColor(COLOR_GRIS).font('Helvetica-Oblique');
-            doc.text(`Motivo del descuento: ${linea.motivo_descuento}`, colAlumno + 4, y, {
-              width: ANCHO_CONTENIDO - anchoEncargado - 4,
-            });
-            y += 12;
-          }
-          y += 4;
+          y += 18;
         }
       }
       y = asegurarEspacio(doc, y);
@@ -302,7 +308,10 @@ export class IngresoInscripcionReporte {
       y += 8;
       doc.fontSize(10).fillColor(COLOR_TEXTO).font('Helvetica-Bold');
       doc.text('Total general', MARGEN_IZQ + 10, y, { width: 185 });
-      doc.text(`Q${formatearMoneda(datos.totalGeneral)}`, 402, y, { width: 120, align: 'right' });
+      doc.text(`Q${formatearMoneda(datos.totalGeneral)}`, colSubtotal, y, {
+        width: anchoSubtotal,
+        align: 'right',
+      });
       y += 26;
     }
 
