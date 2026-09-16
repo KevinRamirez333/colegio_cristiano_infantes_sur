@@ -2,6 +2,8 @@ import {
   PagoMensualidadServiceInterface,
   LineaPagoMensualidad,
 } from './interfaces/pagoMensualidad.service.interface';
+import { DatosReportePagosMensualidades } from './interfaces/reportes/reportesFinancieros/reportesPagoMensualidad/ingresoMensualidad/datosReportePagosMensualidades';
+import { ResumenGradoMensualidadReporte } from './interfaces/reportes/reportesFinancieros/reportesPagoMensualidad/ingresoMensualidad/resumenGradoMensualidadReporte';
 import { PagoMensualidadRepository } from './repositories/pagoMensualidad.repository';
 import { EncargadoRepository } from './repositories/encargado.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
@@ -158,5 +160,59 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
       idGrado ?? null,
       idSeccion ?? null,
     );
+  }
+
+  async generarDatosReporte(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<DatosReportePagosMensualidades> {
+    if (!fechaInicio) {
+      throw new Error('La fecha de inicio es requerida');
+    }
+    if (!fechaFin) {
+      throw new Error('La fecha de fin es requerida');
+    }
+    if (fechaInicio > fechaFin) {
+      throw new Error('La fecha de inicio no puede ser mayor a la fecha de fin');
+    }
+    if (!idCiclo) {
+      throw new Error('El ciclo escolar es requerido');
+    }
+
+    const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
+    if (!ciclo) {
+      throw new Error('Ciclo escolar no encontrado');
+    }
+
+    const pagos = await this.pagoMensualidadRepository.obtenerPagosParaReporte(
+      fechaInicio,
+      fechaFin,
+      idCiclo,
+    );
+
+    const resumenPorGrado = new Map<string, ResumenGradoMensualidadReporte>();
+    let totalMensualidadesPagadas = 0;
+    for (const pago of pagos) {
+      for (const linea of pago.detalle) {
+        const nombre = linea.grado ?? 'Grado';
+        const precio = Number(linea.monto_pagado ?? 0);
+        const acumulado = resumenPorGrado.get(nombre) ?? { nombre, cantidad: 0, precio, monto: 0 };
+        acumulado.cantidad += 1;
+        acumulado.monto += precio;
+        resumenPorGrado.set(nombre, acumulado);
+        totalMensualidadesPagadas += 1;
+      }
+    }
+
+    const totalGeneral = pagos.reduce((acumulado, pago) => acumulado + Number(pago.total ?? 0), 0);
+
+    return {
+      pagos,
+      resumenPorGrado: Array.from(resumenPorGrado.values()),
+      totalMensualidadesPagadas,
+      totalGeneral,
+      ciclo,
+    };
   }
 }

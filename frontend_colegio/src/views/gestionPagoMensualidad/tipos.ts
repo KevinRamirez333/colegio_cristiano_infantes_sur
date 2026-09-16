@@ -164,3 +164,10 @@ export interface SeccionOpcion {
   nombre: string;
   estado: 'activo' | 'inactivo';
 }
+
+/** Filtros que arma el modal de reporte para GET /pagos-mensualidades/reportes/ingresos. */
+export interface FiltrosReportePagoMensualidad {
+  idCiclo: number;
+  fechaInicio: string;
+  fechaFin: string;
+}

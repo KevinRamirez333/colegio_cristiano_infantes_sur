@@ -77,6 +77,7 @@ import { PagoLibroService } from './services/pagoLibro.service';
 import { IngresoVentaLibroReporte } from './services/reportes/reportesFinancieros/reportesPagoLibro/ingresoVentaLibro/ingresoVentaLibro.reporte';
 import { PagoMensualidadRepositoryMySQL } from './services/repositories/implements/mysql/pagoMensualidad.repository.mysql';
 import { PagoMensualidadService } from './services/pagoMensualidad.service';
+import { IngresoMensualidadReporte } from './services/reportes/reportesFinancieros/reportesPagoMensualidad/ingresoMensualidad/ingresoMensualidad.reporte';
 import { TipoEgresoRepositoryMySQL } from './services/repositories/implements/mysql/tipoEgreso.repository.mysql';
 import { TipoEgresoService } from './services/tipoEgreso.service';
 import { EgresoRepositoryMySQL } from './services/repositories/implements/mysql/egreso.repository.mysql';
@@ -165,6 +166,7 @@ export default (app: express.Application) => {
     pagoLibroService: asClass(PagoLibroService).scoped(),
     ingresoVentaLibroReporte: asClass(IngresoVentaLibroReporte).scoped(),
     pagoMensualidadService: asClass(PagoMensualidadService).scoped(),
+    ingresoMensualidadReporte: asClass(IngresoMensualidadReporte).scoped(),
     tipoEgresoService: asClass(TipoEgresoService).scoped(),
     egresoService: asClass(EgresoService).scoped(),
   });

@@ -2145,3 +2145,23 @@ INSERT INTO rol_permiso (id_rol, id_permiso)
 SELECT r.id_rol, p.id_permiso FROM roles r
 JOIN permisos p ON p.codigo = 'PAGO_ACTIVIDADES.REPORTE_INGRESOS'
 WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos (2026-09-16): módulo Pago-Mensualidades (reporte de ingresos)
+-- ================================================
+-- Reporte PDF de ingresos por mensualidades (GET
+-- /pagos-mensualidades/reportes/ingresos), calcado del reporte de ingresos de
+-- Pago-Uniformes (línea ~2008), Pago-Inscripciones (línea ~2101), Pago-Libros
+-- (línea ~2121) y Pago-Actividades (línea ~2141). Reutiliza el módulo
+-- 'Pago-Mensualidades' ya existente y agrega la misma acción
+-- 'Reporte-Ingresos', por el mismo motivo: es una operación distinta de 'Ver'
+-- (genera un PDF con el resumen general y el detalle de ingresos por grado
+-- del rango/ciclo consultado), no el listado/detalle de pagos individuales.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('PAGO_MENSUALIDADES.REPORTE_INGRESOS', 'Pago-Mensualidades', 'Reporte-Ingresos', 'ReporteIngresos_PagoMensualidades',
+ 'Permite generar el reporte PDF de ingresos por mensualidades.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo = 'PAGO_MENSUALIDADES.REPORTE_INGRESOS'
+WHERE r.nombre = 'ADMINISTRADOR';

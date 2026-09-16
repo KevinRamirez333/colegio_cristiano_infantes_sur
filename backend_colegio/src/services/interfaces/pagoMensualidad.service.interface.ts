@@ -1,5 +1,6 @@
 import { PagoMensualidad, PagoMensualidadConDetalle } from '../repositories/domain/pagoMensualidad';
 import { ControlMensualidadFila, MesPendiente } from '../repositories/domain/controlMensualidad';
+import { DatosReportePagosMensualidades } from './reportes/reportesFinancieros/reportesPagoMensualidad/ingresoMensualidad/datosReportePagosMensualidades';
 
 export interface LineaPagoMensualidad {
   id_alumno: string;
@@ -20,4 +21,9 @@ export interface PagoMensualidadServiceInterface {
     idGrado?: number | null,
     idSeccion?: number | null,
   ): Promise<ControlMensualidadFila[]>;
+  generarDatosReporte(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<DatosReportePagosMensualidades>;
 }

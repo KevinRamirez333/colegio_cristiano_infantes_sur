@@ -239,4 +239,44 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
     const [rows]: any = await connector.query(query, [idCiclo, mes, anio, ...parametros]);
     return rows;
   }
+
+  async obtenerPagosParaReporte(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<PagoMensualidadConDetalle[]> {
+    const queryCabecera = `${QUERY_CABECERA}
+      WHERE p.estado = 1 AND p.id_ciclo = ? AND p.fecha BETWEEN ? AND ?
+      ORDER BY p.fecha ASC, p.id_pago_mensualidad ASC`;
+    const [cabeceras]: any = await connector.query(queryCabecera, [idCiclo, fechaInicio, fechaFin]);
+    if (cabeceras.length === 0) {
+      return [];
+    }
+
+    const idsPago = cabeceras.map((cabecera: PagoMensualidad) => cabecera.id_pago_mensualidad);
+    const queryDetalle = `SELECT d.id_detalle, d.id_pago_mensualidad, d.id_alumno, d.id_inscripcion,
+      d.mes, d.anio, d.monto_pagado,
+      CONCAT(a.nombre, ' ', a.apellido) AS alumno,
+      g.nombre AS grado, s.nombre AS seccion
+      FROM detalle_pago_mensualidad d
+      INNER JOIN alumnos a ON a.id_alumno = d.id_alumno
+      INNER JOIN inscripciones i ON i.id_inscripcion = d.id_inscripcion
+      INNER JOIN secciones s ON s.id_seccion = i.id_seccion
+      INNER JOIN grados g ON g.id_grado = s.id_grado
+      WHERE d.id_pago_mensualidad IN (?)`;
+    const [detalle]: any = await connector.query(queryDetalle, [idsPago]);
+
+    const detallePorPago = new Map<number, DetallePagoMensualidad[]>();
+    for (const linea of detalle as DetallePagoMensualidad[]) {
+      const idPago = linea.id_pago_mensualidad as number;
+      const lineasDelPago = detallePorPago.get(idPago) ?? [];
+      lineasDelPago.push(linea);
+      detallePorPago.set(idPago, lineasDelPago);
+    }
+
+    return cabeceras.map((cabecera: PagoMensualidad) => ({
+      ...cabecera,
+      detalle: detallePorPago.get(cabecera.id_pago_mensualidad as number) ?? [],
+    }));
+  }
 }

@@ -1,10 +1,14 @@
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { PagoMensualidadServiceInterface } from '../services/interfaces/pagoMensualidad.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { IngresoMensualidadReporte } from '../services/reportes/reportesFinancieros/reportesPagoMensualidad/ingresoMensualidad/ingresoMensualidad.reporte';
 
 @route('/pagos-mensualidades')
 export class PagoMensualidadController {
-  constructor(private pagoMensualidadService: PagoMensualidadServiceInterface) {}
+  constructor(
+    private pagoMensualidadService: PagoMensualidadServiceInterface,
+    private ingresoMensualidadReporte: IngresoMensualidadReporte,
+  ) {}
 
   @GET()
   @before(requierePermiso('Pago-Mensualidades', 'ver'))
@@ -18,6 +22,30 @@ export class PagoMensualidadController {
   }
 
   // Rutas literales antes de "/:id" para que Express no las confunda con un id.
+  @route('/reportes/ingresos')
+  @GET()
+  @before(requierePermiso('Pago-Mensualidades', 'Reporte-Ingresos'))
+  public async generarReporte(req: any, res: any) {
+    try {
+      const { fechaInicio, fechaFin, idCiclo, fechaGeneracion } = req.query;
+      const { doc, nombreArchivo } = await this.ingresoMensualidadReporte.generarReporte(
+        String(fechaInicio),
+        String(fechaFin),
+        Number(idCiclo),
+        String(fechaGeneracion),
+      );
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+
+      doc.pipe(res);
+      doc.end();
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+
   @route('/control')
   @GET()
   @before(requierePermiso('Control-Mensualidades', 'ver'))

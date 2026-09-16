@@ -18,4 +18,9 @@ export interface PagoMensualidadRepository {
     idGrado: number | null,
     idSeccion: number | null,
   ): Promise<ControlMensualidadFila[]>;
+  obtenerPagosParaReporte(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<PagoMensualidadConDetalle[]>;
 }
