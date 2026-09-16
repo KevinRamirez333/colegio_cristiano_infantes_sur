@@ -1,4 +1,5 @@
 import { PagoActividad, PagoActividadConDetalle } from '../repositories/domain/pagoActividad';
+import { DatosReportePagosActividades } from './reportes/reportesFinancieros/reportesPagoActividad/ingresoActividad/datosReportePagosActividades';
 
 export interface LineaPagoActividad {
   id_actividad: number;
@@ -10,4 +11,9 @@ export interface PagoActividadServiceInterface {
   obtenerPagos(): Promise<PagoActividad[]>;
   obtenerPagoConDetalle(id: number): Promise<PagoActividadConDetalle | null>;
   anularPago(id: number): Promise<void>;
+  generarDatosReporte(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<DatosReportePagosActividades>;
 }

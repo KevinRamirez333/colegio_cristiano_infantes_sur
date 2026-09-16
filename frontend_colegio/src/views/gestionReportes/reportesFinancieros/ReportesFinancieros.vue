@@ -6,6 +6,7 @@
 import ReporteIngresoUniforme from './reportesPagoUniformes/ReporteIngresoUniforme.vue';
 import ReporteIngresoInscripcion from './reportesPagoInscripciones/ReporteIngresoInscripcion.vue';
 import ReporteIngresoLibro from './reportesPagoLibros/ReporteIngresoLibro.vue';
+import ReporteIngresoActividad from './reportesPagoActividades/ReporteIngresoActividad.vue';
 </script>
 
 <template>
@@ -20,6 +21,7 @@ import ReporteIngresoLibro from './reportesPagoLibros/ReporteIngresoLibro.vue';
         <ReporteIngresoUniforme />
         <ReporteIngresoInscripcion />
         <ReporteIngresoLibro />
+        <ReporteIngresoActividad />
       </div>
     </div>
   </div>

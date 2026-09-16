@@ -8,4 +8,9 @@ export interface PagoActividadRepository {
   obtenerPagoConDetalle(id: number): Promise<PagoActividadConDetalle | null>;
   anularPago(id: number): Promise<void>;
   existePagoActivoParaAlumnoYActividad(idAlumno: string, idActividad: number): Promise<boolean>;
+  obtenerPagosParaReporte(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<PagoActividadConDetalle[]>;
 }

@@ -2125,3 +2125,23 @@ INSERT INTO rol_permiso (id_rol, id_permiso)
 SELECT r.id_rol, p.id_permiso FROM roles r
 JOIN permisos p ON p.codigo = 'PAGO_LIBROS.REPORTE_INGRESOS'
 WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos (2026-09-16): módulo Pago-Actividades (reporte de ingresos)
+-- ================================================
+-- Reporte PDF de ingresos por actividades escolares (GET
+-- /pagos-actividades/reportes/ingresos), calcado del reporte de ingresos de
+-- Pago-Uniformes (línea ~2008), Pago-Inscripciones (línea ~2101) y Pago-Libros
+-- (línea ~2121). Reutiliza el módulo 'Pago-Actividades' ya existente y agrega
+-- la misma acción 'Reporte-Ingresos', por el mismo motivo: es una operación
+-- distinta de 'Ver' (genera un PDF con el resumen general y el detalle de
+-- ingresos por actividad del rango/ciclo consultado), no el listado/detalle
+-- de pagos individuales.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('PAGO_ACTIVIDADES.REPORTE_INGRESOS', 'Pago-Actividades', 'Reporte-Ingresos', 'ReporteIngresos_PagoActividades',
+ 'Permite generar el reporte PDF de ingresos por actividades escolares.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo = 'PAGO_ACTIVIDADES.REPORTE_INGRESOS'
+WHERE r.nombre = 'ADMINISTRADOR';

@@ -2,6 +2,8 @@ import {
   PagoActividadServiceInterface,
   LineaPagoActividad,
 } from './interfaces/pagoActividad.service.interface';
+import { DatosReportePagosActividades } from './interfaces/reportes/reportesFinancieros/reportesPagoActividad/ingresoActividad/datosReportePagosActividades';
+import { ResumenActividadReporte } from './interfaces/reportes/reportesFinancieros/reportesPagoActividad/ingresoActividad/resumenActividadReporte';
 import { PagoActividadRepository } from './repositories/pagoActividad.repository';
 import { EncargadoRepository } from './repositories/encargado.repository';
 import { ActividadRepository } from './repositories/actividad.repository';
@@ -126,5 +128,55 @@ export class PagoActividadService implements PagoActividadServiceInterface {
       throw new Error('Este pago ya fue anulado.');
     }
     await this.pagoActividadRepository.anularPago(id);
+  }
+
+  async generarDatosReporte(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<DatosReportePagosActividades> {
+    if (!fechaInicio) {
+      throw new Error('La fecha de inicio es requerida');
+    }
+    if (!fechaFin) {
+      throw new Error('La fecha de fin es requerida');
+    }
+    if (fechaInicio > fechaFin) {
+      throw new Error('La fecha de inicio no puede ser mayor a la fecha de fin');
+    }
+    if (!idCiclo) {
+      throw new Error('El ciclo escolar es requerido');
+    }
+
+    const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
+    if (!ciclo) {
+      throw new Error('Ciclo escolar no encontrado');
+    }
+
+    const pagos = await this.pagoActividadRepository.obtenerPagosParaReporte(
+      fechaInicio,
+      fechaFin,
+      idCiclo,
+    );
+
+    const resumenPorActividad = new Map<string, ResumenActividadReporte>();
+    for (const pago of pagos) {
+      for (const linea of pago.detalle) {
+        const nombre = linea.actividad ?? 'Actividad';
+        const acumulado = resumenPorActividad.get(nombre) ?? { nombre, cantidad: 0, monto: 0 };
+        acumulado.cantidad += 1;
+        acumulado.monto += Number(linea.subtotal ?? 0);
+        resumenPorActividad.set(nombre, acumulado);
+      }
+    }
+
+    const totalGeneral = pagos.reduce((acumulado, pago) => acumulado + Number(pago.total ?? 0), 0);
+
+    return {
+      pagos,
+      resumenPorActividad: Array.from(resumenPorActividad.values()),
+      totalGeneral,
+      ciclo,
+    };
   }
 }
