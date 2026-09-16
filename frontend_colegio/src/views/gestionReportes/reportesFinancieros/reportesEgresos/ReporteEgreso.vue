@@ -42,7 +42,7 @@ async function generarReporteEgresos(filtros: FiltrosReporteEgreso) {
     // que el PDF muestre "Generado el" con la hora local de quien lo pidió.
     const fechaGeneracion = new Date().toLocaleString();
 
-    const response = await api.get('/egresos/reportes/egresos', {
+    const response = await api.get('/egresos/reportes/periodo', {
       params: {
         fechaInicio: filtros.fechaInicio,
         fechaFin: filtros.fechaFin,

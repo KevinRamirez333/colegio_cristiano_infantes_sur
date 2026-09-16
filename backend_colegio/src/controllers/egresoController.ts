@@ -20,7 +20,7 @@ export class EgresoController {
       res.status(500).send({ message: 'Error al obtener los egresos' });
     }
   }
-  @route('/reportes/egresos')
+  @route('/reportes/periodo')
   @GET()
   @before(requierePermiso('Egresos', 'Reporte-Egresos'))
   public async generarReporte(req: any, res: any) {

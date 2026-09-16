@@ -37,7 +37,7 @@ export interface CicloOpcion {
   estado: 'activo' | 'cerrado';
 }
 
-/** Filtros que arma el modal de reporte para GET /egresos/reportes/egresos. */
+/** Filtros que arma el modal de reporte para GET /egresos/reportes/periodo. */
 export interface FiltrosReporteEgreso {
   idCiclo: number;
   fechaInicio: string;

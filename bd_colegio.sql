@@ -2169,7 +2169,7 @@ WHERE r.nombre = 'ADMINISTRADOR';
 -- ================================================
 -- Permisos (2026-09-16): módulo Egresos (reporte de egresos)
 -- ================================================
--- Reporte PDF de egresos (GET /egresos/reportes/egresos), calcado de los
+-- Reporte PDF de egresos (GET /egresos/reportes/periodo), calcado de los
 -- reportes de ingresos de Pago-Uniformes (línea ~2008), Pago-Inscripciones
 -- (línea ~2101), Pago-Libros (línea ~2121), Pago-Actividades (línea ~2141) y
 -- Pago-Mensualidades (línea ~2161). Reutiliza el módulo 'Egresos' ya existente
