@@ -13,4 +13,5 @@ export interface AdelantoRepository {
     nuevoEstado: 'pendiente' | 'descontado',
   ): Promise<void>;
   anular(id: number): Promise<void>;
+  obtenerAdelantosParaReporte(fechaInicio: string, fechaFin: string, idCiclo: number): Promise<Adelanto[]>;
 }

@@ -85,4 +85,19 @@ export class AdelantoRepositoryMySQL implements AdelantoRepository {
     const query = "update adelantos set estado = 'anulado' where id_adelanto = ?";
     await connector.query(query, [id]);
   }
+  async obtenerAdelantosParaReporte(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<Adelanto[]> {
+    const query = `SELECT
+      a.id_adelanto, a.id_empleado, a.id_ciclo, a.fecha, a.monto_total, a.saldo_pendiente, a.estado,
+      e.nombre, e.apellido
+      FROM adelantos a
+      INNER JOIN empleados e ON a.id_empleado = e.id_empleado
+      WHERE a.estado IN ('pendiente', 'descontado') AND a.id_ciclo = ? AND a.fecha BETWEEN ? AND ?
+      ORDER BY a.fecha ASC, a.id_adelanto ASC`;
+    const [rows]: any = await connector.query(query, [idCiclo, fechaInicio, fechaFin]);
+    return rows;
+  }
 }

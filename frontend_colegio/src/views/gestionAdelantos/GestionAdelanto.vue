@@ -10,9 +10,18 @@ import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearAdelanto from './CrearAdelanto.vue';
 import EditarAdelanto from './EditarAdelanto.vue';
 import AnularAdelanto from './AnularAdelanto.vue';
-import type { Adelanto, DatosEdicionAdelanto, DatosNuevoAdelanto, EmpleadoDisponible } from './tipos';
+import ReporteAdelantos from './ReporteAdelantos.vue';
+import type {
+  Adelanto,
+  CicloOpcion,
+  DatosEdicionAdelanto,
+  DatosNuevoAdelanto,
+  EmpleadoDisponible,
+  FiltrosReporteAdelanto,
+} from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
+import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 
 const adelantos = ref<Adelanto[]>([]);
 const empleadosDisponibles = ref<EmpleadoDisponible[]>([]);
@@ -46,11 +55,27 @@ async function cargarEmpleadosDisponibles() {
   }
 }
 
+// A diferencia del catálogo de empleados, aquí SÍ se cargan también los ciclos
+// cerrados: el reporte de adelantos debe poder consultar ciclos anteriores.
+const ciclos = ref<CicloOpcion[]>([]);
+
+async function cargarCiclos() {
+  try {
+    const response = await api.get('/ciclo-escolar');
+    ciclos.value = response.data;
+  } catch {
+    ciclos.value = [];
+  }
+}
+
 onMounted(() => {
   if (permisosService.puede('adelantos', 'ver')) {
     cargarAdelantos();
   }
   cargarEmpleadosDisponibles();
+  if (permisosService.puede('adelantos', 'Reporte-Adelantos')) {
+    cargarCiclos();
+  }
 });
 
 const busqueda = ref('');
@@ -71,6 +96,42 @@ const anulando = ref(false);
 const errorAnular = ref<string | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
+
+const refReporteAdelantos = ref<InstanceType<typeof ReporteAdelantos> | null>(null);
+const generandoReporte = ref(false);
+const errorReporte = ref<string | null>(null);
+
+async function generarReporteAdelantos(filtros: FiltrosReporteAdelanto) {
+  errorReporte.value = null;
+  generandoReporte.value = true;
+
+  try {
+    // Se manda la fecha/hora del navegador del usuario (no la del servidor) para
+    // que el PDF muestre "Generado el" con la hora local de quien lo pidió.
+    const fechaGeneracion = new Date().toLocaleString();
+
+    const response = await api.get('/adelantos/reportes/periodo', {
+      params: {
+        fechaInicio: filtros.fechaInicio,
+        fechaFin: filtros.fechaFin,
+        idCiclo: filtros.idCiclo,
+        fechaGeneracion,
+      },
+      responseType: 'blob',
+    });
+
+    const nombreArchivo =
+      extraerNombreArchivo(response.headers['content-disposition']) ??
+      `reporte-adelantos-${filtros.fechaInicio}_a_${filtros.fechaFin}.pdf`;
+
+    descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
+    refReporteAdelantos.value?.cerrar();
+  } catch (err) {
+    errorReporte.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
+  } finally {
+    generandoReporte.value = false;
+  }
+}
 
 const adelantosFiltrados = computed(() =>
   adelantos.value.filter((a) => {
@@ -205,14 +266,24 @@ async function onConfirmarAnular() {
             <option value="anulado">Anulados</option>
           </select>
         </div>
-        <button
-          v-if="permisosService.puede('adelantos', 'crear')"
-          type="button"
-          class="btn btn-primary"
-          @click="abrirModal('modalCrearAdelanto')"
-        >
-          <i class="bi bi-plus-lg me-1"></i>Nuevo Adelanto
-        </button>
+        <div class="d-flex gap-2">
+          <button
+            v-if="permisosService.puede('adelantos', 'Reporte-Adelantos')"
+            type="button"
+            class="btn btn-outline-primary"
+            @click="abrirModal('modalReporteAdelantos')"
+          >
+            <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte de Adelantos
+          </button>
+          <button
+            v-if="permisosService.puede('adelantos', 'crear')"
+            type="button"
+            class="btn btn-primary"
+            @click="abrirModal('modalCrearAdelanto')"
+          >
+            <i class="bi bi-plus-lg me-1"></i>Nuevo Adelanto
+          </button>
+        </div>
       </div>
 
       <AvisoError :mensaje="error" variante="pagina" />
@@ -321,6 +392,14 @@ async function onConfirmarAnular() {
       :guardando="anulando"
       :error="errorAnular"
       @confirmar="onConfirmarAnular"
+    />
+
+    <ReporteAdelantos
+      ref="refReporteAdelantos"
+      :ciclos="ciclos"
+      :guardando="generandoReporte"
+      :error="errorReporte"
+      @generar="generarReporteAdelantos"
     />
   </div>
 </template>

@@ -2,10 +2,14 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { AdelantoServiceInterface } from '../services/interfaces/adelanto.service.interface';
 import { Adelanto } from '../services/repositories/domain/adelanto';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { AdelantosReporte } from '../services/reportes/reportesFinancieros/reportesAdelantos/adelantos/adelantos.reporte';
 
 @route('/adelantos')
 export class AdelantoController {
-  constructor(private adelantoService: AdelantoServiceInterface) {}
+  constructor(
+    private adelantoService: AdelantoServiceInterface,
+    private adelantosReporte: AdelantosReporte,
+  ) {}
   @GET()
   @before(requierePermiso('adelantos', 'ver'))
   public async obtenerAdelantos(req: any, res: any) {
@@ -14,6 +18,30 @@ export class AdelantoController {
       res.status(200).send(adelantos);
     } catch (error) {
       res.status(500).send('Error al obtener los adelantos');
+    }
+  }
+  // Ruta literal antes de "/:id" para que Express no la confunda con un id.
+  @route('/reportes/periodo')
+  @GET()
+  @before(requierePermiso('adelantos', 'Reporte-Adelantos'))
+  public async generarReporte(req: any, res: any) {
+    try {
+      const { fechaInicio, fechaFin, idCiclo, fechaGeneracion } = req.query;
+      const { doc, nombreArchivo } = await this.adelantosReporte.generarReporte(
+        String(fechaInicio),
+        String(fechaFin),
+        Number(idCiclo),
+        String(fechaGeneracion),
+      );
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+
+      doc.pipe(res);
+      doc.end();
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
     }
   }
   @route('/:id')

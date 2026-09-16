@@ -2186,3 +2186,24 @@ INSERT INTO rol_permiso (id_rol, id_permiso)
 SELECT r.id_rol, p.id_permiso FROM roles r
 JOIN permisos p ON p.codigo = 'EGRESOS.REPORTE_EGRESOS'
 WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos (2026-09-16): módulo Adelantos (reporte de adelantos)
+-- ================================================
+-- Reporte PDF de adelantos salariales (GET /adelantos/reportes/periodo),
+-- calcado de los reportes de ingresos/egresos de Pago-Uniformes (línea ~2008),
+-- Pago-Inscripciones (línea ~2101), Pago-Libros (línea ~2121), Pago-Actividades
+-- (línea ~2141), Pago-Mensualidades (línea ~2161) y Egresos (línea ~2181).
+-- Reutiliza el módulo 'Adelantos' ya existente (línea ~1050) y agrega la acción
+-- 'Reporte-Adelantos', por el mismo motivo que el resto: es una operación
+-- distinta de 'Ver' (genera un PDF con el resumen general y el detalle de los
+-- adelantos otorgados -pendientes o descontados- en el rango/ciclo
+-- consultado), no el listado individual de adelantos.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('ADELANTOS.REPORTE_ADELANTOS', 'Adelantos', 'Reporte-Adelantos', 'ReporteAdelantos_Adelantos',
+ 'Permite generar el reporte PDF de adelantos salariales.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo = 'ADELANTOS.REPORTE_ADELANTOS'
+WHERE r.nombre = 'ADMINISTRADOR';

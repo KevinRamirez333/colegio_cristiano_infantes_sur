@@ -1,4 +1,5 @@
 import { AdelantoServiceInterface } from './interfaces/adelanto.service.interface';
+import { DatosReporteAdelantos } from './interfaces/reportes/reportesFinancieros/reportesAdelantos/adelantos/datosReporteAdelantos';
 import { AdelantoRepository } from './repositories/adelanto.repository';
 import { EmpleadoRepository } from './repositories/empleado.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
@@ -92,6 +93,48 @@ export class AdelantoService implements AdelantoServiceInterface {
       throw new Error('Adelanto no encontrado');
     }
     await this.adelantoRepository.anular(id);
+  }
+
+  async generarDatosReporte(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<DatosReporteAdelantos> {
+    if (!fechaInicio) {
+      throw new Error('La fecha de inicio es requerida');
+    }
+    if (!fechaFin) {
+      throw new Error('La fecha de fin es requerida');
+    }
+    if (fechaInicio > fechaFin) {
+      throw new Error('La fecha de inicio no puede ser mayor a la fecha de fin');
+    }
+    if (!idCiclo) {
+      throw new Error('El ciclo escolar es requerido');
+    }
+
+    const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
+    if (!ciclo) {
+      throw new Error('Ciclo escolar no encontrado');
+    }
+
+    const adelantos = await this.adelantoRepository.obtenerAdelantosParaReporte(
+      fechaInicio,
+      fechaFin,
+      idCiclo,
+    );
+
+    const totalGeneral = adelantos.reduce(
+      (acumulado, adelanto) => acumulado + Number(adelanto.monto_total ?? 0),
+      0,
+    );
+
+    return {
+      adelantos,
+      cantidadAdelantos: adelantos.length,
+      totalGeneral,
+      ciclo,
+    };
   }
 
   private async validarTopeSalario(
