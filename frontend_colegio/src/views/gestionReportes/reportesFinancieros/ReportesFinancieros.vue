@@ -4,6 +4,7 @@
 // sí misma su permiso, sus datos y el modal que abre. Para agregar un reporte
 // financiero nuevo solo hace falta crear su carpeta e importarlo aquí.
 import ReporteIngresoUniforme from './reportesPagoUniformes/ReporteIngresoUniforme.vue';
+import ReporteIngresoInscripcion from './reportesPagoInscripciones/ReporteIngresoInscripcion.vue';
 </script>
 
 <template>
@@ -16,6 +17,7 @@ import ReporteIngresoUniforme from './reportesPagoUniformes/ReporteIngresoUnifor
 
       <div class="d-flex flex-column gap-3">
         <ReporteIngresoUniforme />
+        <ReporteIngresoInscripcion />
       </div>
     </div>
   </div>

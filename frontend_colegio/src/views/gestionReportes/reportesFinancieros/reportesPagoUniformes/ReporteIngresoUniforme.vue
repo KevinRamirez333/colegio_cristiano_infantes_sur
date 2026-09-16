@@ -70,7 +70,7 @@ async function generarReporteUniformes(filtros: FiltrosReportePagoUniforme) {
   <div v-if="permisosService.puede(MODULO, 'Reporte-Ingresos')" class="card border-0 shadow-sm">
     <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3 p-4">
       <div class="d-flex align-items-center gap-3">
-        <i class="bi bi-bag icono-reporte flex-shrink-0"></i>
+        <i class="bi bi-bag icono-reporte shrink-0"></i>
         <div>
           <h2 class="fs-6 fw-bold text-dark mb-1">Ingresos por Venta de Uniformes</h2>
           <p class="text-secondary small mb-0">
@@ -80,7 +80,7 @@ async function generarReporteUniformes(filtros: FiltrosReportePagoUniforme) {
       </div>
       <button
         type="button"
-        class="btn btn-outline-primary flex-shrink-0"
+        class="btn btn-outline-primary shrink-0"
         @click="abrirModal('modalReportePagoUniformes')"
       >
         <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte

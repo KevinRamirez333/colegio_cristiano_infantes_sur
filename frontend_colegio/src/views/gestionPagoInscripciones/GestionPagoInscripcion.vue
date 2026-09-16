@@ -10,17 +10,20 @@ import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearPagoInscripcion from './CrearPagoInscripcion.vue';
 import DetallePagoInscripcion from './DetallePagoInscripcion.vue';
+import ReporteIngresosInscripciones from './ReporteIngresosInscripciones.vue';
 import type {
   AlumnoOpcion,
   CicloOpcion,
   DatosNuevoPagoInscripcion,
   EncargadoOpcion,
+  FiltrosReportePagoInscripcion,
   GradoCatalogo,
   PagoInscripcion,
   PagoInscripcionConDetalle,
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
+import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 
 const MODULO = 'Pago-Inscripciones';
 
@@ -91,6 +94,20 @@ async function cargarGrados() {
   }
 }
 
+// A diferencia de `ciclos` (que solo trae el activo para el modal de creación),
+// el reporte de ingresos debe poder consultar también ciclos cerrados, igual
+// que en Pago-Uniformes. Se carga por separado para no afectar ese modal.
+const ciclosReporte = ref<CicloOpcion[]>([]);
+
+async function cargarCiclosReporte() {
+  try {
+    const response = await api.get('/ciclo-escolar');
+    ciclosReporte.value = response.data;
+  } catch {
+    ciclosReporte.value = [];
+  }
+}
+
 onMounted(() => {
   if (permisosService.puede(MODULO, 'ver')) {
     cargarPagos();
@@ -100,6 +117,9 @@ onMounted(() => {
     cargarCiclos();
     cargarGrados();
     cargarAlumnos();
+  }
+  if (permisosService.puede(MODULO, 'Reporte-Ingresos')) {
+    cargarCiclosReporte();
   }
 });
 
@@ -142,6 +162,42 @@ async function onGuardarPago(datos: DatosNuevoPagoInscripcion) {
     errorCreacion.value = err.response?.data?.message ?? 'No se pudo registrar el pago';
   } finally {
     guardandoCreacion.value = false;
+  }
+}
+
+const refReporteIngresosInscripciones = ref<InstanceType<typeof ReporteIngresosInscripciones> | null>(null);
+const generandoReporte = ref(false);
+const errorReporte = ref<string | null>(null);
+
+async function generarReporteInscripciones(filtros: FiltrosReportePagoInscripcion) {
+  errorReporte.value = null;
+  generandoReporte.value = true;
+
+  try {
+    // Se manda la fecha/hora del navegador del usuario (no la del servidor) para
+    // que el PDF muestre "Generado el" con la hora local de quien lo pidió.
+    const fechaGeneracion = new Date().toLocaleString();
+
+    const response = await api.get('/pagos-inscripciones/reportes/ingresos', {
+      params: {
+        fechaInicio: filtros.fechaInicio,
+        fechaFin: filtros.fechaFin,
+        idCiclo: filtros.idCiclo,
+        fechaGeneracion,
+      },
+      responseType: 'blob',
+    });
+
+    const nombreArchivo =
+      extraerNombreArchivo(response.headers['content-disposition']) ??
+      `reporte-inscripciones-${filtros.fechaInicio}_a_${filtros.fechaFin}.pdf`;
+
+    descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
+    refReporteIngresosInscripciones.value?.cerrar();
+  } catch (err) {
+    errorReporte.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
+  } finally {
+    generandoReporte.value = false;
   }
 }
 
@@ -211,14 +267,24 @@ async function confirmarAnulacion() {
             <option value="inactivo">Anulados</option>
           </select>
         </div>
-        <button
-          v-if="permisosService.puede(MODULO, 'crear')"
-          type="button"
-          class="btn btn-primary"
-          @click="abrirModal('modalCrearPagoInscripcion')"
-        >
-          <i class="bi bi-plus-lg me-1"></i>Registrar Pago
-        </button>
+        <div class="d-flex gap-2">
+          <button
+            v-if="permisosService.puede(MODULO, 'Reporte-Ingresos')"
+            type="button"
+            class="btn btn-outline-primary"
+            @click="abrirModal('modalReporteIngresosInscripciones')"
+          >
+            <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte de Inscripciones
+          </button>
+          <button
+            v-if="permisosService.puede(MODULO, 'crear')"
+            type="button"
+            class="btn btn-primary"
+            @click="abrirModal('modalCrearPagoInscripcion')"
+          >
+            <i class="bi bi-plus-lg me-1"></i>Registrar Pago
+          </button>
+        </div>
       </div>
 
       <AvisoError :mensaje="error" variante="pagina" />
@@ -306,6 +372,14 @@ async function confirmarAnulacion() {
     />
 
     <DetallePagoInscripcion :pago="pagoDetalle" :cargando="cargandoDetalle" :error="errorDetalle" />
+
+    <ReporteIngresosInscripciones
+      ref="refReporteIngresosInscripciones"
+      :ciclos="ciclosReporte"
+      :guardando="generandoReporte"
+      :error="errorReporte"
+      @generar="generarReporteInscripciones"
+    />
 
     <ModalConfirmacion
       id="modalConfirmarAnulacionPagoInscripcion"

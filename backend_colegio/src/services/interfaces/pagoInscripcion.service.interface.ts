@@ -1,4 +1,5 @@
 import { PagoInscripcion, PagoInscripcionConDetalle } from '../repositories/domain/pagoInscripcion';
+import { DatosReportePagosInscripcion } from './reportes/reportesFinancieros/reportesPagoInscripcion/ingresoInscripcion/datosReportePagosInscripcion';
 
 export interface LineaPagoInscripcion {
   id_alumno: string;
@@ -14,4 +15,9 @@ export interface PagoInscripcionServiceInterface {
   obtenerPagos(): Promise<PagoInscripcion[]>;
   obtenerPagoConDetalle(id: number): Promise<PagoInscripcionConDetalle | null>;
   anularPago(id: number): Promise<void>;
+  generarDatosReporte(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<DatosReportePagosInscripcion>;
 }

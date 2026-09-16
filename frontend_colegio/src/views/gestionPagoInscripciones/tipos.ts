@@ -118,6 +118,13 @@ export interface LineaDetalleFormulario {
   motivoDescuento: string;
 }
 
+/** Filtros que arma el modal de reporte para GET /pagos-inscripciones/reportes/ingresos. */
+export interface FiltrosReportePagoInscripcion {
+  idCiclo: number;
+  fechaInicio: string;
+  fechaFin: string;
+}
+
 /** Payload que espera POST /pagos-inscripciones. */
 export interface DatosNuevoPagoInscripcion {
   id_encargado: number;

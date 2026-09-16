@@ -2,6 +2,7 @@ import {
   PagoInscripcionServiceInterface,
   LineaPagoInscripcion,
 } from './interfaces/pagoInscripcion.service.interface';
+import { DatosReportePagosInscripcion } from './interfaces/reportes/reportesFinancieros/reportesPagoInscripcion/ingresoInscripcion/datosReportePagosInscripcion';
 import { PagoInscripcionRepository } from './repositories/pagoInscripcion.repository';
 import { EncargadoRepository } from './repositories/encargado.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
@@ -91,5 +92,43 @@ export class PagoInscripcionService implements PagoInscripcionServiceInterface {
     if (!pagoExistente) throw new Error('Pago no encontrado');
     if (pagoExistente.estado !== 'activo') throw new Error('Este pago ya fue anulado.');
     await this.pagoInscripcionRepository.anularPago(id);
+  }
+
+  async generarDatosReporte(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<DatosReportePagosInscripcion> {
+    if (!fechaInicio) {
+      throw new Error('La fecha de inicio es requerida');
+    }
+    if (!fechaFin) {
+      throw new Error('La fecha de fin es requerida');
+    }
+    if (fechaInicio > fechaFin) {
+      throw new Error('La fecha de inicio no puede ser mayor a la fecha de fin');
+    }
+    if (!idCiclo) {
+      throw new Error('El ciclo escolar es requerido');
+    }
+
+    const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
+    if (!ciclo) {
+      throw new Error('Ciclo escolar no encontrado');
+    }
+
+    const pagos = await this.pagoInscripcionRepository.obtenerPagosParaReporte(
+      fechaInicio,
+      fechaFin,
+      idCiclo,
+    );
+
+    const totalGeneral = pagos.reduce((acumulado, pago) => acumulado + Number(pago.total ?? 0), 0);
+
+    return {
+      pagos,
+      totalGeneral,
+      ciclo,
+    };
   }
 }

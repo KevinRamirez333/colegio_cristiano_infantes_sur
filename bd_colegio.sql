@@ -2086,3 +2086,22 @@ INSERT INTO rol_permiso (id_rol, id_permiso)
 SELECT r.id_rol, p.id_permiso FROM roles r
 JOIN permisos p ON p.codigo IN ('REPORTES_ACADEMICOS.VER', 'REPORTES_ADMINISTRATIVOS.VER')
 WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos (2026-09-15): módulo Pago-Inscripciones (reporte de ingresos)
+-- ================================================
+-- Reporte PDF de ingresos por pagos de inscripción (GET
+-- /pagos-inscripciones/reportes/ingresos), calcado del reporte de ingresos de
+-- Pago-Uniformes (línea ~2008). Reutiliza el módulo 'Pago-Inscripciones' ya
+-- existente (línea ~1567) y agrega la misma acción 'Reporte-Ingresos', por el
+-- mismo motivo: es una operación distinta de 'Ver' (genera un PDF con el
+-- detalle de los pagos del rango/ciclo consultado), no el listado/detalle de
+-- pagos individuales.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('PAGO_INSCRIPCIONES.REPORTE_INGRESOS', 'Pago-Inscripciones', 'Reporte-Ingresos', 'ReporteIngresos_PagoInscripciones',
+ 'Permite generar el reporte PDF de ingresos por pagos de inscripción.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo = 'PAGO_INSCRIPCIONES.REPORTE_INGRESOS'
+WHERE r.nombre = 'ADMINISTRADOR';
