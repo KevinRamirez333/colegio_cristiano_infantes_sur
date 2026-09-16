@@ -1,78 +1,27 @@
 import PDFDocument from 'pdfkit';
 import fs from 'fs';
-import path from 'path';
 import { PagoLibroServiceInterface } from '../../../../interfaces/pagoLibro.service.interface';
 import { formatearMoneda } from '../../../../../common/utils/formatearMoneda';
 import { formatearFecha } from '../../../../../common/utils/formatearFecha';
-
-const NOMBRE_COLEGIO_LINEA1 = 'COLEGIO CRISTIANO';
-const NOMBRE_COLEGIO_LINEA2 = '“INFANTES DEL SUR”';
-const DIRECCION_COLEGIO = 'COLONIA LAS GOLONDRINAS, ESCUINTLA';
-
-const COLOR_TEXTO = '#000000';
-const COLOR_GRIS = '#595959';
-const COLOR_GRIS_CLARO = '#F0F0F0';
-const COLOR_BORDE = '#D0D0D0';
-
-// La propuesta está construida sobre hoja carta, con un bloque de contenido de 452 pt.
-const MARGEN_IZQ = 80;
-const MARGEN_DER = 532;
-const ANCHO_CONTENIDO = MARGEN_DER - MARGEN_IZQ;
-
-const FUENTE_ARIAL_NEGRITA = 'Arial-Bold';
-const FUENTE_TIMES_NEGRITA = 'TimesNewRoman-Bold';
-
-function resolverRutaFuente(nombreArchivo: string): string | undefined {
-  const candidatos = [
-    path.join(process.env.WINDIR ?? 'C:\\Windows', 'Fonts', nombreArchivo),
-    path.join('C:\\Windows', 'Fonts', nombreArchivo),
-  ];
-  return candidatos.find((ruta) => fs.existsSync(ruta));
-}
-
-function registrarFuentesInstitucionales(doc: PDFKit.PDFDocument): void {
-  // Se conserva un respaldo de fuentes nativas para entornos sin las fuentes de Windows.
-  const rutaArial = resolverRutaFuente('arialbd.ttf');
-  const rutaTimes = resolverRutaFuente('timesbd.ttf');
-
-  doc.registerFont(FUENTE_ARIAL_NEGRITA, rutaArial ?? 'Helvetica-Bold');
-  doc.registerFont(FUENTE_TIMES_NEGRITA, rutaTimes ?? 'Times-Bold');
-}
-
-function resolverRutaLogo(): string {
-  const rutaPorDefecto = path.join(__dirname, '../../../../assets/logo_colegio.jpeg');
-  const candidatos = [
-    rutaPorDefecto,
-    path.join(process.cwd(), 'src/assets/logo_colegio.jpeg'),
-    path.join(process.cwd(), 'dist/assets/logo_colegio.jpeg'),
-  ];
-  return candidatos.find((ruta) => fs.existsSync(ruta)) ?? rutaPorDefecto;
-}
-
-function asegurarEspacio(doc: PDFKit.PDFDocument, y: number, alturaNecesaria = 40): number {
-  if (y + alturaNecesaria > doc.page.height - doc.page.margins.bottom) {
-    doc.addPage();
-    return doc.page.margins.top;
-  }
-  return y;
-}
-
-function sanearParaNombreArchivo(valor: string): string {
-  return valor.replace(/[^A-Za-z0-9_-]/g, '');
-}
-
-// El grado se guarda en minúscula en la BD para evitar duplicados (ej. "primero"):
-// se capitaliza solo para mostrarlo en el reporte.
-function capitalizarTexto(valor: string): string {
-  return valor
-    .trim()
-    .split(/\s+/)
-    .map(
-      (palabra) =>
-        palabra.charAt(0).toLocaleUpperCase('es-GT') + palabra.slice(1).toLocaleLowerCase('es-GT'),
-    )
-    .join(' ');
-}
+import { capitalizarTexto } from '../../../../../common/utils/capitalizarTexto';
+import {
+  ANCHO_CONTENIDO,
+  COLOR_BORDE,
+  COLOR_GRIS,
+  COLOR_GRIS_CLARO,
+  COLOR_TEXTO,
+  DIRECCION_COLEGIO,
+  FUENTE_ARIAL_NEGRITA,
+  FUENTE_TIMES_NEGRITA,
+  MARGEN_DER,
+  MARGEN_IZQ,
+  NOMBRE_COLEGIO_LINEA1,
+  NOMBRE_COLEGIO_LINEA2,
+  asegurarEspacio,
+  registrarFuentesInstitucionales,
+  resolverRutaLogo,
+  sanearParaNombreArchivo,
+} from '../../../../../common/utils/reportePdfBase';
 
 // El campo `grados` de ResumenLibroVendido puede traer varios nombres de grado
 // separados por ", " (un libro puede pertenecer a más de un grado).
@@ -84,10 +33,6 @@ function capitalizarListaGrados(valor: string | null): string {
     .split(', ')
     .map((grado) => capitalizarTexto(grado))
     .join(', ');
-}
-
-function capitalizarTipoDetalle(tipo: 'libro' | 'paquete'): string {
-  return tipo === 'libro' ? 'Libro' : 'Paquete';
 }
 
 export class IngresoVentaLibroReporte {
@@ -273,7 +218,7 @@ export class IngresoVentaLibroReporte {
         y = asegurarEspacio(doc, y);
         totalLibros += item.monto;
         doc.fontSize(10).fillColor(COLOR_TEXTO);
-        doc.text(item.nombre, colNombre, y, { width: anchoNombre });
+        doc.text(capitalizarTexto(item.nombre), colNombre, y, { width: anchoNombre });
         doc.text(capitalizarListaGrados(item.grados), colGrado, y, { width: anchoGrado });
         doc.text(String(item.cantidad), colCantidad, y, { width: anchoCantidad, align: 'center' });
         doc.text(`Q${formatearMoneda(item.monto)}`, colMonto, y, {
@@ -327,7 +272,7 @@ export class IngresoVentaLibroReporte {
         y = asegurarEspacio(doc, y);
         totalPaquetes += item.monto;
         doc.fontSize(10).fillColor(COLOR_TEXTO);
-        doc.text(item.nombre, colNombre, y, { width: anchoNombre });
+        doc.text(capitalizarTexto(item.nombre), colNombre, y, { width: anchoNombre });
         doc.text(capitalizarTexto(item.grado), colGrado, y, { width: anchoGrado });
         doc.text(String(item.cantidad), colCantidad, y, { width: anchoCantidad, align: 'center' });
         doc.text(`Q${formatearMoneda(item.monto)}`, colMonto, y, {
@@ -362,66 +307,6 @@ export class IngresoVentaLibroReporte {
       align: 'right',
     });
     y += 30;
-
-    // ===== DETALLE DE COMPRADORES =====
-    y = asegurarEspacio(doc, y, 70);
-    doc
-      .fontSize(12)
-      .fillColor(COLOR_TEXTO)
-      .font('Helvetica-Bold')
-      .text('DETALLE DE COMPRADORES', MARGEN_IZQ, y);
-    y += 20;
-
-    const colEncargado = MARGEN_IZQ;
-    const anchoEncargado = 85;
-    const colAlumno = colEncargado + anchoEncargado;
-    const anchoAlumno = 85;
-    const colTipo = colAlumno + anchoAlumno;
-    const anchoTipo = 55;
-    const colItem = colTipo + anchoTipo;
-    const anchoItem = 120;
-    const colMontoDetalle = colItem + anchoItem;
-    const anchoMontoDetalle = 55;
-    const colFecha = colMontoDetalle + anchoMontoDetalle;
-    const anchoFecha = 52;
-
-    doc.rect(MARGEN_IZQ, y, ANCHO_CONTENIDO, 20).fill(COLOR_GRIS_CLARO);
-    doc.fontSize(7.5).fillColor(COLOR_TEXTO).font('Helvetica-Bold');
-    doc.text('Encargado', colEncargado + 4, y + 6, { width: anchoEncargado - 4 });
-    doc.text('Alumno', colAlumno + 4, y + 6, { width: anchoAlumno - 4 });
-    doc.text('Tipo', colTipo + 4, y + 6, { width: anchoTipo - 4 });
-    doc.text('Ítem', colItem + 4, y + 6, { width: anchoItem - 4 });
-    doc.text('Monto', colMontoDetalle, y + 6, { width: anchoMontoDetalle, align: 'right' });
-    doc.text('Fecha', colFecha, y + 6, { width: anchoFecha, align: 'right' });
-    y += 26;
-
-    const totalLineasDetalle = datos.pagos.reduce((acc, pago) => acc + pago.detalle.length, 0);
-
-    if (totalLineasDetalle === 0) {
-      doc.fontSize(10).font('Helvetica').fillColor(COLOR_GRIS);
-      doc.text('Sin pagos registrados en el rango seleccionado', MARGEN_IZQ, y);
-      y += 20;
-    } else {
-      for (const pago of datos.pagos) {
-        for (const linea of pago.detalle) {
-          y = asegurarEspacio(doc, y, 26);
-          doc.fontSize(7.5).fillColor(COLOR_TEXTO).font('Helvetica');
-          doc.text(pago.encargado ?? '', colEncargado + 4, y, { width: anchoEncargado - 4 });
-          doc.text(linea.alumno ?? '', colAlumno + 4, y, { width: anchoAlumno - 4 });
-          doc.text(capitalizarTipoDetalle(linea.tipo), colTipo + 4, y, { width: anchoTipo - 4 });
-          doc.text(linea.nombre ?? '', colItem + 4, y, { width: anchoItem - 4 });
-          doc.text(`Q${formatearMoneda(linea.subtotal ?? 0)}`, colMontoDetalle, y, {
-            width: anchoMontoDetalle,
-            align: 'right',
-          });
-          doc.text(formatearFecha(pago.fecha), colFecha, y, {
-            width: anchoFecha,
-            align: 'right',
-          });
-          y += 18;
-        }
-      }
-    }
 
     // ===== FOOTER =====
     y = asegurarEspacio(doc, y, 40);

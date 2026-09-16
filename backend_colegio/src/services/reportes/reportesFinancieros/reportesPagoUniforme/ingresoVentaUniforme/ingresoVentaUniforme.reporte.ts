@@ -1,76 +1,27 @@
 import PDFDocument from 'pdfkit';
 import fs from 'fs';
-import path from 'path';
 import { PagoUniformeServiceInterface } from '../../../../interfaces/pagoUniforme.service.interface';
 import { formatearMoneda } from '../../../../../common/utils/formatearMoneda';
 import { formatearFecha } from '../../../../../common/utils/formatearFecha';
-
-const NOMBRE_COLEGIO_LINEA1 = 'COLEGIO CRISTIANO';
-const NOMBRE_COLEGIO_LINEA2 = '“INFANTES DEL SUR”';
-const DIRECCION_COLEGIO = 'COLONIA LAS GOLONDRINAS, ESCUINTLA';
-
-const COLOR_TEXTO = '#000000';
-const COLOR_GRIS = '#595959';
-const COLOR_GRIS_CLARO = '#F0F0F0';
-const COLOR_BORDE = '#D0D0D0';
-
-// La propuesta está construida sobre hoja carta, con un bloque de contenido de 452 pt.
-const MARGEN_IZQ = 80;
-const MARGEN_DER = 532;
-const ANCHO_CONTENIDO = MARGEN_DER - MARGEN_IZQ;
-
-const FUENTE_ARIAL_NEGRITA = 'Arial-Bold';
-const FUENTE_TIMES_NEGRITA = 'TimesNewRoman-Bold';
-
-function resolverRutaFuente(nombreArchivo: string): string | undefined {
-  const candidatos = [
-    path.join(process.env.WINDIR ?? 'C:\\Windows', 'Fonts', nombreArchivo),
-    path.join('C:\\Windows', 'Fonts', nombreArchivo),
-  ];
-  return candidatos.find((ruta) => fs.existsSync(ruta));
-}
-
-function registrarFuentesInstitucionales(doc: PDFKit.PDFDocument): void {
-  // Se conserva un respaldo de fuentes nativas para entornos sin las fuentes de Windows.
-  const rutaArial = resolverRutaFuente('arialbd.ttf');
-  const rutaTimes = resolverRutaFuente('timesbd.ttf');
-
-  doc.registerFont(FUENTE_ARIAL_NEGRITA, rutaArial ?? 'Helvetica-Bold');
-  doc.registerFont(FUENTE_TIMES_NEGRITA, rutaTimes ?? 'Times-Bold');
-}
-
-function resolverRutaLogo(): string {
-  const rutaPorDefecto = path.join(__dirname, '../../../../assets/logo_colegio.jpeg');
-  const candidatos = [
-    rutaPorDefecto,
-    path.join(process.cwd(), 'src/assets/logo_colegio.jpeg'),
-    path.join(process.cwd(), 'dist/assets/logo_colegio.jpeg'),
-  ];
-  return candidatos.find((ruta) => fs.existsSync(ruta)) ?? rutaPorDefecto;
-}
-
-function asegurarEspacio(doc: PDFKit.PDFDocument, y: number, alturaNecesaria = 40): number {
-  if (y + alturaNecesaria > doc.page.height - doc.page.margins.bottom) {
-    doc.addPage();
-    return doc.page.margins.top;
-  }
-  return y;
-}
-
-function sanearParaNombreArchivo(valor: string): string {
-  return valor.replace(/[^A-Za-z0-9_-]/g, '');
-}
-
-function capitalizarTipoUniforme(nombre: string): string {
-  return nombre
-    .trim()
-    .split(/\s+/)
-    .map(
-      (palabra) =>
-        palabra.charAt(0).toLocaleUpperCase('es-GT') + palabra.slice(1).toLocaleLowerCase('es-GT'),
-    )
-    .join(' ');
-}
+import { capitalizarTexto } from '../../../../../common/utils/capitalizarTexto';
+import {
+  ANCHO_CONTENIDO,
+  COLOR_BORDE,
+  COLOR_GRIS,
+  COLOR_GRIS_CLARO,
+  COLOR_TEXTO,
+  DIRECCION_COLEGIO,
+  FUENTE_ARIAL_NEGRITA,
+  FUENTE_TIMES_NEGRITA,
+  MARGEN_DER,
+  MARGEN_IZQ,
+  NOMBRE_COLEGIO_LINEA1,
+  NOMBRE_COLEGIO_LINEA2,
+  asegurarEspacio,
+  registrarFuentesInstitucionales,
+  resolverRutaLogo,
+  sanearParaNombreArchivo,
+} from '../../../../../common/utils/reportePdfBase';
 
 export class IngresoVentaUniformeReporte {
   constructor(private pagoUniformeService: PagoUniformeServiceInterface) {}
@@ -243,7 +194,7 @@ export class IngresoVentaUniformeReporte {
       for (const item of datos.resumenPorUniforme) {
         y = asegurarEspacio(doc, y);
         doc.fontSize(10).fillColor(COLOR_TEXTO);
-        doc.text(capitalizarTipoUniforme(item.nombre), MARGEN_IZQ + 10, y, { width: 185 });
+        doc.text(capitalizarTexto(item.nombre), MARGEN_IZQ + 10, y, { width: 185 });
         doc.text(String(item.cantidad), 282, y, { width: 110, align: 'center' });
         doc.text(`Q${formatearMoneda(item.monto)}`, 402, y, { width: 120, align: 'right' });
         y += 18;
