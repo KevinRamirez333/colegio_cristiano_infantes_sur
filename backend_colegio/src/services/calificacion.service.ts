@@ -22,6 +22,7 @@ import { DatosReporteBoletaAlumno } from './interfaces/reportes/reportesAcademic
 import {
   AlumnoReporteGrado,
   DatosReporteCalificacionesGrado,
+  TablaBimestreReporteGrado,
 } from './interfaces/reportes/reportesAcademicos/reportesCalificaciones/calificacionesGrado/datosReporteCalificacionesGrado';
 
 const ROL_ADMINISTRADOR = 'ADMINISTRADOR';
@@ -484,41 +485,61 @@ export class CalificacionService implements CalificacionServiceInterface {
     const notasPorInscripcion = await this.obtenerNotasDeInscripciones(
       inscripciones.map((inscripcion) => inscripcion.id_inscripcion as number),
     );
+    const idsMateria = new Set(materias.map((materia) => materia.id_materia));
 
-    const alumnos: AlumnoReporteGrado[] = inscripciones.map((inscripcion) => {
-      const notas = notasPorInscripcion.get(inscripcion.id_inscripcion as number) ?? [];
-      const valoresPorMateria: Record<number, number | null> = {};
+    // Arma una tabla para UN bimestre concreto: la nota cruda de cada materia en ese
+    // bimestre (nunca un promedio entre bimestres) y el promedio de esas notas por fila.
+    const construirTabla = (bimestreTabla: number): TablaBimestreReporteGrado => {
+      const alumnos: AlumnoReporteGrado[] = inscripciones.map((inscripcion) => {
+        const notas = notasPorInscripcion.get(inscripcion.id_inscripcion as number) ?? [];
+        const valoresPorMateria: Record<number, number | null> = {};
 
-      for (const materia of materias) {
-        if (bimestre !== null) {
-          const nota = notas.find((n) => n.id_materia === materia.id_materia && n.bimestre === bimestre);
+        for (const materia of materias) {
+          const nota = notas.find((n) => n.id_materia === materia.id_materia && n.bimestre === bimestreTabla);
           valoresPorMateria[materia.id_materia] = nota ? nota.nota : null;
-        } else {
-          const notasMateria = notas.filter((n) => n.id_materia === materia.id_materia);
-          valoresPorMateria[materia.id_materia] =
-            notasMateria.length > 0
-              ? Math.round((notasMateria.reduce((suma, n) => suma + n.nota, 0) / notasMateria.length) * 100) / 100
-              : null;
+        }
+
+        const valoresRegistrados = Object.values(valoresPorMateria).filter(
+          (valor): valor is number => valor !== null,
+        );
+        const promedioGeneral =
+          valoresRegistrados.length > 0
+            ? Math.round((valoresRegistrados.reduce((suma, valor) => suma + valor, 0) / valoresRegistrados.length) * 100) /
+              100
+            : null;
+
+        return { alumno: inscripcion.alumno as string, valoresPorMateria, promedioGeneral };
+      });
+      return { bimestre: bimestreTabla, alumnos };
+    };
+
+    let tablas: TablaBimestreReporteGrado[];
+    if (bimestre !== null) {
+      tablas = [construirTabla(bimestre)];
+    } else {
+      // "Todos": una tabla por cada bimestre que ya tenga al menos una nota registrada de
+      // alguna materia visible para este usuario, en cualquier alumno de la sección — así
+      // no se imprime una tabla en blanco para un bimestre que nadie ha llenado todavía.
+      const bimestresConDatos = new Set<number>();
+      for (const notas of notasPorInscripcion.values()) {
+        for (const nota of notas) {
+          if (idsMateria.has(nota.id_materia)) {
+            bimestresConDatos.add(nota.bimestre);
+          }
         }
       }
-
-      const valoresRegistrados = Object.values(valoresPorMateria).filter((valor): valor is number => valor !== null);
-      const promedioGeneral =
-        valoresRegistrados.length > 0
-          ? Math.round((valoresRegistrados.reduce((suma, valor) => suma + valor, 0) / valoresRegistrados.length) * 100) / 100
-          : null;
-
-      return { alumno: inscripcion.alumno as string, valoresPorMateria, promedioGeneral };
-    });
+      tablas = Array.from(bimestresConDatos)
+        .sort((a, b) => a - b)
+        .map((bimestreConDatos) => construirTabla(bimestreConDatos));
+    }
 
     const primeraInscripcion = inscripciones[0] as Inscripcion;
     return {
       grado: primeraInscripcion.grado as string,
       seccion: primeraInscripcion.seccion as string,
       anioCiclo: primeraInscripcion.anio_ciclo as number,
-      bimestre,
       materias: materias.map((materia) => ({ id_materia: materia.id_materia, materia: materia.nombre })),
-      alumnos,
+      tablas,
     };
   }
 }

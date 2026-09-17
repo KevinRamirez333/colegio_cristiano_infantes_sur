@@ -131,16 +131,17 @@ export class BoletaAlumnoReporte {
     });
     doc.text(String(datos.anioCiclo), xCiclo, 198, { width: anchoColumnaDatos, align: 'center' });
 
+    // Debajo de "Alumno" (misma columna), no del ancho completo.
     doc
       .fontSize(8)
       .fillColor(COLOR_GRIS)
       .font('Helvetica-Bold')
-      .text('FECHA DE GENERACIÓN', MARGEN_IZQ, 222, { width: ANCHO_CONTENIDO, align: 'center' });
+      .text('FECHA DE GENERACIÓN', xAlumno, 222, { width: anchoColumnaDatos, align: 'center' });
     doc
       .fontSize(10)
       .fillColor(COLOR_TEXTO)
       .font('Helvetica')
-      .text(fechaGeneracionCliente, MARGEN_IZQ, 236, { width: ANCHO_CONTENIDO, align: 'center' });
+      .text(fechaGeneracionCliente, xAlumno, 236, { width: anchoColumnaDatos, align: 'center' });
 
     let y = 266;
 

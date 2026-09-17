@@ -85,17 +85,17 @@ export class CalificacionesGradoReporte {
     doc.strokeColor(COLOR_TEXTO).lineWidth(1.5).moveTo(MARGEN_IZQ, 168).lineTo(margenDerecho, 168).stroke();
 
     // ===== DATOS DE LA CONSULTA =====
-    // Mismo reparto en columnas iguales, centrado, que usa boletaAlumno.reporte.ts.
-    const anchoColumnaDatos = anchoContenido / 4;
+    // Ya no hay una columna "Bimestre" acá: con "todos" salen varias tablas, una por
+    // bimestre, así que ese dato se imprime como subtítulo de cada tabla en vez de en
+    // este bloque superior (ver dibujarSubtitulo más abajo).
+    const anchoColumnaDatos = anchoContenido / 3;
     const xGrado = MARGEN_IZQ;
     const xCiclo = MARGEN_IZQ + anchoColumnaDatos;
-    const xBimestre = MARGEN_IZQ + anchoColumnaDatos * 2;
-    const xFecha = MARGEN_IZQ + anchoColumnaDatos * 3;
+    const xFecha = MARGEN_IZQ + anchoColumnaDatos * 2;
 
     doc.fontSize(8).fillColor(COLOR_GRIS).font('Helvetica-Bold');
     doc.text('GRADO Y SECCIÓN', xGrado, 180, { width: anchoColumnaDatos, align: 'center' });
     doc.text('CICLO', xCiclo, 180, { width: anchoColumnaDatos, align: 'center' });
-    doc.text('BIMESTRE', xBimestre, 180, { width: anchoColumnaDatos, align: 'center' });
     doc.text('FECHA DE GENERACIÓN', xFecha, 180, { width: anchoColumnaDatos, align: 'center' });
 
     doc.fontSize(10).fillColor(COLOR_TEXTO).font('Helvetica');
@@ -104,54 +104,87 @@ export class CalificacionesGradoReporte {
       align: 'center',
     });
     doc.text(String(datos.anioCiclo), xCiclo, 198, { width: anchoColumnaDatos, align: 'center' });
-    doc.text(datos.bimestre !== null ? `Bimestre ${datos.bimestre}` : 'Todos (promedio)', xBimestre, 198, {
-      width: anchoColumnaDatos,
-      align: 'center',
-    });
     doc.text(fechaGeneracionCliente, xFecha, 198, { width: anchoColumnaDatos, align: 'center' });
 
     let y = 228;
 
-    // ===== TABLA DE CALIFICACIONES =====
+    // ===== TABLAS DE CALIFICACIONES (una por bimestre) =====
     const anchoMaterias = anchoContenido - ANCHO_ALUMNO - ANCHO_PROMEDIO;
     const anchoColumnaMateria = datos.materias.length > 0 ? anchoMaterias / datos.materias.length : anchoMaterias;
-    const tituloPromedio = datos.bimestre !== null ? 'Prom. Bimestre' : 'Promedio General';
+    const ALTO_ENCABEZADO = 38;
+    const ALTO_FILA = 18;
 
-    function dibujarEncabezado() {
-      // Alto fijo de 2 líneas: los nombres de materia (columna angosta cuando el grado
-      // tiene muchas) casi siempre necesitan envolver a una segunda línea.
-      const altoEncabezado = 38;
-      doc.rect(MARGEN_IZQ, y, anchoContenido, altoEncabezado).fill(COLOR_GRIS_CLARO);
+    function dibujarEncabezadoTabla() {
+      doc.rect(MARGEN_IZQ, y, anchoContenido, ALTO_ENCABEZADO).fill(COLOR_GRIS_CLARO);
+      // Los 3 grupos de columnas (Alumno / materias / Promedio) arrancan en el MISMO y,
+      // alineados arriba: antes "Alumno" y "Promedio" estaban centrados verticalmente
+      // como si el texto ocupara 2 líneas, pero los nombres de materia sí envuelven a 2
+      // líneas seguido, y esa diferencia de alineación es lo que se veía disparejo.
+      const yTexto = y + 7;
       doc.fontSize(8.5).fillColor(COLOR_TEXTO).font('Helvetica-Bold');
-      doc.text('Alumno', MARGEN_IZQ + 6, y + 14, { width: ANCHO_ALUMNO - 6 });
+      doc.text('Alumno', MARGEN_IZQ + 6, yTexto, { width: ANCHO_ALUMNO - 6 });
+      doc.fontSize(7.5);
       datos.materias.forEach((materia, indice) => {
-        doc.fontSize(7.5).text(
+        doc.text(
           capitalizarTexto(materia.materia),
           MARGEN_IZQ + ANCHO_ALUMNO + indice * anchoColumnaMateria + 2,
-          y + 5,
+          yTexto,
           { width: anchoColumnaMateria - 4, align: 'center' },
         );
       });
-      doc.fontSize(8.5).text(tituloPromedio, MARGEN_IZQ + ANCHO_ALUMNO + anchoMaterias, y + 14, {
+      doc.fontSize(8.5);
+      doc.text('Promedio', MARGEN_IZQ + ANCHO_ALUMNO + anchoMaterias, yTexto, {
         width: ANCHO_PROMEDIO,
         align: 'center',
       });
-      y += altoEncabezado + 4;
+      y += ALTO_ENCABEZADO + 4;
     }
 
-    dibujarEncabezado();
+    function dibujarSubtitulo(tituloTabla: string) {
+      doc
+        .fontSize(11)
+        .fillColor(COLOR_TEXTO)
+        .font('Helvetica-Bold')
+        .text(tituloTabla, MARGEN_IZQ, y, { width: anchoContenido, align: 'left' });
+      y += 18;
+    }
 
-    if (datos.alumnos.length === 0) {
+    function saltoDePaginaSiNecesario(alturaNecesaria: number) {
+      if (y + alturaNecesaria > doc.page.height - doc.page.margins.bottom) {
+        doc.addPage();
+        y = doc.page.margins.top;
+      }
+    }
+
+    if (datos.tablas.length === 0) {
       doc.fontSize(10).font('Helvetica').fillColor(COLOR_GRIS);
-      doc.text('Esta sección no tiene alumnos inscritos', MARGEN_IZQ, y);
+      doc.text('Esta sección todavía no tiene notas registradas', MARGEN_IZQ, y);
       y += 20;
-    } else {
+    }
+
+    datos.tablas.forEach((tabla, indiceTabla) => {
+      // Antes de cada tabla (salvo la primera, que ya tiene el bloque de datos encima)
+      // se deja un espacio de separación si hay más de una (modo "todos").
+      if (indiceTabla > 0) {
+        y += 14;
+      }
+      saltoDePaginaSiNecesario(ALTO_ENCABEZADO + 18 + ALTO_FILA);
+      dibujarSubtitulo(`BIMESTRE ${tabla.bimestre}`);
+      dibujarEncabezadoTabla();
+
+      if (tabla.alumnos.length === 0) {
+        doc.fontSize(10).font('Helvetica').fillColor(COLOR_GRIS);
+        doc.text('Esta sección no tiene alumnos inscritos', MARGEN_IZQ, y);
+        y += 20;
+        return;
+      }
+
       doc.font('Helvetica');
-      for (const alumno of datos.alumnos) {
-        if (y + 20 > doc.page.height - doc.page.margins.bottom) {
+      for (const alumno of tabla.alumnos) {
+        if (y + ALTO_FILA > doc.page.height - doc.page.margins.bottom) {
           doc.addPage();
           y = doc.page.margins.top;
-          dibujarEncabezado();
+          dibujarEncabezadoTabla();
           doc.font('Helvetica');
         }
         doc.fontSize(9).fillColor(COLOR_TEXTO);
@@ -173,7 +206,7 @@ export class CalificacionesGradoReporte {
           { width: ANCHO_PROMEDIO, align: 'center' },
         );
         doc.font('Helvetica');
-        y += 18;
+        y += ALTO_FILA;
         doc
           .strokeColor(COLOR_BORDE)
           .lineWidth(0.5)
@@ -181,7 +214,7 @@ export class CalificacionesGradoReporte {
           .lineTo(margenDerecho, y - 4)
           .stroke();
       }
-    }
+    });
 
     // ===== FOOTER =====
     if (y + 40 > doc.page.height - doc.page.margins.bottom) {
