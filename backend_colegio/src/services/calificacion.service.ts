@@ -390,7 +390,7 @@ export class CalificacionService implements CalificacionServiceInterface {
       alumno: inscripcion.alumno as string,
       grado: inscripcion.grado as string,
       seccion: inscripcion.seccion as string,
-      ciclo: inscripcion.ciclo as string,
+      anioCiclo: inscripcion.anio_ciclo as number,
       filas,
     };
   }
@@ -515,7 +515,7 @@ export class CalificacionService implements CalificacionServiceInterface {
     return {
       grado: primeraInscripcion.grado as string,
       seccion: primeraInscripcion.seccion as string,
-      ciclo: primeraInscripcion.ciclo as string,
+      anioCiclo: primeraInscripcion.anio_ciclo as number,
       bimestre,
       materias: materias.map((materia) => ({ id_materia: materia.id_materia, materia: materia.nombre })),
       alumnos,

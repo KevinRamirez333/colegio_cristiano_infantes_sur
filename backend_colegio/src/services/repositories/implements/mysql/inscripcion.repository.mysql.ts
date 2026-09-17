@@ -6,7 +6,7 @@ const SELECT_INSCRIPCION = `SELECT
   i.id_inscripcion, i.id_alumno, i.id_seccion, i.id_ciclo, i.fecha_inscripcion,
   CASE WHEN i.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
   CONCAT(a.nombre, ' ', a.apellido) AS alumno,
-  g.id_grado, g.nombre AS grado, s.nombre AS seccion, c.descripcion AS ciclo
+  g.id_grado, g.nombre AS grado, s.nombre AS seccion, c.descripcion AS ciclo, c.anio AS anio_ciclo
   FROM inscripciones i
   INNER JOIN alumnos a ON i.id_alumno = a.id_alumno
   INNER JOIN secciones s ON i.id_seccion = s.id_seccion

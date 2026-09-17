@@ -85,17 +85,30 @@ export class CalificacionesGradoReporte {
     doc.strokeColor(COLOR_TEXTO).lineWidth(1.5).moveTo(MARGEN_IZQ, 168).lineTo(margenDerecho, 168).stroke();
 
     // ===== DATOS DE LA CONSULTA =====
+    // Mismo reparto en columnas iguales, centrado, que usa boletaAlumno.reporte.ts.
+    const anchoColumnaDatos = anchoContenido / 4;
+    const xGrado = MARGEN_IZQ;
+    const xCiclo = MARGEN_IZQ + anchoColumnaDatos;
+    const xBimestre = MARGEN_IZQ + anchoColumnaDatos * 2;
+    const xFecha = MARGEN_IZQ + anchoColumnaDatos * 3;
+
     doc.fontSize(8).fillColor(COLOR_GRIS).font('Helvetica-Bold');
-    doc.text('GRADO Y SECCIÓN', MARGEN_IZQ, 180);
-    doc.text('CICLO', 260, 180, { width: 80 });
-    doc.text('BIMESTRE', 360, 180, { width: 140 });
-    doc.text('FECHA DE GENERACIÓN', 520, 180, { width: 192 });
+    doc.text('GRADO Y SECCIÓN', xGrado, 180, { width: anchoColumnaDatos, align: 'center' });
+    doc.text('CICLO', xCiclo, 180, { width: anchoColumnaDatos, align: 'center' });
+    doc.text('BIMESTRE', xBimestre, 180, { width: anchoColumnaDatos, align: 'center' });
+    doc.text('FECHA DE GENERACIÓN', xFecha, 180, { width: anchoColumnaDatos, align: 'center' });
 
     doc.fontSize(10).fillColor(COLOR_TEXTO).font('Helvetica');
-    doc.text(`${capitalizarTexto(datos.grado)} "${datos.seccion}"`, MARGEN_IZQ, 198, { width: 250 });
-    doc.text(String(datos.ciclo), 260, 198, { width: 80 });
-    doc.text(datos.bimestre !== null ? `Bimestre ${datos.bimestre}` : 'Todos (promedio)', 360, 198, { width: 140 });
-    doc.text(fechaGeneracionCliente, 520, 198, { width: 192 });
+    doc.text(`${capitalizarTexto(datos.grado)} "${datos.seccion}"`, xGrado, 198, {
+      width: anchoColumnaDatos,
+      align: 'center',
+    });
+    doc.text(String(datos.anioCiclo), xCiclo, 198, { width: anchoColumnaDatos, align: 'center' });
+    doc.text(datos.bimestre !== null ? `Bimestre ${datos.bimestre}` : 'Todos (promedio)', xBimestre, 198, {
+      width: anchoColumnaDatos,
+      align: 'center',
+    });
+    doc.text(fechaGeneracionCliente, xFecha, 198, { width: anchoColumnaDatos, align: 'center' });
 
     let y = 228;
 

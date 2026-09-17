@@ -9,6 +9,8 @@ export interface DatosReporteBoletaAlumno {
   alumno: string;
   grado: string;
   seccion: string;
-  ciclo: string;
+  // Solo el año (ej. 2026), no la descripción completa del ciclo ("Ciclo Escolar 2026"):
+  // en el reporte solo hace falta el año.
+  anioCiclo: number;
   filas: FilaBoletaReporte[];
 }

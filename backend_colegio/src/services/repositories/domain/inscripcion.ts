@@ -10,4 +10,5 @@ export interface Inscripcion {
   grado?: string;
   seccion?: string;
   ciclo?: string;
+  anio_ciclo?: number;
 }

@@ -15,7 +15,7 @@ export interface AlumnoReporteGrado {
 export interface DatosReporteCalificacionesGrado {
   grado: string;
   seccion: string;
-  ciclo: string;
+  anioCiclo: number;
   bimestre: number | null;
   materias: MateriaReporteGrado[];
   alumnos: AlumnoReporteGrado[];

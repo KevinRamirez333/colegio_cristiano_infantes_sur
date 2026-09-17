@@ -7,6 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
 import BoletaAlumno from './BoletaAlumno.vue';
+import ModalReporteCalificaciones from '../gestionReportes/reportesAcademicos/reportesCalificaciones/ModalReporteCalificaciones.vue';
 import type {
   AlumnoDeGrado,
   DatosGuardarNotas,
@@ -15,11 +16,16 @@ import type {
   NotaMateriaPlanilla,
   SeccionCatalogo,
 } from './tipos';
+import type {
+  AlumnoCatalogoReporte,
+  FiltrosReporteCalificaciones,
+} from '../gestionReportes/reportesAcademicos/reportesCalificaciones/tipos';
 import { TOTAL_BIMESTRES } from './constantes';
 import { abrirModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
 import { capitalizarTexto } from '@/utils/capitalizarTexto';
 import { etiquetaGrado, ordenarGrados } from './ordenGrados';
+import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 
 const bimestresDisponibles = Array.from({ length: TOTAL_BIMESTRES }, (_, i) => i + 1);
 
@@ -117,10 +123,25 @@ async function cargarSeccionesCatalogo() {
   }
 }
 
+// Catálogo del buscador flotante del reporte "por estudiante" (modo sin grado/sección):
+// solo hace falta cargarlo si el usuario tiene ese permiso en particular.
+const catalogoAlumnosReporte = ref<AlumnoCatalogoReporte[]>([]);
+async function cargarCatalogoAlumnosReporte() {
+  try {
+    const response = await api.get('/calificaciones/reportes/alumnos');
+    catalogoAlumnosReporte.value = response.data;
+  } catch {
+    catalogoAlumnosReporte.value = [];
+  }
+}
+
 onMounted(() => {
   if (permisosService.puede('calificaciones', 'ver')) {
     cargarGradosDelUsuario();
     cargarSeccionesCatalogo();
+  }
+  if (permisosService.puede('calificaciones', 'reporte-boleta')) {
+    cargarCatalogoAlumnosReporte();
   }
 });
 
@@ -328,6 +349,48 @@ async function abrirBoleta() {
     cargandoBoleta.value = false;
   }
 }
+
+const refModalReporteCalificaciones = ref<InstanceType<typeof ModalReporteCalificaciones> | null>(null);
+const generandoReporte = ref(false);
+const errorReporte = ref<string | null>(null);
+
+async function generarReporteCalificaciones(filtros: FiltrosReporteCalificaciones) {
+  errorReporte.value = null;
+  generandoReporte.value = true;
+
+  try {
+    // Se manda la fecha/hora del navegador del usuario (no la del servidor) para
+    // que el PDF muestre "Generado el" con la hora local de quien lo pidió.
+    const fechaGeneracion = new Date().toLocaleString();
+
+    const response =
+      filtros.modo === 'estudiante'
+        ? await api.get('/calificaciones/reportes/boleta', {
+            params: { idInscripcion: filtros.idInscripcion, fechaGeneracion },
+            responseType: 'blob',
+          })
+        : await api.get('/calificaciones/reportes/grado', {
+            params: {
+              idGrado: filtros.idGrado,
+              idSeccion: filtros.idSeccion,
+              bimestre: filtros.bimestre ?? undefined,
+              fechaGeneracion,
+            },
+            responseType: 'blob',
+          });
+
+    const nombreArchivo =
+      extraerNombreArchivo(response.headers['content-disposition']) ??
+      (filtros.modo === 'estudiante' ? 'boleta-calificaciones.pdf' : 'reporte-calificaciones.pdf');
+
+    descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
+    refModalReporteCalificaciones.value?.cerrar();
+  } catch (err) {
+    errorReporte.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
+  } finally {
+    generandoReporte.value = false;
+  }
+}
 </script>
 
 <template>
@@ -336,11 +399,21 @@ async function abrirBoleta() {
     <AvisoExito ref="refAvisoExito" />
 
     <div class="container-fluid p-4">
-      <div class="mb-4">
-        <h1 class="fuente-marca fs-4 text-dark mb-1">Gestión de Calificaciones</h1>
-        <p class="text-secondary mb-0">
-          Elige un alumno y un bimestre para registrar o actualizar sus notas por materia.
-        </p>
+      <div class="mb-4 d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <div>
+          <h1 class="fuente-marca fs-4 text-dark mb-1">Gestión de Calificaciones</h1>
+          <p class="text-secondary mb-0">
+            Elige un alumno y un bimestre para registrar o actualizar sus notas por materia.
+          </p>
+        </div>
+        <button
+          v-if="permisosService.puede('calificaciones', 'reporte-boleta') || permisosService.puede('calificaciones', 'reporte-grado')"
+          type="button"
+          class="btn btn-outline-primary shrink-0"
+          @click="abrirModal('modalReporteCalificaciones')"
+        >
+          <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte
+        </button>
       </div>
 
       <div v-if="!permisosService.puede('calificaciones', 'ver')" class="alert alert-secondary">
@@ -521,6 +594,16 @@ async function abrirBoleta() {
       :filas="boletaFilas"
       :cargando="cargandoBoleta"
       :error="errorBoleta"
+    />
+
+    <ModalReporteCalificaciones
+      ref="refModalReporteCalificaciones"
+      :catalogo-alumnos="catalogoAlumnosReporte"
+      :grados-del-usuario="gradosDelUsuario"
+      :secciones-catalogo="seccionesCatalogo"
+      :guardando="generandoReporte"
+      :error="errorReporte"
+      @generar="generarReporteCalificaciones"
     />
   </div>
 </template>

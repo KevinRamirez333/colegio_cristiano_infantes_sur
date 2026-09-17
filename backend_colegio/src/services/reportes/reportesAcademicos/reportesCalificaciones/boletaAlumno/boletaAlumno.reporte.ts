@@ -111,22 +111,38 @@ export class BoletaAlumnoReporte {
     doc.strokeColor(COLOR_TEXTO).lineWidth(1.5).moveTo(MARGEN_IZQ, 168).lineTo(MARGEN_DER, 168).stroke();
 
     // ===== DATOS DE LA CONSULTA =====
+    // Mismo reparto en 3 columnas iguales que usa el "RESUMEN GENERAL" de los reportes
+    // financieros (ver ingresoVentaUniforme.reporte.ts), todo centrado dentro de su columna.
+    const anchoColumnaDatos = ANCHO_CONTENIDO / 3;
+    const xAlumno = MARGEN_IZQ;
+    const xGrado = MARGEN_IZQ + anchoColumnaDatos;
+    const xCiclo = MARGEN_IZQ + anchoColumnaDatos * 2;
+
     doc.fontSize(8).fillColor(COLOR_GRIS).font('Helvetica-Bold');
-    doc.text('ALUMNO', MARGEN_IZQ, 180);
-    doc.text('GRADO Y SECCIÓN', 300, 180, { width: 130 });
-    doc.text('CICLO', 460, 180, { width: 72 });
+    doc.text('ALUMNO', xAlumno, 180, { width: anchoColumnaDatos, align: 'center' });
+    doc.text('GRADO Y SECCIÓN', xGrado, 180, { width: anchoColumnaDatos, align: 'center' });
+    doc.text('CICLO', xCiclo, 180, { width: anchoColumnaDatos, align: 'center' });
 
     doc.fontSize(10).fillColor(COLOR_TEXTO).font('Helvetica');
-    doc.text(capitalizarTexto(datos.alumno), MARGEN_IZQ, 198, { width: 210 });
-    doc.text(`${capitalizarTexto(datos.grado)} "${datos.seccion}"`, 300, 198, { width: 130 });
-    doc.text(String(datos.ciclo), 460, 198, { width: 72 });
-
-    doc.fontSize(8).fillColor(COLOR_GRIS).font('Helvetica-Bold').text('FECHA DE GENERACIÓN', MARGEN_IZQ, 216);
-    doc.fontSize(10).fillColor(COLOR_TEXTO).font('Helvetica').text(fechaGeneracionCliente, MARGEN_IZQ, 230, {
-      width: 250,
+    doc.text(capitalizarTexto(datos.alumno), xAlumno, 198, { width: anchoColumnaDatos, align: 'center' });
+    doc.text(`${capitalizarTexto(datos.grado)} "${datos.seccion}"`, xGrado, 198, {
+      width: anchoColumnaDatos,
+      align: 'center',
     });
+    doc.text(String(datos.anioCiclo), xCiclo, 198, { width: anchoColumnaDatos, align: 'center' });
 
-    let y = 260;
+    doc
+      .fontSize(8)
+      .fillColor(COLOR_GRIS)
+      .font('Helvetica-Bold')
+      .text('FECHA DE GENERACIÓN', MARGEN_IZQ, 222, { width: ANCHO_CONTENIDO, align: 'center' });
+    doc
+      .fontSize(10)
+      .fillColor(COLOR_TEXTO)
+      .font('Helvetica')
+      .text(fechaGeneracionCliente, MARGEN_IZQ, 236, { width: ANCHO_CONTENIDO, align: 'center' });
+
+    let y = 266;
 
     // ===== TABLA DE NOTAS =====
     const anchoBimestres = ANCHO_CONTENIDO - ANCHO_MATERIA - ANCHO_PROMEDIO;
@@ -135,16 +151,24 @@ export class BoletaAlumnoReporte {
     function dibujarEncabezado() {
       doc.rect(MARGEN_IZQ, y, ANCHO_CONTENIDO, 22).fill(COLOR_GRIS_CLARO);
       doc.fontSize(9).fillColor(COLOR_TEXTO).font('Helvetica-Bold');
-      doc.text('Asignatura', MARGEN_IZQ + 8, y + 6, { width: ANCHO_MATERIA - 8 });
+      doc.text('Asignatura', MARGEN_IZQ + 8, y + 6, { width: ANCHO_MATERIA - 8, lineBreak: false });
+      // Etiqueta corta ("Bim. N", no "Bimestre N"): con hasta 5 columnas, el nombre
+      // completo no cabe en una sola línea y el salto de línea automático hacía que las
+      // columnas se vieran amontonadas/encimadas. lineBreak: false además evita que un
+      // texto más largo de lo esperado se desborde sobre la columna vecina.
+      doc.fontSize(8);
       bimestresAMostrar.forEach((bimestre, indice) => {
-        doc.text(`Bimestre ${bimestre}`, MARGEN_IZQ + ANCHO_MATERIA + indice * anchoColumnaBimestre, y + 6, {
+        doc.text(`Bim. ${bimestre}`, MARGEN_IZQ + ANCHO_MATERIA + indice * anchoColumnaBimestre, y + 7, {
           width: anchoColumnaBimestre,
           align: 'center',
+          lineBreak: false,
         });
       });
-      doc.text('Promedio Final', MARGEN_IZQ + ANCHO_MATERIA + anchoBimestres, y + 6, {
+      doc.fontSize(9);
+      doc.text('Promedio', MARGEN_IZQ + ANCHO_MATERIA + anchoBimestres, y + 6, {
         width: ANCHO_PROMEDIO,
         align: 'center',
+        lineBreak: false,
       });
       y += 26;
     }
