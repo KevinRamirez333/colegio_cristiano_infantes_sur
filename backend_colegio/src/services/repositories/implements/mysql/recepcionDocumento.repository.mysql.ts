@@ -1,4 +1,8 @@
-import { RecepcionDocumentoFiltros, RecepcionDocumentoRepository } from '../../recepcionDocumento.repository';
+import {
+  FilaRecepcionParaReporte,
+  RecepcionDocumentoFiltros,
+  RecepcionDocumentoRepository,
+} from '../../recepcionDocumento.repository';
 import { RecepcionDocumento } from '../../domain/recepcionDocumento';
 import connector from '../../../../common/persistence/persistence.mysql';
 
@@ -77,5 +81,19 @@ export class RecepcionDocumentoRepositoryMySQL implements RecepcionDocumentoRepo
   async activarRecepcion(id: number): Promise<void> {
     const query = 'update recepcion_documentos set activo = 1 where id_recepcion = ?';
     await connector.query(query, [id]);
+  }
+  async obtenerRecepcionesParaReporte(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<FilaRecepcionParaReporte[]> {
+    const query = `SELECT CONCAT(a.nombre, ' ', a.apellido) AS alumno, t.nombre AS documento, r.fecha_recepcion, r.estado
+      FROM recepcion_documentos r
+      JOIN alumnos a ON a.id_alumno = r.id_alumno
+      JOIN tipo_documento t ON t.id_tipo_documento = r.id_tipo_documento
+      WHERE r.id_ciclo = ? AND r.activo = 1 AND r.fecha_recepcion BETWEEN ? AND ?
+      ORDER BY a.nombre, a.apellido, t.nombre`;
+    const [rows]: any = await connector.query(query, [idCiclo, fechaInicio, fechaFin]);
+    return rows;
   }
 }

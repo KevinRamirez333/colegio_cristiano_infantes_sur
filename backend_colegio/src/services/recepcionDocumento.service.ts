@@ -1,9 +1,17 @@
 import { RecepcionDocumentoServiceInterface } from './interfaces/recepcionDocumento.service.interface';
 import { RecepcionDocumentoFiltros, RecepcionDocumentoRepository } from './repositories/recepcionDocumento.repository';
 import { RecepcionDocumento } from './repositories/domain/recepcionDocumento';
+import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
+import {
+  DatosReporteDocumentacionAlumnos,
+  ResumenDocumentacionReporte,
+} from './interfaces/reportes/reportesAcademicos/reportesRecepcionDocumentos/documentacionAlumnos/datosReporteDocumentacionAlumnos';
 
 export class RecepcionDocumentoService implements RecepcionDocumentoServiceInterface {
-  constructor(private recepcionDocumentoRepository: RecepcionDocumentoRepository) {}
+  constructor(
+    private recepcionDocumentoRepository: RecepcionDocumentoRepository,
+    private cicloEscolarRepository: CicloEscolarRepository,
+  ) {}
 
   async crearRecepcion(recepcion: RecepcionDocumento): Promise<number> {
     if (!recepcion.id_alumno || !recepcion.id_tipo_documento || !recepcion.id_ciclo) {
@@ -65,5 +73,49 @@ export class RecepcionDocumentoService implements RecepcionDocumentoServiceInter
       throw new Error('Ya existe una recepción activa para este alumno, documento y ciclo. No se puede reactivar esta.');
     }
     await this.recepcionDocumentoRepository.activarRecepcion(id);
+  }
+
+  async generarDatosReporte(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<DatosReporteDocumentacionAlumnos> {
+    if (!fechaInicio || !fechaFin) {
+      throw new Error('Debes indicar el rango de fechas');
+    }
+    if (fechaInicio > fechaFin) {
+      throw new Error('La fecha desde no puede ser mayor a la fecha hasta');
+    }
+    if (!idCiclo) {
+      throw new Error('El ciclo escolar es requerido');
+    }
+    const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
+    if (!ciclo) {
+      throw new Error('Ciclo escolar no encontrado');
+    }
+
+    const filas = await this.recepcionDocumentoRepository.obtenerRecepcionesParaReporte(
+      fechaInicio,
+      fechaFin,
+      idCiclo,
+    );
+
+    const resumen: ResumenDocumentacionReporte = {
+      totalRegistros: filas.length,
+      recibidos: filas.filter((fila) => fila.estado === 'recibido').length,
+      pendientes: filas.filter((fila) => fila.estado === 'pendiente').length,
+      incompletos: filas.filter((fila) => fila.estado === 'incompleto').length,
+    };
+
+    return {
+      anioCiclo: ciclo.anio as number,
+      resumen,
+      filas: filas.map((fila) => ({
+        alumno: fila.alumno,
+        documento: fila.documento,
+        fechaRecepcion: fila.fecha_recepcion,
+        estado: fila.estado,
+      })),
+    };
   }
 }

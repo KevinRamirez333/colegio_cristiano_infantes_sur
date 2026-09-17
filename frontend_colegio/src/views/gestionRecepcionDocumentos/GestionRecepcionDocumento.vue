@@ -10,11 +10,17 @@ import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearRecepcionDocumento from './CrearRecepcionDocumento.vue';
 import EditarRecepcionDocumento from './EditarRecepcionDocumento.vue';
 import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import ModalReporteDocumentacion from '@/views/gestionReportes/reportesAcademicos/reportesRecepcionDocumentos/ModalReporteDocumentacion.vue';
 import type { TipoDocumento } from '@/views/gestionTiposDocumento/tipos';
+import type {
+  CicloOpcionReporte,
+  FiltrosReporteDocumentacion,
+} from '@/views/gestionReportes/reportesAcademicos/reportesRecepcionDocumentos/tipos';
 import type { AlumnoDisponible, CicloEscolarActivo, DatosEdicionRecepcion, DatosNuevaRecepcion, RecepcionDocumento } from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { capitalizarTexto } from '@/utils/capitalizarTexto';
 import { formatearFecha } from '@/utils/formatearFecha.ts';
+import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 
 const recepciones = ref<RecepcionDocumento[]>([]);
 const catalogoAlumnos = ref<AlumnoDisponible[]>([]);
@@ -68,6 +74,18 @@ async function cargarCicloActivo() {
   }
 }
 
+// Catálogo propio del reporte: a diferencia de cicloActivo (usado al crear una
+// recepción), el reporte debe poder consultar también un ciclo ya cerrado.
+const ciclosReporte = ref<CicloOpcionReporte[]>([]);
+async function cargarCiclosReporte() {
+  try {
+    const response = await api.get('/ciclo-escolar');
+    ciclosReporte.value = response.data;
+  } catch {
+    ciclosReporte.value = [];
+  }
+}
+
 onMounted(() => {
   if (permisosService.puede('recepcion-de-documentos', 'ver')) {
     cargarRecepciones();
@@ -76,6 +94,9 @@ onMounted(() => {
   if (permisosService.puede('recepcion-de-documentos', 'crear')) {
     cargarCatalogoAlumnos();
     cargarCicloActivo();
+  }
+  if (permisosService.puede('recepcion-de-documentos', 'reporte-documentacion')) {
+    cargarCiclosReporte();
   }
 });
 
@@ -175,6 +196,42 @@ async function onEditarRecepcion(datos: DatosEdicionRecepcion) {
   }
 }
 
+const refModalReporteDocumentacion = ref<InstanceType<typeof ModalReporteDocumentacion> | null>(null);
+const generandoReporteDocumentacion = ref(false);
+const errorReporteDocumentacion = ref<string | null>(null);
+
+async function generarReporteDocumentacion(filtros: FiltrosReporteDocumentacion) {
+  errorReporteDocumentacion.value = null;
+  generandoReporteDocumentacion.value = true;
+
+  try {
+    // Se manda la fecha/hora del navegador del usuario (no la del servidor) para
+    // que el PDF muestre "Generado el" con la hora local de quien lo pidió.
+    const fechaGeneracion = new Date().toLocaleString();
+
+    const response = await api.get('/recepcion-documentos/reportes/periodo', {
+      params: {
+        fechaInicio: filtros.fechaInicio,
+        fechaFin: filtros.fechaFin,
+        idCiclo: filtros.idCiclo,
+        fechaGeneracion,
+      },
+      responseType: 'blob',
+    });
+
+    const nombreArchivo =
+      extraerNombreArchivo(response.headers['content-disposition']) ??
+      `documentacion-alumnos-${filtros.fechaInicio}_a_${filtros.fechaFin}.pdf`;
+
+    descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
+    refModalReporteDocumentacion.value?.cerrar();
+  } catch (err) {
+    errorReporteDocumentacion.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
+  } finally {
+    generandoReporteDocumentacion.value = false;
+  }
+}
+
 async function activarRegistroRecepcion(recepcion: RecepcionDocumento) {
   idCambiandoRegistro.value = recepcion.id_recepcion;
   error.value = '';
@@ -236,14 +293,24 @@ async function confirmarAnulacion() {
             <option value="inactivo">Anulados</option>
           </select>
         </div>
-        <button
-          v-if="permisosService.puede('recepcion-de-documentos', 'crear')"
-          type="button"
-          class="btn btn-primary"
-          @click="abrirCreacion"
-        >
-          <i class="bi bi-plus-lg me-1"></i>Nueva Recepción
-        </button>
+        <div class="d-flex gap-2">
+          <button
+            v-if="permisosService.puede('recepcion-de-documentos', 'reporte-documentacion')"
+            type="button"
+            class="btn btn-outline-primary"
+            @click="abrirModal('modalReporteDocumentacion')"
+          >
+            <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte
+          </button>
+          <button
+            v-if="permisosService.puede('recepcion-de-documentos', 'crear')"
+            type="button"
+            class="btn btn-primary"
+            @click="abrirCreacion"
+          >
+            <i class="bi bi-plus-lg me-1"></i>Nueva Recepción
+          </button>
+        </div>
       </div>
 
       <AvisoError :mensaje="error" variante="pagina" />
@@ -372,6 +439,14 @@ async function confirmarAnulacion() {
       variante="peligro"
       :confirmando="anulando"
       @confirmar="confirmarAnulacion"
+    />
+
+    <ModalReporteDocumentacion
+      ref="refModalReporteDocumentacion"
+      :ciclos="ciclosReporte"
+      :guardando="generandoReporteDocumentacion"
+      :error="errorReporteDocumentacion"
+      @generar="generarReporteDocumentacion"
     />
   </div>
 </template>

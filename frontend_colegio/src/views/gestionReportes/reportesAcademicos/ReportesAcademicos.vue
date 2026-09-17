@@ -5,6 +5,7 @@
 // académico nuevo solo hace falta crear su carpeta e importarlo aquí.
 import ReporteCalificaciones from './reportesCalificaciones/ReporteCalificaciones.vue';
 import ReporteAlumnosInscritos from './reportesAlumnosInscritos/ReporteAlumnosInscritos.vue';
+import ReporteDocumentacion from './reportesRecepcionDocumentos/ReporteDocumentacion.vue';
 </script>
 
 <template>
@@ -18,6 +19,7 @@ import ReporteAlumnosInscritos from './reportesAlumnosInscritos/ReporteAlumnosIn
       <div class="d-flex flex-column gap-3">
         <ReporteCalificaciones />
         <ReporteAlumnosInscritos />
+        <ReporteDocumentacion />
       </div>
     </div>
   </div>

@@ -1,5 +1,6 @@
 import { RecepcionDocumento } from '../repositories/domain/recepcionDocumento';
 import { RecepcionDocumentoFiltros } from '../repositories/recepcionDocumento.repository';
+import { DatosReporteDocumentacionAlumnos } from './reportes/reportesAcademicos/reportesRecepcionDocumentos/documentacionAlumnos/datosReporteDocumentacionAlumnos';
 
 export interface RecepcionDocumentoServiceInterface {
   crearRecepcion(recepcion: RecepcionDocumento): Promise<number>;
@@ -8,4 +9,5 @@ export interface RecepcionDocumentoServiceInterface {
   editarRecepcion(id: number, recepcion: RecepcionDocumento): Promise<void>;
   anularRecepcion(id: number): Promise<void>;
   activarRecepcion(id: number): Promise<void>;
+  generarDatosReporte(fechaInicio: string, fechaFin: string, idCiclo: number): Promise<DatosReporteDocumentacionAlumnos>;
 }
