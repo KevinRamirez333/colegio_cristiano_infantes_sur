@@ -5,6 +5,19 @@ export interface EntregaDocumentoFiltros {
   id_ciclo?: number;
 }
 
+// Fila para el reporte "Entrega de Documentación": a diferencia de obtenerEntregas (que
+// no trae los nombres de tipo de documento/empleado/encargado, se resuelven en el
+// frontend contra catálogos ya cargados), esta sí hace todos los JOIN porque el PDF se
+// arma en el servidor y no tiene esos catálogos a la mano.
+export interface FilaEntregaParaReporte {
+  entregado_por: string;
+  alumno: string;
+  encargado: string;
+  documento: string;
+  fecha_entrega: string | Date | null;
+  estado: 'pendiente' | 'entregado' | 'incompleto';
+}
+
 export interface EntregaDocumentoRepository {
   crearEntrega(entrega: EntregaDocumento): Promise<number>;
   obtenerEntregas(filtros?: EntregaDocumentoFiltros): Promise<EntregaDocumento[]>;
@@ -17,4 +30,5 @@ export interface EntregaDocumentoRepository {
   editarEntrega(id: number, entrega: EntregaDocumento): Promise<void>;
   anularEntrega(id: number): Promise<void>;
   activarEntrega(id: number): Promise<void>;
+  obtenerEntregasParaReporte(fechaInicio: string, fechaFin: string, idCiclo: number): Promise<FilaEntregaParaReporte[]>;
 }

@@ -11,7 +11,12 @@ import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearEntregaDocumento from './CrearEntregaDocumento.vue';
 import EditarEntregaDocumento from './EditarEntregaDocumento.vue';
 import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import ModalReporteEntrega from '@/views/gestionReportes/reportesAcademicos/reportesEntregaDocumentos/ModalReporteEntrega.vue';
 import type { TipoDocumento } from '@/views/gestionTiposDocumento/tipos';
+import type {
+  CicloOpcionReporte,
+  FiltrosReporteEntrega,
+} from '@/views/gestionReportes/reportesAcademicos/reportesEntregaDocumentos/tipos';
 import { formatearFecha } from '@/utils/formatearFecha';
 import type {
   AlumnoDisponible,
@@ -24,6 +29,7 @@ import type {
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { capitalizarTexto } from '@/utils/capitalizarTexto';
+import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 
 const entregas = ref<EntregaDocumento[]>([]);
 const catalogoAlumnos = ref<AlumnoDisponible[]>([]);
@@ -105,6 +111,18 @@ const nombreEmpleadoSesion = computed(() => {
   return empleado ? `${empleado.nombre} ${empleado.apellido}` : '';
 });
 
+// Catálogo propio del reporte: a diferencia de cicloActivo (usado al crear una
+// entrega), el reporte debe poder consultar también un ciclo ya cerrado.
+const ciclosReporte = ref<CicloOpcionReporte[]>([]);
+async function cargarCiclosReporte() {
+  try {
+    const response = await api.get('/ciclo-escolar');
+    ciclosReporte.value = response.data;
+  } catch {
+    ciclosReporte.value = [];
+  }
+}
+
 onMounted(() => {
   if (permisosService.puede('entrega-documentos', 'ver')) {
     cargarEntregas();
@@ -118,6 +136,9 @@ onMounted(() => {
   if (permisosService.puede('entrega-documentos', 'crear')) {
     cargarCatalogoAlumnos();
     cargarCicloActivo();
+  }
+  if (permisosService.puede('entrega-documentos', 'reporte-entrega')) {
+    cargarCiclosReporte();
   }
 });
 
@@ -229,6 +250,42 @@ async function onEditarEntrega(datos: DatosEdicionEntrega) {
   }
 }
 
+const refModalReporteEntrega = ref<InstanceType<typeof ModalReporteEntrega> | null>(null);
+const generandoReporteEntrega = ref(false);
+const errorReporteEntrega = ref<string | null>(null);
+
+async function generarReporteEntrega(filtros: FiltrosReporteEntrega) {
+  errorReporteEntrega.value = null;
+  generandoReporteEntrega.value = true;
+
+  try {
+    // Se manda la fecha/hora del navegador del usuario (no la del servidor) para
+    // que el PDF muestre "Generado el" con la hora local de quien lo pidió.
+    const fechaGeneracion = new Date().toLocaleString();
+
+    const response = await api.get('/entrega-documentos/reportes/periodo', {
+      params: {
+        fechaInicio: filtros.fechaInicio,
+        fechaFin: filtros.fechaFin,
+        idCiclo: filtros.idCiclo,
+        fechaGeneracion,
+      },
+      responseType: 'blob',
+    });
+
+    const nombreArchivo =
+      extraerNombreArchivo(response.headers['content-disposition']) ??
+      `entrega-documentacion-${filtros.fechaInicio}_a_${filtros.fechaFin}.pdf`;
+
+    descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
+    refModalReporteEntrega.value?.cerrar();
+  } catch (err) {
+    errorReporteEntrega.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
+  } finally {
+    generandoReporteEntrega.value = false;
+  }
+}
+
 async function activarRegistroEntrega(entrega: EntregaDocumento) {
   idCambiandoRegistro.value = entrega.id_entrega;
   error.value = '';
@@ -290,14 +347,24 @@ async function confirmarAnulacion() {
             <option value="inactivo">Anulados</option>
           </select>
         </div>
-        <button
-          v-if="permisosService.puede('entrega-documentos', 'crear')"
-          type="button"
-          class="btn btn-primary"
-          @click="abrirCreacion"
-        >
-          <i class="bi bi-plus-lg me-1"></i>Nueva Entrega
-        </button>
+        <div class="d-flex gap-2">
+          <button
+            v-if="permisosService.puede('entrega-documentos', 'reporte-entrega')"
+            type="button"
+            class="btn btn-outline-primary"
+            @click="abrirModal('modalReporteEntrega')"
+          >
+            <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte
+          </button>
+          <button
+            v-if="permisosService.puede('entrega-documentos', 'crear')"
+            type="button"
+            class="btn btn-primary"
+            @click="abrirCreacion"
+          >
+            <i class="bi bi-plus-lg me-1"></i>Nueva Entrega
+          </button>
+        </div>
       </div>
 
       <AvisoError :mensaje="error" variante="pagina" />
@@ -434,6 +501,14 @@ async function confirmarAnulacion() {
       variante="peligro"
       :confirmando="anulando"
       @confirmar="confirmarAnulacion"
+    />
+
+    <ModalReporteEntrega
+      ref="refModalReporteEntrega"
+      :ciclos="ciclosReporte"
+      :guardando="generandoReporteEntrega"
+      :error="errorReporteEntrega"
+      @generar="generarReporteEntrega"
     />
   </div>
 </template>

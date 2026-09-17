@@ -1,9 +1,17 @@
 import { EntregaDocumentoServiceInterface } from './interfaces/entregaDocumento.service.interface';
 import { EntregaDocumentoFiltros, EntregaDocumentoRepository } from './repositories/entregaDocumento.repository';
 import { EntregaDocumento } from './repositories/domain/entregaDocumento';
+import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
+import {
+  DatosReporteEntregaAlumnos,
+  ResumenEntregaReporte,
+} from './interfaces/reportes/reportesAcademicos/reportesEntregaDocumentos/entregaAlumnos/datosReporteEntregaAlumnos';
 
 export class EntregaDocumentoService implements EntregaDocumentoServiceInterface {
-  constructor(private entregaDocumentoRepository: EntregaDocumentoRepository) {}
+  constructor(
+    private entregaDocumentoRepository: EntregaDocumentoRepository,
+    private cicloEscolarRepository: CicloEscolarRepository,
+  ) {}
 
   async crearEntrega(entrega: EntregaDocumento): Promise<number> {
     if (
@@ -71,5 +79,47 @@ export class EntregaDocumentoService implements EntregaDocumentoServiceInterface
       throw new Error('Ya existe una entrega activa para este alumno, documento y ciclo. No se puede reactivar esta.');
     }
     await this.entregaDocumentoRepository.activarEntrega(id);
+  }
+
+  async generarDatosReporte(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<DatosReporteEntregaAlumnos> {
+    if (!fechaInicio || !fechaFin) {
+      throw new Error('Debes indicar el rango de fechas');
+    }
+    if (fechaInicio > fechaFin) {
+      throw new Error('La fecha desde no puede ser mayor a la fecha hasta');
+    }
+    if (!idCiclo) {
+      throw new Error('El ciclo escolar es requerido');
+    }
+    const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
+    if (!ciclo) {
+      throw new Error('Ciclo escolar no encontrado');
+    }
+
+    const filas = await this.entregaDocumentoRepository.obtenerEntregasParaReporte(fechaInicio, fechaFin, idCiclo);
+
+    const resumen: ResumenEntregaReporte = {
+      totalRegistros: filas.length,
+      entregados: filas.filter((fila) => fila.estado === 'entregado').length,
+      pendientes: filas.filter((fila) => fila.estado === 'pendiente').length,
+      incompletos: filas.filter((fila) => fila.estado === 'incompleto').length,
+    };
+
+    return {
+      anioCiclo: ciclo.anio as number,
+      resumen,
+      filas: filas.map((fila) => ({
+        entregadoPor: fila.entregado_por,
+        alumno: fila.alumno,
+        encargado: fila.encargado,
+        documento: fila.documento,
+        fechaEntrega: fila.fecha_entrega,
+        estado: fila.estado,
+      })),
+    };
   }
 }

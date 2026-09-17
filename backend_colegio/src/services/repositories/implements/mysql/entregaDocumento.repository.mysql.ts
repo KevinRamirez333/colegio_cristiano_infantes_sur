@@ -1,4 +1,8 @@
-import { EntregaDocumentoFiltros, EntregaDocumentoRepository } from '../../entregaDocumento.repository';
+import {
+  EntregaDocumentoFiltros,
+  EntregaDocumentoRepository,
+  FilaEntregaParaReporte,
+} from '../../entregaDocumento.repository';
 import { EntregaDocumento } from '../../domain/entregaDocumento';
 import connector from '../../../../common/persistence/persistence.mysql';
 
@@ -82,5 +86,25 @@ export class EntregaDocumentoRepositoryMySQL implements EntregaDocumentoReposito
   async activarEntrega(id: number): Promise<void> {
     const query = 'update entrega_documentos set activo = 1 where id_entrega = ?';
     await connector.query(query, [id]);
+  }
+  async obtenerEntregasParaReporte(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<FilaEntregaParaReporte[]> {
+    const query = `SELECT
+      CONCAT(emp.nombre, ' ', emp.apellido) AS entregado_por,
+      CONCAT(a.nombre, ' ', a.apellido) AS alumno,
+      CONCAT(enc.nombre, ' ', enc.apellido) AS encargado,
+      t.nombre AS documento, e.fecha_entrega, e.estado
+      FROM entrega_documentos e
+      JOIN alumnos a ON a.id_alumno = e.id_alumno
+      JOIN tipo_documento t ON t.id_tipo_documento = e.id_tipo_documento
+      JOIN empleados emp ON emp.id_empleado = e.id_empleado
+      JOIN encargados enc ON enc.id_encargado = e.id_encargado
+      WHERE e.id_ciclo = ? AND e.activo = 1 AND e.fecha_entrega BETWEEN ? AND ?
+      ORDER BY a.nombre, a.apellido, t.nombre`;
+    const [rows]: any = await connector.query(query, [idCiclo, fechaInicio, fechaFin]);
+    return rows;
   }
 }

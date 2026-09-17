@@ -2,10 +2,14 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { EntregaDocumentoServiceInterface } from '../services/interfaces/entregaDocumento.service.interface';
 import { EntregaDocumento } from '../services/repositories/domain/entregaDocumento';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { EntregaAlumnosReporte } from '../services/reportes/reportesAcademicos/reportesEntregaDocumentos/entregaAlumnos/entregaAlumnos.reporte';
 
 @route('/entrega-documentos')
 export class EntregaDocumentoController {
-  constructor(private entregaDocumentoService: EntregaDocumentoServiceInterface) {}
+  constructor(
+    private entregaDocumentoService: EntregaDocumentoServiceInterface,
+    private entregaAlumnosReporte: EntregaAlumnosReporte,
+  ) {}
   @GET()
   @before(requierePermiso('entrega-documentos', 'ver'))
   public async obtenerEntregas(req: any, res: any) {
@@ -83,6 +87,28 @@ export class EntregaDocumentoController {
         await this.entregaDocumentoService.anularEntrega(id);
         res.status(200).send({ message: 'Entrega anulada exitosamente' });
       }
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+
+  @route('/reportes/periodo')
+  @GET()
+  @before(requierePermiso('entrega-documentos', 'reporte-entrega'))
+  public async generarReporteEntrega(req: any, res: any) {
+    try {
+      const { fechaInicio, fechaFin, idCiclo, fechaGeneracion } = req.query;
+      const { doc, nombreArchivo } = await this.entregaAlumnosReporte.generarReporte(
+        String(fechaInicio),
+        String(fechaFin),
+        Number(idCiclo),
+        String(fechaGeneracion),
+      );
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+      doc.pipe(res);
+      doc.end();
     } catch (error) {
       const err = error as Error;
       res.status(400).send({ message: err.message });

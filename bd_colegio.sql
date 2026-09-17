@@ -2292,3 +2292,21 @@ INSERT INTO rol_permiso (id_rol, id_permiso)
 SELECT r.id_rol, p.id_permiso FROM roles r
 JOIN permisos p ON p.codigo = 'RECEPCION_DOCUMENTOS.REPORTE_DOCUMENTACION'
 WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos (2026-09-17): módulo Entrega-Documentos (reporte de entrega)
+-- ================================================
+-- Reporte PDF de Reportería > Reportes Académicos: documentación entregada AL alumno/
+-- encargado (constancias, títulos, etc.) en un rango de fechas de un ciclo escolar
+-- (GET /entrega-documentos/reportes/periodo), calcado del reporte de Recepción de
+-- Documentos (línea ~2287). Reutiliza el módulo 'Entrega-Documentos' ya existente (con
+-- 'Ver'/'Crear'/'Editar'/'Anular'/'Activar') y agrega la acción 'Reporte-Entrega'. Solo
+-- se otorga a ADMINISTRADOR por defecto.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('ENTREGA_DOCUMENTOS.REPORTE_ENTREGA', 'Entrega-Documentos', 'Reporte-Entrega', 'ReporteEntrega_EntregaDocumentos',
+ 'Permite generar el reporte PDF de documentación entregada al alumno/encargado en un rango de fechas.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo = 'ENTREGA_DOCUMENTOS.REPORTE_ENTREGA'
+WHERE r.nombre = 'ADMINISTRADOR';
