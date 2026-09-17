@@ -76,7 +76,7 @@ function guardar() {
 }
 
 function cerrar() {
-  cerrarModal('modalReporteSalarios');
+  cerrarModal('modalReporteSalario');
 }
 
 // Al abrir el modal se limpia el formulario y se preselecciona el ciclo activo
@@ -90,7 +90,7 @@ function limpiarFormulario() {
 
 let elementoModal: HTMLElement | null = null;
 onMounted(() => {
-  elementoModal = document.getElementById('modalReporteSalarios');
+  elementoModal = document.getElementById('modalReporteSalario');
   elementoModal?.addEventListener('show.bs.modal', limpiarFormulario);
 });
 onUnmounted(() => {
@@ -102,7 +102,7 @@ defineExpose({ cerrar });
 
 <template>
   <ModalBase
-    id="modalReporteSalarios"
+    id="modalReporteSalario"
     icono="bi-file-earmark-pdf"
     titulo="Reporte de Salarios por Periodo"
     texto-guardar="Generar Reporte"

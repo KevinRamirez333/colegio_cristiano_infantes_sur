@@ -10,7 +10,7 @@ import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearPagoLibro from './CrearPagoLibro.vue';
 import DetallePagoLibro from './DetallePagoLibro.vue';
-import ReporteIngresosLibros from './ReporteIngresosLibros.vue';
+import ModalReporteIngresoLibro from './ModalReporteIngresoLibro.vue';
 import type {
   AlumnoOpcion,
   CicloOpcion,
@@ -187,7 +187,7 @@ async function onGuardarPago(datos: DatosNuevoPagoLibro) {
   }
 }
 
-const refReporteIngresosLibros = ref<InstanceType<typeof ReporteIngresosLibros> | null>(null);
+const refModalReporteIngresoLibro = ref<InstanceType<typeof ModalReporteIngresoLibro> | null>(null);
 const generandoReporte = ref(false);
 const errorReporte = ref<string | null>(null);
 
@@ -215,7 +215,7 @@ async function generarReporteLibros(filtros: FiltrosReportePagoLibro) {
       `reporte-libros-${filtros.fechaInicio}_a_${filtros.fechaFin}.pdf`;
 
     descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
-    refReporteIngresosLibros.value?.cerrar();
+    refModalReporteIngresoLibro.value?.cerrar();
   } catch (err) {
     errorReporte.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
   } finally {
@@ -294,7 +294,7 @@ async function confirmarAnulacion() {
             v-if="permisosService.puede(MODULO, 'Reporte-Ingresos')"
             type="button"
             class="btn btn-outline-primary"
-            @click="abrirModal('modalReporteIngresosLibros')"
+            @click="abrirModal('modalReporteIngresoLibro')"
           >
             <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte de Libros
           </button>
@@ -397,8 +397,8 @@ async function confirmarAnulacion() {
 
     <DetallePagoLibro :pago="pagoDetalle" :cargando="cargandoDetalle" :error="errorDetalle" />
 
-    <ReporteIngresosLibros
-      ref="refReporteIngresosLibros"
+    <ModalReporteIngresoLibro
+      ref="refModalReporteIngresoLibro"
       :ciclos="ciclosReporte"
       :guardando="generandoReporte"
       :error="errorReporte"

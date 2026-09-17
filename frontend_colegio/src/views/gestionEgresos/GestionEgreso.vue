@@ -9,7 +9,7 @@ import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearEgreso from './CrearEgreso.vue';
-import ReporteEgresos from './ReporteEgresos.vue';
+import ModalReporteEgreso from './ModalReporteEgreso.vue';
 import type { CicloOpcion, DatosNuevoEgreso, Egreso, FiltrosReporteEgreso, TipoEgresoOpcion } from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
@@ -124,7 +124,7 @@ async function onGuardarEgreso(datos: DatosNuevoEgreso) {
   }
 }
 
-const refReporteEgresos = ref<InstanceType<typeof ReporteEgresos> | null>(null);
+const refModalReporteEgreso = ref<InstanceType<typeof ModalReporteEgreso> | null>(null);
 const generandoReporte = ref(false);
 const errorReporte = ref<string | null>(null);
 
@@ -152,7 +152,7 @@ async function generarReporteEgresos(filtros: FiltrosReporteEgreso) {
       `reporte-egresos-${filtros.fechaInicio}_a_${filtros.fechaFin}.pdf`;
 
     descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
-    refReporteEgresos.value?.cerrar();
+    refModalReporteEgreso.value?.cerrar();
   } catch (err) {
     errorReporte.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
   } finally {
@@ -217,7 +217,7 @@ async function confirmarAnulacion() {
             v-if="permisosService.puede(MODULO, 'Reporte-Egresos')"
             type="button"
             class="btn btn-outline-primary"
-            @click="abrirModal('modalReporteEgresos')"
+            @click="abrirModal('modalReporteEgreso')"
           >
             <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte de Egresos
           </button>
@@ -302,8 +302,8 @@ async function confirmarAnulacion() {
       @guardar="onGuardarEgreso"
     />
 
-    <ReporteEgresos
-      ref="refReporteEgresos"
+    <ModalReporteEgreso
+      ref="refModalReporteEgreso"
       :ciclos="ciclos"
       :guardando="generandoReporte"
       :error="errorReporte"

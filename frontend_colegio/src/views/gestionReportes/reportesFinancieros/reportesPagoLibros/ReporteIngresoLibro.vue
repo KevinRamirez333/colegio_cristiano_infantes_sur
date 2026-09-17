@@ -4,7 +4,7 @@ import api from '@/services/api';
 import permisosService from '@/services/permisos.service';
 import { abrirModal } from '@/utils/modal';
 import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
-import ReporteIngresosLibros from '@/views/gestionPagoLibros/ReporteIngresosLibros.vue';
+import ModalReporteIngresoLibro from '@/views/gestionPagoLibros/ModalReporteIngresoLibro.vue';
 import type { CicloOpcion, FiltrosReportePagoLibro } from '@/views/gestionPagoLibros/tipos';
 
 // Tarjeta autocontenida: no duplica el reporte de ingresos por venta de libros,
@@ -29,7 +29,7 @@ onMounted(() => {
   }
 });
 
-const refReporteIngresosLibros = ref<InstanceType<typeof ReporteIngresosLibros> | null>(null);
+const refModalReporteIngresoLibro = ref<InstanceType<typeof ModalReporteIngresoLibro> | null>(null);
 const generandoReporte = ref(false);
 const errorReporte = ref<string | null>(null);
 
@@ -57,7 +57,7 @@ async function generarReporteLibros(filtros: FiltrosReportePagoLibro) {
       `reporte-libros-${filtros.fechaInicio}_a_${filtros.fechaFin}.pdf`;
 
     descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
-    refReporteIngresosLibros.value?.cerrar();
+    refModalReporteIngresoLibro.value?.cerrar();
   } catch (err) {
     errorReporte.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
   } finally {
@@ -81,14 +81,14 @@ async function generarReporteLibros(filtros: FiltrosReportePagoLibro) {
       <button
         type="button"
         class="btn btn-outline-primary shrink-0"
-        @click="abrirModal('modalReporteIngresosLibros')"
+        @click="abrirModal('modalReporteIngresoLibro')"
       >
         <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte
       </button>
     </div>
 
-    <ReporteIngresosLibros
-      ref="refReporteIngresosLibros"
+    <ModalReporteIngresoLibro
+      ref="refModalReporteIngresoLibro"
       :ciclos="ciclos"
       :guardando="generandoReporte"
       :error="errorReporte"

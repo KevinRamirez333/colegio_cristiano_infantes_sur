@@ -4,7 +4,7 @@ import api from '@/services/api';
 import permisosService from '@/services/permisos.service';
 import { abrirModal } from '@/utils/modal';
 import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
-import ReporteIngresosMensualidad from '@/views/gestionPagoMensualidad/ReporteIngresosMensualidad.vue';
+import ModalReporteIngresoMensualidad from '@/views/gestionPagoMensualidad/ModalReporteIngresoMensualidad.vue';
 import type { CicloOpcion, FiltrosReportePagoMensualidad } from '@/views/gestionPagoMensualidad/tipos';
 
 // Tarjeta autocontenida: no duplica el reporte de ingresos por mensualidades, reutiliza
@@ -29,7 +29,7 @@ onMounted(() => {
   }
 });
 
-const refReporteIngresosMensualidad = ref<InstanceType<typeof ReporteIngresosMensualidad> | null>(null);
+const refModalReporteIngresoMensualidad = ref<InstanceType<typeof ModalReporteIngresoMensualidad> | null>(null);
 const generandoReporte = ref(false);
 const errorReporte = ref<string | null>(null);
 
@@ -57,7 +57,7 @@ async function generarReporteMensualidad(filtros: FiltrosReportePagoMensualidad)
       `reporte-mensualidades-${filtros.fechaInicio}_a_${filtros.fechaFin}.pdf`;
 
     descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
-    refReporteIngresosMensualidad.value?.cerrar();
+    refModalReporteIngresoMensualidad.value?.cerrar();
   } catch (err) {
     errorReporte.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
   } finally {
@@ -81,14 +81,14 @@ async function generarReporteMensualidad(filtros: FiltrosReportePagoMensualidad)
       <button
         type="button"
         class="btn btn-outline-primary shrink-0"
-        @click="abrirModal('modalReportePagoMensualidad')"
+        @click="abrirModal('modalReporteIngresoMensualidad')"
       >
         <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte
       </button>
     </div>
 
-    <ReporteIngresosMensualidad
-      ref="refReporteIngresosMensualidad"
+    <ModalReporteIngresoMensualidad
+      ref="refModalReporteIngresoMensualidad"
       :ciclos="ciclos"
       :guardando="generandoReporte"
       :error="errorReporte"

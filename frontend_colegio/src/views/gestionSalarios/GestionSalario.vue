@@ -9,7 +9,7 @@ import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearSalario from './CrearSalario.vue';
 import DetalleSalario from './DetalleSalario.vue';
-import ReporteSalarios from './ReporteSalarios.vue';
+import ModalReporteSalario from './ModalReporteSalario.vue';
 import { NOMBRES_MESES } from '@/utils/meses';
 import type {
   CicloEscolarOpcion,
@@ -89,7 +89,7 @@ const guardandoCreacion = ref(false);
 const errorCreacion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
 
-const refReporteSalarios = ref<InstanceType<typeof ReporteSalarios> | null>(null);
+const refModalReporteSalario = ref<InstanceType<typeof ModalReporteSalario> | null>(null);
 const generandoReporte = ref(false);
 const errorReporte = ref<string | null>(null);
 
@@ -116,7 +116,7 @@ async function generarReporteSalarios(filtros: FiltrosReporteSalarios) {
       `reporte-salarios-${filtros.idCiclo}-meses-${filtros.meses.join('-')}.pdf`;
 
     descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
-    refReporteSalarios.value?.cerrar();
+    refModalReporteSalario.value?.cerrar();
   } catch (err) {
     errorReporte.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
   } finally {
@@ -231,7 +231,7 @@ async function verDetalle(planilla: Planilla) {
             v-if="permisosService.puede('salarios', 'Reporte-Salarios')"
             type="button"
             class="btn btn-outline-primary"
-            @click="abrirModal('modalReporteSalarios')"
+            @click="abrirModal('modalReporteSalario')"
           >
             <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte de Salarios
           </button>
@@ -325,8 +325,8 @@ async function verDetalle(planilla: Planilla) {
 
     <DetalleSalario :planilla="planillaDetalle" :cargando="cargandoDetalle" :error="errorDetalle" />
 
-    <ReporteSalarios
-      ref="refReporteSalarios"
+    <ModalReporteSalario
+      ref="refModalReporteSalario"
       :ciclos="ciclosReporte"
       :planillas="planillas"
       :guardando="generandoReporte"

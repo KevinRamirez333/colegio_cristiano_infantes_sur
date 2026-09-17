@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import { cerrarModal } from '@/utils/modal';
-import type { CicloOpcion, FiltrosReportePagoInscripcion } from './tipos';
+import type { CicloOpcion, FiltrosReportePagoLibro } from './tipos';
 
 const props = withDefaults(
   defineProps<{
@@ -17,7 +17,7 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  generar: [filtros: FiltrosReportePagoInscripcion];
+  generar: [filtros: FiltrosReportePagoLibro];
 }>();
 
 const idCicloElegido = ref<number | null>(null);
@@ -50,7 +50,7 @@ function guardar() {
 }
 
 function cerrar() {
-  cerrarModal('modalReporteIngresosInscripciones');
+  cerrarModal('modalReporteIngresoLibro');
 }
 
 // Al abrir el modal se limpia el formulario y se preselecciona el ciclo activo
@@ -65,7 +65,7 @@ function limpiarFormulario() {
 
 let elementoModal: HTMLElement | null = null;
 onMounted(() => {
-  elementoModal = document.getElementById('modalReporteIngresosInscripciones');
+  elementoModal = document.getElementById('modalReporteIngresoLibro');
   elementoModal?.addEventListener('show.bs.modal', limpiarFormulario);
 });
 onUnmounted(() => {
@@ -77,9 +77,9 @@ defineExpose({ cerrar });
 
 <template>
   <ModalBase
-    id="modalReporteIngresosInscripciones"
+    id="modalReporteIngresoLibro"
     icono="bi-file-earmark-pdf"
-    titulo="Reporte de Ingresos por Inscripciones"
+    titulo="Reporte de Ingresos por Venta de Libros"
     texto-guardar="Generar Reporte"
     texto-guardando="Generando…"
     :error="mensajeError"

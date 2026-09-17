@@ -8,7 +8,7 @@ import {
   extraerNombreArchivo,
   obtenerMensajeErrorDeBlob,
 } from '@/utils/descargaBlob';
-import ReporteIngresosUniformes from '@/views/gestionPagoUniformes/ModalReporteIngresosUniformes.vue';
+import ModalReporteIngresoUniforme from '@/views/gestionPagoUniformes/ModalReporteIngresoUniforme.vue';
 import type { CicloOpcion, FiltrosReportePagoUniforme } from '@/views/gestionPagoUniformes/tipos';
 
 // Tarjeta autocontenida: no duplica el reporte de ingresos por uniformes, reutiliza
@@ -33,7 +33,7 @@ onMounted(() => {
   }
 });
 
-const refReporteIngresosUniformes = ref<InstanceType<typeof ReporteIngresosUniformes> | null>(null);
+const refModalReporteIngresoUniforme = ref<InstanceType<typeof ModalReporteIngresoUniforme> | null>(null);
 const generandoReporte = ref(false);
 const errorReporte = ref<string | null>(null);
 
@@ -61,7 +61,7 @@ async function generarReporteUniformes(filtros: FiltrosReportePagoUniforme) {
       `reporte-uniformes-${filtros.fechaInicio}_a_${filtros.fechaFin}.pdf`;
 
     descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
-    refReporteIngresosUniformes.value?.cerrar();
+    refModalReporteIngresoUniforme.value?.cerrar();
   } catch (err) {
     errorReporte.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
   } finally {
@@ -85,14 +85,14 @@ async function generarReporteUniformes(filtros: FiltrosReportePagoUniforme) {
       <button
         type="button"
         class="btn btn-outline-primary shrink-0"
-        @click="abrirModal('modalReportePagoUniformes')"
+        @click="abrirModal('modalReporteIngresoUniforme')"
       >
         <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte
       </button>
     </div>
 
-    <ReporteIngresosUniformes
-      ref="refReporteIngresosUniformes"
+    <ModalReporteIngresoUniforme
+      ref="refModalReporteIngresoUniforme"
       :ciclos="ciclos"
       :guardando="generandoReporte"
       :error="errorReporte"

@@ -10,7 +10,7 @@ import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearPagoUniforme from './CrearPagoUniforme.vue';
 import DetallePagoUniforme from './DetallePagoUniforme.vue';
-import ReporteIngresosUniformes from './ModalReporteIngresosUniformes.vue';
+import ModalReporteIngresoUniforme from './ModalReporteIngresoUniforme.vue';
 import type {
   CicloOpcion,
   DatosNuevoPagoUniforme,
@@ -155,7 +155,7 @@ async function onGuardarPago(datos: DatosNuevoPagoUniforme) {
   }
 }
 
-const refReporteIngresosUniformes = ref<InstanceType<typeof ReporteIngresosUniformes> | null>(null);
+const refModalReporteIngresoUniforme = ref<InstanceType<typeof ModalReporteIngresoUniforme> | null>(null);
 const generandoReporte = ref(false);
 const errorReporte = ref<string | null>(null);
 
@@ -183,7 +183,7 @@ async function generarReporteUniformes(filtros: FiltrosReportePagoUniforme) {
       `reporte-uniformes-${filtros.fechaInicio}_a_${filtros.fechaFin}.pdf`;
 
     descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
-    refReporteIngresosUniformes.value?.cerrar();
+    refModalReporteIngresoUniforme.value?.cerrar();
   } catch (err) {
     errorReporte.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
   } finally {
@@ -264,7 +264,7 @@ async function confirmarAnulacion() {
             v-if="permisosService.puede(MODULO, 'Reporte-Ingresos')"
             type="button"
             class="btn btn-outline-primary"
-            @click="abrirModal('modalReportePagoUniformes')"
+            @click="abrirModal('modalReporteIngresoUniforme')"
           >
             <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte de Uniformes
           </button>
@@ -365,8 +365,8 @@ async function confirmarAnulacion() {
 
     <DetallePagoUniforme :pago="pagoDetalle" :cargando="cargandoDetalle" :error="errorDetalle" />
 
-    <ReporteIngresosUniformes
-      ref="refReporteIngresosUniformes"
+    <ModalReporteIngresoUniforme
+      ref="refModalReporteIngresoUniforme"
       :ciclos="ciclos"
       :guardando="generandoReporte"
       :error="errorReporte"

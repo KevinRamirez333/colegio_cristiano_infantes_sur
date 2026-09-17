@@ -10,7 +10,7 @@ import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearPagoInscripcion from './CrearPagoInscripcion.vue';
 import DetallePagoInscripcion from './DetallePagoInscripcion.vue';
-import ReporteIngresosInscripciones from './ReporteIngresosInscripciones.vue';
+import ModalReporteIngresoInscripcion from './ModalReporteIngresoInscripcion.vue';
 import type {
   AlumnoOpcion,
   CicloOpcion,
@@ -165,7 +165,7 @@ async function onGuardarPago(datos: DatosNuevoPagoInscripcion) {
   }
 }
 
-const refReporteIngresosInscripciones = ref<InstanceType<typeof ReporteIngresosInscripciones> | null>(null);
+const refModalReporteIngresoInscripcion = ref<InstanceType<typeof ModalReporteIngresoInscripcion> | null>(null);
 const generandoReporte = ref(false);
 const errorReporte = ref<string | null>(null);
 
@@ -193,7 +193,7 @@ async function generarReporteInscripciones(filtros: FiltrosReportePagoInscripcio
       `reporte-inscripciones-${filtros.fechaInicio}_a_${filtros.fechaFin}.pdf`;
 
     descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
-    refReporteIngresosInscripciones.value?.cerrar();
+    refModalReporteIngresoInscripcion.value?.cerrar();
   } catch (err) {
     errorReporte.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
   } finally {
@@ -272,7 +272,7 @@ async function confirmarAnulacion() {
             v-if="permisosService.puede(MODULO, 'Reporte-Ingresos')"
             type="button"
             class="btn btn-outline-primary"
-            @click="abrirModal('modalReporteIngresosInscripciones')"
+            @click="abrirModal('modalReporteIngresoInscripcion')"
           >
             <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte de Inscripciones
           </button>
@@ -373,8 +373,8 @@ async function confirmarAnulacion() {
 
     <DetallePagoInscripcion :pago="pagoDetalle" :cargando="cargandoDetalle" :error="errorDetalle" />
 
-    <ReporteIngresosInscripciones
-      ref="refReporteIngresosInscripciones"
+    <ModalReporteIngresoInscripcion
+      ref="refModalReporteIngresoInscripcion"
       :ciclos="ciclosReporte"
       :guardando="generandoReporte"
       :error="errorReporte"

@@ -4,7 +4,7 @@ import api from '@/services/api';
 import permisosService from '@/services/permisos.service';
 import { abrirModal } from '@/utils/modal';
 import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
-import ReporteEgresos from '@/views/gestionEgresos/ReporteEgresos.vue';
+import ModalReporteEgreso from '@/views/gestionEgresos/ModalReporteEgreso.vue';
 import type { CicloOpcion, FiltrosReporteEgreso } from '@/views/gestionEgresos/tipos';
 
 // Tarjeta autocontenida: no duplica el reporte de egresos, reutiliza el mismo
@@ -29,7 +29,7 @@ onMounted(() => {
   }
 });
 
-const refReporteEgresos = ref<InstanceType<typeof ReporteEgresos> | null>(null);
+const refModalReporteEgreso = ref<InstanceType<typeof ModalReporteEgreso> | null>(null);
 const generandoReporte = ref(false);
 const errorReporte = ref<string | null>(null);
 
@@ -57,7 +57,7 @@ async function generarReporteEgresos(filtros: FiltrosReporteEgreso) {
       `reporte-egresos-${filtros.fechaInicio}_a_${filtros.fechaFin}.pdf`;
 
     descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
-    refReporteEgresos.value?.cerrar();
+    refModalReporteEgreso.value?.cerrar();
   } catch (err) {
     errorReporte.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
   } finally {
@@ -81,14 +81,14 @@ async function generarReporteEgresos(filtros: FiltrosReporteEgreso) {
       <button
         type="button"
         class="btn btn-outline-primary shrink-0"
-        @click="abrirModal('modalReporteEgresos')"
+        @click="abrirModal('modalReporteEgreso')"
       >
         <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte
       </button>
     </div>
 
-    <ReporteEgresos
-      ref="refReporteEgresos"
+    <ModalReporteEgreso
+      ref="refModalReporteEgreso"
       :ciclos="ciclos"
       :guardando="generandoReporte"
       :error="errorReporte"

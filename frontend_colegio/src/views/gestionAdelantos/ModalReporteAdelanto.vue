@@ -50,7 +50,7 @@ function guardar() {
 }
 
 function cerrar() {
-  cerrarModal('modalReporteAdelantos');
+  cerrarModal('modalReporteAdelanto');
 }
 
 // Al abrir el modal se limpia el formulario y se preselecciona el ciclo activo
@@ -65,7 +65,7 @@ function limpiarFormulario() {
 
 let elementoModal: HTMLElement | null = null;
 onMounted(() => {
-  elementoModal = document.getElementById('modalReporteAdelantos');
+  elementoModal = document.getElementById('modalReporteAdelanto');
   elementoModal?.addEventListener('show.bs.modal', limpiarFormulario);
 });
 onUnmounted(() => {
@@ -77,7 +77,7 @@ defineExpose({ cerrar });
 
 <template>
   <ModalBase
-    id="modalReporteAdelantos"
+    id="modalReporteAdelanto"
     icono="bi-file-earmark-pdf"
     titulo="Reporte de Adelantos"
     texto-guardar="Generar Reporte"

@@ -4,7 +4,7 @@ import api from '@/services/api';
 import permisosService from '@/services/permisos.service';
 import { abrirModal } from '@/utils/modal';
 import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
-import ReporteIngresosInscripciones from '@/views/gestionPagoInscripciones/ReporteIngresosInscripciones.vue';
+import ModalReporteIngresoInscripcion from '@/views/gestionPagoInscripciones/ModalReporteIngresoInscripcion.vue';
 import type { CicloOpcion, FiltrosReportePagoInscripcion } from '@/views/gestionPagoInscripciones/tipos';
 
 // Tarjeta autocontenida: no duplica el reporte de ingresos por inscripciones,
@@ -30,7 +30,7 @@ onMounted(() => {
   }
 });
 
-const refReporteIngresosInscripciones = ref<InstanceType<typeof ReporteIngresosInscripciones> | null>(null);
+const refModalReporteIngresoInscripcion = ref<InstanceType<typeof ModalReporteIngresoInscripcion> | null>(null);
 const generandoReporte = ref(false);
 const errorReporte = ref<string | null>(null);
 
@@ -58,7 +58,7 @@ async function generarReporteInscripciones(filtros: FiltrosReportePagoInscripcio
       `reporte-inscripciones-${filtros.fechaInicio}_a_${filtros.fechaFin}.pdf`;
 
     descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
-    refReporteIngresosInscripciones.value?.cerrar();
+    refModalReporteIngresoInscripcion.value?.cerrar();
   } catch (err) {
     errorReporte.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
   } finally {
@@ -82,14 +82,14 @@ async function generarReporteInscripciones(filtros: FiltrosReportePagoInscripcio
       <button
         type="button"
         class="btn btn-outline-primary shrink-0"
-        @click="abrirModal('modalReporteIngresosInscripciones')"
+        @click="abrirModal('modalReporteIngresoInscripcion')"
       >
         <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte
       </button>
     </div>
 
-    <ReporteIngresosInscripciones
-      ref="refReporteIngresosInscripciones"
+    <ModalReporteIngresoInscripcion
+      ref="refModalReporteIngresoInscripcion"
       :ciclos="ciclos"
       :guardando="generandoReporte"
       :error="errorReporte"

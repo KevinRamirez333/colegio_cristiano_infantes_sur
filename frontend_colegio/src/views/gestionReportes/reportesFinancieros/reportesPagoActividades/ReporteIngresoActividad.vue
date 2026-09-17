@@ -4,7 +4,7 @@ import api from '@/services/api';
 import permisosService from '@/services/permisos.service';
 import { abrirModal } from '@/utils/modal';
 import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
-import ReporteIngresosActividades from '@/views/gestionPagoActividades/ReporteIngresosActividades.vue';
+import ModalReporteIngresoActividad from '@/views/gestionPagoActividades/ModalReporteIngresoActividad.vue';
 import type { CicloOpcion, FiltrosReportePagoActividad } from '@/views/gestionPagoActividades/tipos';
 
 // Tarjeta autocontenida: no duplica el reporte de ingresos por actividades, reutiliza
@@ -29,7 +29,7 @@ onMounted(() => {
   }
 });
 
-const refReporteIngresosActividades = ref<InstanceType<typeof ReporteIngresosActividades> | null>(null);
+const refModalReporteIngresoActividad = ref<InstanceType<typeof ModalReporteIngresoActividad> | null>(null);
 const generandoReporte = ref(false);
 const errorReporte = ref<string | null>(null);
 
@@ -57,7 +57,7 @@ async function generarReporteActividades(filtros: FiltrosReportePagoActividad) {
       `reporte-actividades-${filtros.fechaInicio}_a_${filtros.fechaFin}.pdf`;
 
     descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
-    refReporteIngresosActividades.value?.cerrar();
+    refModalReporteIngresoActividad.value?.cerrar();
   } catch (err) {
     errorReporte.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
   } finally {
@@ -81,14 +81,14 @@ async function generarReporteActividades(filtros: FiltrosReportePagoActividad) {
       <button
         type="button"
         class="btn btn-outline-primary shrink-0"
-        @click="abrirModal('modalReportePagoActividades')"
+        @click="abrirModal('modalReporteIngresoActividad')"
       >
         <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte
       </button>
     </div>
 
-    <ReporteIngresosActividades
-      ref="refReporteIngresosActividades"
+    <ModalReporteIngresoActividad
+      ref="refModalReporteIngresoActividad"
       :ciclos="ciclos"
       :guardando="generandoReporte"
       :error="errorReporte"

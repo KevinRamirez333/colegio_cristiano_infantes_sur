@@ -10,7 +10,7 @@ import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearAdelanto from './CrearAdelanto.vue';
 import EditarAdelanto from './EditarAdelanto.vue';
 import AnularAdelanto from './AnularAdelanto.vue';
-import ReporteAdelantos from './ReporteAdelantos.vue';
+import ModalReporteAdelanto from './ModalReporteAdelanto.vue';
 import type {
   Adelanto,
   CicloOpcion,
@@ -97,7 +97,7 @@ const errorAnular = ref<string | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
-const refReporteAdelantos = ref<InstanceType<typeof ReporteAdelantos> | null>(null);
+const refModalReporteAdelanto = ref<InstanceType<typeof ModalReporteAdelanto> | null>(null);
 const generandoReporte = ref(false);
 const errorReporte = ref<string | null>(null);
 
@@ -125,7 +125,7 @@ async function generarReporteAdelantos(filtros: FiltrosReporteAdelanto) {
       `reporte-adelantos-${filtros.fechaInicio}_a_${filtros.fechaFin}.pdf`;
 
     descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
-    refReporteAdelantos.value?.cerrar();
+    refModalReporteAdelanto.value?.cerrar();
   } catch (err) {
     errorReporte.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
   } finally {
@@ -271,7 +271,7 @@ async function onConfirmarAnular() {
             v-if="permisosService.puede('adelantos', 'Reporte-Adelantos')"
             type="button"
             class="btn btn-outline-primary"
-            @click="abrirModal('modalReporteAdelantos')"
+            @click="abrirModal('modalReporteAdelanto')"
           >
             <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte de Adelantos
           </button>
@@ -394,8 +394,8 @@ async function onConfirmarAnular() {
       @confirmar="onConfirmarAnular"
     />
 
-    <ReporteAdelantos
-      ref="refReporteAdelantos"
+    <ModalReporteAdelanto
+      ref="refModalReporteAdelanto"
       :ciclos="ciclos"
       :guardando="generandoReporte"
       :error="errorReporte"

@@ -4,7 +4,7 @@ import api from '@/services/api';
 import permisosService from '@/services/permisos.service';
 import { abrirModal } from '@/utils/modal';
 import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
-import ReporteSalarios from '@/views/gestionSalarios/ReporteSalarios.vue';
+import ModalReporteSalario from '@/views/gestionSalarios/ModalReporteSalario.vue';
 import type { CicloOpcionReporte, FiltrosReporteSalarios, Planilla } from '@/views/gestionSalarios/tipos';
 
 // Tarjeta autocontenida: no duplica el reporte de salarios, reutiliza el mismo
@@ -43,7 +43,7 @@ onMounted(() => {
   }
 });
 
-const refReporteSalarios = ref<InstanceType<typeof ReporteSalarios> | null>(null);
+const refModalReporteSalario = ref<InstanceType<typeof ModalReporteSalario> | null>(null);
 const generandoReporte = ref(false);
 const errorReporte = ref<string | null>(null);
 
@@ -70,7 +70,7 @@ async function generarReporteSalarios(filtros: FiltrosReporteSalarios) {
       `reporte-salarios-${filtros.idCiclo}-meses-${filtros.meses.join('-')}.pdf`;
 
     descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
-    refReporteSalarios.value?.cerrar();
+    refModalReporteSalario.value?.cerrar();
   } catch (err) {
     errorReporte.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
   } finally {
@@ -94,14 +94,14 @@ async function generarReporteSalarios(filtros: FiltrosReporteSalarios) {
       <button
         type="button"
         class="btn btn-outline-primary shrink-0"
-        @click="abrirModal('modalReporteSalarios')"
+        @click="abrirModal('modalReporteSalario')"
       >
         <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte
       </button>
     </div>
 
-    <ReporteSalarios
-      ref="refReporteSalarios"
+    <ModalReporteSalario
+      ref="refModalReporteSalario"
       :ciclos="ciclos"
       :planillas="planillas"
       :guardando="generandoReporte"
