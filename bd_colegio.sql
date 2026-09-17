@@ -2255,3 +2255,22 @@ INSERT INTO rol_permiso (id_rol, id_permiso)
 SELECT r.id_rol, p.id_permiso FROM roles r
 JOIN permisos p ON p.codigo IN ('CALIFICACIONES.REPORTE_BOLETA', 'CALIFICACIONES.REPORTE_GRADO')
 WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos (2026-09-17): módulo Inscripciones (reporte de alumnos inscritos)
+-- ================================================
+-- Reporte PDF de Reportería > Reportes Académicos: alumnos inscritos de un grado,
+-- ya sea de una sección puntual o de todas las secciones del grado a la vez
+-- (GET /inscripciones/reportes/alumnos). Reutiliza el módulo 'Inscripciones' ya
+-- existente (línea ~1481, con 'Ver'/'Crear'/'Editar'/'Activar'/'Desactivar') y
+-- agrega la acción 'Reporte-Alumnos', mismo criterio que Calificaciones: generar
+-- un PDF es una operación distinta de 'Ver'. Solo se otorga a ADMINISTRADOR por
+-- defecto.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('INSCRIPCIONES.REPORTE_ALUMNOS', 'Inscripciones', 'Reporte-Alumnos', 'ReporteAlumnos_Inscripciones',
+ 'Permite generar el reporte PDF de alumnos inscritos por grado y sección.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo = 'INSCRIPCIONES.REPORTE_ALUMNOS'
+WHERE r.nombre = 'ADMINISTRADOR';

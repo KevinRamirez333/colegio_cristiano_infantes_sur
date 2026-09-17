@@ -1,4 +1,4 @@
-import { InscripcionRepository, TrasladoInscripcion } from '../../inscripcion.repository';
+import { AlumnoInscritoFila, InscripcionRepository, TrasladoInscripcion } from '../../inscripcion.repository';
 import { Inscripcion } from '../../domain/inscripcion';
 import connector from '../../../../common/persistence/persistence.mysql';
 
@@ -109,6 +109,23 @@ export class InscripcionRepositoryMySQL implements InscripcionRepository {
       WHERE t.id_inscripcion = ?
       ORDER BY t.fecha_traslado DESC, t.id_traslado DESC`;
     const [rows]: any = await connector.query(query, [idInscripcion]);
+    return rows;
+  }
+  async obtenerAlumnosInscritosPorGradoYCiclo(
+    idGrado: number,
+    idCiclo: number,
+    idSeccion: number | null,
+  ): Promise<AlumnoInscritoFila[]> {
+    const condicionSeccion = idSeccion !== null ? 'AND i.id_seccion = ?' : '';
+    const query = `SELECT
+      a.id_alumno, a.nombre, a.apellido, a.cui, a.fecha_nacimiento, a.genero, s.nombre AS seccion
+      FROM inscripciones i
+      INNER JOIN alumnos a ON i.id_alumno = a.id_alumno
+      INNER JOIN secciones s ON i.id_seccion = s.id_seccion
+      WHERE s.id_grado = ? AND i.id_ciclo = ? AND i.estado = 1 ${condicionSeccion}
+      ORDER BY s.nombre, a.nombre, a.apellido`;
+    const params = idSeccion !== null ? [idGrado, idCiclo, idSeccion] : [idGrado, idCiclo];
+    const [rows]: any = await connector.query(query, params);
     return rows;
   }
 }

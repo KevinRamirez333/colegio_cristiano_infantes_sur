@@ -1,10 +1,14 @@
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { InscripcionServiceInterface } from '../services/interfaces/inscripcion.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { AlumnosInscritosReporte } from '../services/reportes/reportesAcademicos/reportesInscripciones/alumnosInscritos/alumnosInscritos.reporte';
 
 @route('/inscripciones')
 export class InscripcionController {
-  constructor(private inscripcionService: InscripcionServiceInterface) {}
+  constructor(
+    private inscripcionService: InscripcionServiceInterface,
+    private alumnosInscritosReporte: AlumnosInscritosReporte,
+  ) {}
   @GET()
   @before(requierePermiso('inscripciones', 'ver'))
   public async obtenerInscripciones(req: any, res: any) {
@@ -69,6 +73,29 @@ export class InscripcionController {
         await this.inscripcionService.desactivarInscripcion(id);
         res.status(200).send({ message: 'Inscripción desactivada exitosamente' });
       }
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+
+  @route('/reportes/alumnos')
+  @GET()
+  @before(requierePermiso('inscripciones', 'reporte-alumnos'))
+  public async generarReporteAlumnosInscritos(req: any, res: any) {
+    try {
+      const idGrado = parseInt(req.query.idGrado);
+      const idSeccion = req.query.idSeccion ? parseInt(req.query.idSeccion) : null;
+      const { fechaGeneracion } = req.query;
+      const { doc, nombreArchivo } = await this.alumnosInscritosReporte.generarReporte(
+        idGrado,
+        idSeccion,
+        String(fechaGeneracion),
+      );
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+      doc.pipe(res);
+      doc.end();
     } catch (error) {
       const err = error as Error;
       res.status(400).send({ message: err.message });

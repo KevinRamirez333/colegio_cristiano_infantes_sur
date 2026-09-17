@@ -4,6 +4,7 @@
 // sí misma su permiso, sus datos y el modal que abre. Para agregar un reporte
 // académico nuevo solo hace falta crear su carpeta e importarlo aquí.
 import ReporteCalificaciones from './reportesCalificaciones/ReporteCalificaciones.vue';
+import ReporteAlumnosInscritos from './reportesAlumnosInscritos/ReporteAlumnosInscritos.vue';
 </script>
 
 <template>
@@ -16,6 +17,7 @@ import ReporteCalificaciones from './reportesCalificaciones/ReporteCalificacione
 
       <div class="d-flex flex-column gap-3">
         <ReporteCalificaciones />
+        <ReporteAlumnosInscritos />
       </div>
     </div>
   </div>

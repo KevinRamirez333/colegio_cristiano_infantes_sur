@@ -59,6 +59,7 @@ import { PaqueteRepositoryMySQL } from './services/repositories/implements/mysql
 import { PaqueteService } from './services/paquete.service';
 import { InscripcionRepositoryMySQL } from './services/repositories/implements/mysql/inscripcion.repository.mysql';
 import { InscripcionService } from './services/inscripcion.service';
+import { AlumnosInscritosReporte } from './services/reportes/reportesAcademicos/reportesInscripciones/alumnosInscritos/alumnosInscritos.reporte';
 import { CalificacionRepositoryMySQL } from './services/repositories/implements/mysql/calificacion.repository.mysql';
 import { CalificacionService } from './services/calificacion.service';
 import { BoletaAlumnoReporte } from './services/reportes/reportesAcademicos/reportesCalificaciones/boletaAlumno/boletaAlumno.reporte';
@@ -162,6 +163,7 @@ export default (app: express.Application) => {
     horarioService: asClass(HorarioService).scoped(),
     paqueteService: asClass(PaqueteService).scoped(),
     inscripcionService: asClass(InscripcionService).scoped(),
+    alumnosInscritosReporte: asClass(AlumnosInscritosReporte).scoped(),
     calificacionService: asClass(CalificacionService).scoped(),
     boletaAlumnoReporte: asClass(BoletaAlumnoReporte).scoped(),
     calificacionesGradoReporte: asClass(CalificacionesGradoReporte).scoped(),

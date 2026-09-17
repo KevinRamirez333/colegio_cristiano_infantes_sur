@@ -2,15 +2,22 @@ import { InscripcionServiceInterface } from './interfaces/inscripcion.service.in
 import { InscripcionRepository, TrasladoInscripcion } from './repositories/inscripcion.repository';
 import { AlumnoRepository } from './repositories/alumno.repository';
 import { SeccionRepository } from './repositories/seccion.repository';
+import { GradoRepository } from './repositories/grado.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { PagoInscripcionRepository } from './repositories/pagoInscripcion.repository';
 import { Inscripcion } from './repositories/domain/inscripcion';
+import {
+  AlumnoInscritoReporte,
+  DatosReporteAlumnosInscritos,
+  TablaSeccionReporteAlumnos,
+} from './interfaces/reportes/reportesAcademicos/reportesInscripciones/alumnosInscritos/datosReporteAlumnosInscritos';
 
 export class InscripcionService implements InscripcionServiceInterface {
   constructor(
     private inscripcionRepository: InscripcionRepository,
     private alumnoRepository: AlumnoRepository,
     private seccionRepository: SeccionRepository,
+    private gradoRepository: GradoRepository,
     private cicloEscolarRepository: CicloEscolarRepository,
     private pagoInscripcionRepository: PagoInscripcionRepository,
   ) {}
@@ -141,5 +148,68 @@ export class InscripcionService implements InscripcionServiceInterface {
       throw new Error('Inscripción no encontrada');
     }
     return await this.inscripcionRepository.obtenerTrasladosDeInscripcion(id);
+  }
+
+  async generarDatosReporteAlumnosInscritos(
+    idGrado: number,
+    idSeccion: number | null,
+  ): Promise<DatosReporteAlumnosInscritos> {
+    if (!idGrado) {
+      throw new Error('El grado es requerido');
+    }
+    const grado = await this.gradoRepository.obtenerGradoPorId(idGrado);
+    if (!grado) {
+      throw new Error('Grado no encontrado');
+    }
+
+    let nombreSeccionPedida: string | null = null;
+    if (idSeccion !== null) {
+      const seccion = await this.seccionRepository.obtenerSeccionPorId(idSeccion);
+      if (!seccion) {
+        throw new Error('Sección no encontrada');
+      }
+      if (seccion.id_grado !== idGrado) {
+        throw new Error('La sección no pertenece al grado seleccionado');
+      }
+      nombreSeccionPedida = seccion.nombre;
+    }
+
+    const cicloActivo = await this.obtenerCicloActivo();
+    const filas = await this.inscripcionRepository.obtenerAlumnosInscritosPorGradoYCiclo(
+      idGrado,
+      cicloActivo.id_ciclo as number,
+      idSeccion,
+    );
+
+    const porSeccion = new Map<string, AlumnoInscritoReporte[]>();
+    for (const fila of filas) {
+      if (!porSeccion.has(fila.seccion)) {
+        porSeccion.set(fila.seccion, []);
+      }
+      porSeccion.get(fila.seccion)!.push({
+        id_alumno: fila.id_alumno,
+        nombreCompleto: `${fila.nombre} ${fila.apellido}`,
+        cui: fila.cui,
+        fechaNacimiento: fila.fecha_nacimiento,
+        genero: fila.genero,
+      });
+    }
+
+    // Se pidió una sección puntual: aunque no tenga alumnos, igual se muestra su tabla
+    // (vacía) en vez de desaparecer del reporte.
+    if (nombreSeccionPedida !== null && !porSeccion.has(nombreSeccionPedida)) {
+      porSeccion.set(nombreSeccionPedida, []);
+    }
+
+    const tablas: TablaSeccionReporteAlumnos[] = Array.from(porSeccion.entries())
+      .sort(([seccionA], [seccionB]) => seccionA.localeCompare(seccionB))
+      .map(([seccion, alumnos]) => ({ seccion, alumnos }));
+
+    return {
+      grado: grado.nombre as string,
+      anioCiclo: cicloActivo.anio as number,
+      todasLasSecciones: idSeccion === null,
+      tablas,
+    };
   }
 }

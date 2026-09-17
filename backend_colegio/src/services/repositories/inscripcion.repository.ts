@@ -11,6 +11,19 @@ export interface TrasladoInscripcion {
   fecha_traslado: string;
 }
 
+// Fila del reporte "Alumnos Inscritos": a diferencia de Inscripcion (que solo trae el
+// nombre concatenado, reutilizado por varios módulos), esta sí trae los datos propios
+// del alumno que pide el reporte (cui, fecha de nacimiento, género).
+export interface AlumnoInscritoFila {
+  id_alumno: string;
+  nombre: string;
+  apellido: string;
+  cui: string | null;
+  fecha_nacimiento: string | Date | null;
+  genero: 'M' | 'F' | null;
+  seccion: string;
+}
+
 export interface InscripcionRepository {
   crearOReactivarInscripcion(
     idAlumno: string,
@@ -34,4 +47,10 @@ export interface InscripcionRepository {
     fechaTraslado: string,
   ): Promise<void>;
   obtenerTrasladosDeInscripcion(idInscripcion: number): Promise<TrasladoInscripcion[]>;
+  // idSeccion null = todas las secciones del grado.
+  obtenerAlumnosInscritosPorGradoYCiclo(
+    idGrado: number,
+    idCiclo: number,
+    idSeccion: number | null,
+  ): Promise<AlumnoInscritoFila[]>;
 }
