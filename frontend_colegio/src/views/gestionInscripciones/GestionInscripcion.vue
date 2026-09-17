@@ -12,6 +12,12 @@ import EditarTrasladoInscripcion from './EditarTrasladoInscripcion.vue';
 import ObservacionesInscripcion from './ObservacionesInscripcion.vue';
 import BoletaAlumno from '@/views/gestionCalificaciones/BoletaAlumno.vue';
 import type { FilaBoleta } from '@/views/gestionCalificaciones/tipos';
+import ModalReporteAlumnosInscritos from '@/views/gestionReportes/reportesAcademicos/reportesAlumnosInscritos/ModalReporteAlumnosInscritos.vue';
+import type {
+  FiltrosReporteAlumnosInscritos,
+  GradoOpcionReporte,
+  SeccionCatalogoReporte,
+} from '@/views/gestionReportes/reportesAcademicos/reportesAlumnosInscritos/tipos';
 import type {
   AlumnoParaInscripcion,
   DatosCambioSeccion,
@@ -22,6 +28,7 @@ import type {
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
+import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 
 const inscripciones = ref<Inscripcion[]>([]);
 const alumnos = ref<AlumnoParaInscripcion[]>([]);
@@ -64,12 +71,42 @@ async function cargarSeccionesDisponibles() {
   }
 }
 
+// Catálogos propios del modal de reporte (Grado con id_grado numérico y Sección con
+// id_grado): el catálogo de secciones que ya carga esta pantalla (`secciones`) no
+// alcanza porque SeccionParaInscripcion no trae id_grado (solo el nombre del grado ya
+// resuelto), y el selector Grado→Sección del reporte sí lo necesita para filtrar.
+const gradosCatalogoReporte = ref<GradoOpcionReporte[]>([]);
+async function cargarGradosCatalogoReporte() {
+  try {
+    const response = await api.get('/grados');
+    gradosCatalogoReporte.value = response.data
+      .filter((g: any) => g.estado === 'activo')
+      .map((g: any) => ({ id_grado: g.id_grado, grado: g.nombre, nivel: g.nivel }));
+  } catch {
+    gradosCatalogoReporte.value = [];
+  }
+}
+
+const seccionesCatalogoReporte = ref<SeccionCatalogoReporte[]>([]);
+async function cargarSeccionesCatalogoReporte() {
+  try {
+    const response = await api.get('/secciones');
+    seccionesCatalogoReporte.value = response.data;
+  } catch {
+    seccionesCatalogoReporte.value = [];
+  }
+}
+
 onMounted(() => {
   if (permisosService.puede('inscripciones', 'ver')) {
     cargarInscripciones();
   }
   cargarAlumnosDisponibles();
   cargarSeccionesDisponibles();
+  if (permisosService.puede('inscripciones', 'reporte-alumnos')) {
+    cargarGradosCatalogoReporte();
+    cargarSeccionesCatalogoReporte();
+  }
 });
 
 const busqueda = ref('');
@@ -207,6 +244,40 @@ async function abrirBoleta(inscripcion: Inscripcion) {
   }
 }
 
+const refModalReporteAlumnosInscritos = ref<InstanceType<typeof ModalReporteAlumnosInscritos> | null>(null);
+const generandoReporteAlumnos = ref(false);
+const errorReporteAlumnos = ref<string | null>(null);
+
+async function generarReporteAlumnosInscritos(filtros: FiltrosReporteAlumnosInscritos) {
+  errorReporteAlumnos.value = null;
+  generandoReporteAlumnos.value = true;
+
+  try {
+    // Se manda la fecha/hora del navegador del usuario (no la del servidor) para
+    // que el PDF muestre "Generado el" con la hora local de quien lo pidió.
+    const fechaGeneracion = new Date().toLocaleString();
+
+    const response = await api.get('/inscripciones/reportes/alumnos', {
+      params: {
+        idGrado: filtros.idGrado,
+        idSeccion: filtros.idSeccion ?? undefined,
+        fechaGeneracion,
+      },
+      responseType: 'blob',
+    });
+
+    const nombreArchivo =
+      extraerNombreArchivo(response.headers['content-disposition']) ?? 'alumnos-inscritos.pdf';
+
+    descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
+    refModalReporteAlumnosInscritos.value?.cerrar();
+  } catch (err) {
+    errorReporteAlumnos.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
+  } finally {
+    generandoReporteAlumnos.value = false;
+  }
+}
+
 async function alternarEstadoInscripcion(inscripcion: Inscripcion) {
   idCambiandoEstado.value = inscripcion.id_inscripcion;
   error.value = '';
@@ -242,14 +313,24 @@ async function alternarEstadoInscripcion(inscripcion: Inscripcion) {
             <option value="inactivo">Inactivos</option>
           </select>
         </div>
-        <button
-          v-if="permisosService.puede('inscripciones', 'crear')"
-          type="button"
-          class="btn btn-primary"
-          @click="abrirCreacion"
-        >
-          <i class="bi bi-person-plus me-1"></i>Nueva Inscripción
-        </button>
+        <div class="d-flex gap-2">
+          <button
+            v-if="permisosService.puede('inscripciones', 'reporte-alumnos')"
+            type="button"
+            class="btn btn-outline-primary"
+            @click="abrirModal('modalReporteAlumnosInscritos')"
+          >
+            <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte
+          </button>
+          <button
+            v-if="permisosService.puede('inscripciones', 'crear')"
+            type="button"
+            class="btn btn-primary"
+            @click="abrirCreacion"
+          >
+            <i class="bi bi-person-plus me-1"></i>Nueva Inscripción
+          </button>
+        </div>
       </div>
 
       <AvisoError :mensaje="error" variante="pagina" />
@@ -372,6 +453,15 @@ async function alternarEstadoInscripcion(inscripcion: Inscripcion) {
       :filas="boletaFilas"
       :cargando="cargandoBoleta"
       :error="errorBoleta"
+    />
+
+    <ModalReporteAlumnosInscritos
+      ref="refModalReporteAlumnosInscritos"
+      :grados-catalogo="gradosCatalogoReporte"
+      :secciones-catalogo="seccionesCatalogoReporte"
+      :guardando="generandoReporteAlumnos"
+      :error="errorReporteAlumnos"
+      @generar="generarReporteAlumnosInscritos"
     />
   </div>
 </template>
