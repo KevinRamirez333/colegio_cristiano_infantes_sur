@@ -78,7 +78,7 @@ export class DocumentacionAlumnosReporte {
       .fontSize(17)
       .fillColor(COLOR_TEXTO)
       .font('Helvetica-Bold')
-      .text('REPORTE DE DOCUMENTACIÓN ENTREGADA', MARGEN_IZQ, 136, {
+      .text('REPORTE DE RECEPCIÓN DE DOCUMENTACIÓN', MARGEN_IZQ, 136, {
         width: ANCHO_CONTENIDO,
         align: 'center',
       });
@@ -225,7 +225,7 @@ export class DocumentacionAlumnosReporte {
         align: 'center',
       });
 
-    const nombreArchivo = `documentacion-alumnos-${sanearParaNombreArchivo(fechaInicio)}_a_${sanearParaNombreArchivo(fechaFin)}.pdf`;
+    const nombreArchivo = `recepcion-documentacion-${sanearParaNombreArchivo(fechaInicio)}_a_${sanearParaNombreArchivo(fechaFin)}.pdf`;
 
     return { doc, nombreArchivo };
   }

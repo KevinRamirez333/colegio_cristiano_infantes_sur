@@ -75,7 +75,7 @@ defineExpose({ cerrar });
   <ModalBase
     id="modalReporteDocumentacion"
     icono="bi-file-earmark-pdf"
-    titulo="Reporte de Documentación Entregada"
+    titulo="Reporte de Recepción de Documentación"
     texto-guardar="Generar Reporte"
     texto-guardando="Generando…"
     :error="mensajeError"

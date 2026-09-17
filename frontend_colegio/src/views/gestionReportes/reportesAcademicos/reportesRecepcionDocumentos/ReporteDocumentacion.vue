@@ -69,7 +69,7 @@ async function generarReporteDocumentacion(filtros: FiltrosReporteDocumentacion)
       <div class="d-flex align-items-center gap-3">
         <i class="bi bi-file-earmark-text icono-reporte shrink-0"></i>
         <div>
-          <h2 class="fs-6 fw-bold text-dark mb-1">Documentación Entregada</h2>
+          <h2 class="fs-6 fw-bold text-dark mb-1">Recepción de Documentación</h2>
           <p class="text-secondary small mb-0">
             Documentos recibidos, pendientes e incompletos por alumno en un rango de fechas.
           </p>
