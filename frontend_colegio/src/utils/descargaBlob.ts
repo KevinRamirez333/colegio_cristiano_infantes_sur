@@ -13,6 +13,20 @@ export function extraerNombreArchivo(cabeceraDisposicion?: string | null): strin
   return coincidencia?.[1]?.trim() || null;
 }
 
+// Limpia una parte de texto (ej. un nombre de grado o de docente) para usarla dentro de
+// un nombre de archivo: quita tildes, cambia espacios por guiones y descarta cualquier
+// carácter que no sea letra/número/guion. No fuerza minúsculas: quien la llame decide
+// (un catálogo normalizado como grados ya viene en minúsculas; un nombre de persona
+// como el de un docente se deja tal cual venga).
+export function sanearParteNombreArchivo(valor: string): string {
+  return valor
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/[^A-Za-z0-9_-]/g, '');
+}
+
 // Un Blob es el archivo ya recibido en memoria, pero el navegador no puede
 // "descargarlo" directo porque no tiene una URL. Este helper: crea una URL
 // temporal apuntando a ese Blob, simula un clic en un <a download> invisible

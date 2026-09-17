@@ -21,7 +21,7 @@ import type {
   SeccionCatalogoReporte,
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
-import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
+import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob, sanearParteNombreArchivo } from '@/utils/descargaBlob';
 
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
 
@@ -185,6 +185,25 @@ const refModalReporteHorario = ref<InstanceType<typeof ModalReporteHorario> | nu
 const generandoReporte = ref(false);
 const errorReporte = ref<string | null>(null);
 
+// El backend arma un nombre descriptivo (ver horarios.reporte.ts), pero el navegador no
+// puede leer el header Content-Disposition en este proyecto (CORS no lo expone), así
+// que extraerNombreArchivo() siempre devuelve null aquí — este es el nombre de
+// respaldo real que se termina usando, calculado con los mismos catálogos que ya carga
+// esta pantalla en vez de un texto fijo.
+function nombreArchivoDefectoHorario(filtros: FiltrosReporteHorario): string {
+  if (filtros.tipo === 'docente') {
+    const docente = docentesCatalogo.value.find((d) => d.id_empleado === filtros.idDocente);
+    const nombre = docente ? `${docente.nombre}-${docente.apellido}` : 'docente';
+    return `horario-docente-${sanearParteNombreArchivo(nombre)}.pdf`;
+  }
+  const grado = gradosCatalogo.value.find((g) => g.id_grado === filtros.idGrado);
+  const base = grado
+    ? `${sanearParteNombreArchivo(grado.grado.toLowerCase())}-${sanearParteNombreArchivo(grado.nivel.toLowerCase())}`
+    : 'grado';
+  const sufijo = filtros.idSeccion === null ? '-todas-secciones' : '';
+  return `horario-${base}${sufijo}.pdf`;
+}
+
 async function generarReporteHorarios(filtros: FiltrosReporteHorario) {
   errorReporte.value = null;
   generandoReporte.value = true;
@@ -203,7 +222,8 @@ async function generarReporteHorarios(filtros: FiltrosReporteHorario) {
       responseType: 'blob',
     });
 
-    const nombreArchivo = extraerNombreArchivo(response.headers['content-disposition']) ?? 'horario.pdf';
+    const nombreArchivo =
+      extraerNombreArchivo(response.headers['content-disposition']) ?? nombreArchivoDefectoHorario(filtros);
 
     descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
     refModalReporteHorario.value?.cerrar();
