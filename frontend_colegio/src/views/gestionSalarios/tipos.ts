@@ -52,9 +52,12 @@ export interface CicloOpcionReporte {
   estado: 'activo' | 'cerrado';
 }
 
-/** Filtros que arma el modal de reporte para GET /planillas/reportes/periodo. */
+/** Filtros que arma el modal de reporte para GET /planillas/reportes/periodo.
+ *  A diferencia de los demás reportes financieros, aquí no se elige un rango de
+ *  fechas: las planillas son registros discretos (una por mes), así que el modal
+ *  deja elegir directamente qué meses incluir, entre los que ya tienen planilla
+ *  generada para el ciclo elegido. */
 export interface FiltrosReporteSalarios {
   idCiclo: number;
-  fechaInicio: string;
-  fechaFin: string;
+  meses: number[];
 }

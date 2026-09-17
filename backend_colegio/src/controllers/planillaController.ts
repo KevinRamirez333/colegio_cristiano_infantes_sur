@@ -26,10 +26,13 @@ export class PlanillaController {
   @before(requierePermiso('salarios', 'Reporte-Salarios'))
   public async generarReporte(req: any, res: any) {
     try {
-      const { fechaInicio, fechaFin, idCiclo, fechaGeneracion } = req.query;
+      const { meses, idCiclo, fechaGeneracion } = req.query;
+      const mesesSeleccionados = String(meses)
+        .split(',')
+        .map((mes) => Number(mes))
+        .filter((mes) => !Number.isNaN(mes));
       const { doc, nombreArchivo } = await this.salariosReporte.generarReporte(
-        String(fechaInicio),
-        String(fechaFin),
+        mesesSeleccionados,
         Number(idCiclo),
         String(fechaGeneracion),
       );

@@ -109,19 +109,12 @@ export class PlanillaService implements PlanillaServiceInterface {
     await this.planillaRepository.desactivarPlanilla(id);
   }
 
-  async generarDatosReporte(
-    fechaInicio: string,
-    fechaFin: string,
-    idCiclo: number,
-  ): Promise<DatosReportePlanillas> {
-    if (!fechaInicio) {
-      throw new Error('La fecha de inicio es requerida');
+  async generarDatosReporte(meses: number[], idCiclo: number): Promise<DatosReportePlanillas> {
+    if (!Array.isArray(meses) || meses.length === 0) {
+      throw new Error('Debe seleccionar al menos un mes');
     }
-    if (!fechaFin) {
-      throw new Error('La fecha de fin es requerida');
-    }
-    if (fechaInicio > fechaFin) {
-      throw new Error('La fecha de inicio no puede ser mayor a la fecha de fin');
+    if (meses.some((mes) => !Number.isInteger(mes) || mes < 1 || mes > 12)) {
+      throw new Error('Los meses seleccionados no son válidos');
     }
     if (!idCiclo) {
       throw new Error('El ciclo escolar es requerido');
@@ -132,11 +125,7 @@ export class PlanillaService implements PlanillaServiceInterface {
       throw new Error('Ciclo escolar no encontrado');
     }
 
-    const planillas = await this.planillaRepository.obtenerPlanillasParaReporte(
-      fechaInicio,
-      fechaFin,
-      idCiclo,
-    );
+    const planillas = await this.planillaRepository.obtenerPlanillasParaReporte(meses, idCiclo);
 
     const totalGeneral = planillas.reduce(
       (acumuladoPlanillas, planilla) =>

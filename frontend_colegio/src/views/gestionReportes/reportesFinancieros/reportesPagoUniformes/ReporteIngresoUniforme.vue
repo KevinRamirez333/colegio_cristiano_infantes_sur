@@ -3,8 +3,12 @@ import { onMounted, ref } from 'vue';
 import api from '@/services/api';
 import permisosService from '@/services/permisos.service';
 import { abrirModal } from '@/utils/modal';
-import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
-import ReporteIngresosUniformes from '@/views/gestionPagoUniformes/ReporteIngresosUniformes.vue';
+import {
+  descargarBlob,
+  extraerNombreArchivo,
+  obtenerMensajeErrorDeBlob,
+} from '@/utils/descargaBlob';
+import ReporteIngresosUniformes from '@/views/gestionPagoUniformes/ModalReporteIngresosUniformes.vue';
 import type { CicloOpcion, FiltrosReportePagoUniforme } from '@/views/gestionPagoUniformes/tipos';
 
 // Tarjeta autocontenida: no duplica el reporte de ingresos por uniformes, reutiliza

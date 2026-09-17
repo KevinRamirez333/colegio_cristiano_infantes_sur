@@ -60,16 +60,15 @@ export class PlanillaRepositoryMySQL implements PlanillaRepository {
     await connector.query(query, [id]);
   }
   async obtenerPlanillasParaReporte(
-    fechaInicio: string,
-    fechaFin: string,
+    meses: number[],
     idCiclo: number,
   ): Promise<(Planilla & { detalle: DetallePlanilla[] })[]> {
     const queryCabecera = `SELECT id_planilla, id_ciclo, mes, anio, fecha_pago,
       CASE WHEN estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
       FROM planillas
-      WHERE estado = 1 AND id_ciclo = ? AND fecha_pago BETWEEN ? AND ?
-      ORDER BY fecha_pago ASC, id_planilla ASC`;
-    const [cabeceras]: any = await connector.query(queryCabecera, [idCiclo, fechaInicio, fechaFin]);
+      WHERE estado = 1 AND id_ciclo = ? AND mes IN (?)
+      ORDER BY mes ASC, id_planilla ASC`;
+    const [cabeceras]: any = await connector.query(queryCabecera, [idCiclo, meses]);
     if (cabeceras.length === 0) {
       return [];
     }

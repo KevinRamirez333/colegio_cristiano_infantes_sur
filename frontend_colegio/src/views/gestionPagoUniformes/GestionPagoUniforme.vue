@@ -10,7 +10,7 @@ import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearPagoUniforme from './CrearPagoUniforme.vue';
 import DetallePagoUniforme from './DetallePagoUniforme.vue';
-import ReporteIngresosUniformes from './ReporteIngresosUniformes.vue';
+import ReporteIngresosUniformes from './ModalReporteIngresosUniformes.vue';
 import type {
   CicloOpcion,
   DatosNuevoPagoUniforme,
@@ -22,7 +22,11 @@ import type {
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
-import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
+import {
+  descargarBlob,
+  extraerNombreArchivo,
+  obtenerMensajeErrorDeBlob,
+} from '@/utils/descargaBlob';
 
 const MODULO = 'Pago-Uniformes';
 
@@ -110,9 +114,24 @@ const totalActivos = computed(() => pagos.value.filter((p) => p.estado === 'acti
 const totalInactivos = computed(() => pagos.value.filter((p) => p.estado === 'inactivo').length);
 
 const tarjetasEstadisticas = computed(() => [
-  { etiqueta: 'Pagos Activos', valor: totalActivos.value, icono: 'bi-check-circle', clase: 'bg-success-subtle text-success' },
-  { etiqueta: 'Pagos Anulados', valor: totalInactivos.value, icono: 'bi-slash-circle', clase: 'bg-danger-subtle text-danger' },
-  { etiqueta: 'Total de Pagos', valor: pagos.value.length, icono: 'bi-bag', clase: 'bg-warning-subtle text-warning-emphasis' },
+  {
+    etiqueta: 'Pagos Activos',
+    valor: totalActivos.value,
+    icono: 'bi-check-circle',
+    clase: 'bg-success-subtle text-success',
+  },
+  {
+    etiqueta: 'Pagos Anulados',
+    valor: totalInactivos.value,
+    icono: 'bi-slash-circle',
+    clase: 'bg-danger-subtle text-danger',
+  },
+  {
+    etiqueta: 'Total de Pagos',
+    valor: pagos.value.length,
+    icono: 'bi-bag',
+    clase: 'bg-warning-subtle text-warning-emphasis',
+  },
 ]);
 
 const refCrearPagoUniforme = ref<InstanceType<typeof CrearPagoUniforme> | null>(null);
@@ -226,7 +245,9 @@ async function confirmarAnulacion() {
     <div class="container-fluid p-4">
       <div class="mb-4">
         <h1 class="fuente-marca fs-4 text-dark mb-1">Pago de Uniformes</h1>
-        <p class="text-secondary mb-0">Registrar y anular los pagos de uniformes realizados por los encargados.</p>
+        <p class="text-secondary mb-0">
+          Registrar y anular los pagos de uniformes realizados por los encargados.
+        </p>
       </div>
 
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -265,67 +286,71 @@ async function confirmarAnulacion() {
       </div>
 
       <template v-else>
-      <TarjetasEstadisticas :tarjetas="tarjetasEstadisticas" />
+        <TarjetasEstadisticas :tarjetas="tarjetasEstadisticas" />
 
-      <TablaListado
-        :items="pagosFiltrados"
-        :cargando="cargando"
-        :cantidad-columnas="6"
-        nombre-entidad-plural="pagos"
-        :total-sin-filtrar="pagos.length"
-        :total-activos="totalActivos"
-        :total-inactivos="totalInactivos"
-        etiqueta-inactivos="Anulados"
-      >
-        <template #encabezado>
-          <tr>
-            <th>Fecha</th>
-            <th>Encargado</th>
-            <th>Ciclo</th>
-            <th class="text-end">Total</th>
-            <th>Estado</th>
-            <th class="text-center">Acciones</th>
-          </tr>
-        </template>
-        <template #fila="{ item: pago }">
-          <tr>
-            <td>{{ formatearFecha(pago.fecha) }}</td>
-            <td class="fw-semibold text-dark">{{ pago.encargado }}</td>
-            <td>{{ pago.ciclo_descripcion || pago.ciclo_anio }}</td>
-            <td class="text-end">Q{{ Number(pago.total).toFixed(2) }}</td>
-            <td>
-              <span
-                class="badge rounded-pill"
-                :class="pago.estado === 'activo' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
-              >
-                {{ pago.estado === 'activo' ? 'ACTIVO' : 'ANULADO' }}
-              </span>
-            </td>
-            <td class="text-center">
-              <div class="btn-group" role="group">
-                <button
-                  v-if="permisosService.puede(MODULO, 'ver')"
-                  type="button"
-                  class="btn btn-sm btn-outline-secondary"
-                  title="Ver detalle"
-                  @click="verDetalle(pago)"
+        <TablaListado
+          :items="pagosFiltrados"
+          :cargando="cargando"
+          :cantidad-columnas="6"
+          nombre-entidad-plural="pagos"
+          :total-sin-filtrar="pagos.length"
+          :total-activos="totalActivos"
+          :total-inactivos="totalInactivos"
+          etiqueta-inactivos="Anulados"
+        >
+          <template #encabezado>
+            <tr>
+              <th>Fecha</th>
+              <th>Encargado</th>
+              <th>Ciclo</th>
+              <th class="text-end">Total</th>
+              <th>Estado</th>
+              <th class="text-center">Acciones</th>
+            </tr>
+          </template>
+          <template #fila="{ item: pago }">
+            <tr>
+              <td>{{ formatearFecha(pago.fecha) }}</td>
+              <td class="fw-semibold text-dark">{{ pago.encargado }}</td>
+              <td>{{ pago.ciclo_descripcion || pago.ciclo_anio }}</td>
+              <td class="text-end">Q{{ Number(pago.total).toFixed(2) }}</td>
+              <td>
+                <span
+                  class="badge rounded-pill"
+                  :class="
+                    pago.estado === 'activo'
+                      ? 'bg-success-subtle text-success'
+                      : 'bg-danger-subtle text-danger'
+                  "
                 >
-                  <i class="bi bi-eye"></i>
-                </button>
-                <button
-                  v-if="pago.estado === 'activo' && permisosService.puede(MODULO, 'anular')"
-                  type="button"
-                  class="btn btn-sm btn-outline-secondary"
-                  title="Anular"
-                  @click="solicitarAnulacion(pago)"
-                >
-                  <i class="bi bi-slash-circle"></i>
-                </button>
-              </div>
-            </td>
-          </tr>
-        </template>
-      </TablaListado>
+                  {{ pago.estado === 'activo' ? 'ACTIVO' : 'ANULADO' }}
+                </span>
+              </td>
+              <td class="text-center">
+                <div class="btn-group" role="group">
+                  <button
+                    v-if="permisosService.puede(MODULO, 'ver')"
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    title="Ver detalle"
+                    @click="verDetalle(pago)"
+                  >
+                    <i class="bi bi-eye"></i>
+                  </button>
+                  <button
+                    v-if="pago.estado === 'activo' && permisosService.puede(MODULO, 'anular')"
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    title="Anular"
+                    @click="solicitarAnulacion(pago)"
+                  >
+                    <i class="bi bi-slash-circle"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </template>
+        </TablaListado>
       </template>
     </div>
 
@@ -367,7 +392,13 @@ async function confirmarAnulacion() {
 /* La paleta institucional (--bs-primary/--bs-dark/etc.) ya no se redeclara
    aquí: vive una sola vez en src/assets/tema.css (:root) y se hereda. */
 .pagina-pago-uniformes {
-  font-family: 'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family:
+    'Source Sans 3',
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
   color: #1f2937;
 }
 

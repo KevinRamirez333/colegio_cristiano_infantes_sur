@@ -43,12 +43,11 @@ export class SalariosReporte {
   constructor(private planillaService: PlanillaServiceInterface) {}
 
   async generarReporte(
-    fechaInicio: string,
-    fechaFin: string,
+    meses: number[],
     idCiclo: number,
     fechaGeneracionCliente: string,
   ): Promise<{ doc: PDFKit.PDFDocument; nombreArchivo: string }> {
-    const datos = await this.planillaService.generarDatosReporte(fechaInicio, fechaFin, idCiclo);
+    const datos = await this.planillaService.generarDatosReporte(meses, idCiclo);
 
     const doc = new PDFDocument({ margin: MARGEN_IZQ, size: 'LETTER' });
     registrarFuentesInstitucionales(doc);
@@ -98,16 +97,12 @@ export class SalariosReporte {
 
     // ===== DATOS DE LA CONSULTA =====
     doc.fontSize(8).fillColor(COLOR_GRIS).font('Helvetica-Bold');
-    doc.text('PERÍODO', MARGEN_IZQ, 180);
-    doc.text('CICLO ESCOLAR', 230, 180, { width: 130, align: 'center' });
-    doc.text('FECHA DE GENERACIÓN', 380, 180, { width: 152 });
+    doc.text('CICLO ESCOLAR', MARGEN_IZQ, 180, { width: 200 });
+    doc.text('FECHA DE GENERACIÓN', 300, 180, { width: 232 });
 
     doc.fontSize(10).fillColor(COLOR_TEXTO).font('Helvetica');
-    doc.text(`${formatearFecha(fechaInicio)} al ${formatearFecha(fechaFin)}`, MARGEN_IZQ, 198, {
-      width: 150,
-    });
-    doc.text(String(datos.ciclo.anio), 230, 198, { width: 130, align: 'center' });
-    doc.text(fechaGeneracionCliente, 380, 198, { width: 152 });
+    doc.text(String(datos.ciclo.anio), MARGEN_IZQ, 198, { width: 200 });
+    doc.text(fechaGeneracionCliente, 300, 198, { width: 232 });
 
     let y = 233;
 
@@ -261,7 +256,7 @@ export class SalariosReporte {
         align: 'center',
       });
 
-    const nombreArchivo = `reporte-salarios-${sanearParaNombreArchivo(fechaInicio)}_a_${sanearParaNombreArchivo(fechaFin)}.pdf`;
+    const nombreArchivo = `reporte-salarios-${sanearParaNombreArchivo(String(datos.ciclo.anio))}-meses-${meses.join('-')}.pdf`;
 
     return { doc, nombreArchivo };
   }

@@ -2218,9 +2218,11 @@ WHERE r.nombre = 'ADMINISTRADOR';
 -- (línea ~2181) y Adelantos (línea ~2201). Reutiliza el módulo 'Salarios' ya
 -- existente (línea ~1012) y agrega la acción 'Reporte-Salarios', por el mismo
 -- motivo que el resto: es una operación distinta de 'Ver' (genera un PDF con
--- el resumen general y el detalle de cada planilla -mes- cuya fecha de pago
--- cae dentro del rango/ciclo consultado, separadas por mes), no el
--- listado/detalle de una planilla individual.
+-- el resumen general y el detalle de cada planilla -mes- que el usuario elija
+-- dentro del ciclo consultado, separadas por mes; a diferencia de los demás
+-- reportes financieros no filtra por rango de fechas, sino por los meses
+-- puntuales que ya tienen planilla generada), no el listado/detalle de una
+-- planilla individual.
 INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
 ('SALARIOS.REPORTE_SALARIOS', 'Salarios', 'Reporte-Salarios', 'ReporteSalarios_Salarios',
  'Permite generar el reporte PDF de salarios por periodo, separado por planilla mensual.');

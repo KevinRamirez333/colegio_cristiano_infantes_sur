@@ -5,7 +5,7 @@ import permisosService from '@/services/permisos.service';
 import { abrirModal } from '@/utils/modal';
 import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 import ReporteSalarios from '@/views/gestionSalarios/ReporteSalarios.vue';
-import type { CicloOpcionReporte, FiltrosReporteSalarios } from '@/views/gestionSalarios/tipos';
+import type { CicloOpcionReporte, FiltrosReporteSalarios, Planilla } from '@/views/gestionSalarios/tipos';
 
 // Tarjeta autocontenida: no duplica el reporte de salarios, reutiliza el mismo
 // modal y el mismo permiso que ya existen en Gestión de Salarios, solo lo expone
@@ -23,9 +23,23 @@ async function cargarCiclos() {
   }
 }
 
+// El modal necesita el listado de planillas para saber qué meses ya están
+// generados por ciclo (el selector de meses solo habilita esos).
+const planillas = ref<Planilla[]>([]);
+
+async function cargarPlanillas() {
+  try {
+    const response = await api.get('/planillas');
+    planillas.value = response.data;
+  } catch {
+    planillas.value = [];
+  }
+}
+
 onMounted(() => {
   if (permisosService.puede(MODULO, 'Reporte-Salarios')) {
     cargarCiclos();
+    cargarPlanillas();
   }
 });
 
@@ -44,8 +58,7 @@ async function generarReporteSalarios(filtros: FiltrosReporteSalarios) {
 
     const response = await api.get('/planillas/reportes/periodo', {
       params: {
-        fechaInicio: filtros.fechaInicio,
-        fechaFin: filtros.fechaFin,
+        meses: filtros.meses.join(','),
         idCiclo: filtros.idCiclo,
         fechaGeneracion,
       },
@@ -54,7 +67,7 @@ async function generarReporteSalarios(filtros: FiltrosReporteSalarios) {
 
     const nombreArchivo =
       extraerNombreArchivo(response.headers['content-disposition']) ??
-      `reporte-salarios-${filtros.fechaInicio}_a_${filtros.fechaFin}.pdf`;
+      `reporte-salarios-${filtros.idCiclo}-meses-${filtros.meses.join('-')}.pdf`;
 
     descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
     refReporteSalarios.value?.cerrar();
@@ -74,7 +87,7 @@ async function generarReporteSalarios(filtros: FiltrosReporteSalarios) {
         <div>
           <h2 class="fs-6 fw-bold text-dark mb-1">Salarios por Periodo</h2>
           <p class="text-secondary small mb-0">
-            Detalle de las planillas mensuales generadas en un rango de fechas de un ciclo escolar.
+            Detalle de las planillas mensuales generadas en un ciclo escolar, elegidas mes a mes.
           </p>
         </div>
       </div>
@@ -90,6 +103,7 @@ async function generarReporteSalarios(filtros: FiltrosReporteSalarios) {
     <ReporteSalarios
       ref="refReporteSalarios"
       :ciclos="ciclos"
+      :planillas="planillas"
       :guardando="generandoReporte"
       :error="errorReporte"
       @generar="generarReporteSalarios"

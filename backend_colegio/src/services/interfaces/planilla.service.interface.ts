@@ -12,9 +12,5 @@ export interface PlanillaServiceInterface {
   obtenerPlanillaConDetalle(id: number): Promise<PlanillaConDetalle | null>;
   activarPlanilla(id: number): Promise<void>;
   desactivarPlanilla(id: number): Promise<void>;
-  generarDatosReporte(
-    fechaInicio: string,
-    fechaFin: string,
-    idCiclo: number,
-  ): Promise<DatosReportePlanillas>;
+  generarDatosReporte(meses: number[], idCiclo: number): Promise<DatosReportePlanillas>;
 }

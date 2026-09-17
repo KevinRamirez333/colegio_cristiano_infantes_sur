@@ -69,7 +69,9 @@ async function cargarCiclosReporte() {
 }
 
 onMounted(() => {
-  if (permisosService.puede('salarios', 'ver')) {
+  // El reporte también necesita el listado de planillas (para saber qué meses
+  // ya están generados), por eso se carga si se tiene cualquiera de los dos permisos.
+  if (permisosService.puede('salarios', 'ver') || permisosService.puede('salarios', 'Reporte-Salarios')) {
     cargarPlanillas();
   }
   if (permisosService.puede('salarios', 'crear')) {
@@ -102,8 +104,7 @@ async function generarReporteSalarios(filtros: FiltrosReporteSalarios) {
 
     const response = await api.get('/planillas/reportes/periodo', {
       params: {
-        fechaInicio: filtros.fechaInicio,
-        fechaFin: filtros.fechaFin,
+        meses: filtros.meses.join(','),
         idCiclo: filtros.idCiclo,
         fechaGeneracion,
       },
@@ -112,7 +113,7 @@ async function generarReporteSalarios(filtros: FiltrosReporteSalarios) {
 
     const nombreArchivo =
       extraerNombreArchivo(response.headers['content-disposition']) ??
-      `reporte-salarios-${filtros.fechaInicio}_a_${filtros.fechaFin}.pdf`;
+      `reporte-salarios-${filtros.idCiclo}-meses-${filtros.meses.join('-')}.pdf`;
 
     descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
     refReporteSalarios.value?.cerrar();
@@ -327,6 +328,7 @@ async function verDetalle(planilla: Planilla) {
     <ReporteSalarios
       ref="refReporteSalarios"
       :ciclos="ciclosReporte"
+      :planillas="planillas"
       :guardando="generandoReporte"
       :error="errorReporte"
       @generar="generarReporteSalarios"
