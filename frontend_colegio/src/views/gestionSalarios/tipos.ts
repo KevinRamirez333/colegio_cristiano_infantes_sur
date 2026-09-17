@@ -41,3 +41,20 @@ export interface CicloEscolarOpcion {
   anio: number;
   estado: 'activo' | 'cerrado';
 }
+
+/** Ciclo escolar para el reporte de salarios. A diferencia de CicloEscolarOpcion
+ *  (que se usa para elegir el ciclo al generar una planilla), aquí SÍ se cargan
+ *  también los ciclos cerrados: el reporte debe poder consultar periodos anteriores. */
+export interface CicloOpcionReporte {
+  id_ciclo: number;
+  anio: number;
+  descripcion: string | null;
+  estado: 'activo' | 'cerrado';
+}
+
+/** Filtros que arma el modal de reporte para GET /planillas/reportes/periodo. */
+export interface FiltrosReporteSalarios {
+  idCiclo: number;
+  fechaInicio: string;
+  fechaFin: string;
+}

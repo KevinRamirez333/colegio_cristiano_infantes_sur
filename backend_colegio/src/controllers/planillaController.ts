@@ -2,10 +2,14 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { PlanillaServiceInterface } from '../services/interfaces/planilla.service.interface';
 import { Planilla } from '../services/repositories/domain/planilla';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { SalariosReporte } from '../services/reportes/reportesFinancieros/reportesSalarios/salarios/salarios.reporte';
 
 @route('/planillas')
 export class PlanillaController {
-  constructor(private planillaService: PlanillaServiceInterface) {}
+  constructor(
+    private planillaService: PlanillaServiceInterface,
+    private salariosReporte: SalariosReporte,
+  ) {}
   @GET()
   @before(requierePermiso('salarios', 'ver'))
   public async obtenerPlanillas(req: any, res: any) {
@@ -14,6 +18,30 @@ export class PlanillaController {
       res.status(200).send(planillas);
     } catch (error) {
       res.status(500).send('Error al obtener las planillas');
+    }
+  }
+  // Ruta literal antes de "/:id" para que Express no la confunda con un id.
+  @route('/reportes/periodo')
+  @GET()
+  @before(requierePermiso('salarios', 'Reporte-Salarios'))
+  public async generarReporte(req: any, res: any) {
+    try {
+      const { fechaInicio, fechaFin, idCiclo, fechaGeneracion } = req.query;
+      const { doc, nombreArchivo } = await this.salariosReporte.generarReporte(
+        String(fechaInicio),
+        String(fechaFin),
+        Number(idCiclo),
+        String(fechaGeneracion),
+      );
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+
+      doc.pipe(res);
+      doc.end();
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
     }
   }
   @route('/:id')

@@ -19,6 +19,7 @@ import { CatedraticoRepositoryMySQL } from './services/repositories/implements/m
 import { CatedraticoService } from './services/catedratico.service';
 import { PlanillaRepositoryMySQL } from './services/repositories/implements/mysql/planilla.repository.mysql';
 import { PlanillaService } from './services/planilla.service';
+import { SalariosReporte } from './services/reportes/reportesFinancieros/reportesSalarios/salarios/salarios.reporte';
 import { CicloEscolarRepositoryMySQL } from './services/repositories/implements/mysql/cicloEscolar.repository.mysql';
 import { CicloEscolarService } from './services/cicloEscolar.service';
 import { AdelantoRepositoryMySQL } from './services/repositories/implements/mysql/adelanto.repository.mysql';
@@ -138,6 +139,7 @@ export default (app: express.Application) => {
     cargoService: asClass(CargoService).scoped(),
     catedraticoService: asClass(CatedraticoService).scoped(),
     planillaService: asClass(PlanillaService).scoped(),
+    salariosReporte: asClass(SalariosReporte).scoped(),
     cicloEscolarService: asClass(CicloEscolarService).scoped(),
     adelantoService: asClass(AdelantoService).scoped(),
     adelantosReporte: asClass(AdelantosReporte).scoped(),

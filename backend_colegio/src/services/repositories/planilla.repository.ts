@@ -9,4 +9,9 @@ export interface PlanillaRepository {
   obtenerDetallePorPlanilla(idPlanilla: number): Promise<DetallePlanilla[]>;
   activarPlanilla(id: number): Promise<void>;
   desactivarPlanilla(id: number): Promise<void>;
+  obtenerPlanillasParaReporte(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<(Planilla & { detalle: DetallePlanilla[] })[]>;
 }

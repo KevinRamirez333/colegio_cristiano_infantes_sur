@@ -10,6 +10,7 @@ import ReporteIngresoActividad from './reportesPagoActividades/ReporteIngresoAct
 import ReporteIngresoMensualidad from './reportesPagoMensualidad/ReporteIngresoMensualidad.vue';
 import ReporteEgreso from './reportesEgresos/ReporteEgreso.vue';
 import ReporteAdelanto from './reportesAdelantos/ReporteAdelanto.vue';
+import ReporteSalario from './reportesSalarios/ReporteSalario.vue';
 </script>
 
 <template>
@@ -28,6 +29,7 @@ import ReporteAdelanto from './reportesAdelantos/ReporteAdelanto.vue';
         <ReporteIngresoMensualidad />
         <ReporteEgreso />
         <ReporteAdelanto />
+        <ReporteSalario />
       </div>
     </div>
   </div>

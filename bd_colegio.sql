@@ -2207,3 +2207,25 @@ INSERT INTO rol_permiso (id_rol, id_permiso)
 SELECT r.id_rol, p.id_permiso FROM roles r
 JOIN permisos p ON p.codigo = 'ADELANTOS.REPORTE_ADELANTOS'
 WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos (2026-09-16): módulo Salarios (reporte de salarios por periodo)
+-- ================================================
+-- Reporte PDF de salarios por periodo (GET /planillas/reportes/periodo),
+-- calcado de los reportes de ingresos/egresos/adelantos de Pago-Uniformes
+-- (línea ~2008), Pago-Inscripciones (línea ~2101), Pago-Libros (línea ~2121),
+-- Pago-Actividades (línea ~2141), Pago-Mensualidades (línea ~2161), Egresos
+-- (línea ~2181) y Adelantos (línea ~2201). Reutiliza el módulo 'Salarios' ya
+-- existente (línea ~1012) y agrega la acción 'Reporte-Salarios', por el mismo
+-- motivo que el resto: es una operación distinta de 'Ver' (genera un PDF con
+-- el resumen general y el detalle de cada planilla -mes- cuya fecha de pago
+-- cae dentro del rango/ciclo consultado, separadas por mes), no el
+-- listado/detalle de una planilla individual.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('SALARIOS.REPORTE_SALARIOS', 'Salarios', 'Reporte-Salarios', 'ReporteSalarios_Salarios',
+ 'Permite generar el reporte PDF de salarios por periodo, separado por planilla mensual.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo = 'SALARIOS.REPORTE_SALARIOS'
+WHERE r.nombre = 'ADMINISTRADOR';

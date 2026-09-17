@@ -9,10 +9,19 @@ import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearSalario from './CrearSalario.vue';
 import DetalleSalario from './DetalleSalario.vue';
+import ReporteSalarios from './ReporteSalarios.vue';
 import { NOMBRES_MESES } from '@/utils/meses';
-import type { CicloEscolarOpcion, DatosNuevaPlanilla, Planilla, PlanillaConDetalle } from './tipos';
+import type {
+  CicloEscolarOpcion,
+  CicloOpcionReporte,
+  DatosNuevaPlanilla,
+  FiltrosReporteSalarios,
+  Planilla,
+  PlanillaConDetalle,
+} from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
+import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 
 const planillas = ref<Planilla[]>([]);
 const ciclos = ref<CicloEscolarOpcion[]>([]);
@@ -45,12 +54,29 @@ async function cargarCiclos() {
   }
 }
 
+// A diferencia de `ciclos` (para el modal de creación), aquí se cargan TODOS
+// los ciclos (activos y cerrados): el reporte de salarios debe poder consultar
+// también periodos de ciclos anteriores.
+const ciclosReporte = ref<CicloOpcionReporte[]>([]);
+
+async function cargarCiclosReporte() {
+  try {
+    const response = await api.get('/ciclo-escolar');
+    ciclosReporte.value = response.data;
+  } catch (err) {
+    ciclosReporte.value = [];
+  }
+}
+
 onMounted(() => {
   if (permisosService.puede('salarios', 'ver')) {
     cargarPlanillas();
   }
   if (permisosService.puede('salarios', 'crear')) {
     cargarCiclos();
+  }
+  if (permisosService.puede('salarios', 'Reporte-Salarios')) {
+    cargarCiclosReporte();
   }
 });
 
@@ -60,6 +86,42 @@ const refCrearSalario = ref<InstanceType<typeof CrearSalario> | null>(null);
 const guardandoCreacion = ref(false);
 const errorCreacion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
+
+const refReporteSalarios = ref<InstanceType<typeof ReporteSalarios> | null>(null);
+const generandoReporte = ref(false);
+const errorReporte = ref<string | null>(null);
+
+async function generarReporteSalarios(filtros: FiltrosReporteSalarios) {
+  errorReporte.value = null;
+  generandoReporte.value = true;
+
+  try {
+    // Se manda la fecha/hora del navegador del usuario (no la del servidor) para
+    // que el PDF muestre "Generado el" con la hora local de quien lo pidió.
+    const fechaGeneracion = new Date().toLocaleString();
+
+    const response = await api.get('/planillas/reportes/periodo', {
+      params: {
+        fechaInicio: filtros.fechaInicio,
+        fechaFin: filtros.fechaFin,
+        idCiclo: filtros.idCiclo,
+        fechaGeneracion,
+      },
+      responseType: 'blob',
+    });
+
+    const nombreArchivo =
+      extraerNombreArchivo(response.headers['content-disposition']) ??
+      `reporte-salarios-${filtros.fechaInicio}_a_${filtros.fechaFin}.pdf`;
+
+    descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
+    refReporteSalarios.value?.cerrar();
+  } catch (err) {
+    errorReporte.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
+  } finally {
+    generandoReporte.value = false;
+  }
+}
 
 const planillaDetalle = ref<PlanillaConDetalle | null>(null);
 const cargandoDetalle = ref(false);
@@ -163,14 +225,24 @@ async function verDetalle(planilla: Planilla) {
             <option value="inactivo">Anuladas</option>
           </select>
         </div>
-        <button
-          v-if="permisosService.puede('salarios', 'crear')"
-          type="button"
-          class="btn btn-primary"
-          @click="abrirModal('modalCrearSalario')"
-        >
-          <i class="bi bi-plus-lg me-1"></i>Generar Planilla
-        </button>
+        <div class="d-flex gap-2">
+          <button
+            v-if="permisosService.puede('salarios', 'Reporte-Salarios')"
+            type="button"
+            class="btn btn-outline-primary"
+            @click="abrirModal('modalReporteSalarios')"
+          >
+            <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte de Salarios
+          </button>
+          <button
+            v-if="permisosService.puede('salarios', 'crear')"
+            type="button"
+            class="btn btn-primary"
+            @click="abrirModal('modalCrearSalario')"
+          >
+            <i class="bi bi-plus-lg me-1"></i>Generar Planilla
+          </button>
+        </div>
       </div>
 
       <AvisoError :mensaje="error" variante="pagina" />
@@ -251,6 +323,14 @@ async function verDetalle(planilla: Planilla) {
     />
 
     <DetalleSalario :planilla="planillaDetalle" :cargando="cargandoDetalle" :error="errorDetalle" />
+
+    <ReporteSalarios
+      ref="refReporteSalarios"
+      :ciclos="ciclosReporte"
+      :guardando="generandoReporte"
+      :error="errorReporte"
+      @generar="generarReporteSalarios"
+    />
   </div>
 </template>
 

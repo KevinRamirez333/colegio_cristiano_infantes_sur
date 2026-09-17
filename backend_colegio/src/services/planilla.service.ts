@@ -2,9 +2,11 @@ import {
   PlanillaServiceInterface,
   PlanillaConDetalle,
 } from './interfaces/planilla.service.interface';
+import { DatosReportePlanillas } from './interfaces/reportes/reportesFinancieros/reportesSalarios/salarios/datosReportePlanillas';
 import { PlanillaRepository } from './repositories/planilla.repository';
 import { EmpleadoRepository } from './repositories/empleado.repository';
 import { AdelantoRepository } from './repositories/adelanto.repository';
+import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { Planilla } from './repositories/domain/planilla';
 
 export class PlanillaService implements PlanillaServiceInterface {
@@ -12,6 +14,7 @@ export class PlanillaService implements PlanillaServiceInterface {
     private planillaRepository: PlanillaRepository,
     private empleadoRepository: EmpleadoRepository,
     private adelantoRepository: AdelantoRepository,
+    private cicloEscolarRepository: CicloEscolarRepository,
   ) {}
 
   async crearPlanilla(planilla: Planilla): Promise<number> {
@@ -104,5 +107,52 @@ export class PlanillaService implements PlanillaServiceInterface {
       throw new Error('Planilla no encontrada');
     }
     await this.planillaRepository.desactivarPlanilla(id);
+  }
+
+  async generarDatosReporte(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<DatosReportePlanillas> {
+    if (!fechaInicio) {
+      throw new Error('La fecha de inicio es requerida');
+    }
+    if (!fechaFin) {
+      throw new Error('La fecha de fin es requerida');
+    }
+    if (fechaInicio > fechaFin) {
+      throw new Error('La fecha de inicio no puede ser mayor a la fecha de fin');
+    }
+    if (!idCiclo) {
+      throw new Error('El ciclo escolar es requerido');
+    }
+
+    const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
+    if (!ciclo) {
+      throw new Error('Ciclo escolar no encontrado');
+    }
+
+    const planillas = await this.planillaRepository.obtenerPlanillasParaReporte(
+      fechaInicio,
+      fechaFin,
+      idCiclo,
+    );
+
+    const totalGeneral = planillas.reduce(
+      (acumuladoPlanillas, planilla) =>
+        acumuladoPlanillas +
+        planilla.detalle.reduce(
+          (acumuladoDetalle, linea) => acumuladoDetalle + Number(linea.salario_liquido ?? 0),
+          0,
+        ),
+      0,
+    );
+
+    return {
+      planillas,
+      cantidadPlanillas: planillas.length,
+      totalGeneral,
+      ciclo,
+    };
   }
 }
