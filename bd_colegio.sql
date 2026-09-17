@@ -2329,3 +2329,21 @@ INSERT INTO rol_permiso (id_rol, id_permiso)
 SELECT r.id_rol, p.id_permiso FROM roles r
 JOIN permisos p ON p.codigo = 'SUSPENSIONES.REPORTE_SUSPENSIONES'
 WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos (2026-09-17): módulo Materias (reporte de materias disponibles)
+-- ================================================
+-- Reporte PDF de Reportería > Reportes Académicos: materias asignadas a un grado
+-- puntual, o a todos los grados a la vez (GET /materias/reportes/disponibles), sin
+-- rango de fechas (calcado de 'Reporte-Alumnos' de Inscripciones: un catálogo no
+-- necesita fechaInicio/fechaFin, solo el filtro de grado). Reutiliza el módulo
+-- 'Materias' ya existente (con 'Ver'/'Crear'/'Editar'/'Activar'/'Desactivar') y
+-- agrega la acción 'Reporte-Disponibles'. Solo se otorga a ADMINISTRADOR por defecto.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('MATERIAS.REPORTE_DISPONIBLES', 'Materias', 'Reporte-Disponibles', 'ReporteDisponibles_Materias',
+ 'Permite generar el reporte PDF de materias disponibles por grado.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo = 'MATERIAS.REPORTE_DISPONIBLES'
+WHERE r.nombre = 'ADMINISTRADOR';

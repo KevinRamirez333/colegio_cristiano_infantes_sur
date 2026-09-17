@@ -31,6 +31,7 @@ import { EncargadoRepositoryMySQL } from './services/repositories/implements/mys
 import { EncargadoService } from './services/encargado.service';
 import { MateriaRepositoryMySQL } from './services/repositories/implements/mysql/materia.repository.mysql';
 import { MateriaService } from './services/materia.service';
+import { MateriasDisponiblesReporte } from './services/reportes/reportesAcademicos/reportesMateriasDisponibles/materiasDisponibles/materiasDisponibles.reporte';
 import { LibroRepositoryMySQL } from './services/repositories/implements/mysql/libro.repository.mysql';
 import { LibroService } from './services/libro.service';
 import { SuspensionRepositoryMySQL } from './services/repositories/implements/mysql/suspension.repository.mysql';
@@ -152,6 +153,7 @@ export default (app: express.Application) => {
     alumnoService: asClass(AlumnoService).scoped(),
     encargadoService: asClass(EncargadoService).scoped(),
     materiaService: asClass(MateriaService).scoped(),
+    materiasDisponiblesReporte: asClass(MateriasDisponiblesReporte).scoped(),
     libroService: asClass(LibroService).scoped(),
     suspensionService: asClass(SuspensionService).scoped(),
     suspensionesPeriodoReporte: asClass(SuspensionesPeriodoReporte).scoped(),

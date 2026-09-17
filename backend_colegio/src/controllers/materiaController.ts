@@ -2,10 +2,14 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { MateriaServiceInterface } from '../services/interfaces/materia.service.interface';
 import { Materia } from '../services/repositories/domain/materia';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { MateriasDisponiblesReporte } from '../services/reportes/reportesAcademicos/reportesMateriasDisponibles/materiasDisponibles/materiasDisponibles.reporte';
 
 @route('/materias')
 export class MateriaController {
-  constructor(private materiaService: MateriaServiceInterface) {}
+  constructor(
+    private materiaService: MateriaServiceInterface,
+    private materiasDisponiblesReporte: MateriasDisponiblesReporte,
+  ) {}
   // Sin permiso de módulo: grados y asignaciones-docente también consultan este
   // listado como referencia para sus combos de materias.
   @GET()
@@ -75,6 +79,27 @@ export class MateriaController {
       }
     } catch (error) {
       res.status(500).send('Error al actualizar el estado de la materia');
+    }
+  }
+
+  @route('/reportes/disponibles')
+  @GET()
+  @before(requierePermiso('materias', 'reporte-disponibles'))
+  public async generarReporteMateriasDisponibles(req: any, res: any) {
+    try {
+      const idGrado = req.query.idGrado ? parseInt(req.query.idGrado) : null;
+      const { fechaGeneracion } = req.query;
+      const { doc, nombreArchivo } = await this.materiasDisponiblesReporte.generarReporte(
+        idGrado,
+        String(fechaGeneracion),
+      );
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+      doc.pipe(res);
+      doc.end();
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
     }
   }
 }

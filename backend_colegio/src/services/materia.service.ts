@@ -1,9 +1,15 @@
 import { MateriaServiceInterface } from './interfaces/materia.service.interface';
 import { MateriaRepository } from './repositories/materia.repository';
+import { GradoRepository } from './repositories/grado.repository';
 import { Materia } from './repositories/domain/materia';
+import { DatosReporteMateriasDisponibles, TablaGradoReporteMaterias } from './interfaces/reportes/reportesAcademicos/reportesMateriasDisponibles/materiasDisponibles/datosReporteMateriasDisponibles';
+import { ordenarGrados } from '../common/utils/ordenGrados';
 
 export class MateriaService implements MateriaServiceInterface {
-  constructor(private materiaRepository: MateriaRepository) {}
+  constructor(
+    private materiaRepository: MateriaRepository,
+    private gradoRepository: GradoRepository,
+  ) {}
 
   async crearMateria(materia: Materia): Promise<number> {
     if (!materia.nombre) {
@@ -65,5 +71,35 @@ export class MateriaService implements MateriaServiceInterface {
       throw new Error('Materia no encontrada');
     }
     await this.materiaRepository.desactivarMateria(id);
+  }
+
+  async generarDatosReporteMateriasDisponibles(idGrado: number | null): Promise<DatosReporteMateriasDisponibles> {
+    let gradoValidado = null;
+    if (idGrado) {
+      gradoValidado = await this.gradoRepository.obtenerGradoPorId(idGrado);
+      if (!gradoValidado) {
+        throw new Error('Grado no encontrado');
+      }
+    }
+
+    const filas = await this.materiaRepository.obtenerMateriasParaReporte(idGrado);
+
+    const mapaGrados = new Map<number, TablaGradoReporteMaterias>();
+    for (const fila of filas) {
+      if (!mapaGrados.has(fila.id_grado)) {
+        mapaGrados.set(fila.id_grado, { grado: fila.grado, nivel: fila.nivel, materias: [] });
+      }
+      mapaGrados.get(fila.id_grado)!.materias.push({ nombre: fila.materia });
+    }
+
+    // Si se pidió un grado puntual sin materias asignadas, igual se muestra su tabla
+    // vacía (en vez de devolver un PDF sin ninguna tabla y sin explicación de por qué).
+    if (idGrado && !mapaGrados.has(idGrado) && gradoValidado) {
+      mapaGrados.set(idGrado, { grado: gradoValidado.nombre, nivel: gradoValidado.nivel ?? '', materias: [] });
+    }
+
+    const tablas = ordenarGrados(Array.from(mapaGrados.values()));
+
+    return { todosLosGrados: idGrado === null, tablas };
   }
 }

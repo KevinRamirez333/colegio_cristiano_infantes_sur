@@ -1,4 +1,4 @@
-import { MateriaRepository } from '../../materia.repository';
+import { FilaMateriaGradoReporte, MateriaRepository } from '../../materia.repository';
 import { Materia } from '../../domain/materia';
 import { GradoDeMateria } from '../../domain/gradoDeMateria';
 import connector from '../../../../common/persistence/persistence.mysql';
@@ -55,6 +55,22 @@ export class MateriaRepositoryMySQL implements MateriaRepository {
       INNER JOIN grados g ON mg.id_grado = g.id_grado
       WHERE mg.id_materia = ? AND mg.estado = 1 AND g.estado = 1`;
     const [rows]: any = await connector.query(query, [idMateria]);
+    return rows;
+  }
+  async obtenerMateriasParaReporte(idGrado: number | null): Promise<FilaMateriaGradoReporte[]> {
+    let query = `SELECT g.id_grado, g.nombre AS grado, n.nombre AS nivel, m.nombre AS materia
+      FROM materia_grado mg
+      INNER JOIN materias m ON m.id_materia = mg.id_materia
+      INNER JOIN grados g ON g.id_grado = mg.id_grado
+      INNER JOIN nivel_educativo n ON n.id_nivel = g.id_nivel
+      WHERE mg.estado = 1 AND m.estado = 1 AND g.estado = 1`;
+    const params: any[] = [];
+    if (idGrado) {
+      query += ' AND g.id_grado = ?';
+      params.push(idGrado);
+    }
+    query += ' ORDER BY g.nombre, m.nombre';
+    const [rows]: any = await connector.query(query, params);
     return rows;
   }
 }

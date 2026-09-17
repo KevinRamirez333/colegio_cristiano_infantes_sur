@@ -9,8 +9,10 @@ import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearMateria from './CrearMateria.vue';
 import EditarMateria from './EditarMateria.vue';
-import type { Materia, DatosEdicionMateria, DatosNuevaMateria } from './tipos';
+import ModalReporteMaterias from './ModalReporteMaterias.vue';
+import type { Materia, DatosEdicionMateria, DatosNuevaMateria, FiltrosReporteMaterias, GradoOpcionReporte } from './tipos';
 import { abrirModal } from '@/utils/modal';
+import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 
 const materias = ref<Materia[]>([]);
 const cargando = ref(false);
@@ -30,9 +32,24 @@ async function cargarMaterias() {
   }
 }
 
+const gradosCatalogo = ref<GradoOpcionReporte[]>([]);
+async function cargarGrados() {
+  try {
+    const response = await api.get('/grados');
+    gradosCatalogo.value = response.data
+      .filter((g: any) => g.estado === 'activo')
+      .map((g: any) => ({ id_grado: g.id_grado, grado: g.nombre, nivel: g.nivel }));
+  } catch {
+    gradosCatalogo.value = [];
+  }
+}
+
 onMounted(() => {
   if (permisosService.puede('materias', 'ver')) {
     cargarMaterias();
+  }
+  if (permisosService.puede('materias', 'reporte-disponibles')) {
+    cargarGrados();
   }
 });
 
@@ -113,6 +130,37 @@ async function onEditarMateria(datos: DatosEdicionMateria) {
   }
 }
 
+const refModalReporteMaterias = ref<InstanceType<typeof ModalReporteMaterias> | null>(null);
+const generandoReporte = ref(false);
+const errorReporte = ref<string | null>(null);
+
+async function generarReporteMaterias(filtros: FiltrosReporteMaterias) {
+  errorReporte.value = null;
+  generandoReporte.value = true;
+
+  try {
+    const fechaGeneracion = new Date().toLocaleString();
+
+    const response = await api.get('/materias/reportes/disponibles', {
+      params: {
+        idGrado: filtros.idGrado ?? undefined,
+        fechaGeneracion,
+      },
+      responseType: 'blob',
+    });
+
+    const nombreArchivo =
+      extraerNombreArchivo(response.headers['content-disposition']) ?? 'materias-disponibles.pdf';
+
+    descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
+    refModalReporteMaterias.value?.cerrar();
+  } catch (err) {
+    errorReporte.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
+  } finally {
+    generandoReporte.value = false;
+  }
+}
+
 async function alternarEstadoMateria(materia: Materia) {
   idCambiandoEstado.value = materia.id_materia;
   error.value = '';
@@ -148,14 +196,24 @@ async function alternarEstadoMateria(materia: Materia) {
             <option value="inactivo">Inactivos</option>
           </select>
         </div>
-        <button
-          v-if="permisosService.puede('materias', 'crear')"
-          type="button"
-          class="btn btn-primary"
-          @click="abrirCreacion"
-        >
-          <i class="bi bi-plus-lg me-1"></i>Nueva Materia
-        </button>
+        <div class="d-flex gap-2">
+          <button
+            v-if="permisosService.puede('materias', 'reporte-disponibles')"
+            type="button"
+            class="btn btn-outline-primary"
+            @click="abrirModal('modalReporteMaterias')"
+          >
+            <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte
+          </button>
+          <button
+            v-if="permisosService.puede('materias', 'crear')"
+            type="button"
+            class="btn btn-primary"
+            @click="abrirCreacion"
+          >
+            <i class="bi bi-plus-lg me-1"></i>Nueva Materia
+          </button>
+        </div>
       </div>
 
       <AvisoError :mensaje="error" variante="pagina" />
@@ -236,6 +294,14 @@ async function alternarEstadoMateria(materia: Materia) {
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarMateria"
+    />
+
+    <ModalReporteMaterias
+      ref="refModalReporteMaterias"
+      :grados-catalogo="gradosCatalogo"
+      :guardando="generandoReporte"
+      :error="errorReporte"
+      @generar="generarReporteMaterias"
     />
   </div>
 </template>
