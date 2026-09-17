@@ -6,6 +6,7 @@ import {
   UsuarioActual,
   GradoDeUsuario,
   AlumnoDeGrado,
+  AlumnoCatalogoReporte,
 } from './interfaces/calificacion.service.interface';
 import { CalificacionRepository } from './repositories/calificacion.repository';
 import { InscripcionRepository } from './repositories/inscripcion.repository';
@@ -15,7 +16,13 @@ import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { AsignacionDocenteRepository } from './repositories/asignacionDocente.repository';
 import { MateriaDeGrado } from './repositories/domain/materiaDeGrado';
 import { Inscripcion } from './repositories/domain/inscripcion';
+import { Calificacion } from './repositories/domain/calificacion';
 import { TOTAL_BIMESTRES } from '../common/totalBimestres';
+import { DatosReporteBoletaAlumno } from './interfaces/reportes/reportesAcademicos/reportesCalificaciones/boletaAlumno/datosReporteBoletaAlumno';
+import {
+  AlumnoReporteGrado,
+  DatosReporteCalificacionesGrado,
+} from './interfaces/reportes/reportesAcademicos/reportesCalificaciones/calificacionesGrado/datosReporteCalificacionesGrado';
 
 const ROL_ADMINISTRADOR = 'ADMINISTRADOR';
 
@@ -325,5 +332,193 @@ export class CalificacionService implements CalificacionServiceInterface {
       }
     }
     return boleta;
+  }
+
+  // Catálogo del buscador flotante del reporte "por estudiante": para ADMINISTRADOR, todos
+  // los inscritos activos del ciclo activo; para un catedrático, solo los de las secciones
+  // donde tiene una asignación activa (puede repetirse la misma sección para varias
+  // materias, por eso se deduplica por id_inscripcion).
+  async obtenerCatalogoAlumnosParaReporte(usuarioActual: UsuarioActual): Promise<AlumnoCatalogoReporte[]> {
+    const cicloActivo = await this.obtenerCicloActivo();
+
+    if (usuarioActual.rol === ROL_ADMINISTRADOR) {
+      const inscripciones = await this.inscripcionRepository.obtenerInscripcionesPorCiclo(
+        cicloActivo.id_ciclo as number,
+      );
+      return inscripciones
+        .filter((inscripcion) => inscripcion.estado === 'activo')
+        .map((inscripcion) => ({
+          id_inscripcion: inscripcion.id_inscripcion as number,
+          alumno: inscripcion.alumno as string,
+          grado: inscripcion.grado as string,
+          seccion: inscripcion.seccion as string,
+        }));
+    }
+
+    const asignaciones = await this.asignacionDocenteRepository.obtenerAsignacionesDeEmpleado(
+      usuarioActual.id_empleado,
+      cicloActivo.id_ciclo as number,
+    );
+    const seccionesConAcceso = new Set(
+      asignaciones.filter((asignacion) => asignacion.estado === 'activo').map((asignacion) => asignacion.id_seccion),
+    );
+
+    const inscripcionesPorSeccion = await Promise.all(
+      Array.from(seccionesConAcceso).map((idSeccion) =>
+        this.inscripcionRepository.obtenerInscripcionesActivasPorSeccionYCiclo(idSeccion, cicloActivo.id_ciclo as number),
+      ),
+    );
+
+    const vistos = new Map<number, AlumnoCatalogoReporte>();
+    for (const inscripciones of inscripcionesPorSeccion) {
+      for (const inscripcion of inscripciones) {
+        vistos.set(inscripcion.id_inscripcion as number, {
+          id_inscripcion: inscripcion.id_inscripcion as number,
+          alumno: inscripcion.alumno as string,
+          grado: inscripcion.grado as string,
+          seccion: inscripcion.seccion as string,
+        });
+      }
+    }
+    return Array.from(vistos.values());
+  }
+
+  async generarDatosReporteBoletaAlumno(idInscripcion: number): Promise<DatosReporteBoletaAlumno> {
+    const inscripcion = await this.obtenerInscripcionExistente(idInscripcion);
+    const filas = await this.obtenerBoletaDeInscripcion(idInscripcion);
+    return {
+      alumno: inscripcion.alumno as string,
+      grado: inscripcion.grado as string,
+      seccion: inscripcion.seccion as string,
+      ciclo: inscripcion.ciclo as string,
+      filas,
+    };
+  }
+
+  // Mismo chequeo de acceso que obtenerAlumnosDeGrado (un catedrático solo puede pedir el
+  // reporte de una sección donde tiene una asignación activa este ciclo), separado a un
+  // helper propio porque acá no depende de traer antes el listado de alumnos.
+  private async validarAccesoSeccion(idGrado: number, idSeccion: number, usuarioActual: UsuarioActual): Promise<void> {
+    if (usuarioActual.rol === ROL_ADMINISTRADOR) {
+      return;
+    }
+    const cicloActivo = await this.obtenerCicloActivo();
+    const asignaciones = await this.asignacionDocenteRepository.obtenerAsignacionesDeEmpleado(
+      usuarioActual.id_empleado,
+      cicloActivo.id_ciclo as number,
+    );
+    const tieneAcceso = asignaciones.some(
+      (asignacion) =>
+        asignacion.estado === 'activo' && asignacion.id_grado === idGrado && asignacion.id_seccion === idSeccion,
+    );
+    if (!tieneAcceso) {
+      throw new Error('No tienes una asignación activa en esa sección');
+    }
+  }
+
+  private async obtenerNotasDeInscripciones(idsInscripcion: number[]): Promise<Map<number, Calificacion[]>> {
+    const resultados = await Promise.all(
+      idsInscripcion.map((idInscripcion) => this.calificacionRepository.obtenerNotasDeInscripcion(idInscripcion)),
+    );
+    const mapa = new Map<number, Calificacion[]>();
+    idsInscripcion.forEach((idInscripcion, indice) => mapa.set(idInscripcion, resultados[indice] as Calificacion[]));
+    return mapa;
+  }
+
+  // Bimestres que ya tienen al menos una nota registrada en la sección: el modal del
+  // reporte "por grado" solo ofrece elegir entre esos (más la opción "todos"), en vez de
+  // mostrar los TOTAL_BIMESTRES completos aunque la sección apenas lleve el primero.
+  async obtenerBimestresDisponiblesDeGrado(
+    idGrado: number,
+    idSeccion: number,
+    usuarioActual: UsuarioActual,
+  ): Promise<number[]> {
+    await this.validarAccesoSeccion(idGrado, idSeccion, usuarioActual);
+    const cicloActivo = await this.obtenerCicloActivo();
+    const inscripciones = await this.inscripcionRepository.obtenerInscripcionesActivasPorSeccionYCiclo(
+      idSeccion,
+      cicloActivo.id_ciclo as number,
+    );
+    const notasPorInscripcion = await this.obtenerNotasDeInscripciones(
+      inscripciones.map((inscripcion) => inscripcion.id_inscripcion as number),
+    );
+    const bimestres = new Set<number>();
+    for (const notas of notasPorInscripcion.values()) {
+      for (const nota of notas) {
+        bimestres.add(nota.bimestre);
+      }
+    }
+    return Array.from(bimestres).sort((a, b) => a - b);
+  }
+
+  // bimestre === null pide "todos": cada materia se resume con el promedio de las notas
+  // que el alumno ya tenga en esa materia (ignora los bimestres sin registrar, igual que
+  // obtenerBoletaDeInscripcion/BoletaAlumno.vue). Un bimestre específico muestra la nota
+  // cruda de ese bimestre en vez de un promedio.
+  async generarDatosReporteCalificacionesGrado(
+    idGrado: number,
+    idSeccion: number,
+    bimestre: number | null,
+    usuarioActual: UsuarioActual,
+  ): Promise<DatosReporteCalificacionesGrado> {
+    await this.validarAccesoSeccion(idGrado, idSeccion, usuarioActual);
+    if (bimestre !== null) {
+      this.validarBimestre(bimestre);
+    }
+
+    const materiasDelGrado = await this.obtenerMateriasActivasDeGrado(idGrado);
+    const materias = await this.filtrarMateriasPorUsuario(materiasDelGrado, idGrado, idSeccion, usuarioActual);
+    if (materias.length === 0) {
+      throw new Error('No tienes materias asignadas en esta sección');
+    }
+
+    const cicloActivo = await this.obtenerCicloActivo();
+    const inscripciones = await this.inscripcionRepository.obtenerInscripcionesActivasPorSeccionYCiclo(
+      idSeccion,
+      cicloActivo.id_ciclo as number,
+    );
+    if (inscripciones.length === 0) {
+      throw new Error('Esta sección no tiene alumnos inscritos');
+    }
+
+    const notasPorInscripcion = await this.obtenerNotasDeInscripciones(
+      inscripciones.map((inscripcion) => inscripcion.id_inscripcion as number),
+    );
+
+    const alumnos: AlumnoReporteGrado[] = inscripciones.map((inscripcion) => {
+      const notas = notasPorInscripcion.get(inscripcion.id_inscripcion as number) ?? [];
+      const valoresPorMateria: Record<number, number | null> = {};
+
+      for (const materia of materias) {
+        if (bimestre !== null) {
+          const nota = notas.find((n) => n.id_materia === materia.id_materia && n.bimestre === bimestre);
+          valoresPorMateria[materia.id_materia] = nota ? nota.nota : null;
+        } else {
+          const notasMateria = notas.filter((n) => n.id_materia === materia.id_materia);
+          valoresPorMateria[materia.id_materia] =
+            notasMateria.length > 0
+              ? Math.round((notasMateria.reduce((suma, n) => suma + n.nota, 0) / notasMateria.length) * 100) / 100
+              : null;
+        }
+      }
+
+      const valoresRegistrados = Object.values(valoresPorMateria).filter((valor): valor is number => valor !== null);
+      const promedioGeneral =
+        valoresRegistrados.length > 0
+          ? Math.round((valoresRegistrados.reduce((suma, valor) => suma + valor, 0) / valoresRegistrados.length) * 100) / 100
+          : null;
+
+      return { alumno: inscripcion.alumno as string, valoresPorMateria, promedioGeneral };
+    });
+
+    const primeraInscripcion = inscripciones[0] as Inscripcion;
+    return {
+      grado: primeraInscripcion.grado as string,
+      seccion: primeraInscripcion.seccion as string,
+      ciclo: primeraInscripcion.ciclo as string,
+      bimestre,
+      materias: materias.map((materia) => ({ id_materia: materia.id_materia, materia: materia.nombre })),
+      alumnos,
+    };
   }
 }

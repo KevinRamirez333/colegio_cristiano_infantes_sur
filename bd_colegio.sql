@@ -2231,3 +2231,27 @@ INSERT INTO rol_permiso (id_rol, id_permiso)
 SELECT r.id_rol, p.id_permiso FROM roles r
 JOIN permisos p ON p.codigo = 'SALARIOS.REPORTE_SALARIOS'
 WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos (2026-09-16): módulo Calificaciones (reportes académicos)
+-- ================================================
+-- Reportes PDF de Reportería > Reportes Académicos: boleta de un alumno
+-- (GET /calificaciones/reportes/boleta) y calificaciones de un grado/sección
+-- completo (GET /calificaciones/reportes/grado). Reutiliza el módulo
+-- 'Calificaciones' ya existente (línea ~1531, con 'Ver'/'Registrar') y agrega
+-- dos acciones nuevas, una por cada reporte (mismo criterio que Egresos/
+-- Adelantos/Salarios: generar un PDF es una operación distinta de 'Ver').
+-- Solo se otorgan a ADMINISTRADOR por defecto, igual que 'Ver'/'Registrar':
+-- un catedrático que deba generarlos se habilita manualmente desde Gestión
+-- de Permisos, ya que el servicio acota los datos a sus propias secciones/
+-- materias asignadas cuando el usuario no es ADMINISTRADOR.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('CALIFICACIONES.REPORTE_BOLETA', 'Calificaciones', 'Reporte-Boleta', 'ReporteBoleta_Calificaciones',
+ 'Permite generar el reporte PDF de la boleta de calificaciones de un alumno.'),
+('CALIFICACIONES.REPORTE_GRADO', 'Calificaciones', 'Reporte-Grado', 'ReporteGrado_Calificaciones',
+ 'Permite generar el reporte PDF de calificaciones de un grado y sección completo.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo IN ('CALIFICACIONES.REPORTE_BOLETA', 'CALIFICACIONES.REPORTE_GRADO')
+WHERE r.nombre = 'ADMINISTRADOR';

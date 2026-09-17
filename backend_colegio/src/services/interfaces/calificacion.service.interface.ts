@@ -1,3 +1,6 @@
+import { DatosReporteBoletaAlumno } from './reportes/reportesAcademicos/reportesCalificaciones/boletaAlumno/datosReporteBoletaAlumno';
+import { DatosReporteCalificacionesGrado } from './reportes/reportesAcademicos/reportesCalificaciones/calificacionesGrado/datosReporteCalificacionesGrado';
+
 export interface NotaMateriaAlumno {
   id_materia: number;
   nota: number;
@@ -41,6 +44,16 @@ export interface AlumnoDeGrado {
   seccion: string;
 }
 
+// Catálogo de alumnos para el buscador flotante del reporte "por estudiante": a
+// diferencia de AlumnoDeGrado (acotado a un grado ya elegido), este trae el grado de
+// cada alumno porque el buscador no pasa primero por un selector de grado/sección.
+export interface AlumnoCatalogoReporte {
+  id_inscripcion: number;
+  alumno: string;
+  grado: string;
+  seccion: string;
+}
+
 export interface CalificacionServiceInterface {
   obtenerPlanillaAlumnoBimestre(
     idInscripcion: number,
@@ -60,4 +73,17 @@ export interface CalificacionServiceInterface {
     usuarioActual: UsuarioActual,
     idSeccion?: number | null,
   ): Promise<AlumnoDeGrado[]>;
+  obtenerCatalogoAlumnosParaReporte(usuarioActual: UsuarioActual): Promise<AlumnoCatalogoReporte[]>;
+  generarDatosReporteBoletaAlumno(idInscripcion: number): Promise<DatosReporteBoletaAlumno>;
+  obtenerBimestresDisponiblesDeGrado(
+    idGrado: number,
+    idSeccion: number,
+    usuarioActual: UsuarioActual,
+  ): Promise<number[]>;
+  generarDatosReporteCalificacionesGrado(
+    idGrado: number,
+    idSeccion: number,
+    bimestre: number | null,
+    usuarioActual: UsuarioActual,
+  ): Promise<DatosReporteCalificacionesGrado>;
 }

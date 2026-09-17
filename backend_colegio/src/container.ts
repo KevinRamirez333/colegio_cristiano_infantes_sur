@@ -61,6 +61,8 @@ import { InscripcionRepositoryMySQL } from './services/repositories/implements/m
 import { InscripcionService } from './services/inscripcion.service';
 import { CalificacionRepositoryMySQL } from './services/repositories/implements/mysql/calificacion.repository.mysql';
 import { CalificacionService } from './services/calificacion.service';
+import { BoletaAlumnoReporte } from './services/reportes/reportesAcademicos/reportesCalificaciones/boletaAlumno/boletaAlumno.reporte';
+import { CalificacionesGradoReporte } from './services/reportes/reportesAcademicos/reportesCalificaciones/calificacionesGrado/calificacionesGrado.reporte';
 import { UniformeRepositoryMySQL } from './services/repositories/implements/mysql/uniforme.repository.mysql';
 import { UniformeService } from './services/uniforme.service';
 import { PagoUniformeRepositoryMySQL } from './services/repositories/implements/mysql/pagoUniforme.repository.mysql';
@@ -161,6 +163,8 @@ export default (app: express.Application) => {
     paqueteService: asClass(PaqueteService).scoped(),
     inscripcionService: asClass(InscripcionService).scoped(),
     calificacionService: asClass(CalificacionService).scoped(),
+    boletaAlumnoReporte: asClass(BoletaAlumnoReporte).scoped(),
+    calificacionesGradoReporte: asClass(CalificacionesGradoReporte).scoped(),
     uniformeService: asClass(UniformeService).scoped(),
     pagoUniformeService: asClass(PagoUniformeService).scoped(),
     ingresoVentaUniformeReporte: asClass(IngresoVentaUniformeReporte).scoped(),
