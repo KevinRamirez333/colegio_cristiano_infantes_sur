@@ -2,10 +2,14 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { SuspensionServiceInterface } from '../services/interfaces/suspension.service.interface';
 import { Suspension } from '../services/repositories/domain/suspension';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { SuspensionesPeriodoReporte } from '../services/reportes/reportesAcademicos/reportesSuspensiones/suspensionesPeriodo/suspensionesPeriodo.reporte';
 
 @route('/suspensiones')
 export class SuspensionController {
-  constructor(private suspensionService: SuspensionServiceInterface) {}
+  constructor(
+    private suspensionService: SuspensionServiceInterface,
+    private suspensionesPeriodoReporte: SuspensionesPeriodoReporte,
+  ) {}
   @GET()
   @before(requierePermiso('suspensiones', 'ver'))
   public async obtenerSuspensiones(req: any, res: any) {
@@ -80,6 +84,27 @@ export class SuspensionController {
       }
     } catch (error) {
       res.status(500).send('Error al actualizar el estado de la suspensión');
+    }
+  }
+
+  @route('/reportes/periodo')
+  @GET()
+  @before(requierePermiso('suspensiones', 'reporte-suspensiones'))
+  public async generarReporteSuspensiones(req: any, res: any) {
+    try {
+      const { fechaInicio, fechaFin, fechaGeneracion } = req.query;
+      const { doc, nombreArchivo } = await this.suspensionesPeriodoReporte.generarReporte(
+        String(fechaInicio),
+        String(fechaFin),
+        String(fechaGeneracion),
+      );
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+      doc.pipe(res);
+      doc.end();
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
     }
   }
 }

@@ -35,6 +35,7 @@ import { LibroRepositoryMySQL } from './services/repositories/implements/mysql/l
 import { LibroService } from './services/libro.service';
 import { SuspensionRepositoryMySQL } from './services/repositories/implements/mysql/suspension.repository.mysql';
 import { SuspensionService } from './services/suspension.service';
+import { SuspensionesPeriodoReporte } from './services/reportes/reportesAcademicos/reportesSuspensiones/suspensionesPeriodo/suspensionesPeriodo.reporte';
 import { TipoDocumentoRepositoryMySQL } from './services/repositories/implements/mysql/tipoDocumento.repository.mysql';
 import { TipoDocumentoService } from './services/tipoDocumento.service';
 import { RecepcionDocumentoRepositoryMySQL } from './services/repositories/implements/mysql/recepcionDocumento.repository.mysql';
@@ -153,6 +154,7 @@ export default (app: express.Application) => {
     materiaService: asClass(MateriaService).scoped(),
     libroService: asClass(LibroService).scoped(),
     suspensionService: asClass(SuspensionService).scoped(),
+    suspensionesPeriodoReporte: asClass(SuspensionesPeriodoReporte).scoped(),
     tipoDocumentoService: asClass(TipoDocumentoService).scoped(),
     recepcionDocumentoService: asClass(RecepcionDocumentoService).scoped(),
     documentacionAlumnosReporte: asClass(DocumentacionAlumnosReporte).scoped(),

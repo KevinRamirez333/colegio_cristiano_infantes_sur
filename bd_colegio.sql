@@ -2310,3 +2310,22 @@ INSERT INTO rol_permiso (id_rol, id_permiso)
 SELECT r.id_rol, p.id_permiso FROM roles r
 JOIN permisos p ON p.codigo = 'ENTREGA_DOCUMENTOS.REPORTE_ENTREGA'
 WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos (2026-09-17): módulo Suspensiones (reporte de suspensiones por periodo)
+-- ================================================
+-- Reporte PDF de Reportería > Reportes Académicos: suspensiones vigentes en un
+-- rango de fechas (GET /suspensiones/reportes/periodo), calcado del reporte de
+-- Egresos (línea ~2182: mismo módulo del CRUD, sin ciclo escolar porque
+-- Suspensiones tampoco lo pide en ningún otro formulario del módulo). Reutiliza
+-- el módulo 'Suspensiones' ya existente (con 'Ver'/'Crear'/'Editar'/'Activar'/
+-- 'Anular') y agrega la acción 'Reporte-Suspensiones'. Solo se otorga a
+-- ADMINISTRADOR por defecto.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('SUSPENSIONES.REPORTE_SUSPENSIONES', 'Suspensiones', 'Reporte-Suspensiones', 'ReporteSuspensiones_Suspensiones',
+ 'Permite generar el reporte PDF de suspensiones vigentes en un rango de fechas.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo = 'SUSPENSIONES.REPORTE_SUSPENSIONES'
+WHERE r.nombre = 'ADMINISTRADOR';

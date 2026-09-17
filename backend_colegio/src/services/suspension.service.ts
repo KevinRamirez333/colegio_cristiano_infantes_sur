@@ -2,6 +2,10 @@ import { SuspensionServiceInterface } from './interfaces/suspension.service.inte
 import { SuspensionRepository } from './repositories/suspension.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { Suspension } from './repositories/domain/suspension';
+import {
+  DatosReporteSuspensiones,
+  ResumenSuspensionesReporte,
+} from './interfaces/reportes/reportesAcademicos/reportesSuspensiones/suspensionesPeriodo/datosReporteSuspensiones';
 
 export class SuspensionService implements SuspensionServiceInterface {
   constructor(
@@ -78,5 +82,34 @@ export class SuspensionService implements SuspensionServiceInterface {
       throw new Error('No se puede anular una suspensión finalizada');
     }
     await this.suspensionRepository.anularSuspension(id);
+  }
+
+  async generarDatosReporte(fechaInicio: string, fechaFin: string): Promise<DatosReporteSuspensiones> {
+    if (!fechaInicio || !fechaFin) {
+      throw new Error('Debes indicar el rango de fechas');
+    }
+    if (fechaInicio > fechaFin) {
+      throw new Error('La fecha desde no puede ser mayor a la fecha hasta');
+    }
+
+    const filas = await this.suspensionRepository.obtenerSuspensionesParaReporte(fechaInicio, fechaFin);
+
+    const resumen: ResumenSuspensionesReporte = {
+      totalRegistros: filas.length,
+      activas: filas.filter((fila) => fila.estado === 'activa').length,
+      finalizadas: filas.filter((fila) => fila.estado === 'finalizada').length,
+      anuladas: filas.filter((fila) => fila.estado === 'anulada').length,
+    };
+
+    return {
+      resumen,
+      filas: filas.map((fila) => ({
+        alumno: fila.alumno,
+        motivo: fila.motivo,
+        fechaInicio: fila.fecha_inicio,
+        fechaFin: fila.fecha_fin,
+        estado: fila.estado,
+      })),
+    };
   }
 }

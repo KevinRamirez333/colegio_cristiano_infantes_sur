@@ -9,9 +9,11 @@ import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearSuspension from './CrearSuspension.vue';
 import EditarSuspension from './EditarSuspension.vue';
-import type { AlumnoDisponible, DatosEdicionSuspension, DatosNuevaSuspension, Suspension } from './tipos';
+import ModalReporteSuspension from './ModalReporteSuspension.vue';
+import type { AlumnoDisponible, DatosEdicionSuspension, DatosNuevaSuspension, FiltrosReporteSuspension, Suspension } from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha.ts';
+import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 
 const suspensiones = ref<Suspension[]>([]);
 const catalogoAlumnos = ref<AlumnoDisponible[]>([]);
@@ -136,6 +138,39 @@ async function onEditarSuspension(datos: DatosEdicionSuspension) {
   }
 }
 
+const refModalReporteSuspension = ref<InstanceType<typeof ModalReporteSuspension> | null>(null);
+const generandoReporte = ref(false);
+const errorReporte = ref<string | null>(null);
+
+async function generarReporteSuspensiones(filtros: FiltrosReporteSuspension) {
+  errorReporte.value = null;
+  generandoReporte.value = true;
+
+  try {
+    const fechaGeneracion = new Date().toLocaleString();
+
+    const response = await api.get('/suspensiones/reportes/periodo', {
+      params: {
+        fechaInicio: filtros.fechaInicio,
+        fechaFin: filtros.fechaFin,
+        fechaGeneracion,
+      },
+      responseType: 'blob',
+    });
+
+    const nombreArchivo =
+      extraerNombreArchivo(response.headers['content-disposition']) ??
+      `suspensiones-periodo-${filtros.fechaInicio}_a_${filtros.fechaFin}.pdf`;
+
+    descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
+    refModalReporteSuspension.value?.cerrar();
+  } catch (err) {
+    errorReporte.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
+  } finally {
+    generandoReporte.value = false;
+  }
+}
+
 async function alternarEstadoSuspension(suspension: Suspension) {
   idCambiandoEstado.value = suspension.id_suspension;
   error.value = '';
@@ -172,14 +207,24 @@ async function alternarEstadoSuspension(suspension: Suspension) {
             <option value="anulada">Anuladas</option>
           </select>
         </div>
-        <button
-          v-if="permisosService.puede('suspensiones', 'crear')"
-          type="button"
-          class="btn btn-primary"
-          @click="abrirCreacion"
-        >
-          <i class="bi bi-plus-lg me-1"></i>Nueva Suspensión
-        </button>
+        <div class="d-flex gap-2">
+          <button
+            v-if="permisosService.puede('suspensiones', 'reporte-suspensiones')"
+            type="button"
+            class="btn btn-outline-primary"
+            @click="abrirModal('modalReporteSuspension')"
+          >
+            <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte
+          </button>
+          <button
+            v-if="permisosService.puede('suspensiones', 'crear')"
+            type="button"
+            class="btn btn-primary"
+            @click="abrirCreacion"
+          >
+            <i class="bi bi-plus-lg me-1"></i>Nueva Suspensión
+          </button>
+        </div>
       </div>
 
       <AvisoError :mensaje="error" variante="pagina" />
@@ -277,6 +322,13 @@ async function alternarEstadoSuspension(suspension: Suspension) {
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarSuspension"
+    />
+
+    <ModalReporteSuspension
+      ref="refModalReporteSuspension"
+      :guardando="generandoReporte"
+      :error="errorReporte"
+      @generar="generarReporteSuspensiones"
     />
   </div>
 </template>

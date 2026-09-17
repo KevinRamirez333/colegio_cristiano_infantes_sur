@@ -42,3 +42,11 @@ export interface DatosEdicionSuspension {
   fecha_fin: string;
   observaciones: string;
 }
+
+/** Filtros que arma el modal de reporte para GET /suspensiones/reportes/periodo.
+ *  Sin ciclo escolar: igual que el resto del módulo, ese concepto no se pide en
+ *  los formularios (ver comentario de Suspension arriba). */
+export interface FiltrosReporteSuspension {
+  fechaInicio: string;
+  fechaFin: string;
+}

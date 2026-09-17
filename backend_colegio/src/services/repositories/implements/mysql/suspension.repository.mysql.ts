@@ -1,4 +1,4 @@
-import { SuspensionRepository } from '../../suspension.repository';
+import { FilaSuspensionParaReporte, SuspensionRepository } from '../../suspension.repository';
 import { Suspension } from '../../domain/suspension';
 import connector from '../../../../common/persistence/persistence.mysql';
 
@@ -60,5 +60,18 @@ export class SuspensionRepositoryMySQL implements SuspensionRepository {
   async anularSuspension(id: number): Promise<void> {
     const query = `update suspensiones set estado = 'anulada' where id_suspension = ?`;
     await connector.query(query, [id]);
+  }
+  // "Por periodo" trae las suspensiones VIGENTES en el rango, no solo las creadas
+  // dentro de él: una suspensión que inició antes del rango pero sigue activa
+  // durante el rango también debe salir en el reporte (condición de traslape).
+  async obtenerSuspensionesParaReporte(fechaInicio: string, fechaFin: string): Promise<FilaSuspensionParaReporte[]> {
+    await this.sincronizarFinalizadas();
+    const query = `SELECT CONCAT(a.nombre, ' ', a.apellido) AS alumno, s.motivo, s.fecha_inicio, s.fecha_fin, s.estado
+      FROM suspensiones s
+      JOIN alumnos a ON a.id_alumno = s.id_alumno
+      WHERE s.fecha_inicio <= ? AND s.fecha_fin >= ?
+      ORDER BY s.fecha_inicio, a.nombre, a.apellido`;
+    const [rows]: any = await connector.query(query, [fechaFin, fechaInicio]);
+    return rows;
   }
 }
