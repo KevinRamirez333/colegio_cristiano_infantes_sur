@@ -68,7 +68,7 @@ async function generarReporteHorarios(filtros: FiltrosReporteHorario) {
   try {
     const fechaGeneracion = new Date().toLocaleString();
 
-    const response = await api.get('/horarios/reportes/horario', {
+    const response = await api.get('/horarios/reportes', {
       params: {
         tipo: filtros.tipo,
         idGrado: filtros.idGrado ?? undefined,

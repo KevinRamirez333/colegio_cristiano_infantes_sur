@@ -72,7 +72,7 @@ export class HorarioController {
     }
   }
 
-  @route('/reportes/horario')
+  @route('/reportes')
   @GET()
   @before(requierePermiso('horarios', 'reporte-horarios'))
   public async generarReporteHorarios(req: any, res: any) {

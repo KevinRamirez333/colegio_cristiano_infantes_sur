@@ -170,11 +170,17 @@ export class HorariosReporte {
               .font('Helvetica-Bold')
               .fillColor(COLOR_TEXTO)
               .text(capitalizarTexto(celda.materia), x + 3, y + 4, { width: ANCHO_DIA - 6, align: 'center' });
-            doc
-              .fontSize(7)
-              .font('Helvetica')
-              .fillColor(COLOR_GRIS)
-              .text(capitalizarTexto(celda.detalle), x + 3, y + 19, { width: ANCHO_DIA - 6, align: 'center' });
+            // celda.detalle ya viene formateado desde el service (nombre de catedrático
+            // tal cual, o "Grado \"Sección\"" con la sección en mayúscula); no se le
+            // vuelve a aplicar capitalizarTexto aquí porque partiría mal el texto entre
+            // comillas. Vacío cuando el catedrático es el docente titular de la tabla.
+            if (celda.detalle) {
+              doc
+                .fontSize(7)
+                .font('Helvetica')
+                .fillColor(COLOR_GRIS)
+                .text(celda.detalle, x + 3, y + 19, { width: ANCHO_DIA - 6, align: 'center' });
+            }
           }
         });
 
@@ -192,7 +198,10 @@ export class HorariosReporte {
     datos.tablas.forEach((tabla) => {
       y = asegurarEspacio(doc, y, ALTO_ENCABEZADO + ALTO_FILA + 18);
       if (tabla.titulo) {
-        dibujarSubtitulo(tabla.titulo);
+        const subtitulo = tabla.docenteTitular
+          ? `${tabla.titulo}  —  Docente Titular: ${capitalizarTexto(tabla.docenteTitular)}`
+          : tabla.titulo;
+        dibujarSubtitulo(subtitulo);
       }
       dibujarCuadricula(tabla.celdas);
     });
@@ -209,10 +218,14 @@ export class HorariosReporte {
         align: 'center',
       });
 
+    const sanearParteNombre = (valor: string) => sanearParaNombreArchivo(valor.trim().replace(/\s+/g, '-'));
+
     const nombreArchivo =
       datos.tipo === 'grado'
-        ? `horario-${sanearParaNombreArchivo((datos.grado ?? 'grado').replace(/\s+/g, '-'))}.pdf`
-        : `horario-${sanearParaNombreArchivo((datos.docente ?? 'docente').replace(/\s+/g, '-'))}.pdf`;
+        ? `horario-${sanearParteNombre(datos.grado ?? 'grado')}${
+            datos.nivel ? `-${sanearParteNombre(datos.nivel)}` : ''
+          }${datos.tablas.length > 1 ? '-todas-secciones' : ''}.pdf`
+        : `horario-docente-${sanearParteNombre(datos.docente ?? 'docente')}.pdf`;
 
     return { doc, nombreArchivo };
   }

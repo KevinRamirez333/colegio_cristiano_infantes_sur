@@ -6,6 +6,7 @@ import { GradoRepository } from './repositories/grado.repository';
 import { SeccionRepository } from './repositories/seccion.repository';
 import { CatedraticoRepository } from './repositories/catedratico.repository';
 import { Horario } from './repositories/domain/horario';
+import { capitalizarTexto } from '../common/utils/capitalizarTexto';
 import {
   CeldaHorarioReporte,
   DatosReporteHorarios,
@@ -139,13 +140,45 @@ export class HorarioService implements HorarioServiceInterface {
     return cicloActivo.id_ciclo as number;
   }
 
-  private filasACeldas(filas: FilaHorarioReporte[], modo: 'grado' | 'docente'): CeldaHorarioReporte[] {
+  // El "docente titular" de una tabla es quien da más de 2 materias DISTINTAS dentro de
+  // ella: a partir de ahí se asume que es el maestro de grado/sección y repetir su
+  // nombre en cada celda es ruido. Los docentes auxiliares (educación física, inglés,
+  // etc., normalmente 1-2 materias) siguen mostrando su nombre en cada celda.
+  private calcularDocenteTitular(filas: FilaHorarioReporte[]): string | null {
+    const materiasPorDocente = new Map<string, Set<string>>();
+    for (const fila of filas) {
+      if (!materiasPorDocente.has(fila.catedratico)) {
+        materiasPorDocente.set(fila.catedratico, new Set());
+      }
+      materiasPorDocente.get(fila.catedratico)!.add(fila.materia);
+    }
+    let titular: string | null = null;
+    let maxMaterias = 2;
+    for (const [docente, materias] of materiasPorDocente) {
+      if (materias.size > maxMaterias) {
+        maxMaterias = materias.size;
+        titular = docente;
+      }
+    }
+    return titular;
+  }
+
+  private filasACeldas(
+    filas: FilaHorarioReporte[],
+    modo: 'grado' | 'docente',
+    docenteTitular: string | null = null,
+  ): CeldaHorarioReporte[] {
     return filas.map((fila) => ({
       dia: fila.dia,
       horaInicio: fila.hora_inicio,
       horaFin: fila.hora_fin,
       materia: fila.materia,
-      detalle: modo === 'grado' ? fila.catedratico : `${fila.grado} "${fila.seccion}"`,
+      detalle:
+        modo === 'docente'
+          ? `${capitalizarTexto(fila.grado)} "${fila.seccion.toUpperCase()}"`
+          : fila.catedratico === docenteTitular
+            ? ''
+            : fila.catedratico,
     }));
   }
 
@@ -167,8 +200,9 @@ export class HorarioService implements HorarioServiceInterface {
       return {
         tipo: 'docente',
         grado: null,
+        nivel: null,
         docente: `${catedratico.nombre} ${catedratico.apellido}`,
-        tablas: [{ titulo: '', celdas: this.filasACeldas(filas, 'docente') }],
+        tablas: [{ titulo: '', docenteTitular: null, celdas: this.filasACeldas(filas, 'docente') }],
       };
     }
 
@@ -190,11 +224,19 @@ export class HorarioService implements HorarioServiceInterface {
         idGrado: filtro.idGrado,
         idSeccion: filtro.idSeccion,
       });
+      const docenteTitular = this.calcularDocenteTitular(filas);
       return {
         tipo: 'grado',
         grado: grado.nombre,
+        nivel: grado.nivel ?? null,
         docente: null,
-        tablas: [{ titulo: `Sección ${seccion.nombre}`, celdas: this.filasACeldas(filas, 'grado') }],
+        tablas: [
+          {
+            titulo: `Sección ${seccion.nombre.toUpperCase()}`,
+            docenteTitular,
+            celdas: this.filasACeldas(filas, 'grado', docenteTitular),
+          },
+        ],
       };
     }
 
@@ -211,8 +253,15 @@ export class HorarioService implements HorarioServiceInterface {
     }
     const tablas: TablaHorarioReporte[] = Array.from(mapaSecciones.values())
       .sort((a, b) => a.seccion.localeCompare(b.seccion))
-      .map((grupo) => ({ titulo: `Sección ${grupo.seccion}`, celdas: this.filasACeldas(grupo.filas, 'grado') }));
+      .map((grupo) => {
+        const docenteTitular = this.calcularDocenteTitular(grupo.filas);
+        return {
+          titulo: `Sección ${grupo.seccion.toUpperCase()}`,
+          docenteTitular,
+          celdas: this.filasACeldas(grupo.filas, 'grado', docenteTitular),
+        };
+      });
 
-    return { tipo: 'grado', grado: grado.nombre, docente: null, tablas };
+    return { tipo: 'grado', grado: grado.nombre, nivel: grado.nivel ?? null, docente: null, tablas };
   }
 }
