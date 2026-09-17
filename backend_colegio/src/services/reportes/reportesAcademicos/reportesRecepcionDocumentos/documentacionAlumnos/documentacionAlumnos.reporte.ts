@@ -22,9 +22,9 @@ import {
   sanearParaNombreArchivo,
 } from '../../../../../common/utils/reportePdfBase';
 
-const ANCHO_ALUMNO = 155;
-const ANCHO_DOCUMENTO = 130;
-const ANCHO_FECHA = 85;
+const ANCHO_ALUMNO = 145;
+const ANCHO_DOCUMENTO = 120;
+const ANCHO_FECHA = 105;
 const ANCHO_ESTADO = ANCHO_CONTENIDO - ANCHO_ALUMNO - ANCHO_DOCUMENTO - ANCHO_FECHA;
 
 function textoEstado(estado: 'pendiente' | 'recibido' | 'incompleto'): string {
@@ -161,15 +161,17 @@ export class DocumentacionAlumnosReporte {
 
     function dibujarEncabezadoTabla() {
       doc.rect(MARGEN_IZQ, y, ANCHO_CONTENIDO, 20).fill(COLOR_GRIS_CLARO);
-      doc.fontSize(9.5).fillColor(COLOR_TEXTO).font('Helvetica-Bold');
+      // fontSize más chico y lineBreak: false en cada celda: "Fecha de Recepción" a 9.5pt
+      // no cabía en una sola línea dentro de su columna y se salía del encabezado.
+      doc.fontSize(8.5).fillColor(COLOR_TEXTO).font('Helvetica-Bold');
       let x = MARGEN_IZQ;
-      doc.text('Alumno', x + 10, y + 5, { width: ANCHO_ALUMNO - 10 });
+      doc.text('Alumno', x + 10, y + 6, { width: ANCHO_ALUMNO - 10, lineBreak: false });
       x += ANCHO_ALUMNO;
-      doc.text('Documento', x, y + 5, { width: ANCHO_DOCUMENTO });
+      doc.text('Documento', x, y + 6, { width: ANCHO_DOCUMENTO, lineBreak: false });
       x += ANCHO_DOCUMENTO;
-      doc.text('Fecha de Recepción', x, y + 5, { width: ANCHO_FECHA, align: 'center' });
+      doc.text('Fecha de Recepción', x, y + 6, { width: ANCHO_FECHA, align: 'center', lineBreak: false });
       x += ANCHO_FECHA;
-      doc.text('Estado', x, y + 5, { width: ANCHO_ESTADO, align: 'center' });
+      doc.text('Estado', x, y + 6, { width: ANCHO_ESTADO, align: 'center', lineBreak: false });
       y += 28;
     }
 
