@@ -1,14 +1,26 @@
 import { HorarioServiceInterface } from './interfaces/horario.service.interface';
-import { HorarioRepository } from './repositories/horario.repository';
+import { FilaHorarioReporte, HorarioRepository } from './repositories/horario.repository';
 import { AsignacionDocenteRepository } from './repositories/asignacionDocente.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
+import { GradoRepository } from './repositories/grado.repository';
+import { SeccionRepository } from './repositories/seccion.repository';
+import { CatedraticoRepository } from './repositories/catedratico.repository';
 import { Horario } from './repositories/domain/horario';
+import {
+  CeldaHorarioReporte,
+  DatosReporteHorarios,
+  FiltroReporteHorarios,
+  TablaHorarioReporte,
+} from './interfaces/reportes/reportesAcademicos/reportesHorarios/horarios/datosReporteHorarios';
 
 export class HorarioService implements HorarioServiceInterface {
   constructor(
     private horarioRepository: HorarioRepository,
     private asignacionDocenteRepository: AsignacionDocenteRepository,
     private cicloEscolarRepository: CicloEscolarRepository,
+    private gradoRepository: GradoRepository,
+    private seccionRepository: SeccionRepository,
+    private catedraticoRepository: CatedraticoRepository,
   ) {}
 
   private validarRangoHoras(horaInicio: string, horaFin: string): void {
@@ -116,5 +128,91 @@ export class HorarioService implements HorarioServiceInterface {
       throw new Error('Horario no encontrado');
     }
     await this.horarioRepository.desactivarHorario(id);
+  }
+
+  private async obtenerCicloActivo(): Promise<number> {
+    const ciclos = await this.cicloEscolarRepository.obtenerCiclos();
+    const cicloActivo = ciclos.find((ciclo) => ciclo.estado === 'activo');
+    if (!cicloActivo) {
+      throw new Error('No hay un ciclo escolar activo');
+    }
+    return cicloActivo.id_ciclo as number;
+  }
+
+  private filasACeldas(filas: FilaHorarioReporte[], modo: 'grado' | 'docente'): CeldaHorarioReporte[] {
+    return filas.map((fila) => ({
+      dia: fila.dia,
+      horaInicio: fila.hora_inicio,
+      horaFin: fila.hora_fin,
+      materia: fila.materia,
+      detalle: modo === 'grado' ? fila.catedratico : `${fila.grado} "${fila.seccion}"`,
+    }));
+  }
+
+  async generarDatosReporteHorarios(filtro: FiltroReporteHorarios): Promise<DatosReporteHorarios> {
+    const idCiclo = await this.obtenerCicloActivo();
+
+    if (filtro.tipo === 'docente') {
+      if (!filtro.idDocente) {
+        throw new Error('El docente es requerido');
+      }
+      const catedratico = await this.catedraticoRepository.obtenerCatedraticoPorEmpleado(filtro.idDocente);
+      if (!catedratico) {
+        throw new Error('Docente no encontrado');
+      }
+      const filas = await this.horarioRepository.obtenerHorariosParaReporte({
+        idCiclo,
+        idEmpleado: filtro.idDocente,
+      });
+      return {
+        tipo: 'docente',
+        grado: null,
+        docente: `${catedratico.nombre} ${catedratico.apellido}`,
+        tablas: [{ titulo: '', celdas: this.filasACeldas(filas, 'docente') }],
+      };
+    }
+
+    if (!filtro.idGrado) {
+      throw new Error('El grado es requerido');
+    }
+    const grado = await this.gradoRepository.obtenerGradoPorId(filtro.idGrado);
+    if (!grado) {
+      throw new Error('Grado no encontrado');
+    }
+
+    if (filtro.idSeccion) {
+      const seccion = await this.seccionRepository.obtenerSeccionPorId(filtro.idSeccion);
+      if (!seccion) {
+        throw new Error('Sección no encontrada');
+      }
+      const filas = await this.horarioRepository.obtenerHorariosParaReporte({
+        idCiclo,
+        idGrado: filtro.idGrado,
+        idSeccion: filtro.idSeccion,
+      });
+      return {
+        tipo: 'grado',
+        grado: grado.nombre,
+        docente: null,
+        tablas: [{ titulo: `Sección ${seccion.nombre}`, celdas: this.filasACeldas(filas, 'grado') }],
+      };
+    }
+
+    // "Todas las secciones": solo se arma una tabla por cada sección que realmente
+    // tenga horario asignado (si únicamente una sección tiene materias, sale una
+    // sola tabla en vez de una vacía por cada sección sin horario).
+    const filas = await this.horarioRepository.obtenerHorariosParaReporte({ idCiclo, idGrado: filtro.idGrado });
+    const mapaSecciones = new Map<number, { seccion: string; filas: FilaHorarioReporte[] }>();
+    for (const fila of filas) {
+      if (!mapaSecciones.has(fila.id_seccion)) {
+        mapaSecciones.set(fila.id_seccion, { seccion: fila.seccion, filas: [] });
+      }
+      mapaSecciones.get(fila.id_seccion)!.filas.push(fila);
+    }
+    const tablas: TablaHorarioReporte[] = Array.from(mapaSecciones.values())
+      .sort((a, b) => a.seccion.localeCompare(b.seccion))
+      .map((grupo) => ({ titulo: `Sección ${grupo.seccion}`, celdas: this.filasACeldas(grupo.filas, 'grado') }));
+
+    return { tipo: 'grado', grado: grado.nombre, docente: null, tablas };
   }
 }

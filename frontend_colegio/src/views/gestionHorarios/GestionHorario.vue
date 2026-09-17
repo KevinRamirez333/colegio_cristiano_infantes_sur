@@ -9,8 +9,19 @@ import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearHorario from './CrearHorario.vue';
 import EditarHorario from './EditarHorario.vue';
-import type { AsignacionParaHorario, DatosEdicionHorario, DatosNuevoHorario, Horario } from './tipos';
+import ModalReporteHorario from './ModalReporteHorario.vue';
+import type {
+  AsignacionParaHorario,
+  DatosEdicionHorario,
+  DatosNuevoHorario,
+  DocenteOpcionReporte,
+  FiltrosReporteHorario,
+  GradoOpcionReporte,
+  Horario,
+  SeccionCatalogoReporte,
+} from './tipos';
 import { abrirModal } from '@/utils/modal';
+import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
 
@@ -46,11 +57,48 @@ async function cargarAsignacionesDisponibles() {
   }
 }
 
+const gradosCatalogo = ref<GradoOpcionReporte[]>([]);
+async function cargarGrados() {
+  try {
+    const response = await api.get('/grados');
+    gradosCatalogo.value = response.data
+      .filter((g: any) => g.estado === 'activo')
+      .map((g: any) => ({ id_grado: g.id_grado, grado: g.nombre, nivel: g.nivel }));
+  } catch {
+    gradosCatalogo.value = [];
+  }
+}
+
+const seccionesCatalogo = ref<SeccionCatalogoReporte[]>([]);
+async function cargarSecciones() {
+  try {
+    const response = await api.get('/secciones');
+    seccionesCatalogo.value = response.data;
+  } catch {
+    seccionesCatalogo.value = [];
+  }
+}
+
+const docentesCatalogo = ref<DocenteOpcionReporte[]>([]);
+async function cargarDocentes() {
+  try {
+    const response = await api.get('/catedraticos');
+    docentesCatalogo.value = response.data.filter((d: DocenteOpcionReporte) => d.estado === 'activo');
+  } catch {
+    docentesCatalogo.value = [];
+  }
+}
+
 onMounted(() => {
   if (permisosService.puede('horarios', 'ver')) {
     cargarHorarios();
   }
   cargarAsignacionesDisponibles();
+  if (permisosService.puede('horarios', 'reporte-horarios')) {
+    cargarGrados();
+    cargarSecciones();
+    cargarDocentes();
+  }
 });
 
 const busqueda = ref('');
@@ -133,6 +181,39 @@ async function onEditarHorario(datos: DatosEdicionHorario) {
   }
 }
 
+const refModalReporteHorario = ref<InstanceType<typeof ModalReporteHorario> | null>(null);
+const generandoReporte = ref(false);
+const errorReporte = ref<string | null>(null);
+
+async function generarReporteHorarios(filtros: FiltrosReporteHorario) {
+  errorReporte.value = null;
+  generandoReporte.value = true;
+
+  try {
+    const fechaGeneracion = new Date().toLocaleString();
+
+    const response = await api.get('/horarios/reportes/horario', {
+      params: {
+        tipo: filtros.tipo,
+        idGrado: filtros.idGrado ?? undefined,
+        idSeccion: filtros.idSeccion ?? undefined,
+        idDocente: filtros.idDocente ?? undefined,
+        fechaGeneracion,
+      },
+      responseType: 'blob',
+    });
+
+    const nombreArchivo = extraerNombreArchivo(response.headers['content-disposition']) ?? 'horario.pdf';
+
+    descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
+    refModalReporteHorario.value?.cerrar();
+  } catch (err) {
+    errorReporte.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
+  } finally {
+    generandoReporte.value = false;
+  }
+}
+
 async function alternarEstadoHorario(horario: Horario) {
   idCambiandoEstado.value = horario.id_horario;
   error.value = '';
@@ -174,14 +255,24 @@ async function alternarEstadoHorario(horario: Horario) {
             <option value="inactivo">Inactivos</option>
           </select>
         </div>
-        <button
-          v-if="permisosService.puede('horarios', 'crear')"
-          type="button"
-          class="btn btn-primary"
-          @click="abrirCreacion"
-        >
-          <i class="bi bi-plus-lg me-1"></i>Nuevo Horario
-        </button>
+        <div class="d-flex gap-2">
+          <button
+            v-if="permisosService.puede('horarios', 'reporte-horarios')"
+            type="button"
+            class="btn btn-outline-primary"
+            @click="abrirModal('modalReporteHorario')"
+          >
+            <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte
+          </button>
+          <button
+            v-if="permisosService.puede('horarios', 'crear')"
+            type="button"
+            class="btn btn-primary"
+            @click="abrirCreacion"
+          >
+            <i class="bi bi-plus-lg me-1"></i>Nuevo Horario
+          </button>
+        </div>
       </div>
 
       <AvisoError :mensaje="error" variante="pagina" />
@@ -266,6 +357,16 @@ async function alternarEstadoHorario(horario: Horario) {
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarHorario"
+    />
+
+    <ModalReporteHorario
+      ref="refModalReporteHorario"
+      :grados-catalogo="gradosCatalogo"
+      :secciones-catalogo="seccionesCatalogo"
+      :docentes-catalogo="docentesCatalogo"
+      :guardando="generandoReporte"
+      :error="errorReporte"
+      @generar="generarReporteHorarios"
     />
   </div>
 </template>

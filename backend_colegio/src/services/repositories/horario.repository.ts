@@ -7,6 +7,30 @@ export interface ChoqueHorario {
   materia: string;
 }
 
+// Fila para el reporte de Horarios: trae id_seccion (no solo el nombre) porque el
+// modo "grado con todas las secciones" agrupa varias tablas por ese id, mismo
+// criterio que FilaMateriaGradoReporte.
+export interface FilaHorarioReporte {
+  id_seccion: number;
+  grado: string;
+  seccion: string;
+  catedratico: string;
+  materia: string;
+  dia: string;
+  hora_inicio: string;
+  hora_fin: string;
+}
+
+// idSeccion filtra una sección puntual; si no viene, idGrado (si viene) filtra todo el
+// grado; idEmpleado filtra por docente. Los tres son excluyentes en la práctica (los
+// arma el service), el repository solo aplica los que reciba.
+export interface FiltroHorarioReporte {
+  idCiclo: number;
+  idGrado?: number;
+  idSeccion?: number;
+  idEmpleado?: number;
+}
+
 export interface HorarioRepository {
   crearHorario(horario: Horario): Promise<number>;
   obtenerHorariosPorCiclo(idCiclo: number): Promise<Horario[]>;
@@ -22,4 +46,5 @@ export interface HorarioRepository {
     idCiclo: number,
     idHorarioExcluir?: number,
   ): Promise<ChoqueHorario | null>;
+  obtenerHorariosParaReporte(filtro: FiltroHorarioReporte): Promise<FilaHorarioReporte[]>;
 }

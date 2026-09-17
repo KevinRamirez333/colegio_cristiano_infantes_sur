@@ -9,6 +9,7 @@ import ReporteDocumentacion from './reportesRecepcionDocumentos/ReporteDocumenta
 import ReporteEntrega from './reportesEntregaDocumentos/ReporteEntrega.vue';
 import ReporteSuspension from './reportesSuspensiones/ReporteSuspension.vue';
 import ReporteMateriasDisponibles from './reportesMateriasDisponibles/ReporteMateriasDisponibles.vue';
+import ReporteHorario from './reportesHorarios/ReporteHorario.vue';
 </script>
 
 <template>
@@ -26,6 +27,7 @@ import ReporteMateriasDisponibles from './reportesMateriasDisponibles/ReporteMat
         <ReporteEntrega />
         <ReporteSuspension />
         <ReporteMateriasDisponibles />
+        <ReporteHorario />
       </div>
     </div>
   </div>

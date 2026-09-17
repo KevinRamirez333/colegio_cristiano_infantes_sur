@@ -1,4 +1,4 @@
-import { ChoqueHorario, HorarioRepository } from '../../horario.repository';
+import { ChoqueHorario, FiltroHorarioReporte, FilaHorarioReporte, HorarioRepository } from '../../horario.repository';
 import { Horario } from '../../domain/horario';
 import connector from '../../../../common/persistence/persistence.mysql';
 
@@ -76,5 +76,33 @@ export class HorarioRepositoryMySQL implements HorarioRepository {
       return null;
     }
     return rows[0] as ChoqueHorario;
+  }
+  async obtenerHorariosParaReporte(filtro: FiltroHorarioReporte): Promise<FilaHorarioReporte[]> {
+    let query = `SELECT a.id_seccion, g.nombre AS grado, s.nombre AS seccion,
+      CONCAT(e.nombre, ' ', e.apellido) AS catedratico,
+      m.nombre AS materia, h.dia, h.hora_inicio, h.hora_fin
+      FROM horarios h
+      INNER JOIN asignaciones_docente a ON h.id_asignacion = a.id_asignacion
+      INNER JOIN empleados e ON a.id_empleado = e.id_empleado
+      INNER JOIN materias m ON a.id_materia = m.id_materia
+      INNER JOIN grados g ON a.id_grado = g.id_grado
+      INNER JOIN secciones s ON a.id_seccion = s.id_seccion
+      WHERE a.id_ciclo = ? AND h.estado = 1 AND a.estado = 1`;
+    const params: any[] = [filtro.idCiclo];
+    if (filtro.idEmpleado) {
+      query += ' AND a.id_empleado = ?';
+      params.push(filtro.idEmpleado);
+    } else if (filtro.idSeccion) {
+      query += ' AND a.id_seccion = ?';
+      params.push(filtro.idSeccion);
+    } else if (filtro.idGrado) {
+      query += ' AND a.id_grado = ?';
+      params.push(filtro.idGrado);
+    }
+    // El ENUM de h.dia se declaró en el orden Lunes..Viernes, así que ORDER BY h.dia
+    // ya ordena cronológicamente sin necesitar FIELD().
+    query += ' ORDER BY s.nombre, h.dia, h.hora_inicio';
+    const [rows]: any = await connector.query(query, params);
+    return rows;
   }
 }

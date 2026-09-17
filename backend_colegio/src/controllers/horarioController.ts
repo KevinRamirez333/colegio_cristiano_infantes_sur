@@ -2,10 +2,14 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { HorarioServiceInterface } from '../services/interfaces/horario.service.interface';
 import { Horario } from '../services/repositories/domain/horario';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { HorariosReporte } from '../services/reportes/reportesAcademicos/reportesHorarios/horarios/horarios.reporte';
 
 @route('/horarios')
 export class HorarioController {
-  constructor(private horarioService: HorarioServiceInterface) {}
+  constructor(
+    private horarioService: HorarioServiceInterface,
+    private horariosReporte: HorariosReporte,
+  ) {}
   @GET()
   @before(requierePermiso('horarios', 'ver'))
   public async obtenerHorarios(req: any, res: any) {
@@ -62,6 +66,30 @@ export class HorarioController {
         await this.horarioService.desactivarHorario(id);
         res.status(200).send({ message: 'Horario desactivado exitosamente' });
       }
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+
+  @route('/reportes/horario')
+  @GET()
+  @before(requierePermiso('horarios', 'reporte-horarios'))
+  public async generarReporteHorarios(req: any, res: any) {
+    try {
+      const tipo = req.query.tipo === 'docente' ? 'docente' : 'grado';
+      const idGrado = req.query.idGrado ? parseInt(req.query.idGrado) : null;
+      const idSeccion = req.query.idSeccion ? parseInt(req.query.idSeccion) : null;
+      const idDocente = req.query.idDocente ? parseInt(req.query.idDocente) : null;
+      const { fechaGeneracion } = req.query;
+      const { doc, nombreArchivo } = await this.horariosReporte.generarReporte(
+        { tipo, idGrado, idSeccion, idDocente },
+        String(fechaGeneracion),
+      );
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+      doc.pipe(res);
+      doc.end();
     } catch (error) {
       const err = error as Error;
       res.status(400).send({ message: err.message });

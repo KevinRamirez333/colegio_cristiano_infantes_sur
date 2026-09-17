@@ -41,3 +41,36 @@ export interface DatosEdicionHorario {
   hora_inicio: string;
   hora_fin: string;
 }
+
+/** Forma que expone GET /grados, ya normalizada al shape que espera ordenGrados.ts. */
+export interface GradoOpcionReporte {
+  id_grado: number;
+  grado: string;
+  nivel: string;
+}
+
+/** Catálogo de secciones activas (GET /secciones). */
+export interface SeccionCatalogoReporte {
+  id_seccion: number;
+  id_grado: number;
+  nombre: string;
+  estado: 'activo' | 'inactivo';
+}
+
+/** Catálogo de docentes activos (GET /catedraticos), para el modo "por docente" del reporte. */
+export interface DocenteOpcionReporte {
+  id_empleado: number;
+  nombre: string;
+  apellido: string;
+  estado: 'activo' | 'inactivo';
+}
+
+/** Filtros que arma el modal de reporte para GET /horarios/reportes/horario.
+ *  tipo 'grado': idGrado requerido, idSeccion null = todas las secciones del grado.
+ *  tipo 'docente': idDocente requerido. */
+export interface FiltrosReporteHorario {
+  tipo: 'grado' | 'docente';
+  idGrado: number | null;
+  idSeccion: number | null;
+  idDocente: number | null;
+}

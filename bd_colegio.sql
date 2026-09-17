@@ -2347,3 +2347,22 @@ INSERT INTO rol_permiso (id_rol, id_permiso)
 SELECT r.id_rol, p.id_permiso FROM roles r
 JOIN permisos p ON p.codigo = 'MATERIAS.REPORTE_DISPONIBLES'
 WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos (2026-09-17): módulo Horarios (reporte de horarios)
+-- ================================================
+-- Reporte PDF de Reportería > Reportes Académicos: cuadrícula semanal de horarios de
+-- un grado (una sección puntual o todas a la vez, indicando el docente de cada curso)
+-- o de un docente (indicando grado y sección de cada franja), acotado al ciclo escolar
+-- activo (GET /horarios/reportes/horario?tipo=grado|docente&...). Sin rango de fechas
+-- (calcado de 'Reporte-Disponibles' de Materias). Reutiliza el módulo 'Horarios' ya
+-- existente (con 'Ver'/'Crear'/'Editar'/'Activar'/'Desactivar') y agrega la acción
+-- 'Reporte-Horarios'. Solo se otorga a ADMINISTRADOR por defecto.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('HORARIOS.REPORTE_HORARIOS', 'Horarios', 'Reporte-Horarios', 'ReporteHorarios_Horarios',
+ 'Permite generar el reporte de horarios filtrado por grado o por docente.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo = 'HORARIOS.REPORTE_HORARIOS'
+WHERE r.nombre = 'ADMINISTRADOR';
