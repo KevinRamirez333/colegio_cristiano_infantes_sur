@@ -2,6 +2,10 @@ import { ActividadServiceInterface } from './interfaces/actividad.service.interf
 import { ActividadRepository } from './repositories/actividad.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { Actividad } from './repositories/domain/actividad';
+import {
+  DatosReporteActividadesProgramadas,
+  ResumenActividadesReporte,
+} from './interfaces/reportes/reportesAcademicos/reportesActividades/actividadesProgramadas/datosReporteActividadesProgramadas';
 
 export class ActividadService implements ActividadServiceInterface {
   constructor(
@@ -63,5 +67,46 @@ export class ActividadService implements ActividadServiceInterface {
       throw new Error('Actividad no encontrada');
     }
     await this.actividadRepository.anularActividad(id);
+  }
+
+  async generarDatosReporte(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<DatosReporteActividadesProgramadas> {
+    if (!fechaInicio || !fechaFin) {
+      throw new Error('Debes indicar el rango de fechas');
+    }
+    if (fechaInicio > fechaFin) {
+      throw new Error('La fecha desde no puede ser mayor a la fecha hasta');
+    }
+    if (!idCiclo) {
+      throw new Error('El ciclo escolar es requerido');
+    }
+    const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
+    if (!ciclo) {
+      throw new Error('Ciclo escolar no encontrado');
+    }
+
+    const filas = await this.actividadRepository.obtenerActividadesParaReporte(fechaInicio, fechaFin, idCiclo);
+
+    const resumen: ResumenActividadesReporte = {
+      totalRegistros: filas.length,
+      activas: filas.filter((fila) => fila.estado === 'activa').length,
+      anuladas: filas.filter((fila) => fila.estado === 'anulada').length,
+    };
+
+    return {
+      anioCiclo: ciclo.anio as number,
+      resumen,
+      filas: filas.map((fila) => ({
+        nombre: fila.nombre,
+        tipo: fila.tipo,
+        fechaActividad: fila.fecha_actividad,
+        horaInicio: fila.hora_inicio,
+        monto: fila.monto,
+        estado: fila.estado,
+      })),
+    };
   }
 }

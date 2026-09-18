@@ -2366,3 +2366,21 @@ INSERT INTO rol_permiso (id_rol, id_permiso)
 SELECT r.id_rol, p.id_permiso FROM roles r
 JOIN permisos p ON p.codigo = 'HORARIOS.REPORTE_HORARIOS'
 WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos (2026-09-18): módulo Actividades (reporte de actividades programadas)
+-- ================================================
+-- Reporte PDF de Reportería > Reportes Académicos: actividades programadas en un rango
+-- de fechas de un ciclo escolar (GET /actividades/reportes/periodo), calcado en
+-- estructura del reporte de Entrega de Documentación (select de Ciclo Escolar + fecha
+-- desde/hasta, PDF landscape con resumen general + detalle). Reutiliza el módulo
+-- 'Actividades' ya existente (con 'Ver'/'Crear'/'Editar'/'Activar'/'Anular') y agrega la
+-- acción 'Reporte-Programadas'. Solo se otorga a ADMINISTRADOR por defecto.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('ACTIVIDADES.REPORTE_PROGRAMADAS', 'Actividades', 'Reporte-Programadas', 'ReporteProgramadas_Actividades',
+ 'Permite generar el reporte PDF de actividades programadas en un rango de fechas.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo = 'ACTIVIDADES.REPORTE_PROGRAMADAS'
+WHERE r.nombre = 'ADMINISTRADOR';

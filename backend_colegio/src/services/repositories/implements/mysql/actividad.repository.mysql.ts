@@ -1,4 +1,4 @@
-import { ActividadRepository } from '../../actividad.repository';
+import { ActividadRepository, FilaActividadParaReporte } from '../../actividad.repository';
 import { Actividad } from '../../domain/actividad';
 import connector from '../../../../common/persistence/persistence.mysql';
 
@@ -54,5 +54,18 @@ export class ActividadRepositoryMySQL implements ActividadRepository {
   async anularActividad(id: number): Promise<void> {
     const query = 'update actividades set estado = 0 where id_actividad = ?';
     await connector.query(query, [id]);
+  }
+  async obtenerActividadesParaReporte(
+    fechaInicio: string,
+    fechaFin: string,
+    idCiclo: number,
+  ): Promise<FilaActividadParaReporte[]> {
+    const query = `SELECT nombre, tipo, fecha_actividad, hora_inicio, monto,
+      CASE WHEN estado = 1 THEN 'activa' ELSE 'anulada' END AS estado
+      FROM actividades
+      WHERE id_ciclo = ? AND fecha_actividad BETWEEN ? AND ?
+      ORDER BY fecha_actividad, hora_inicio`;
+    const [rows]: any = await connector.query(query, [idCiclo, fechaInicio, fechaFin]);
+    return rows;
   }
 }

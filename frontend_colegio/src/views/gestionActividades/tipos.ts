@@ -32,3 +32,19 @@ export interface DatosEdicionActividad {
   fecha_actividad: string;
   hora_inicio: string;
 }
+
+/** Ciclo escolar (GET /ciclo-escolar), usado solo por el modal de reporte: a diferencia
+ *  del resto del módulo (que nunca pide el ciclo), el reporte sí lo exige para poder
+ *  consultar también ciclos cerrados, calcado del reporte de Entrega de Documentación. */
+export interface CicloOpcionReporte {
+  id_ciclo: number;
+  anio: number;
+  estado: 'activo' | 'cerrado';
+}
+
+/** Filtros que arma el modal de reporte para GET /actividades/reportes/periodo. */
+export interface FiltrosReporteActividades {
+  idCiclo: number;
+  fechaInicio: string;
+  fechaFin: string;
+}

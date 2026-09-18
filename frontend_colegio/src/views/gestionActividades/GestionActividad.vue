@@ -9,9 +9,17 @@ import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearActividad from './CrearActividad.vue';
 import EditarActividad from './EditarActividad.vue';
-import type { Actividad, DatosEdicionActividad, DatosNuevaActividad } from './tipos';
+import ModalReporteActividades from './ModalReporteActividades.vue';
+import type {
+  Actividad,
+  CicloOpcionReporte,
+  DatosEdicionActividad,
+  DatosNuevaActividad,
+  FiltrosReporteActividades,
+} from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
+import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 
 const actividades = ref<Actividad[]>([]);
 const cargando = ref(false);
@@ -31,9 +39,22 @@ async function cargarActividades() {
   }
 }
 
+const ciclosCatalogo = ref<CicloOpcionReporte[]>([]);
+async function cargarCiclos() {
+  try {
+    const response = await api.get('/ciclo-escolar');
+    ciclosCatalogo.value = response.data;
+  } catch {
+    ciclosCatalogo.value = [];
+  }
+}
+
 onMounted(() => {
   if (permisosService.puede('actividades', 'ver')) {
     cargarActividades();
+  }
+  if (permisosService.puede('actividades', 'reporte-programadas')) {
+    cargarCiclos();
   }
 });
 
@@ -126,6 +147,40 @@ async function onEditarActividad(datos: DatosEdicionActividad) {
   }
 }
 
+const refModalReporteActividades = ref<InstanceType<typeof ModalReporteActividades> | null>(null);
+const generandoReporte = ref(false);
+const errorReporte = ref<string | null>(null);
+
+async function generarReporteActividades(filtros: FiltrosReporteActividades) {
+  errorReporte.value = null;
+  generandoReporte.value = true;
+
+  try {
+    const fechaGeneracion = new Date().toLocaleString();
+
+    const response = await api.get('/actividades/reportes/periodo', {
+      params: {
+        fechaInicio: filtros.fechaInicio,
+        fechaFin: filtros.fechaFin,
+        idCiclo: filtros.idCiclo,
+        fechaGeneracion,
+      },
+      responseType: 'blob',
+    });
+
+    const nombreArchivo =
+      extraerNombreArchivo(response.headers['content-disposition']) ??
+      `actividades-programadas-${filtros.fechaInicio}_a_${filtros.fechaFin}.pdf`;
+
+    descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
+    refModalReporteActividades.value?.cerrar();
+  } catch (err) {
+    errorReporte.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
+  } finally {
+    generandoReporte.value = false;
+  }
+}
+
 async function alternarEstadoActividad(actividad: Actividad) {
   idCambiandoEstado.value = actividad.id_actividad;
   error.value = '';
@@ -167,14 +222,24 @@ async function alternarEstadoActividad(actividad: Actividad) {
             <option value="anulada">Anuladas</option>
           </select>
         </div>
-        <button
-          v-if="permisosService.puede('actividades', 'crear')"
-          type="button"
-          class="btn btn-primary"
-          @click="abrirCreacion"
-        >
-          <i class="bi bi-plus-lg me-1"></i>Nueva Actividad
-        </button>
+        <div class="d-flex gap-2">
+          <button
+            v-if="permisosService.puede('actividades', 'reporte-programadas')"
+            type="button"
+            class="btn btn-outline-primary"
+            @click="abrirModal('modalReporteActividades')"
+          >
+            <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte
+          </button>
+          <button
+            v-if="permisosService.puede('actividades', 'crear')"
+            type="button"
+            class="btn btn-primary"
+            @click="abrirCreacion"
+          >
+            <i class="bi bi-plus-lg me-1"></i>Nueva Actividad
+          </button>
+        </div>
       </div>
 
       <AvisoError :mensaje="error" variante="pagina" />
@@ -264,6 +329,14 @@ async function alternarEstadoActividad(actividad: Actividad) {
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarActividad"
+    />
+
+    <ModalReporteActividades
+      ref="refModalReporteActividades"
+      :ciclos="ciclosCatalogo"
+      :guardando="generandoReporte"
+      :error="errorReporte"
+      @generar="generarReporteActividades"
     />
   </div>
 </template>

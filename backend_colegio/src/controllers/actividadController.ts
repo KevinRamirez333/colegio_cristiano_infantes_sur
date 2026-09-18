@@ -2,10 +2,14 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { ActividadServiceInterface } from '../services/interfaces/actividad.service.interface';
 import { Actividad } from '../services/repositories/domain/actividad';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { ActividadesProgramadasReporte } from '../services/reportes/reportesAcademicos/reportesActividades/actividadesProgramadas/actividadesProgramadas.reporte';
 
 @route('/actividades')
 export class ActividadController {
-  constructor(private actividadService: ActividadServiceInterface) {}
+  constructor(
+    private actividadService: ActividadServiceInterface,
+    private actividadesProgramadasReporte: ActividadesProgramadasReporte,
+  ) {}
   // Sin permiso de módulo: pago-actividades también consulta este listado para su
   // combo de actividades, y no exige el permiso "actividades.ver" para hacerlo.
   @GET()
@@ -88,6 +92,28 @@ export class ActividadController {
       }
     } catch (error) {
       res.status(500).send('Error al actualizar el estado de la actividad');
+    }
+  }
+
+  @route('/reportes/periodo')
+  @GET()
+  @before(requierePermiso('actividades', 'reporte-programadas'))
+  public async generarReporteActividades(req: any, res: any) {
+    try {
+      const { fechaInicio, fechaFin, idCiclo, fechaGeneracion } = req.query;
+      const { doc, nombreArchivo } = await this.actividadesProgramadasReporte.generarReporte(
+        String(fechaInicio),
+        String(fechaFin),
+        Number(idCiclo),
+        String(fechaGeneracion),
+      );
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+      doc.pipe(res);
+      doc.end();
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
     }
   }
 }
