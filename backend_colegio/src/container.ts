@@ -48,6 +48,7 @@ import { EntregaDocumentoService } from './services/entregaDocumento.service';
 import { EntregaAlumnosReporte } from './services/reportes/reportesAcademicos/reportesEntregaDocumentos/entregaAlumnos/entregaAlumnos.reporte';
 import { RecepcionRepositoryMySQL } from './services/repositories/implements/mysql/recepcion.repository.mysql';
 import { RecepcionService } from './services/recepcion.service';
+import { TurnosRecepcionReporte } from './services/reportes/reportesAdministrativos/reportesRecepcion/turnosRecepcion/turnosRecepcion.reporte';
 import { ActividadRepositoryMySQL } from './services/repositories/implements/mysql/actividad.repository.mysql';
 import { ActividadService } from './services/actividad.service';
 import { ActividadesProgramadasReporte } from './services/reportes/reportesAcademicos/reportesActividades/actividadesProgramadas/actividadesProgramadas.reporte';
@@ -167,6 +168,7 @@ export default (app: express.Application) => {
     entregaDocumentoService: asClass(EntregaDocumentoService).scoped(),
     entregaAlumnosReporte: asClass(EntregaAlumnosReporte).scoped(),
     recepcionService: asClass(RecepcionService).scoped(),
+    turnosRecepcionReporte: asClass(TurnosRecepcionReporte).scoped(),
     actividadService: asClass(ActividadService).scoped(),
     actividadesProgramadasReporte: asClass(ActividadesProgramadasReporte).scoped(),
     nivelEducativoService: asClass(NivelEducativoService).scoped(),

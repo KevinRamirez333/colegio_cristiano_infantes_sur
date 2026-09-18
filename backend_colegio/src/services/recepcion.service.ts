@@ -2,6 +2,7 @@ import { RecepcionServiceInterface } from './interfaces/recepcion.service.interf
 import { RecepcionRepository } from './repositories/recepcion.repository';
 import { RecepcionSemanal } from './repositories/domain/recepcionSemanal';
 import { DetalleRecepcion } from './repositories/domain/detalleRecepcion';
+import { DatosReporteTurnosRecepcion } from './interfaces/reportes/reportesAdministrativos/reportesRecepcion/turnosRecepcion/datosReporteTurnosRecepcion';
 
 export class RecepcionService implements RecepcionServiceInterface {
   constructor(private recepcionRepository: RecepcionRepository) {}
@@ -90,5 +91,35 @@ export class RecepcionService implements RecepcionServiceInterface {
       throw new Error('Semana de recepcion no encontrada');
     }
     await this.recepcionRepository.desvincularCatedraticoDeRecepcion(idRecepcion, idEmpleado);
+  }
+  async generarDatosReporteTurnos(fechaInicio: string, fechaFin: string): Promise<DatosReporteTurnosRecepcion> {
+    if (!fechaInicio || !fechaFin) {
+      throw new Error('Debes indicar el rango de fechas');
+    }
+    if (fechaInicio > fechaFin) {
+      throw new Error('La fecha desde no puede ser mayor a la fecha hasta');
+    }
+
+    const filas = await this.recepcionRepository.obtenerTurnosParaReporte(fechaInicio, fechaFin);
+
+    const mapaSemanas = new Map<
+      number,
+      { semanaInicio: string | Date; semanaFin: string | Date; catedraticos: { nombreCompleto: string; turno: 'entrada' | 'salida' | 'ambos' }[] }
+    >();
+    for (const fila of filas) {
+      if (!mapaSemanas.has(fila.id_recepcion)) {
+        mapaSemanas.set(fila.id_recepcion, {
+          semanaInicio: fila.semana_inicio,
+          semanaFin: fila.semana_fin,
+          catedraticos: [],
+        });
+      }
+      mapaSemanas.get(fila.id_recepcion)!.catedraticos.push({
+        nombreCompleto: `${fila.nombre} ${fila.apellido}`,
+        turno: fila.turno,
+      });
+    }
+
+    return { semanas: Array.from(mapaSemanas.values()) };
   }
 }

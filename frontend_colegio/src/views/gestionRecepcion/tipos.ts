@@ -61,3 +61,9 @@ export interface DatosDesvincularCatedratico {
   id_recepcion: number;
   id_empleado: number;
 }
+
+/** Datos que emite el modal del reporte de turnos (ModalReporteRecepcion.vue). */
+export interface FiltrosReporteRecepcion {
+  fechaInicio: string;
+  fechaFin: string;
+}

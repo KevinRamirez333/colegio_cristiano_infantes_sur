@@ -10,6 +10,7 @@ import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearRecepcion from './CrearRecepcion.vue';
 import EditarRecepcion from './EditarRecepcion.vue';
 import CatedraticosDeRecepcion from './CatedraticosDeRecepcion.vue';
+import ModalReporteRecepcion from './ModalReporteRecepcion.vue';
 import type {
   CatedraticoDisponible,
   CicloDisponible,
@@ -18,9 +19,11 @@ import type {
   DatosEdicionRecepcion,
   DatosNuevaRecepcion,
   DetalleRecepcion,
+  FiltrosReporteRecepcion,
   RecepcionSemanal,
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
+import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 
 const recepciones = ref<RecepcionSemanal[]>([]);
 const cargando = ref(false);
@@ -234,6 +237,39 @@ async function onDesvincularCatedratico(datos: DatosDesvincularCatedratico) {
     idDesactivandoCatedratico.value = null;
   }
 }
+
+const refModalReporteRecepcion = ref<InstanceType<typeof ModalReporteRecepcion> | null>(null);
+const generandoReporte = ref(false);
+const errorReporte = ref<string | null>(null);
+
+async function generarReporteTurnos(filtros: FiltrosReporteRecepcion) {
+  errorReporte.value = null;
+  generandoReporte.value = true;
+
+  try {
+    const fechaGeneracion = new Date().toLocaleString();
+
+    const response = await api.get('/recepciones/reportes/turnos', {
+      params: {
+        fechaInicio: filtros.fechaInicio,
+        fechaFin: filtros.fechaFin,
+        fechaGeneracion,
+      },
+      responseType: 'blob',
+    });
+
+    const nombreArchivo =
+      extraerNombreArchivo(response.headers['content-disposition']) ??
+      `turnos-recepcion-${filtros.fechaInicio}_a_${filtros.fechaFin}.pdf`;
+
+    descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
+    refModalReporteRecepcion.value?.cerrar();
+  } catch (err) {
+    errorReporte.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
+  } finally {
+    generandoReporte.value = false;
+  }
+}
 </script>
 
 <template>
@@ -257,14 +293,24 @@ async function onDesvincularCatedratico(datos: DatosDesvincularCatedratico) {
             <option value="inactivo">Anuladas</option>
           </select>
         </div>
-        <button
-          v-if="permisosService.puede('recepcion', 'crear')"
-          type="button"
-          class="btn btn-primary"
-          @click="abrirCreacion"
-        >
-          <i class="bi bi-plus-lg me-1"></i>Nueva Semana
-        </button>
+        <div class="d-flex gap-2">
+          <button
+            v-if="permisosService.puede('recepcion', 'reporte-turnos')"
+            type="button"
+            class="btn btn-outline-primary"
+            @click="abrirModal('modalReporteRecepcion')"
+          >
+            <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte
+          </button>
+          <button
+            v-if="permisosService.puede('recepcion', 'crear')"
+            type="button"
+            class="btn btn-primary"
+            @click="abrirCreacion"
+          >
+            <i class="bi bi-plus-lg me-1"></i>Nueva Semana
+          </button>
+        </div>
       </div>
 
       <AvisoError :mensaje="error" variante="pagina" />
@@ -371,6 +417,13 @@ async function onDesvincularCatedratico(datos: DatosDesvincularCatedratico) {
       :error="errorCatedraticosVinculados"
       @asignar="onAsignarCatedratico"
       @desactivar="onDesvincularCatedratico"
+    />
+
+    <ModalReporteRecepcion
+      ref="refModalReporteRecepcion"
+      :guardando="generandoReporte"
+      :error="errorReporte"
+      @generar="generarReporteTurnos"
     />
   </div>
 </template>

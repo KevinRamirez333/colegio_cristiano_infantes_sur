@@ -2,10 +2,14 @@ import { GET, PATCH, POST, PUT, before, route } from 'awilix-express';
 import { RecepcionServiceInterface } from '../services/interfaces/recepcion.service.interface';
 import { RecepcionSemanal } from '../services/repositories/domain/recepcionSemanal';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { TurnosRecepcionReporte } from '../services/reportes/reportesAdministrativos/reportesRecepcion/turnosRecepcion/turnosRecepcion.reporte';
 
 @route('/recepciones')
 export class RecepcionController {
-  constructor(private recepcionService: RecepcionServiceInterface) {}
+  constructor(
+    private recepcionService: RecepcionServiceInterface,
+    private turnosRecepcionReporte: TurnosRecepcionReporte,
+  ) {}
   @GET()
   @before(requierePermiso('recepcion', 'ver'))
   public async obtenerRecepciones(req: any, res: any) {
@@ -119,6 +123,26 @@ export class RecepcionController {
       res.status(200).send({ message: 'Catedratico desvinculado correctamente de la semana de recepcion' });
     } catch (error) {
       res.status(500).send('Error al desvincular el catedratico de la semana de recepcion');
+    }
+  }
+  @route('/reportes/turnos')
+  @GET()
+  @before(requierePermiso('recepcion', 'reporte-turnos'))
+  public async generarReporteTurnos(req: any, res: any) {
+    try {
+      const { fechaInicio, fechaFin, fechaGeneracion } = req.query;
+      const { doc, nombreArchivo } = await this.turnosRecepcionReporte.generarReporte(
+        String(fechaInicio),
+        String(fechaFin),
+        String(fechaGeneracion),
+      );
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+      doc.pipe(res);
+      doc.end();
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
     }
   }
 }

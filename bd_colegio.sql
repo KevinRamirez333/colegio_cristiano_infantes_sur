@@ -2391,10 +2391,10 @@ WHERE r.nombre = 'ADMINISTRADOR';
 -- Primer reporte de Reportería > Reportes Administrativos (antes vacío/placeholder):
 -- listado de personal filtrado por Cargo o por Tipo de Empleado, con opción "todos"
 -- por cada criterio (GET /empleados/reportes/colaboradores?criterio=cargo|tipo_empleado&...).
--- Cargo e id_tipo son columnas independientes de `empleados` (no una deriva de la otra),
--- así que el reporte siempre muestra ambas columnas y solo cambia el criterio de
--- filtrado/agrupación, a diferencia del selector Grado/Docente de Horarios que sí eran
--- dimensiones excluyentes. Reutiliza el módulo 'Empleados' ya existente (con
+-- Cargo e id_tipo son columnas independientes de `empleados` (no una deriva de la otra);
+-- la columna del criterio elegido puntual se omite en el PDF (ya está en el título de la
+-- tabla) y solo se muestra cuando el filtro es "todos" (una sola tabla con ambas
+-- columnas, actualizado 2026-09-17). Reutiliza el módulo 'Empleados' ya existente (con
 -- 'Ver'/'Crear'/'Editar'/'Activar'/'Desactivar') y agrega la acción
 -- 'Reporte-Colaboradores'. Solo se otorga a ADMINISTRADOR por defecto.
 INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
@@ -2404,4 +2404,24 @@ INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
 INSERT INTO rol_permiso (id_rol, id_permiso)
 SELECT r.id_rol, p.id_permiso FROM roles r
 JOIN permisos p ON p.codigo = 'EMPLEADOS.REPORTE_COLABORADORES'
+WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos (2026-09-17): módulo Recepcion (reporte de catedráticos de recepción)
+-- ================================================
+-- Reporte PDF expuesto en Gestión de Recepción y en Reportería > Reportes
+-- Administrativos (GET /recepciones/reportes/turnos?fechaInicio=&fechaFin=).
+-- El modal solo pide fecha desde/hasta (igual que 'Reporte-Suspensiones'); el reporte
+-- busca las semanas reales de recepcion_semanal (estado=1) que se traslapan con ese
+-- rango y genera una tabla por cada semana encontrada (Catedrático + Turno), en vez de
+-- cortar el rango mecánicamente cada 7 días. Reutiliza el módulo 'Recepcion' ya
+-- existente (con 'Ver'/'Crear'/'Editar'/'Anular'/'Activar'/'Gestionar-catedraticos') y
+-- agrega la acción 'Reporte-Turnos'. Solo se otorga a ADMINISTRADOR por defecto.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('RECEPCION.REPORTE_TURNOS', 'Recepcion', 'Reporte-Turnos', 'ReporteTurnos_Recepcion',
+ 'Permite generar el reporte PDF de catedráticos responsables de recepción estudiantil en un rango de fechas.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo = 'RECEPCION.REPORTE_TURNOS'
 WHERE r.nombre = 'ADMINISTRADOR';

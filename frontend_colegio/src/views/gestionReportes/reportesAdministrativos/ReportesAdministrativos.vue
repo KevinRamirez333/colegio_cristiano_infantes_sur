@@ -5,6 +5,7 @@
 // nuevo solo hace falta crear su carpeta e importarlo aquí, mismo patrón que
 // reportesAcademicos/ReportesAcademicos.vue.
 import ReporteColaboradores from './reportesPersonal/ReporteColaboradores.vue';
+import ReporteTurnosRecepcion from './reportesRecepcion/ReporteTurnosRecepcion.vue';
 </script>
 
 <template>
@@ -17,6 +18,7 @@ import ReporteColaboradores from './reportesPersonal/ReporteColaboradores.vue';
 
       <div class="d-flex flex-column gap-3">
         <ReporteColaboradores />
+        <ReporteTurnosRecepcion />
       </div>
     </div>
   </div>
