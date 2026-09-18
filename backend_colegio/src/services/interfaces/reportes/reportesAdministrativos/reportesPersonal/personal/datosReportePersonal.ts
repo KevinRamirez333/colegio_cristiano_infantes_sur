@@ -15,15 +15,13 @@ export interface EmpleadoReporte {
   estado: 'activo' | 'inactivo';
 }
 
-// Una tabla por cargo (o por tipo) cuando el filtro es "todos" (solo se listan los que
-// realmente tienen personal asignado); un único elemento cuando se eligió un cargo/tipo
-// puntual, mismo criterio que TablaGradoReporteMaterias.
-export interface TablaPersonalReporte {
-  titulo: string;
-  empleados: EmpleadoReporte[];
-}
-
+// Siempre una única tabla: cuando se eligió un cargo/tipo puntual la columna de ese
+// mismo criterio se omite en el PDF (el título ya lo indica); cuando el filtro es
+// "todos" se listan todos los empleados juntos y se muestran ambas columnas (Cargo y
+// Tipo) para poder distinguirlos dentro de la misma tabla.
 export interface DatosReportePersonal {
   criterio: 'cargo' | 'tipo_empleado';
-  tablas: TablaPersonalReporte[];
+  esTodos: boolean;
+  titulo: string;
+  empleados: EmpleadoReporte[];
 }

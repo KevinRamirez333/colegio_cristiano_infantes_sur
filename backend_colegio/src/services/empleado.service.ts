@@ -6,7 +6,6 @@ import { Empleado } from './repositories/domain/empleado';
 import {
   DatosReportePersonal,
   FiltroReportePersonal,
-  TablaPersonalReporte,
 } from './interfaces/reportes/reportesAdministrativos/reportesPersonal/personal/datosReportePersonal';
 
 export class EmpleadoService implements EmpleadoServiceInterface {
@@ -142,6 +141,12 @@ export class EmpleadoService implements EmpleadoServiceInterface {
     }));
   }
 
+  private ordenarPor(filas: FilaEmpleadoParaReporte[], campo: 'cargo' | 'tipo'): FilaEmpleadoParaReporte[] {
+    return [...filas].sort(
+      (a, b) => a[campo].localeCompare(b[campo]) || a.nombre.localeCompare(b.nombre) || a.apellido.localeCompare(b.apellido),
+    );
+  }
+
   async generarDatosReporte(filtro: FiltroReportePersonal): Promise<DatosReportePersonal> {
     if (filtro.criterio === 'cargo') {
       if (filtro.idCargo) {
@@ -152,26 +157,21 @@ export class EmpleadoService implements EmpleadoServiceInterface {
         const filas = await this.empleadoRepository.obtenerEmpleadosParaReporte({ idCargo: filtro.idCargo });
         return {
           criterio: 'cargo',
-          tablas: [{ titulo: `Cargo: ${cargo.nombre}`, empleados: this.filasAEmpleados(filas) }],
+          esTodos: false,
+          titulo: `Cargo: ${cargo.nombre}`,
+          empleados: this.filasAEmpleados(filas),
         };
       }
 
-      // Todos los cargos: solo se arma una tabla por cada cargo que realmente tenga
-      // personal asignado (si únicamente un cargo tiene empleados, sale una sola tabla
-      // en vez de una vacía por cada cargo sin personal).
+      // Todos los cargos: una sola tabla con todo el personal, ordenada por cargo y
+      // luego por nombre; la columna Cargo distingue a cada grupo dentro de la tabla.
       const filas = await this.empleadoRepository.obtenerEmpleadosParaReporte({});
-      const mapaCargos = new Map<number, { nombre: string; filas: FilaEmpleadoParaReporte[] }>();
-      for (const fila of filas) {
-        if (!mapaCargos.has(fila.id_cargo)) {
-          mapaCargos.set(fila.id_cargo, { nombre: fila.cargo, filas: [] });
-        }
-        mapaCargos.get(fila.id_cargo)!.filas.push(fila);
-      }
-      const tablasCargo: TablaPersonalReporte[] = Array.from(mapaCargos.values())
-        .sort((a, b) => a.nombre.localeCompare(b.nombre))
-        .map((grupo) => ({ titulo: `Cargo: ${grupo.nombre}`, empleados: this.filasAEmpleados(grupo.filas) }));
-
-      return { criterio: 'cargo', tablas: tablasCargo };
+      return {
+        criterio: 'cargo',
+        esTodos: true,
+        titulo: 'Todos los Cargos',
+        empleados: this.filasAEmpleados(this.ordenarPor(filas, 'cargo')),
+      };
     }
 
     if (filtro.idTipo) {
@@ -182,23 +182,19 @@ export class EmpleadoService implements EmpleadoServiceInterface {
       const filas = await this.empleadoRepository.obtenerEmpleadosParaReporte({ idTipo: filtro.idTipo });
       return {
         criterio: 'tipo_empleado',
-        tablas: [{ titulo: `Tipo de Empleado: ${tipo.nombre}`, empleados: this.filasAEmpleados(filas) }],
+        esTodos: false,
+        titulo: `Tipo de Empleado: ${tipo.nombre}`,
+        empleados: this.filasAEmpleados(filas),
       };
     }
 
     // Todos los tipos: mismo criterio que "todos los cargos" arriba.
     const filas = await this.empleadoRepository.obtenerEmpleadosParaReporte({});
-    const mapaTipos = new Map<number, { nombre: string; filas: FilaEmpleadoParaReporte[] }>();
-    for (const fila of filas) {
-      if (!mapaTipos.has(fila.id_tipo)) {
-        mapaTipos.set(fila.id_tipo, { nombre: fila.tipo, filas: [] });
-      }
-      mapaTipos.get(fila.id_tipo)!.filas.push(fila);
-    }
-    const tablasTipo: TablaPersonalReporte[] = Array.from(mapaTipos.values())
-      .sort((a, b) => a.nombre.localeCompare(b.nombre))
-      .map((grupo) => ({ titulo: `Tipo de Empleado: ${grupo.nombre}`, empleados: this.filasAEmpleados(grupo.filas) }));
-
-    return { criterio: 'tipo_empleado', tablas: tablasTipo };
+    return {
+      criterio: 'tipo_empleado',
+      esTodos: true,
+      titulo: 'Todos los Tipos de Empleado',
+      empleados: this.filasAEmpleados(this.ordenarPor(filas, 'tipo')),
+    };
   }
 }
