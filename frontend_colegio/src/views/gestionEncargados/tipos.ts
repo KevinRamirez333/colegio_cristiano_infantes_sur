@@ -54,3 +54,24 @@ export interface DatosDesvincularAlumno {
   id_alumno: string;
   id_encargado: number;
 }
+
+/** Forma que expone GET /grados, ya normalizada al shape que espera ordenGrados.ts (igual que en reportesAlumnosInscritos). */
+export interface GradoOpcionReporte {
+  id_grado: number;
+  grado: string;
+  nivel: string;
+}
+
+/** Catálogo de secciones activas (GET /secciones). */
+export interface SeccionCatalogoReporte {
+  id_seccion: number;
+  id_grado: number;
+  nombre: string;
+  estado: 'activo' | 'inactivo';
+}
+
+/** Datos que emite el modal del reporte de encargados (ModalReporteEncargadosGrado.vue). idSeccion null = todas las secciones del grado. */
+export interface FiltrosReporteEncargadosGrado {
+  idGrado: number;
+  idSeccion: number | null;
+}

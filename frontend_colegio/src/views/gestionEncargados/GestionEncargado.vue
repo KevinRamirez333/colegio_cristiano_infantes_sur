@@ -10,6 +10,7 @@ import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearEncargado from './CrearEncargado.vue';
 import EditarEncargado from './EditarEncargado.vue';
 import AlumnosDeEncargado from './AlumnosDeEncargado.vue';
+import ModalReporteEncargadosGrado from './ModalReporteEncargadosGrado.vue';
 import type {
   AlumnoDeEncargado,
   AlumnoDisponible,
@@ -18,8 +19,12 @@ import type {
   DatosNuevoEncargado,
   DatosVincularAlumno,
   Encargado,
+  FiltrosReporteEncargadosGrado,
+  GradoOpcionReporte,
+  SeccionCatalogoReporte,
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
+import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 
 const encargados = ref<Encargado[]>([]);
 const cargando = ref(false);
@@ -39,9 +44,37 @@ async function cargarEncargados() {
   }
 }
 
+// Catálogos de grados/secciones solo para el modal del reporte de contactos, cargados
+// una sola vez al entrar a la pantalla (mismo criterio que ReporteAlumnosInscritos.vue).
+const gradosCatalogo = ref<GradoOpcionReporte[]>([]);
+async function cargarGrados() {
+  try {
+    const response = await api.get('/grados');
+    gradosCatalogo.value = response.data
+      .filter((g: any) => g.estado === 'activo')
+      .map((g: any) => ({ id_grado: g.id_grado, grado: g.nombre, nivel: g.nivel }));
+  } catch {
+    gradosCatalogo.value = [];
+  }
+}
+
+const seccionesCatalogo = ref<SeccionCatalogoReporte[]>([]);
+async function cargarSecciones() {
+  try {
+    const response = await api.get('/secciones');
+    seccionesCatalogo.value = response.data;
+  } catch {
+    seccionesCatalogo.value = [];
+  }
+}
+
 onMounted(() => {
   if (permisosService.puede('encargados', 'ver')) {
     cargarEncargados();
+  }
+  if (permisosService.puede('encargados', 'reporte-contactos')) {
+    cargarGrados();
+    cargarSecciones();
   }
 });
 
@@ -206,6 +239,38 @@ async function onDesvincularAlumno(datos: DatosDesvincularAlumno) {
     idDesvinculandoAlumno.value = null;
   }
 }
+
+const refModalReporteEncargadosGrado = ref<InstanceType<typeof ModalReporteEncargadosGrado> | null>(null);
+const generandoReporte = ref(false);
+const errorReporte = ref<string | null>(null);
+
+async function generarReporteEncargadosGrado(filtros: FiltrosReporteEncargadosGrado) {
+  errorReporte.value = null;
+  generandoReporte.value = true;
+
+  try {
+    const fechaGeneracion = new Date().toLocaleString();
+
+    const response = await api.get('/encargados/reportes/contactos', {
+      params: {
+        idGrado: filtros.idGrado,
+        idSeccion: filtros.idSeccion ?? undefined,
+        fechaGeneracion,
+      },
+      responseType: 'blob',
+    });
+
+    const nombreArchivo =
+      extraerNombreArchivo(response.headers['content-disposition']) ?? `encargados-grado-${filtros.idGrado}.pdf`;
+
+    descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
+    refModalReporteEncargadosGrado.value?.cerrar();
+  } catch (err) {
+    errorReporte.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
+  } finally {
+    generandoReporte.value = false;
+  }
+}
 </script>
 
 <template>
@@ -227,14 +292,24 @@ async function onDesvincularAlumno(datos: DatosDesvincularAlumno) {
             <option value="inactivo">Inactivos</option>
           </select>
         </div>
-        <button
-          v-if="permisosService.puede('encargados', 'crear')"
-          type="button"
-          class="btn btn-primary"
-          @click="abrirCreacion"
-        >
-          <i class="bi bi-plus-lg me-1"></i>Nuevo Encargado
-        </button>
+        <div class="d-flex gap-2">
+          <button
+            v-if="permisosService.puede('encargados', 'reporte-contactos')"
+            type="button"
+            class="btn btn-outline-primary"
+            @click="abrirModal('modalReporteEncargadosGrado')"
+          >
+            <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte
+          </button>
+          <button
+            v-if="permisosService.puede('encargados', 'crear')"
+            type="button"
+            class="btn btn-primary"
+            @click="abrirCreacion"
+          >
+            <i class="bi bi-plus-lg me-1"></i>Nuevo Encargado
+          </button>
+        </div>
       </div>
 
       <AvisoError :mensaje="error" variante="pagina" />
@@ -345,6 +420,15 @@ async function onDesvincularAlumno(datos: DatosDesvincularAlumno) {
       :error="errorAlumnosVinculados"
       @vincular="onVincularAlumno"
       @desvincular="onDesvincularAlumno"
+    />
+
+    <ModalReporteEncargadosGrado
+      ref="refModalReporteEncargadosGrado"
+      :grados-catalogo="gradosCatalogo"
+      :secciones-catalogo="seccionesCatalogo"
+      :guardando="generandoReporte"
+      :error="errorReporte"
+      @generar="generarReporteEncargadosGrado"
     />
   </div>
 </template>

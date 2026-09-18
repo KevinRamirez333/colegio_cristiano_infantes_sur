@@ -1,5 +1,6 @@
 import { Encargado } from '../repositories/domain/encargado';
 import { AlumnoDeEncargado } from '../repositories/domain/alumnoDeEncargado';
+import { DatosReporteEncargadosGrado } from './reportes/reportesAdministrativos/reportesEncargados/encargadosGrado/datosReporteEncargadosGrado';
 
 export interface EncargadoServiceInterface {
   crearEncargado(encargado: Encargado): Promise<number>;
@@ -9,4 +10,6 @@ export interface EncargadoServiceInterface {
   activarEncargado(id: number): Promise<void>;
   desactivarEncargado(id: number): Promise<void>;
   obtenerAlumnosDeEncargado(idEncargado: number): Promise<AlumnoDeEncargado[]>;
+  // idSeccion null = todas las secciones del grado.
+  generarDatosReporteEncargadosGrado(idGrado: number, idSeccion: number | null): Promise<DatosReporteEncargadosGrado>;
 }

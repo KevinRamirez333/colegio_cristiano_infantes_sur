@@ -2,9 +2,31 @@ import { EncargadoServiceInterface } from './interfaces/encargado.service.interf
 import { EncargadoRepository } from './repositories/encargado.repository';
 import { Encargado } from './repositories/domain/encargado';
 import { AlumnoDeEncargado } from './repositories/domain/alumnoDeEncargado';
+import { GradoRepository } from './repositories/grado.repository';
+import { SeccionRepository } from './repositories/seccion.repository';
+import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
+import {
+  DatosReporteEncargadosGrado,
+  EncargadoConAlumnosReporte,
+  TablaSeccionEncargadosReporte,
+} from './interfaces/reportes/reportesAdministrativos/reportesEncargados/encargadosGrado/datosReporteEncargadosGrado';
 
 export class EncargadoService implements EncargadoServiceInterface {
-  constructor(private encargadoRepository: EncargadoRepository) {}
+  constructor(
+    private encargadoRepository: EncargadoRepository,
+    private gradoRepository: GradoRepository,
+    private seccionRepository: SeccionRepository,
+    private cicloEscolarRepository: CicloEscolarRepository,
+  ) {}
+
+  private async obtenerCicloActivo() {
+    const ciclos = await this.cicloEscolarRepository.obtenerCiclos();
+    const cicloActivo = ciclos.find((ciclo) => ciclo.estado === 'activo');
+    if (!cicloActivo) {
+      throw new Error('No hay un ciclo escolar activo');
+    }
+    return cicloActivo;
+  }
 
   async crearEncargado(encargado: Encargado): Promise<number> {
     if (!encargado.nombre || !encargado.apellido) {
@@ -74,5 +96,84 @@ export class EncargadoService implements EncargadoServiceInterface {
       throw new Error('Encargado no encontrado');
     }
     return await this.encargadoRepository.obtenerAlumnosDeEncargado(idEncargado);
+  }
+
+  async generarDatosReporteEncargadosGrado(
+    idGrado: number,
+    idSeccion: number | null,
+  ): Promise<DatosReporteEncargadosGrado> {
+    if (!idGrado) {
+      throw new Error('El grado es requerido');
+    }
+    const grado = await this.gradoRepository.obtenerGradoPorId(idGrado);
+    if (!grado) {
+      throw new Error('Grado no encontrado');
+    }
+
+    let nombreSeccionPedida: string | null = null;
+    if (idSeccion !== null) {
+      const seccion = await this.seccionRepository.obtenerSeccionPorId(idSeccion);
+      if (!seccion) {
+        throw new Error('Sección no encontrada');
+      }
+      if (seccion.id_grado !== idGrado) {
+        throw new Error('La sección no pertenece al grado seleccionado');
+      }
+      nombreSeccionPedida = seccion.nombre;
+    }
+
+    const cicloActivo = await this.obtenerCicloActivo();
+    const filas = await this.encargadoRepository.obtenerEncargadosPorGradoYCiclo(
+      idGrado,
+      cicloActivo.id_ciclo as number,
+      idSeccion,
+    );
+
+    const porSeccion = new Map<string, { encargados: Map<number, EncargadoConAlumnosReporte>; sinEncargado: string[] }>();
+    for (const fila of filas) {
+      if (!porSeccion.has(fila.seccion)) {
+        porSeccion.set(fila.seccion, { encargados: new Map(), sinEncargado: [] });
+      }
+      const acumulador = porSeccion.get(fila.seccion)!;
+      const nombreAlumno = `${fila.alumno_nombre} ${fila.alumno_apellido}`;
+
+      if (fila.id_encargado === null) {
+        acumulador.sinEncargado.push(nombreAlumno);
+        continue;
+      }
+
+      if (!acumulador.encargados.has(fila.id_encargado)) {
+        acumulador.encargados.set(fila.id_encargado, {
+          nombreCompleto: `${fila.encargado_nombre} ${fila.encargado_apellido}`,
+          telefono: fila.telefono,
+          direccion: fila.direccion,
+          alumnos: [],
+        });
+      }
+      acumulador.encargados.get(fila.id_encargado)!.alumnos.push(nombreAlumno);
+    }
+
+    // Se pidió una sección puntual: aunque no tenga alumnos, igual se muestra su tabla
+    // (vacía) en vez de desaparecer del reporte.
+    if (nombreSeccionPedida !== null && !porSeccion.has(nombreSeccionPedida)) {
+      porSeccion.set(nombreSeccionPedida, { encargados: new Map(), sinEncargado: [] });
+    }
+
+    const tablas: TablaSeccionEncargadosReporte[] = Array.from(porSeccion.entries())
+      .sort(([seccionA], [seccionB]) => seccionA.localeCompare(seccionB))
+      .map(([seccion, acumulador]) => ({
+        seccion,
+        encargados: Array.from(acumulador.encargados.values()).sort((a, b) =>
+          a.nombreCompleto.localeCompare(b.nombreCompleto),
+        ),
+        alumnosSinEncargado: acumulador.sinEncargado.sort((a, b) => a.localeCompare(b)),
+      }));
+
+    return {
+      grado: grado.nombre as string,
+      anioCiclo: cicloActivo.anio as number,
+      todasLasSecciones: idSeccion === null,
+      tablas,
+    };
   }
 }

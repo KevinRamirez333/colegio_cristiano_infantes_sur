@@ -2425,3 +2425,30 @@ INSERT INTO rol_permiso (id_rol, id_permiso)
 SELECT r.id_rol, p.id_permiso FROM roles r
 JOIN permisos p ON p.codigo = 'RECEPCION.REPORTE_TURNOS'
 WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos (2026-09-18): módulo Encargados (reporte de encargados por grado/sección)
+-- ================================================
+-- Reporte PDF de Reportería > Reportes Administrativos (GET /encargados/reportes/
+-- contactos?idGrado=&idSeccion=&fechaGeneracion=): datos de contacto de los encargados
+-- (teléfono, dirección) y los alumnos que tienen a su cargo, filtrado por grado o
+-- sección puntual (switch "todas las secciones", calcado de 'Reporte-Alumnos' de
+-- Inscripciones). alumno_encargado es muchos a muchos (un encargado puede tener varios
+-- alumnos hermanos, un alumno puede tener varios encargados); el query hace LEFT JOIN
+-- desde inscripciones hacia alumno_encargado/encargados, así que un alumno sin ningún
+-- encargado activo vinculado no se descarta: aparece aparte como "sin encargado
+-- registrado" dentro de la tabla de su sección. La lógica vive en EncargadoRepository/
+-- EncargadoService (no en Inscripcion*) porque el reporte pertenece a la entidad
+-- Encargado, mismo criterio que 'Reporte-Colaboradores' de Empleados y 'Reporte-Turnos'
+-- de Recepcion; por eso EncargadoService ahora también inyecta GradoRepository/
+-- SeccionRepository/CicloEscolarRepository. Reutiliza el módulo 'Encargados' ya
+-- existente (con 'Ver'/'Crear'/'Editar'/'Activar'/'Desactivar'/'Gestionar-alumnos') y
+-- agrega la acción 'Reporte-Contactos'. Solo se otorga a ADMINISTRADOR por defecto.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('ENCARGADOS.REPORTE_CONTACTOS', 'Encargados', 'Reporte-Contactos', 'ReporteContactos_Encargados',
+ 'Permite generar el reporte PDF de encargados y sus alumnos a cargo, filtrado por grado o sección.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo = 'ENCARGADOS.REPORTE_CONTACTOS'
+WHERE r.nombre = 'ADMINISTRADOR';

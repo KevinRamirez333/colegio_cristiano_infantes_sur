@@ -1,4 +1,4 @@
-import { EncargadoRepository } from '../../encargado.repository';
+import { EncargadoGradoFila, EncargadoRepository } from '../../encargado.repository';
 import { Encargado } from '../../domain/encargado';
 import { AlumnoDeEncargado } from '../../domain/alumnoDeEncargado';
 import connector from '../../../../common/persistence/persistence.mysql';
@@ -62,6 +62,26 @@ export class EncargadoRepositoryMySQL implements EncargadoRepository {
       INNER JOIN alumnos al ON al.id_alumno = ae.id_alumno
       WHERE ae.id_encargado = ?`;
     const [rows]: any = await connector.query(query, [idEncargado]);
+    return rows;
+  }
+  async obtenerEncargadosPorGradoYCiclo(
+    idGrado: number,
+    idCiclo: number,
+    idSeccion: number | null,
+  ): Promise<EncargadoGradoFila[]> {
+    const condicionSeccion = idSeccion !== null ? 'AND i.id_seccion = ?' : '';
+    const query = `SELECT
+      a.id_alumno, a.nombre AS alumno_nombre, a.apellido AS alumno_apellido, s.nombre AS seccion,
+      e.id_encargado, e.nombre AS encargado_nombre, e.apellido AS encargado_apellido, e.telefono, e.direccion
+      FROM inscripciones i
+      INNER JOIN alumnos a ON i.id_alumno = a.id_alumno
+      INNER JOIN secciones s ON i.id_seccion = s.id_seccion
+      LEFT JOIN alumno_encargado ae ON ae.id_alumno = a.id_alumno AND ae.estado = 1
+      LEFT JOIN encargados e ON e.id_encargado = ae.id_encargado AND e.estado = 1
+      WHERE s.id_grado = ? AND i.id_ciclo = ? AND i.estado = 1 ${condicionSeccion}
+      ORDER BY s.nombre, e.apellido, e.nombre, a.nombre, a.apellido`;
+    const params = idSeccion !== null ? [idGrado, idCiclo, idSeccion] : [idGrado, idCiclo];
+    const [rows]: any = await connector.query(query, params);
     return rows;
   }
 }

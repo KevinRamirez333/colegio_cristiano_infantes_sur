@@ -2,10 +2,14 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { EncargadoServiceInterface } from '../services/interfaces/encargado.service.interface';
 import { Encargado } from '../services/repositories/domain/encargado';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { EncargadosGradoReporte } from '../services/reportes/reportesAdministrativos/reportesEncargados/encargadosGrado/encargadosGrado.reporte';
 
 @route('/encargados')
 export class EncargadoController {
-  constructor(private encargadoService: EncargadoServiceInterface) {}
+  constructor(
+    private encargadoService: EncargadoServiceInterface,
+    private encargadosGradoReporte: EncargadosGradoReporte,
+  ) {}
   // Sin permiso de módulo: alumnos y varias pantallas de pagos también consultan este
   // listado como referencia para sus combos de encargados.
   @GET()
@@ -96,6 +100,28 @@ export class EncargadoController {
       res.status(200).send(alumnos);
     } catch (error) {
       res.status(500).send('Error al obtener los alumnos del encargado');
+    }
+  }
+  @route('/reportes/contactos')
+  @GET()
+  @before(requierePermiso('encargados', 'reporte-contactos'))
+  public async generarReporteEncargadosGrado(req: any, res: any) {
+    try {
+      const idGrado = parseInt(req.query.idGrado);
+      const idSeccion = req.query.idSeccion ? parseInt(req.query.idSeccion) : null;
+      const { fechaGeneracion } = req.query;
+      const { doc, nombreArchivo } = await this.encargadosGradoReporte.generarReporte(
+        idGrado,
+        idSeccion,
+        String(fechaGeneracion),
+      );
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+      doc.pipe(res);
+      doc.end();
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
     }
   }
 }
