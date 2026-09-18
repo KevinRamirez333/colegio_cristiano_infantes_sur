@@ -1,9 +1,20 @@
 import { EmpleadoServiceInterface } from './interfaces/empleado.service.interface';
-import { EmpleadoRepository } from './repositories/empleado.repository';
+import { EmpleadoRepository, FilaEmpleadoParaReporte } from './repositories/empleado.repository';
+import { CargoRepository } from './repositories/cargo.repository';
+import { TipoEmpleadoRepository } from './repositories/tipoEmpleado.repository';
 import { Empleado } from './repositories/domain/empleado';
+import {
+  DatosReportePersonal,
+  FiltroReportePersonal,
+  TablaPersonalReporte,
+} from './interfaces/reportes/reportesAdministrativos/reportesPersonal/personal/datosReportePersonal';
 
 export class EmpleadoService implements EmpleadoServiceInterface {
-  constructor(private empleadoRepository: EmpleadoRepository) {}
+  constructor(
+    private empleadoRepository: EmpleadoRepository,
+    private cargoRepository: CargoRepository,
+    private tipoEmpleadoRepository: TipoEmpleadoRepository,
+  ) {}
 
   async crearEmpleado(empleado: Empleado): Promise<number> {
     if (
@@ -118,5 +129,76 @@ export class EmpleadoService implements EmpleadoServiceInterface {
       }
       throw error;
     }
+  }
+
+  private filasAEmpleados(filas: FilaEmpleadoParaReporte[]) {
+    return filas.map((fila) => ({
+      nombreCompleto: `${fila.nombre} ${fila.apellido}`,
+      cargo: fila.cargo,
+      tipo: fila.tipo,
+      telefono: fila.telefono,
+      fechaIngreso: fila.fecha_ingreso,
+      estado: fila.estado,
+    }));
+  }
+
+  async generarDatosReporte(filtro: FiltroReportePersonal): Promise<DatosReportePersonal> {
+    if (filtro.criterio === 'cargo') {
+      if (filtro.idCargo) {
+        const cargo = await this.cargoRepository.obtenerCargoPorId(filtro.idCargo);
+        if (!cargo) {
+          throw new Error('Cargo no encontrado');
+        }
+        const filas = await this.empleadoRepository.obtenerEmpleadosParaReporte({ idCargo: filtro.idCargo });
+        return {
+          criterio: 'cargo',
+          tablas: [{ titulo: `Cargo: ${cargo.nombre}`, empleados: this.filasAEmpleados(filas) }],
+        };
+      }
+
+      // Todos los cargos: solo se arma una tabla por cada cargo que realmente tenga
+      // personal asignado (si únicamente un cargo tiene empleados, sale una sola tabla
+      // en vez de una vacía por cada cargo sin personal).
+      const filas = await this.empleadoRepository.obtenerEmpleadosParaReporte({});
+      const mapaCargos = new Map<number, { nombre: string; filas: FilaEmpleadoParaReporte[] }>();
+      for (const fila of filas) {
+        if (!mapaCargos.has(fila.id_cargo)) {
+          mapaCargos.set(fila.id_cargo, { nombre: fila.cargo, filas: [] });
+        }
+        mapaCargos.get(fila.id_cargo)!.filas.push(fila);
+      }
+      const tablasCargo: TablaPersonalReporte[] = Array.from(mapaCargos.values())
+        .sort((a, b) => a.nombre.localeCompare(b.nombre))
+        .map((grupo) => ({ titulo: `Cargo: ${grupo.nombre}`, empleados: this.filasAEmpleados(grupo.filas) }));
+
+      return { criterio: 'cargo', tablas: tablasCargo };
+    }
+
+    if (filtro.idTipo) {
+      const tipo = await this.tipoEmpleadoRepository.obtenerTipoEmpleadoPorId(filtro.idTipo);
+      if (!tipo) {
+        throw new Error('Tipo de empleado no encontrado');
+      }
+      const filas = await this.empleadoRepository.obtenerEmpleadosParaReporte({ idTipo: filtro.idTipo });
+      return {
+        criterio: 'tipo_empleado',
+        tablas: [{ titulo: `Tipo de Empleado: ${tipo.nombre}`, empleados: this.filasAEmpleados(filas) }],
+      };
+    }
+
+    // Todos los tipos: mismo criterio que "todos los cargos" arriba.
+    const filas = await this.empleadoRepository.obtenerEmpleadosParaReporte({});
+    const mapaTipos = new Map<number, { nombre: string; filas: FilaEmpleadoParaReporte[] }>();
+    for (const fila of filas) {
+      if (!mapaTipos.has(fila.id_tipo)) {
+        mapaTipos.set(fila.id_tipo, { nombre: fila.tipo, filas: [] });
+      }
+      mapaTipos.get(fila.id_tipo)!.filas.push(fila);
+    }
+    const tablasTipo: TablaPersonalReporte[] = Array.from(mapaTipos.values())
+      .sort((a, b) => a.nombre.localeCompare(b.nombre))
+      .map((grupo) => ({ titulo: `Tipo de Empleado: ${grupo.nombre}`, empleados: this.filasAEmpleados(grupo.filas) }));
+
+    return { criterio: 'tipo_empleado', tablas: tablasTipo };
   }
 }

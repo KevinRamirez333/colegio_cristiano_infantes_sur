@@ -2384,3 +2384,24 @@ INSERT INTO rol_permiso (id_rol, id_permiso)
 SELECT r.id_rol, p.id_permiso FROM roles r
 JOIN permisos p ON p.codigo = 'ACTIVIDADES.REPORTE_PROGRAMADAS'
 WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos (2026-09-18): módulo Empleados (reporte de colaboradores)
+-- ================================================
+-- Primer reporte de Reportería > Reportes Administrativos (antes vacío/placeholder):
+-- listado de personal filtrado por Cargo o por Tipo de Empleado, con opción "todos"
+-- por cada criterio (GET /empleados/reportes/colaboradores?criterio=cargo|tipo_empleado&...).
+-- Cargo e id_tipo son columnas independientes de `empleados` (no una deriva de la otra),
+-- así que el reporte siempre muestra ambas columnas y solo cambia el criterio de
+-- filtrado/agrupación, a diferencia del selector Grado/Docente de Horarios que sí eran
+-- dimensiones excluyentes. Reutiliza el módulo 'Empleados' ya existente (con
+-- 'Ver'/'Crear'/'Editar'/'Activar'/'Desactivar') y agrega la acción
+-- 'Reporte-Colaboradores'. Solo se otorga a ADMINISTRADOR por defecto.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('EMPLEADOS.REPORTE_COLABORADORES', 'Empleados', 'Reporte-Colaboradores', 'ReporteColaboradores_Empleados',
+ 'Permite generar el reporte PDF de colaboradores filtrado por cargo o por tipo de empleado.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo = 'EMPLEADOS.REPORTE_COLABORADORES'
+WHERE r.nombre = 'ADMINISTRADOR';

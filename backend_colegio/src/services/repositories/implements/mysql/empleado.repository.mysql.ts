@@ -1,4 +1,4 @@
-import { EmpleadoRepository } from '../../empleado.repository';
+import { EmpleadoRepository, FiltroEmpleadosReporte, FilaEmpleadoParaReporte } from '../../empleado.repository';
 import { Empleado } from '../../domain/empleado';
 import connector from '../../../../common/persistence/persistence.mysql';
 
@@ -79,5 +79,29 @@ export class EmpleadoRepositoryMySQL implements EmpleadoRepository {
       id,
     ];
     await connector.query(query, values);
+  }
+  async obtenerEmpleadosParaReporte(filtro: FiltroEmpleadosReporte): Promise<FilaEmpleadoParaReporte[]> {
+    let query = `SELECT e.id_cargo, e.id_tipo, e.nombre, e.apellido, e.telefono, e.fecha_ingreso,
+      CASE WHEN e.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
+      t.nombre AS tipo, c.nombre AS cargo
+      FROM empleados e
+      INNER JOIN tipos_empleado t ON e.id_tipo = t.id_tipo
+      INNER JOIN cargos c ON e.id_cargo = c.id_cargo`;
+    const condiciones: string[] = [];
+    const params: any[] = [];
+    if (filtro.idCargo) {
+      condiciones.push('e.id_cargo = ?');
+      params.push(filtro.idCargo);
+    }
+    if (filtro.idTipo) {
+      condiciones.push('e.id_tipo = ?');
+      params.push(filtro.idTipo);
+    }
+    if (condiciones.length > 0) {
+      query += ' WHERE ' + condiciones.join(' AND ');
+    }
+    query += ' ORDER BY c.nombre, t.nombre, e.nombre, e.apellido';
+    const [rows]: any = await connector.query(query, params);
+    return rows;
   }
 }

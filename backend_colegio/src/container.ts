@@ -11,6 +11,7 @@ import { PermisoRepositoryMySQL } from './services/repositories/implements/mysql
 import { PermisoService } from './services/permiso.service';
 import { EmpleadoRepositoryMySQL } from './services/repositories/implements/mysql/empleado.repository.mysql';
 import { EmpleadoService } from './services/empleado.service';
+import { PersonalReporte } from './services/reportes/reportesAdministrativos/reportesPersonal/personal/personal.reporte';
 import { TipoEmpleadoRepositoryMySQL } from './services/repositories/implements/mysql/tipoEmpleado.repository.mysql';
 import { TipoEmpleadoService } from './services/tipoEmpleado.service';
 import { CargoRepositoryMySQL } from './services/repositories/implements/mysql/cargo.repository.mysql';
@@ -144,6 +145,7 @@ export default (app: express.Application) => {
     rolService: asClass(RolService).scoped(),
     permisoService: asClass(PermisoService).scoped(),
     empleadoService: asClass(EmpleadoService).scoped(),
+    personalReporte: asClass(PersonalReporte).scoped(),
     tipoEmpleadoService: asClass(TipoEmpleadoService).scoped(),
     cargoService: asClass(CargoService).scoped(),
     catedraticoService: asClass(CatedraticoService).scoped(),

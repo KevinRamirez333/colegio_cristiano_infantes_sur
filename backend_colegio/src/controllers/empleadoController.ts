@@ -2,10 +2,14 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { EmpleadoServiceInterface } from '../services/interfaces/empleado.service.interface';
 import { Empleado } from '../services/repositories/domain/empleado';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { PersonalReporte } from '../services/reportes/reportesAdministrativos/reportesPersonal/personal/personal.reporte';
 
 @route('/empleados')
 export class EmpleadoController {
-  constructor(private empleadoService: EmpleadoServiceInterface) {}
+  constructor(
+    private empleadoService: EmpleadoServiceInterface,
+    private personalReporte: PersonalReporte,
+  ) {}
   // Sin permiso de módulo: adelantos, entrega-documentos y usuarios también consultan
   // este listado como referencia para sus combos de empleados.
   @GET()
@@ -118,6 +122,29 @@ export class EmpleadoController {
       }
     } catch (error) {
       res.status(500).send('Error al actualizar el estado del empleado');
+    }
+  }
+
+  @route('/reportes/colaboradores')
+  @GET()
+  @before(requierePermiso('empleados', 'reporte-colaboradores'))
+  public async generarReportePersonal(req: any, res: any) {
+    try {
+      const criterio = req.query.criterio === 'tipo_empleado' ? 'tipo_empleado' : 'cargo';
+      const idCargo = req.query.idCargo ? parseInt(req.query.idCargo) : null;
+      const idTipo = req.query.idTipo ? parseInt(req.query.idTipo) : null;
+      const { fechaGeneracion } = req.query;
+      const { doc, nombreArchivo } = await this.personalReporte.generarReporte(
+        { criterio, idCargo, idTipo },
+        String(fechaGeneracion),
+      );
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+      doc.pipe(res);
+      doc.end();
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
     }
   }
 }

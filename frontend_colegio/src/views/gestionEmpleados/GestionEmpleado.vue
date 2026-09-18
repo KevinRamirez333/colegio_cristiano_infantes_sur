@@ -10,8 +10,17 @@ import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearEmpleado from './CrearEmpleado.vue';
 import EditarEmpleado from './EditarEmpleado.vue';
 import DetalleEmpleado from './DetalleEmpleado.vue';
-import type { DatosEdicionEmpleado, DatosNuevoEmpleado, Empleado, TipoEmpleadoDisponible } from './tipos';
+import ModalReporteColaboradores from './ModalReporteColaboradores.vue';
+import type {
+  CargoDisponible,
+  DatosEdicionEmpleado,
+  DatosNuevoEmpleado,
+  Empleado,
+  FiltrosReporteColaboradores,
+  TipoEmpleadoDisponible,
+} from './tipos';
 import { abrirModal } from '@/utils/modal';
+import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob, sanearParteNombreArchivo } from '@/utils/descargaBlob';
 
 const empleados = ref<Empleado[]>([]);
 const cargando = ref(false);
@@ -41,11 +50,24 @@ async function cargarTiposDisponibles() {
   }
 }
 
+const cargosDisponibles = ref<CargoDisponible[]>([]);
+async function cargarCargosDisponibles() {
+  try {
+    const response = await api.get('/cargos');
+    cargosDisponibles.value = (response.data as CargoDisponible[]).filter((c) => c.estado === 'activo');
+  } catch (err) {
+    // El selector de cargo del reporte simplemente queda vacío; no bloquea el resto de la pantalla.
+  }
+}
+
 onMounted(() => {
   if (permisosService.puede('empleados', 'ver')) {
     cargarEmpleados();
   }
   cargarTiposDisponibles();
+  if (permisosService.puede('empleados', 'reporte-colaboradores')) {
+    cargarCargosDisponibles();
+  }
 });
 
 const busqueda = ref('');
@@ -149,6 +171,54 @@ async function onEditarEmpleado(datos: DatosEdicionEmpleado) {
   }
 }
 
+const refModalReporteColaboradores = ref<InstanceType<typeof ModalReporteColaboradores> | null>(null);
+const generandoReporte = ref(false);
+const errorReporte = ref<string | null>(null);
+
+// El backend arma un nombre descriptivo, pero el navegador no puede leer el header
+// Content-Disposition en este proyecto (CORS no lo expone, ver ModalReporteHorario /
+// GestionHorario.vue), así que este es el nombre de respaldo real que se termina
+// usando, calculado con los mismos catálogos que ya carga esta pantalla.
+function nombreArchivoDefectoColaboradores(filtros: FiltrosReporteColaboradores): string {
+  if (filtros.criterio === 'cargo') {
+    if (filtros.idCargo === null) return 'colaboradores-por-cargo-todos.pdf';
+    const cargo = cargosDisponibles.value.find((c) => c.id_cargo === filtros.idCargo);
+    return `colaboradores-cargo-${sanearParteNombreArchivo((cargo?.nombre ?? 'cargo').toLowerCase())}.pdf`;
+  }
+  if (filtros.idTipo === null) return 'colaboradores-por-tipo-todos.pdf';
+  const tipo = tiposDisponibles.value.find((t) => t.id_tipo === filtros.idTipo);
+  return `colaboradores-tipo-${sanearParteNombreArchivo((tipo?.nombre ?? 'tipo').toLowerCase())}.pdf`;
+}
+
+async function generarReporteColaboradores(filtros: FiltrosReporteColaboradores) {
+  errorReporte.value = null;
+  generandoReporte.value = true;
+
+  try {
+    const fechaGeneracion = new Date().toLocaleString();
+
+    const response = await api.get('/empleados/reportes/colaboradores', {
+      params: {
+        criterio: filtros.criterio,
+        idCargo: filtros.idCargo ?? undefined,
+        idTipo: filtros.idTipo ?? undefined,
+        fechaGeneracion,
+      },
+      responseType: 'blob',
+    });
+
+    const nombreArchivo =
+      extraerNombreArchivo(response.headers['content-disposition']) ?? nombreArchivoDefectoColaboradores(filtros);
+
+    descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
+    refModalReporteColaboradores.value?.cerrar();
+  } catch (err) {
+    errorReporte.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
+  } finally {
+    generandoReporte.value = false;
+  }
+}
+
 async function alternarEstadoEmpleado(empleado: Empleado) {
   idCambiandoEstado.value = empleado.id_empleado;
   error.value = '';
@@ -185,14 +255,24 @@ async function alternarEstadoEmpleado(empleado: Empleado) {
             <option value="inactivo">Inactivos</option>
           </select>
         </div>
-        <button
-          v-if="permisosService.puede('empleados', 'crear')"
-          type="button"
-          class="btn btn-primary"
-          @click="abrirCreacion"
-        >
-          <i class="bi bi-plus-lg me-1"></i>Nuevo Empleado
-        </button>
+        <div class="d-flex gap-2">
+          <button
+            v-if="permisosService.puede('empleados', 'reporte-colaboradores')"
+            type="button"
+            class="btn btn-outline-primary"
+            @click="abrirModal('modalReporteColaboradores')"
+          >
+            <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte
+          </button>
+          <button
+            v-if="permisosService.puede('empleados', 'crear')"
+            type="button"
+            class="btn btn-primary"
+            @click="abrirCreacion"
+          >
+            <i class="bi bi-plus-lg me-1"></i>Nuevo Empleado
+          </button>
+        </div>
       </div>
 
       <AvisoError :mensaje="error" variante="pagina" />
@@ -300,6 +380,15 @@ async function alternarEstadoEmpleado(empleado: Empleado) {
     />
 
     <DetalleEmpleado :empleado="empleadoSeleccionado" />
+
+    <ModalReporteColaboradores
+      ref="refModalReporteColaboradores"
+      :cargos-catalogo="cargosDisponibles"
+      :tipos-catalogo="tiposDisponibles"
+      :guardando="generandoReporte"
+      :error="errorReporte"
+      @generar="generarReporteColaboradores"
+    />
   </div>
 </template>
 

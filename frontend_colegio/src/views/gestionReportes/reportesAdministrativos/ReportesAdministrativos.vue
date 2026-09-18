@@ -1,7 +1,10 @@
 <script setup lang="ts">
-// Aún no hay reportes administrativos definidos. Cuando se agregue el primero,
-// seguir el mismo patrón que reportesFinancieros: una subcarpeta por reporte con
-// su propia tarjeta autocontenida, importada aquí desde este archivo orquestador.
+// Página orquestadora: solo pinta el encabezado y la lista de tarjetas de reporte.
+// Cada tarjeta vive en su propia carpeta (ver reportesPersonal/) y decide por sí misma
+// su permiso, sus datos y el modal que abre. Para agregar un reporte administrativo
+// nuevo solo hace falta crear su carpeta e importarlo aquí, mismo patrón que
+// reportesAcademicos/ReportesAcademicos.vue.
+import ReporteColaboradores from './reportesPersonal/ReporteColaboradores.vue';
 </script>
 
 <template>
@@ -12,7 +15,9 @@
         <p class="text-secondary mb-0">Generación de reportes del área administrativa del colegio.</p>
       </div>
 
-      <div class="alert alert-secondary">Todavía no hay reportes administrativos disponibles.</div>
+      <div class="d-flex flex-column gap-3">
+        <ReporteColaboradores />
+      </div>
     </div>
   </div>
 </template>

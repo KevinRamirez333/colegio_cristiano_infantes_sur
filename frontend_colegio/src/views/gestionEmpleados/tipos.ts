@@ -58,3 +58,12 @@ export interface DatosEdicionEmpleado {
   fecha_ingreso: string;
   salario_base: number | null;
 }
+
+/** Filtros que arma el modal de reporte para GET /empleados/reportes/colaboradores.
+ *  criterio 'cargo': idCargo null = todos los cargos. criterio 'tipo_empleado': idTipo
+ *  null = todos los tipos. */
+export interface FiltrosReporteColaboradores {
+  criterio: 'cargo' | 'tipo_empleado';
+  idCargo: number | null;
+  idTipo: number | null;
+}

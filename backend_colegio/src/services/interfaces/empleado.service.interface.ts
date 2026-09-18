@@ -1,4 +1,5 @@
 import { Empleado } from '../repositories/domain/empleado';
+import { DatosReportePersonal, FiltroReportePersonal } from './reportes/reportesAdministrativos/reportesPersonal/personal/datosReportePersonal';
 
 export interface EmpleadoServiceInterface {
   crearEmpleado(empleado: Empleado): Promise<number>;
@@ -7,4 +8,5 @@ export interface EmpleadoServiceInterface {
   desactivarEmpleado(id: number): Promise<void>;
   activarEmpleado(id: number): Promise<void>;
   actualizarEmpleado(id: number, empleado: Empleado): Promise<void>;
+  generarDatosReporte(filtro: FiltroReportePersonal): Promise<DatosReportePersonal>;
 }
