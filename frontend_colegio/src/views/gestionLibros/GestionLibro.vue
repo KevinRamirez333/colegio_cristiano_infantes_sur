@@ -23,6 +23,7 @@ import type {
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { fechaHoraLocalAhora } from '@/utils/fechaLocal';
+import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 
 const libros = ref<Libro[]>([]);
 const cargando = ref(false);
@@ -83,6 +84,31 @@ const cargandoGradosDelLibro = ref(false);
 const guardandoGradoDelLibro = ref(false);
 const errorGradosDelLibro = ref<string | null>(null);
 const idDesactivandoGradoDelLibro = ref<number | null>(null);
+
+const generandoReporteInventario = ref(false);
+
+async function generarReporteInventario() {
+  error.value = '';
+  generandoReporteInventario.value = true;
+
+  try {
+    const fechaGeneracion = new Date().toLocaleString();
+
+    const response = await api.get('/libros/reportes/inventario', {
+      params: { fechaGeneracion },
+      responseType: 'blob',
+    });
+
+    const nombreArchivo =
+      extraerNombreArchivo(response.headers['content-disposition']) ?? 'reporte-inventario-libros.pdf';
+
+    descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
+  } catch (err) {
+    error.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
+  } finally {
+    generandoReporteInventario.value = false;
+  }
+}
 
 const librosFiltrados = computed(() =>
   libros.value.filter((l) => {
@@ -267,14 +293,32 @@ async function abrirHistorialPrecio(libro: Libro) {
             <option value="inactivo">Inactivos</option>
           </select>
         </div>
-        <button
-          v-if="permisosService.puede('libros', 'crear')"
-          type="button"
-          class="btn btn-primary"
-          @click="abrirCreacion"
-        >
-          <i class="bi bi-plus-lg me-1"></i>Nuevo Libro
-        </button>
+        <div class="d-flex flex-wrap gap-2">
+          <button
+            v-if="permisosService.puede('libros', 'reporte-inventario')"
+            type="button"
+            class="btn btn-outline-primary"
+            :disabled="generandoReporteInventario"
+            @click="generarReporteInventario"
+          >
+            <span
+              v-if="generandoReporteInventario"
+              class="spinner-border spinner-border-sm me-1"
+              role="status"
+              aria-hidden="true"
+            ></span>
+            <i v-else class="bi bi-file-earmark-pdf me-1"></i>
+            {{ generandoReporteInventario ? 'Generando…' : 'Generar Reporte' }}
+          </button>
+          <button
+            v-if="permisosService.puede('libros', 'crear')"
+            type="button"
+            class="btn btn-primary"
+            @click="abrirCreacion"
+          >
+            <i class="bi bi-plus-lg me-1"></i>Nuevo Libro
+          </button>
+        </div>
       </div>
 
       <AvisoError :mensaje="error" variante="pagina" />

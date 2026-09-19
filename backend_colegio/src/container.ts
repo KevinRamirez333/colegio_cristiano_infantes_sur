@@ -36,6 +36,7 @@ import { MateriaService } from './services/materia.service';
 import { MateriasDisponiblesReporte } from './services/reportes/reportesAcademicos/reportesMateriasDisponibles/materiasDisponibles/materiasDisponibles.reporte';
 import { LibroRepositoryMySQL } from './services/repositories/implements/mysql/libro.repository.mysql';
 import { LibroService } from './services/libro.service';
+import { InventarioLibrosReporte } from './services/reportes/reportesAdministrativos/reportesLibros/inventarioLibros/inventarioLibros.reporte';
 import { SuspensionRepositoryMySQL } from './services/repositories/implements/mysql/suspension.repository.mysql';
 import { SuspensionService } from './services/suspension.service';
 import { SuspensionesPeriodoReporte } from './services/reportes/reportesAcademicos/reportesSuspensiones/suspensionesPeriodo/suspensionesPeriodo.reporte';
@@ -66,6 +67,7 @@ import { HorarioService } from './services/horario.service';
 import { HorariosReporte } from './services/reportes/reportesAcademicos/reportesHorarios/horarios/horarios.reporte';
 import { PaqueteRepositoryMySQL } from './services/repositories/implements/mysql/paquete.repository.mysql';
 import { PaqueteService } from './services/paquete.service';
+import { CatalogoPaquetesReporte } from './services/reportes/reportesAdministrativos/reportesPaquetes/catalogoPaquetes/catalogoPaquetes.reporte';
 import { InscripcionRepositoryMySQL } from './services/repositories/implements/mysql/inscripcion.repository.mysql';
 import { InscripcionService } from './services/inscripcion.service';
 import { AlumnosInscritosReporte } from './services/reportes/reportesAcademicos/reportesInscripciones/alumnosInscritos/alumnosInscritos.reporte';
@@ -162,6 +164,7 @@ export default (app: express.Application) => {
     materiaService: asClass(MateriaService).scoped(),
     materiasDisponiblesReporte: asClass(MateriasDisponiblesReporte).scoped(),
     libroService: asClass(LibroService).scoped(),
+    inventarioLibrosReporte: asClass(InventarioLibrosReporte).scoped(),
     suspensionService: asClass(SuspensionService).scoped(),
     suspensionesPeriodoReporte: asClass(SuspensionesPeriodoReporte).scoped(),
     tipoDocumentoService: asClass(TipoDocumentoService).scoped(),
@@ -180,6 +183,7 @@ export default (app: express.Application) => {
     horarioService: asClass(HorarioService).scoped(),
     horariosReporte: asClass(HorariosReporte).scoped(),
     paqueteService: asClass(PaqueteService).scoped(),
+    catalogoPaquetesReporte: asClass(CatalogoPaquetesReporte).scoped(),
     inscripcionService: asClass(InscripcionService).scoped(),
     alumnosInscritosReporte: asClass(AlumnosInscritosReporte).scoped(),
     calificacionService: asClass(CalificacionService).scoped(),

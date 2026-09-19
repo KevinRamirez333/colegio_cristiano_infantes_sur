@@ -3,6 +3,10 @@ import { PaqueteRepository } from './repositories/paquete.repository';
 import { LibroRepository } from './repositories/libro.repository';
 import { Paquete } from './repositories/domain/paquete';
 import { PaqueteLibro } from './repositories/domain/paqueteLibro';
+import {
+  DatosReporteCatalogoPaquetes,
+  TablaCatalogoPaquete,
+} from './interfaces/reportes/reportesAdministrativos/reportesPaquetes/catalogoPaquetes/datosReporteCatalogoPaquetes';
 
 export class PaqueteService implements PaqueteServiceInterface {
   constructor(
@@ -113,5 +117,29 @@ export class PaqueteService implements PaqueteServiceInterface {
       throw new Error('Paquete no encontrado');
     }
     await this.paqueteRepository.desactivarLibroDePaquete(idPaquete, idLibro);
+  }
+  async generarDatosReporteCatalogoPaquetes(): Promise<DatosReporteCatalogoPaquetes> {
+    const filas = await this.paqueteRepository.obtenerContenidoParaReporte();
+
+    const mapaPaquetes = new Map<number, TablaCatalogoPaquete>();
+    for (const fila of filas) {
+      if (!mapaPaquetes.has(fila.id_paquete)) {
+        mapaPaquetes.set(fila.id_paquete, {
+          paquete: fila.paquete,
+          grado: fila.grado,
+          estadoPaquete: fila.estado_paquete,
+          libros: [],
+        });
+      }
+      if (fila.id_libro) {
+        mapaPaquetes.get(fila.id_paquete)!.libros.push({
+          nombre: fila.libro as string,
+          monto: Number(fila.monto),
+          estado: fila.estado_libro as 'activo' | 'inactivo',
+        });
+      }
+    }
+
+    return { tablas: Array.from(mapaPaquetes.values()) };
   }
 }

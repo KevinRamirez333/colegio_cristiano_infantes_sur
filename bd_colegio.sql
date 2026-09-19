@@ -2452,3 +2452,42 @@ INSERT INTO rol_permiso (id_rol, id_permiso)
 SELECT r.id_rol, p.id_permiso FROM roles r
 JOIN permisos p ON p.codigo = 'ENCARGADOS.REPORTE_CONTACTOS'
 WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos (2026-09-18): módulo Libros (reporte de inventario)
+-- ================================================
+-- Reporte PDF expuesto en Gestión de Libros y en Reportería > Reportes
+-- Administrativos (GET /libros/reportes/inventario?fechaGeneracion=). Listado
+-- completo sin filtros de fecha ni de otro tipo (el mismo listado de
+-- LibroService.obtenerLibros()), con nombre/descripción/precio/existencias/estado de
+-- cada libro y un resumen de totales (libros registrados, existencias, valor del
+-- inventario). Reutiliza el módulo 'Libros' ya existente (con
+-- 'Ver'/'Crear'/'Editar'/'Activar'/'Desactivar'/'Gestionar-grados') y agrega la acción
+-- 'Reporte-Inventario'. Solo se otorga a ADMINISTRADOR por defecto.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('LIBROS.REPORTE_INVENTARIO', 'Libros', 'Reporte-Inventario', 'ReporteInventario_Libros',
+ 'Permite generar el reporte PDF del listado completo de libros registrados, con existencias y precio.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo = 'LIBROS.REPORTE_INVENTARIO'
+WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos (2026-09-18): módulo Paquetes (reporte de catálogo)
+-- ================================================
+-- Reporte PDF expuesto en Gestión de Paquetes y en Reportería > Reportes
+-- Administrativos (GET /paquetes/reportes/catalogo?fechaGeneracion=). Listado
+-- completo de paquetes (activos e inactivos) sin filtros de fecha, con el contenido de
+-- libros de cada uno (una tabla por paquete, igual criterio que
+-- reportesMateriasDisponibles). Reutiliza el módulo 'Paquetes' ya existente (con
+-- 'Ver'/'Crear'/'Editar'/'Activar'/'Desactivar'/'Gestionar-libros') y agrega la acción
+-- 'Reporte-Catalogo'. Solo se otorga a ADMINISTRADOR por defecto.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('PAQUETES.REPORTE_CATALOGO', 'Paquetes', 'Reporte-Catalogo', 'ReporteCatalogo_Paquetes',
+ 'Permite generar el reporte PDF del contenido de libros incluidos en cada paquete.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo = 'PAQUETES.REPORTE_CATALOGO'
+WHERE r.nombre = 'ADMINISTRADOR';

@@ -1,6 +1,7 @@
 import { PaqueteRepository } from '../../paquete.repository';
 import { Paquete } from '../../domain/paquete';
 import { PaqueteLibro } from '../../domain/paqueteLibro';
+import { FilaContenidoPaquete } from '../../../interfaces/reportes/reportesAdministrativos/reportesPaquetes/catalogoPaquetes/datosReporteCatalogoPaquetes';
 import connector from '../../../../common/persistence/persistence.mysql';
 
 export class PaqueteRepositoryMySQL implements PaqueteRepository {
@@ -86,5 +87,21 @@ export class PaqueteRepositoryMySQL implements PaqueteRepository {
   async desactivarLibroDePaquete(idPaquete: number, idLibro: number): Promise<void> {
     const query = 'update paquete_libros set estado = 0 where id_paquete = ? and id_libro = ?';
     await connector.query(query, [idPaquete, idLibro]);
+  }
+  // LEFT JOIN hacia paquete_libros/libros: un paquete sin ningún libro vinculado igual
+  // aparece (con id_libro/libro/monto/estado_libro en null), mismo criterio que un grado
+  // sin materias en reportesMateriasDisponibles.
+  async obtenerContenidoParaReporte(): Promise<FilaContenidoPaquete[]> {
+    const query = `SELECT p.id_paquete, p.nombre AS paquete, g.nombre AS grado,
+      CASE WHEN p.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado_paquete,
+      l.id_libro, l.nombre AS libro, l.monto,
+      CASE WHEN pl.id_paquete IS NULL THEN NULL WHEN pl.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado_libro
+      FROM paquetes p
+      INNER JOIN grados g ON p.id_grado = g.id_grado
+      LEFT JOIN paquete_libros pl ON pl.id_paquete = p.id_paquete
+      LEFT JOIN libros l ON l.id_libro = pl.id_libro
+      ORDER BY p.nombre, l.nombre`;
+    const [rows]: any = await connector.query(query);
+    return rows;
   }
 }

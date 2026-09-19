@@ -21,6 +21,7 @@ import type {
   DatosDesactivarLibro,
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
+import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 
 const paquetes = ref<Paquete[]>([]);
 const cargando = ref(false);
@@ -71,6 +72,31 @@ const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
+
+const generandoReporteCatalogo = ref(false);
+
+async function generarReporteCatalogo() {
+  error.value = '';
+  generandoReporteCatalogo.value = true;
+
+  try {
+    const fechaGeneracion = new Date().toLocaleString();
+
+    const response = await api.get('/paquetes/reportes/catalogo', {
+      params: { fechaGeneracion },
+      responseType: 'blob',
+    });
+
+    const nombreArchivo =
+      extraerNombreArchivo(response.headers['content-disposition']) ?? 'reporte-catalogo-paquetes.pdf';
+
+    descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
+  } catch (err) {
+    error.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
+  } finally {
+    generandoReporteCatalogo.value = false;
+  }
+}
 
 const paquetesFiltrados = computed(() =>
   paquetes.value.filter((p) => {
@@ -247,14 +273,32 @@ async function onDesactivarLibro(datos: DatosDesactivarLibro) {
             <option value="inactivo">Inactivos</option>
           </select>
         </div>
-        <button
-          v-if="permisosService.puede('paquetes', 'crear')"
-          type="button"
-          class="btn btn-primary"
-          @click="abrirCreacion"
-        >
-          <i class="bi bi-plus-lg me-1"></i>Nuevo Paquete
-        </button>
+        <div class="d-flex flex-wrap gap-2">
+          <button
+            v-if="permisosService.puede('paquetes', 'reporte-catalogo')"
+            type="button"
+            class="btn btn-outline-primary"
+            :disabled="generandoReporteCatalogo"
+            @click="generarReporteCatalogo"
+          >
+            <span
+              v-if="generandoReporteCatalogo"
+              class="spinner-border spinner-border-sm me-1"
+              role="status"
+              aria-hidden="true"
+            ></span>
+            <i v-else class="bi bi-file-earmark-pdf me-1"></i>
+            {{ generandoReporteCatalogo ? 'Generando…' : 'Generar Reporte' }}
+          </button>
+          <button
+            v-if="permisosService.puede('paquetes', 'crear')"
+            type="button"
+            class="btn btn-primary"
+            @click="abrirCreacion"
+          >
+            <i class="bi bi-plus-lg me-1"></i>Nuevo Paquete
+          </button>
+        </div>
       </div>
 
       <AvisoError :mensaje="error" variante="pagina" />

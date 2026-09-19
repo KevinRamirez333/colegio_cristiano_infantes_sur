@@ -1,5 +1,6 @@
 import { Paquete } from '../repositories/domain/paquete';
 import { PaqueteLibro } from '../repositories/domain/paqueteLibro';
+import { DatosReporteCatalogoPaquetes } from './reportes/reportesAdministrativos/reportesPaquetes/catalogoPaquetes/datosReporteCatalogoPaquetes';
 
 export interface PaqueteServiceInterface {
   crearPaquete(paquete: Paquete): Promise<number>;
@@ -11,4 +12,5 @@ export interface PaqueteServiceInterface {
   obtenerLibrosDePaquete(idPaquete: number): Promise<PaqueteLibro[]>;
   asignarLibroAPaquete(idPaquete: number, idLibro: number): Promise<void>;
   desactivarLibroDePaquete(idPaquete: number, idLibro: number): Promise<void>;
+  generarDatosReporteCatalogoPaquetes(): Promise<DatosReporteCatalogoPaquetes>;
 }

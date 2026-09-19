@@ -2,10 +2,14 @@ import { GET, PATCH, POST, PUT, before, route } from 'awilix-express';
 import { LibroServiceInterface } from '../services/interfaces/libro.service.interface';
 import { Libro } from '../services/repositories/domain/libro';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { InventarioLibrosReporte } from '../services/reportes/reportesAdministrativos/reportesLibros/inventarioLibros/inventarioLibros.reporte';
 
 @route('/libros')
 export class LibroController {
-  constructor(private libroService: LibroServiceInterface) {}
+  constructor(
+    private libroService: LibroServiceInterface,
+    private inventarioLibrosReporte: InventarioLibrosReporte,
+  ) {}
   // Sin permiso de módulo: grados y pago-libros también consultan este listado.
   @GET()
   public async obtenerLibros(req: any, res: any) {
@@ -131,6 +135,22 @@ export class LibroController {
       res.status(200).send(historial);
     } catch (error) {
       res.status(500).send({ message: 'Error al obtener el historial del libro' });
+    }
+  }
+  @route('/reportes/inventario')
+  @GET()
+  @before(requierePermiso('libros', 'reporte-inventario'))
+  public async generarReporteInventario(req: any, res: any) {
+    try {
+      const { fechaGeneracion } = req.query;
+      const { doc, nombreArchivo } = await this.inventarioLibrosReporte.generarReporte(String(fechaGeneracion));
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+      doc.pipe(res);
+      doc.end();
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
     }
   }
 }

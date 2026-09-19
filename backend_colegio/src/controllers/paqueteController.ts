@@ -2,10 +2,14 @@ import { GET, PATCH, POST, PUT, before, route } from 'awilix-express';
 import { PaqueteServiceInterface } from '../services/interfaces/paquete.service.interface';
 import { Paquete } from '../services/repositories/domain/paquete';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { CatalogoPaquetesReporte } from '../services/reportes/reportesAdministrativos/reportesPaquetes/catalogoPaquetes/catalogoPaquetes.reporte';
 
 @route('/paquetes')
 export class PaqueteController {
-  constructor(private paqueteService: PaqueteServiceInterface) {}
+  constructor(
+    private paqueteService: PaqueteServiceInterface,
+    private catalogoPaquetesReporte: CatalogoPaquetesReporte,
+  ) {}
   // Sin permiso de módulo: pago-libros también consulta este listado.
   @GET()
   public async obtenerPaquetes(req: any, res: any) {
@@ -113,6 +117,22 @@ export class PaqueteController {
       res.status(200).send({ message: 'Libro desactivado correctamente del paquete' });
     } catch (error) {
       res.status(500).send('Error al desactivar el libro del paquete');
+    }
+  }
+  @route('/reportes/catalogo')
+  @GET()
+  @before(requierePermiso('paquetes', 'reporte-catalogo'))
+  public async generarReporteCatalogo(req: any, res: any) {
+    try {
+      const { fechaGeneracion } = req.query;
+      const { doc, nombreArchivo } = await this.catalogoPaquetesReporte.generarReporte(String(fechaGeneracion));
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+      doc.pipe(res);
+      doc.end();
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
     }
   }
 }
