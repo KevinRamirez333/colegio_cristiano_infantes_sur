@@ -90,7 +90,7 @@ defineExpose({ cerrar });
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Materia</label>
       <p class="form-control-plaintext fw-semibold text-dark mb-0">
-        {{ horario?.catedratico }} — {{ horario?.materia ? capitalizarTexto(horario.materia) : '' }} ({{ horario?.grado }} {{ horario?.seccion }})
+        {{ horario?.catedratico }} — {{ horario?.materia ? capitalizarTexto(horario.materia) : '' }} ({{ horario?.grado ? capitalizarTexto(horario.grado) : '' }} {{ horario?.seccion }})
       </p>
     </div>
 

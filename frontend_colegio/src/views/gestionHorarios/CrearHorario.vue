@@ -144,7 +144,7 @@ defineExpose({ cerrar });
           {{ idCatedraticoElegido ? 'Selecciona una materia…' : 'Primero selecciona un catedrático…' }}
         </option>
         <option v-for="asignacion in asignacionesDelCatedratico" :key="asignacion.id_asignacion" :value="asignacion.id_asignacion">
-          {{ capitalizarTexto(asignacion.materia) }} — {{ asignacion.grado }} {{ asignacion.seccion }}
+          {{ capitalizarTexto(asignacion.materia) }} — {{ capitalizarTexto(asignacion.grado) }} {{ asignacion.seccion }}
         </option>
       </select>
     </div>
