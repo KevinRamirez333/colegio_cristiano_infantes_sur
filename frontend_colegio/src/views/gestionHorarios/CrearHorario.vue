@@ -4,6 +4,7 @@ import ModalBase from '@/components/modales/ModalBase.vue';
 import type { AsignacionParaHorario, DatosNuevoHorario } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
+import { capitalizarTexto } from '@/utils/capitalizarTexto';
 
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
 
@@ -137,13 +138,13 @@ defineExpose({ cerrar });
     </div>
 
     <div class="mb-3">
-      <label class="etiqueta-campo form-label">Cátedra <span class="text-danger">*</span></label>
+      <label class="etiqueta-campo form-label">Materia <span class="text-danger">*</span></label>
       <select v-model="form.idAsignacion" class="form-select" :disabled="!idCatedraticoElegido">
         <option :value="null" disabled>
-          {{ idCatedraticoElegido ? 'Selecciona una cátedra…' : 'Primero selecciona un catedrático…' }}
+          {{ idCatedraticoElegido ? 'Selecciona una materia…' : 'Primero selecciona un catedrático…' }}
         </option>
         <option v-for="asignacion in asignacionesDelCatedratico" :key="asignacion.id_asignacion" :value="asignacion.id_asignacion">
-          {{ asignacion.materia }} — {{ asignacion.grado }} {{ asignacion.seccion }}
+          {{ capitalizarTexto(asignacion.materia) }} — {{ asignacion.grado }} {{ asignacion.seccion }}
         </option>
       </select>
     </div>

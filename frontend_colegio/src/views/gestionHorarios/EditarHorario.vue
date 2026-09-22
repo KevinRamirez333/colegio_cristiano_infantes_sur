@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { DatosEdicionHorario, Horario } from './tipos';
 import { cerrarModal } from '@/utils/modal';
+import { capitalizarTexto } from '@/utils/capitalizarTexto';
 
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
 
@@ -87,9 +88,9 @@ defineExpose({ cerrar });
     @guardar="guardar"
   >
     <div class="mb-3">
-      <label class="etiqueta-campo form-label">Cátedra</label>
+      <label class="etiqueta-campo form-label">Materia</label>
       <p class="form-control-plaintext fw-semibold text-dark mb-0">
-        {{ horario?.catedratico }} — {{ horario?.materia }} ({{ horario?.grado }} {{ horario?.seccion }})
+        {{ horario?.catedratico }} — {{ horario?.materia ? capitalizarTexto(horario.materia) : '' }} ({{ horario?.grado }} {{ horario?.seccion }})
       </p>
     </div>
 
