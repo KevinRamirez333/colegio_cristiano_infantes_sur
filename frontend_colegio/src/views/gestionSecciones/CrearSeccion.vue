@@ -24,17 +24,17 @@ const emit = defineEmits<{
 const form = reactive({
   nombre: '',
   idGrado: null as number | null,
-  capacidad: 30,
+  capacidad: 0,
 });
 
 function limpiarFormulario() {
   form.nombre = '';
   form.idGrado = null;
-  form.capacidad = 30;
+  form.capacidad = 0;
 }
 
 function guardar() {
-  if (!form.idGrado) {
+  if (!form.idGrado || !form.capacidad) {
     return;
   }
   emit('guardar', {
@@ -70,7 +70,7 @@ defineExpose({ cerrar });
     texto-guardar="Guardar Sección"
     :error="error"
     :guardando="guardando"
-    :deshabilitar-guardar="!form.idGrado"
+    :deshabilitar-guardar="!form.idGrado || !form.capacidad"
     @guardar="guardar"
   >
     <div class="mb-3">

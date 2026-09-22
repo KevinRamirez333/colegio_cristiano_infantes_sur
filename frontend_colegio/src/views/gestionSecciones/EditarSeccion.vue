@@ -25,13 +25,13 @@ const emit = defineEmits<{
 const form = reactive({
   nombre: '',
   idGrado: null as number | null,
-  capacidad: 30,
+  capacidad: 0,
 });
 
 function cargarFormulario(seccion: Seccion | null) {
   form.nombre = seccion?.nombre ?? '';
   form.idGrado = seccion?.id_grado ?? null;
-  form.capacidad = seccion?.capacidad ?? 30;
+  form.capacidad = seccion?.capacidad ?? 0;
 }
 
 // Precarga el formulario cada vez que se selecciona una sección distinta para editar.
@@ -53,7 +53,7 @@ onUnmounted(() => {
 });
 
 function guardar() {
-  if (!props.seccion || !form.idGrado) {
+  if (!props.seccion || !form.idGrado || !form.capacidad) {
     return;
   }
   emit('guardar', {
@@ -79,7 +79,7 @@ defineExpose({ cerrar });
     texto-guardar="Guardar Cambios"
     :error="error"
     :guardando="guardando"
-    :deshabilitar-guardar="!form.idGrado"
+    :deshabilitar-guardar="!form.idGrado || !form.capacidad"
     @guardar="guardar"
   >
     <div class="mb-3">

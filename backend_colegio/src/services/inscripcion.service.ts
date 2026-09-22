@@ -31,13 +31,22 @@ export class InscripcionService implements InscripcionServiceInterface {
     return cicloActivo;
   }
 
-  private async validarSeccionActiva(idSeccion: number) {
+  private async validarSeccionActiva(idSeccion: number, idCiclo: number) {
     const seccion = await this.seccionRepository.obtenerSeccionPorId(idSeccion);
     if (!seccion) {
       throw new Error('Sección no encontrada');
     }
     if (seccion.estado !== 'activo') {
       throw new Error('La sección está inactiva');
+    }
+    const inscritos = await this.inscripcionRepository.obtenerInscripcionesActivasPorSeccionYCiclo(
+      idSeccion,
+      idCiclo,
+    );
+    if (inscritos.length >= seccion.capacidad) {
+      throw new Error(
+        `La sección ${seccion.nombre} ya alcanzó su capacidad máxima (${seccion.capacidad} alumnos)`,
+      );
     }
     return seccion;
   }
@@ -69,7 +78,7 @@ export class InscripcionService implements InscripcionServiceInterface {
       throw new Error('Este alumno no tiene un pago de inscripción registrado para este ciclo. Registra el pago antes de inscribirlo.');
     }
 
-    await this.validarSeccionActiva(idSeccion);
+    await this.validarSeccionActiva(idSeccion, cicloActivo.id_ciclo as number);
 
     const inscripcionActiva = await this.inscripcionRepository.obtenerInscripcionActivaDeAlumnoEnCiclo(
       idAlumno,
@@ -105,10 +114,10 @@ export class InscripcionService implements InscripcionServiceInterface {
     if (!inscripcionExistente) {
       throw new Error('Inscripción no encontrada');
     }
-    await this.validarSeccionActiva(idSeccion);
     if (inscripcionExistente.id_seccion === idSeccion) {
       throw new Error('El alumno ya está en esa sección');
     }
+    await this.validarSeccionActiva(idSeccion, inscripcionExistente.id_ciclo as number);
     const idSeccionOrigen = inscripcionExistente.id_seccion;
     await this.inscripcionRepository.actualizarSeccion(id, idSeccion);
     await this.inscripcionRepository.registrarTraslado(
