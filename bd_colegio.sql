@@ -2514,3 +2514,24 @@ INSERT INTO rol_permiso (id_rol, id_permiso)
 SELECT r.id_rol, p.id_permiso FROM roles r
 JOIN permisos p ON p.codigo = 'PAGO_MENSUALIDADES.REPORTE_SOLVENCIA'
 WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos (2026-09-22): módulo Balance-Financiero (nuevo, sin CRUD)
+-- ================================================
+-- Reporte PDF expuesto únicamente en Reportería > Reportes Financieros (GET
+-- /finanzas/reportes/balance-financiero?fechaInicio=&fechaFin=&idCiclo=&
+-- fechaGeneracion=). Resumen de ingresos (mensualidades, inscripciones, uniformes,
+-- venta de libros, actividades escolares) vs egresos (planilla/sueldos, egresos
+-- operativos) de un rango de fechas dentro de un ciclo escolar. A diferencia del resto
+-- de reportes financieros, no reutiliza el módulo de ninguna entidad existente: agrega
+-- datos de 6 tablas sin relación entre sí (no hay una "gestión de balance" de la que
+-- colgarse), así que se crea el módulo 'Balance-Financiero' con una única acción
+-- 'Reporte'. Solo se otorga a ADMINISTRADOR por defecto.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('BALANCE_FINANCIERO.REPORTE', 'Balance-Financiero', 'Reporte', 'Reporte_BalanceFinanciero',
+ 'Permite generar el reporte PDF de balance financiero (ingresos vs egresos) de un rango de fechas.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo = 'BALANCE_FINANCIERO.REPORTE'
+WHERE r.nombre = 'ADMINISTRADOR';

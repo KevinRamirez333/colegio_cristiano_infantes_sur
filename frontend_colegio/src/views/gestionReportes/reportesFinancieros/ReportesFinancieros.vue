@@ -12,6 +12,7 @@ import SolvenciaMensualidadAlumno from './reportesPagoMensualidad/SolvenciaMensu
 import ReporteEgreso from './reportesEgresos/ReporteEgreso.vue';
 import ReporteAdelanto from './reportesAdelantos/ReporteAdelanto.vue';
 import ReporteSalario from './reportesSalarios/ReporteSalario.vue';
+import ReporteBalanceFinanciero from './balanceFinanciero/ReporteBalanceFinanciero.vue';
 </script>
 
 <template>
@@ -32,6 +33,7 @@ import ReporteSalario from './reportesSalarios/ReporteSalario.vue';
         <ReporteEgreso />
         <ReporteAdelanto />
         <ReporteSalario />
+        <ReporteBalanceFinanciero />
       </div>
     </div>
   </div>
