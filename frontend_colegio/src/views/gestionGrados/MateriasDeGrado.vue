@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
+import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 import type { MateriaDisponible, MateriaDeGrado, DatosAsignarMateria, DatosDesactivarMateria, Grado } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
@@ -55,6 +56,13 @@ const {
   obtenerTexto: obtenerTextoMateria,
   limpiar: limpiarBusquedaMateria,
 } = crearBuscadorListado(catalogoDisponible, (m) => m.id_materia, (m) => capitalizarTexto(m.nombre));
+
+// Igual que en GestionCalificacion.vue: al elegir del panel, se copia el texto ya
+// resuelto (capitalizado) al buscador, que dispara su watcher interno y resuelve
+// idMateriaElegido por coincidencia exacta de texto (ver crearBuscadorListado).
+function seleccionarMateria(materia: MateriaDisponible) {
+  textoMateriaBuscado.value = obtenerTextoMateria(materia);
+}
 
 function asignar() {
   if (!props.grado || !idMateriaElegido.value) {
@@ -140,21 +148,14 @@ defineExpose({ cerrar });
         <div class="row g-2 align-items-end">
           <div class="col-8 col-md-9">
             <label class="etiqueta-campo form-label">Materia</label>
-            <input
+            <CampoAutocompletado
               v-model="textoMateriaBuscado"
-              list="listaMateriasDisponibles"
-              type="text"
-              class="form-control"
+              :opciones="opcionesFiltradas"
+              :obtener-texto="obtenerTextoMateria"
               placeholder="Escribe para buscar una materia…"
-              autocomplete="off"
+              ancho-maximo="100%"
+              @seleccionar="seleccionarMateria"
             />
-            <datalist id="listaMateriasDisponibles">
-              <option
-                v-for="materia in opcionesFiltradas"
-                :key="materia.id_materia"
-                :value="obtenerTextoMateria(materia)"
-              />
-            </datalist>
           </div>
           <div class="col-4 col-md-3 text-md-end">
             <button
