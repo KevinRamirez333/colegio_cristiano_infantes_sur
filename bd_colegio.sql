@@ -2491,3 +2491,26 @@ INSERT INTO rol_permiso (id_rol, id_permiso)
 SELECT r.id_rol, p.id_permiso FROM roles r
 JOIN permisos p ON p.codigo = 'PAQUETES.REPORTE_CATALOGO'
 WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Permisos (2026-09-22): módulo Pago-Mensualidades (reporte de solvencia por alumno)
+-- ================================================
+-- Reporte PDF expuesto en Control de Mensualidades y en Reportería > Reportes
+-- Financieros (GET /pagos-mensualidades/reportes/solvencia?idAlumno=&idCiclo=&
+-- fechaGeneracion=). Para UN alumno puntual y un ciclo escolar, muestra qué meses de
+-- mensualidad tiene pagados y cuáles pendientes; el rango siempre es fijo de enero a
+-- octubre (MESES_SOLVENCIA_MENSUALIDAD en pagoMensualidad.service.ts), sin importar la
+-- fecha_fin real del ciclo, porque el colegio deja de recibir inscripciones nuevas en
+-- octubre. Reutiliza el módulo 'Pago-Mensualidades' ya existente (con
+-- 'Ver'/'Crear'/'Anular'/'Reporte-Ingresos', línea ~1985 y ~2161) y agrega la acción
+-- 'Reporte-Solvencia', por el mismo motivo que el resto de reportes: es una operación
+-- distinta de 'Ver' (genera un PDF), no el listado de recibos. Solo se otorga a
+-- ADMINISTRADOR por defecto.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('PAGO_MENSUALIDADES.REPORTE_SOLVENCIA', 'Pago-Mensualidades', 'Reporte-Solvencia', 'ReporteSolvencia_PagoMensualidades',
+ 'Permite generar el reporte PDF de solvencia de mensualidad (meses pagados y pendientes) de un alumno.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo = 'PAGO_MENSUALIDADES.REPORTE_SOLVENCIA'
+WHERE r.nombre = 'ADMINISTRADOR';

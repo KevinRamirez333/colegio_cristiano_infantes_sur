@@ -2,12 +2,14 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { PagoMensualidadServiceInterface } from '../services/interfaces/pagoMensualidad.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { IngresoMensualidadReporte } from '../services/reportes/reportesFinancieros/reportesPagoMensualidad/ingresoMensualidad/ingresoMensualidad.reporte';
+import { SolvenciaMensualidadAlumnoReporte } from '../services/reportes/reportesFinancieros/reportesPagoMensualidad/solvenciaMensualidadAlumno/solvenciaMensualidadAlumno.reporte';
 
 @route('/pagos-mensualidades')
 export class PagoMensualidadController {
   constructor(
     private pagoMensualidadService: PagoMensualidadServiceInterface,
     private ingresoMensualidadReporte: IngresoMensualidadReporte,
+    private solvenciaMensualidadAlumnoReporte: SolvenciaMensualidadAlumnoReporte,
   ) {}
 
   @GET()
@@ -31,6 +33,29 @@ export class PagoMensualidadController {
       const { doc, nombreArchivo } = await this.ingresoMensualidadReporte.generarReporte(
         String(fechaInicio),
         String(fechaFin),
+        Number(idCiclo),
+        String(fechaGeneracion),
+      );
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+
+      doc.pipe(res);
+      doc.end();
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+
+  @route('/reportes/solvencia')
+  @GET()
+  @before(requierePermiso('Pago-Mensualidades', 'Reporte-Solvencia'))
+  public async generarReporteSolvencia(req: any, res: any) {
+    try {
+      const { idAlumno, idCiclo, fechaGeneracion } = req.query;
+      const { doc, nombreArchivo } = await this.solvenciaMensualidadAlumnoReporte.generarReporte(
+        String(idAlumno),
         Number(idCiclo),
         String(fechaGeneracion),
       );

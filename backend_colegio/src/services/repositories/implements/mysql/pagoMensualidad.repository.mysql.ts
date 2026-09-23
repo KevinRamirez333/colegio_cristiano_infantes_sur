@@ -1,7 +1,7 @@
 import { PagoMensualidadRepository } from '../../pagoMensualidad.repository';
 import { PagoMensualidad, PagoMensualidadConDetalle } from '../../domain/pagoMensualidad';
 import { DetallePagoMensualidad } from '../../domain/detallePagoMensualidad';
-import { ControlMensualidadFila, MesPendiente } from '../../domain/controlMensualidad';
+import { ControlMensualidadFila, MesPendiente, PagoMensualidadDeMes } from '../../domain/controlMensualidad';
 import connector from '../../../../common/persistence/persistence.mysql';
 
 // alumnos: mismo patrón de subconsulta GROUP_CONCAT que ya usan pago_inscripciones
@@ -278,5 +278,14 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
       ...cabecera,
       detalle: detallePorPago.get(cabecera.id_pago_mensualidad as number) ?? [],
     }));
+  }
+
+  async obtenerPagosPorInscripcionYCiclo(idInscripcion: number, idCiclo: number): Promise<PagoMensualidadDeMes[]> {
+    const query = `SELECT d.mes, d.anio, d.monto_pagado, pm.fecha
+      FROM detalle_pago_mensualidad d
+      INNER JOIN pagos_mensualidades pm ON pm.id_pago_mensualidad = d.id_pago_mensualidad
+      WHERE d.id_inscripcion = ? AND pm.id_ciclo = ? AND pm.estado = 1`;
+    const [rows]: any = await connector.query(query, [idInscripcion, idCiclo]);
+    return rows;
   }
 }

@@ -6,11 +6,25 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import ModalReporteSolvenciaMensualidad from './ModalReporteSolvenciaMensualidad.vue';
+import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
+import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 import { NOMBRES_MESES } from '@/utils/meses';
-import type { CicloOpcion, ControlMensualidadFila, GradoCatalogo, SeccionOpcion } from './tipos';
+import type {
+  AlumnoOpcion,
+  CicloOpcion,
+  ControlMensualidadFila,
+  FiltrosReporteSolvenciaMensualidad,
+  GradoCatalogo,
+  SeccionOpcion,
+} from './tipos';
 
 const MODULO = 'Control-Mensualidades';
+// El reporte de solvencia por alumno es una acción del recibo de mensualidad, no del
+// control mensual: reutiliza el permiso 'Reporte-Solvencia' del módulo
+// 'Pago-Mensualidades' (mismo criterio que ya usa 'Reporte-Ingresos' en esta pantalla).
+const MODULO_PAGO = 'Pago-Mensualidades';
 
 const ciclos = ref<CicloOpcion[]>([]);
 async function cargarCiclos() {
@@ -43,6 +57,17 @@ async function cargarSecciones() {
     secciones.value = response.data.filter((s: SeccionOpcion) => s.estado === 'activo');
   } catch {
     secciones.value = [];
+  }
+}
+
+// Catálogo para el buscador de alumno del modal de reporte de solvencia.
+const alumnos = ref<AlumnoOpcion[]>([]);
+async function cargarAlumnos() {
+  try {
+    const response = await api.get('/alumnos');
+    alumnos.value = response.data.filter((a: AlumnoOpcion) => a.estado === 'activo');
+  } catch {
+    alumnos.value = [];
   }
 }
 
@@ -93,7 +118,41 @@ onMounted(async () => {
   if (!permisosService.puede(MODULO, 'ver')) return;
   await Promise.all([cargarCiclos(), cargarGrados(), cargarSecciones()]);
   await cargarControl();
+  if (permisosService.puede(MODULO_PAGO, 'Reporte-Solvencia')) {
+    cargarAlumnos();
+  }
 });
+
+const refModalReporteSolvenciaMensualidad = ref<InstanceType<typeof ModalReporteSolvenciaMensualidad> | null>(null);
+const generandoReporteSolvencia = ref(false);
+const errorReporteSolvencia = ref<string | null>(null);
+
+async function generarReporteSolvencia(filtros: FiltrosReporteSolvenciaMensualidad) {
+  errorReporteSolvencia.value = null;
+  generandoReporteSolvencia.value = true;
+
+  try {
+    // Se manda la fecha/hora del navegador del usuario (no la del servidor) para
+    // que el PDF muestre "Generado el" con la hora local de quien lo pidió.
+    const fechaGeneracion = new Date().toLocaleString();
+
+    const response = await api.get('/pagos-mensualidades/reportes/solvencia', {
+      params: { idAlumno: filtros.idAlumno, idCiclo: filtros.idCiclo, fechaGeneracion },
+      responseType: 'blob',
+    });
+
+    const nombreArchivo =
+      extraerNombreArchivo(response.headers['content-disposition']) ??
+      `reporte-solvencia-mensualidad-${filtros.idAlumno}.pdf`;
+
+    descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
+    refModalReporteSolvenciaMensualidad.value?.cerrar();
+  } catch (err) {
+    errorReporteSolvencia.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
+  } finally {
+    generandoReporteSolvencia.value = false;
+  }
+}
 
 const busqueda = ref('');
 const filasFiltradas = computed(() =>
@@ -126,11 +185,21 @@ const aniosDisponibles = computed(() => {
 <template>
   <div class="pagina-control-mensualidad min-vh-100 bg-light">
     <div class="container-fluid p-4">
-      <div class="mb-4">
-        <h1 class="fuente-marca fs-4 text-dark mb-1">Control de Mensualidades</h1>
-        <p class="text-secondary mb-0">
-          Consultar qué alumnos ya pagaron la mensualidad de un mes y cuáles la tienen pendiente, por grado y sección.
-        </p>
+      <div class="mb-4 d-flex flex-wrap justify-content-between align-items-end gap-2">
+        <div>
+          <h1 class="fuente-marca fs-4 text-dark mb-1">Control de Mensualidades</h1>
+          <p class="text-secondary mb-0">
+            Consultar qué alumnos ya pagaron la mensualidad de un mes y cuáles la tienen pendiente, por grado y sección.
+          </p>
+        </div>
+        <button
+          v-if="permisosService.puede(MODULO_PAGO, 'Reporte-Solvencia')"
+          type="button"
+          class="btn btn-outline-primary shrink-0"
+          @click="abrirModal('modalReporteSolvenciaMensualidad')"
+        >
+          <i class="bi bi-file-earmark-pdf me-1"></i>Generar Reporte de Solvencia
+        </button>
       </div>
 
       <div v-if="!permisosService.puede(MODULO, 'ver')" class="alert alert-secondary">
@@ -229,6 +298,15 @@ const aniosDisponibles = computed(() => {
         </TablaListado>
       </template>
     </div>
+
+    <ModalReporteSolvenciaMensualidad
+      ref="refModalReporteSolvenciaMensualidad"
+      :alumnos="alumnos"
+      :ciclos="ciclos"
+      :guardando="generandoReporteSolvencia"
+      :error="errorReporteSolvencia"
+      @generar="generarReporteSolvencia"
+    />
   </div>
 </template>
 

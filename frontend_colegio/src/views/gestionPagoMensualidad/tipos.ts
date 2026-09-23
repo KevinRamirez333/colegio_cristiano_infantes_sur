@@ -171,3 +171,11 @@ export interface FiltrosReportePagoMensualidad {
   fechaInicio: string;
   fechaFin: string;
 }
+
+/** Filtros que arma el modal de reporte de solvencia para GET
+ *  /pagos-mensualidades/reportes/solvencia. El rango de meses (enero a octubre) es
+ *  fijo en el backend, no se elige aquí. */
+export interface FiltrosReporteSolvenciaMensualidad {
+  idAlumno: string;
+  idCiclo: number;
+}

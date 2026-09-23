@@ -1,6 +1,6 @@
 import { PagoMensualidad, PagoMensualidadConDetalle } from './domain/pagoMensualidad';
 import { DetallePagoMensualidad } from './domain/detallePagoMensualidad';
-import { ControlMensualidadFila, MesPendiente } from './domain/controlMensualidad';
+import { ControlMensualidadFila, MesPendiente, PagoMensualidadDeMes } from './domain/controlMensualidad';
 
 export interface PagoMensualidadRepository {
   // Resuelve el monto de cada línea (cadena inscripción -> sección -> grado -> nivel
@@ -23,4 +23,7 @@ export interface PagoMensualidadRepository {
     fechaFin: string,
     idCiclo: number,
   ): Promise<PagoMensualidadConDetalle[]>;
+  // Meses ya pagados de UNA inscripción dentro de un ciclo, insumo del reporte de
+  // solvencia (ver PagoMensualidadService.generarDatosReporteSolvencia).
+  obtenerPagosPorInscripcionYCiclo(idInscripcion: number, idCiclo: number): Promise<PagoMensualidadDeMes[]>;
 }

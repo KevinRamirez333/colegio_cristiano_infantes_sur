@@ -4,12 +4,18 @@ import {
 } from './interfaces/pagoMensualidad.service.interface';
 import { DatosReportePagosMensualidades } from './interfaces/reportes/reportesFinancieros/reportesPagoMensualidad/ingresoMensualidad/datosReportePagosMensualidades';
 import { ResumenGradoMensualidadReporte } from './interfaces/reportes/reportesFinancieros/reportesPagoMensualidad/ingresoMensualidad/resumenGradoMensualidadReporte';
+import { DatosReporteSolvenciaMensualidadAlumno } from './interfaces/reportes/reportesFinancieros/reportesPagoMensualidad/solvenciaMensualidadAlumno/datosReporteSolvenciaMensualidadAlumno';
 import { PagoMensualidadRepository } from './repositories/pagoMensualidad.repository';
 import { EncargadoRepository } from './repositories/encargado.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { InscripcionRepository } from './repositories/inscripcion.repository';
 import { PagoMensualidad, PagoMensualidadConDetalle } from './repositories/domain/pagoMensualidad';
-import { ControlMensualidadFila, MesPendiente } from './repositories/domain/controlMensualidad';
+import { ControlMensualidadFila, MesPendiente, SolvenciaMesFila } from './repositories/domain/controlMensualidad';
+
+// a solvencia de
+// mensualidad solo se evalúa de enero a octubre (10 meses), sin importar la fecha_fin
+// real del ciclo escolar seleccionado.
+const MESES_SOLVENCIA_MENSUALIDAD = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 export class PagoMensualidadService implements PagoMensualidadServiceInterface {
   constructor(
@@ -213,6 +219,55 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
       totalMensualidadesPagadas,
       totalGeneral,
       ciclo,
+    };
+  }
+
+  async generarDatosReporteSolvencia(idAlumno: string, idCiclo: number): Promise<DatosReporteSolvenciaMensualidadAlumno> {
+    if (!idAlumno) {
+      throw new Error('El alumno es requerido');
+    }
+    if (!idCiclo) {
+      throw new Error('El ciclo escolar es requerido');
+    }
+
+    const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
+    if (!ciclo) {
+      throw new Error('Ciclo escolar no encontrado');
+    }
+
+    const inscripcion = await this.inscripcionRepository.obtenerInscripcionActivaDeAlumnoEnCiclo(idAlumno, idCiclo);
+    if (!inscripcion) {
+      throw new Error('El alumno no tiene una inscripción activa en el ciclo escolar seleccionado');
+    }
+
+    const pagos = await this.pagoMensualidadRepository.obtenerPagosPorInscripcionYCiclo(
+      inscripcion.id_inscripcion as number,
+      idCiclo,
+    );
+    const pagosPorMes = new Map(pagos.map((pago) => [pago.mes, pago]));
+
+    let mesesPagados = 0;
+    let totalPagado = 0;
+    const filas: SolvenciaMesFila[] = MESES_SOLVENCIA_MENSUALIDAD.map((mes) => {
+      const pago = pagosPorMes.get(mes);
+      if (!pago) {
+        return { mes, anio: ciclo.anio, estado: 'pendiente', monto_pagado: null, fecha: null };
+      }
+      mesesPagados += 1;
+      totalPagado += Number(pago.monto_pagado);
+      return { mes, anio: ciclo.anio, estado: 'pagado', monto_pagado: pago.monto_pagado, fecha: pago.fecha };
+    });
+
+    return {
+      idAlumno,
+      alumno: inscripcion.alumno as string,
+      grado: inscripcion.grado as string,
+      seccion: inscripcion.seccion as string,
+      ciclo,
+      filas,
+      mesesPagados,
+      mesesPendientes: MESES_SOLVENCIA_MENSUALIDAD.length - mesesPagados,
+      totalPagado,
     };
   }
 }

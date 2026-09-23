@@ -8,6 +8,7 @@ import ReporteIngresoInscripcion from './reportesPagoInscripciones/ReporteIngres
 import ReporteIngresoLibro from './reportesPagoLibros/ReporteIngresoLibro.vue';
 import ReporteIngresoActividad from './reportesPagoActividades/ReporteIngresoActividad.vue';
 import ReporteIngresoMensualidad from './reportesPagoMensualidad/ReporteIngresoMensualidad.vue';
+import SolvenciaMensualidadAlumno from './reportesPagoMensualidad/SolvenciaMensualidadAlumno.vue';
 import ReporteEgreso from './reportesEgresos/ReporteEgreso.vue';
 import ReporteAdelanto from './reportesAdelantos/ReporteAdelanto.vue';
 import ReporteSalario from './reportesSalarios/ReporteSalario.vue';
@@ -27,6 +28,7 @@ import ReporteSalario from './reportesSalarios/ReporteSalario.vue';
         <ReporteIngresoLibro />
         <ReporteIngresoActividad />
         <ReporteIngresoMensualidad />
+        <SolvenciaMensualidadAlumno />
         <ReporteEgreso />
         <ReporteAdelanto />
         <ReporteSalario />
