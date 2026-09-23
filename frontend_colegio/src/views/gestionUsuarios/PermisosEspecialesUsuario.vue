@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive } from 'vue';
+import { computed } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type {
   DatosAsignarPermisoEspecial,
@@ -33,10 +33,6 @@ const emit = defineEmits<{
   asignar: [datos: DatosAsignarPermisoEspecial];
   desactivar: [datos: DatosDesactivarPermisoEspecial];
 }>();
-
-const formNuevo = reactive({
-  permitido: true,
-});
 
 // Solo se puede elegir del catálogo un permiso que el usuario no tenga ya como excepción
 // activa. Si tuvo una excepción y quedó inactiva, sigue apareciendo aquí: volver a
@@ -73,12 +69,14 @@ function asignar() {
   if (!props.usuario || !idPermisoElegido.value) {
     return;
   }
+  // Agregar una excepción siempre otorga (permitido=true) — decisión explícita del
+  // usuario: este formulario ya no ofrece crear una excepción que revoque un permiso
+  // que el rol sí da, solo agregar permisos extra fuera del rol.
   emit('asignar', {
     id_usuario: props.usuario.id_usuario,
     id_permiso: idPermisoElegido.value,
-    permitido: formNuevo.permitido,
+    permitido: true,
   });
-  formNuevo.permitido = true;
   limpiarBusquedaPermiso();
 }
 
@@ -162,7 +160,7 @@ defineExpose({ cerrar });
       <div class="agregar-excepcion p-3 rounded-3">
         <h3 class="titulo-seccion mb-2">Agregar excepción</h3>
         <div class="row g-2 align-items-end">
-          <div class="col-12 col-md-5">
+          <div class="col-8 col-md-9">
             <label class="etiqueta-campo form-label">Permiso</label>
             <input
               v-model="textoPermisoBuscado"
@@ -179,20 +177,6 @@ defineExpose({ cerrar });
                 :value="`${permiso.codigo} — ${permiso.nombre}`"
               />
             </datalist>
-          </div>
-          <div class="col-8 col-md-4">
-            <div class="form-check form-switch">
-              <input
-                id="switchPermitido"
-                v-model="formNuevo.permitido"
-                class="form-check-input"
-                type="checkbox"
-                role="switch"
-              />
-              <label class="form-check-label small" for="switchPermitido">
-                {{ formNuevo.permitido ? '¿Permitido? Sí (otorga)' : '¿Permitido? No (revoca)' }}
-              </label>
-            </div>
           </div>
           <div class="col-4 col-md-3 text-md-end">
             <button
