@@ -135,7 +135,7 @@ defineExpose({ cerrar });
 
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Contraseña <span class="text-danger">*</span></label>
-      <input v-model="form.password" type="password" class="form-control" placeholder="Mínimo 6 caracteres" />
+      <input v-model="form.password" type="password" class="form-control" placeholder="Mínimo 12 caracteres" />
     </div>
   </ModalBase>
 </template>

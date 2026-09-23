@@ -13,6 +13,14 @@ import loadContainer from './container';
 import { verificarToken } from './services/middlewares/autenticacion.middleware';
 
 const app = express();
+
+// Detrás de un proxy (ej. Render) la IP real del cliente llega en la cabecera
+// X-Forwarded-For, no en la conexión directa. Sin esto, req.ip sería siempre la IP del
+// proxy y el limitador de login (ver autenticacionController.ts) bloquearía a todos los
+// usuarios por igual en vez de solo al que falla. El "1" limita la confianza a un solo
+// proxy (evita que alguien falsifique su IP agregando saltos falsos a la cabecera).
+app.set('trust proxy', 1);
+
 app.use(cors());
 app.use(express.json());
 loadContainer(app);

@@ -73,7 +73,7 @@ defineExpose({ cerrar });
         v-model="form.password"
         type="password"
         class="form-control"
-        placeholder="Nueva contraseña (mínimo 6 caracteres)"
+        placeholder="Nueva contraseña (mínimo 12 caracteres)"
       />
     </div>
   </ModalBase>

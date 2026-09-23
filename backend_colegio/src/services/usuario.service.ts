@@ -11,6 +11,11 @@ import { EmpleadoServiceInterface } from './interfaces/empleado.service.interfac
 // validación de correos completa a propósito, se mantiene simple.
 const FORMATO_EMAIL = /^[^\s@]+@[^\s@]+$/;
 
+// Requisito de seguridad: contraseñas cortas son más fáciles de adivinar por fuerza
+// bruta, sobre todo ahora que el login también está protegido por un límite de
+// intentos (ver limitadorInicioSesion.middleware.ts) en vez de solo confiar en eso.
+const LONGITUD_MINIMA_PASSWORD = 12;
+
 export class UsuarioService implements UsuarioServiceInterface {
   constructor(
     private usuarioRepository: UsuarioRepository,
@@ -28,8 +33,8 @@ export class UsuarioService implements UsuarioServiceInterface {
     if (!nombre_usuario || !password || !id_empleado || !email || !id_rol) {
       throw new Error('Faltan datos para crear el usuario');
     }
-    if (password.length < 6) {
-      throw new Error('La contraseña debe tener al menos 6 caracteres');
+    if (password.length < LONGITUD_MINIMA_PASSWORD) {
+      throw new Error(`La contraseña debe tener al menos ${LONGITUD_MINIMA_PASSWORD} caracteres`);
     }
     const emailNormalizado = email.trim().toLowerCase();
     if (!FORMATO_EMAIL.test(emailNormalizado)) {
@@ -137,8 +142,8 @@ export class UsuarioService implements UsuarioServiceInterface {
   }
   //Reinicio de contraseña desde usuario admin
   async resetPassword(id: number, nuevaPassword: string) {
-    if (nuevaPassword.length < 6) {
-      throw new Error('Contraseña debe tener mínimo 6 caracteres');
+    if (nuevaPassword.length < LONGITUD_MINIMA_PASSWORD) {
+      throw new Error(`Contraseña debe tener mínimo ${LONGITUD_MINIMA_PASSWORD} caracteres`);
     }
 
     const passwordHash = await bcrypt.hash(nuevaPassword, 10);
@@ -235,8 +240,8 @@ export class UsuarioService implements UsuarioServiceInterface {
   nuevaPassword:string
 ){
 
-if(nuevaPassword.length < 6){
-  throw new Error("La nueva contraseña debe tener al menos 6 caracteres")
+if(nuevaPassword.length < LONGITUD_MINIMA_PASSWORD){
+  throw new Error(`La nueva contraseña debe tener al menos ${LONGITUD_MINIMA_PASSWORD} caracteres`)
 }
 
 const passwordHashActual = await this.usuarioRepository.obtenerPasswordHashPorId(id)

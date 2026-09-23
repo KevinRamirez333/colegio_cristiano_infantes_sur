@@ -41,8 +41,8 @@ function guardar() {
   if (!props.nombreUsuario) {
     return;
   }
-  if (form.passwordNueva.length < 6) {
-    errorLocal.value = 'La nueva contraseña debe tener al menos 6 caracteres';
+  if (form.passwordNueva.length < 12) {
+    errorLocal.value = 'La nueva contraseña debe tener al menos 12 caracteres';
     return;
   }
   if (form.passwordNueva !== form.passwordConfirmar) {
@@ -105,7 +105,7 @@ defineExpose({ cerrar });
         v-model="form.passwordNueva"
         type="password"
         class="form-control"
-        placeholder="Mínimo 6 caracteres"
+        placeholder="Mínimo 12 caracteres"
       />
     </div>
     <div>
