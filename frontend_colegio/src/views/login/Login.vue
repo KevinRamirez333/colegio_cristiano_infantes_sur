@@ -34,8 +34,14 @@ const login = async () => {
     }
 
     router.push({name:'menu'});
-  } catch (err) {
-    error.value = 'Usuario o contraseña incorrectos.';
+  } catch (err: any) {
+    // Solo el error 429 (límite de intentos) muestra el mensaje real: no da pistas sobre las
+    // credenciales. Cualquier otro error se queda con el mensaje genérico a propósito.
+    if (err.response?.status === 429) {
+      error.value = err.response?.data?.message ?? 'Demasiados intentos fallidos. Intente más tarde.';
+    } else {
+      error.value = 'Usuario o contraseña incorrectos.';
+    }
   } finally {
     loading.value = false;
   }
