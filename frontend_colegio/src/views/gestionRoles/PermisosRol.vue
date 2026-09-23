@@ -60,6 +60,33 @@ function alternar(idPermiso: number) {
   seleccionados.value = copia;
 }
 
+function grupoCompleto(permisos: Permiso[]) {
+  return permisos.length > 0 && permisos.every((p) => seleccionados.value.has(p.id_permiso));
+}
+
+// Si el módulo ya está completo, el check lo vacía; si falta alguno, lo completa.
+function marcarODesmarcarGrupo(permisos: Permiso[]) {
+  const completo = grupoCompleto(permisos);
+  const copia = new Set(seleccionados.value);
+  for (const permiso of permisos) {
+    if (completo) {
+      copia.delete(permiso.id_permiso);
+    } else {
+      copia.add(permiso.id_permiso);
+    }
+  }
+  seleccionados.value = copia;
+}
+
+const todosLosIds = computed(() => grupos.value.flatMap((g) => g.permisos.map((p) => p.id_permiso)));
+const todoSeleccionado = computed(
+  () => todosLosIds.value.length > 0 && todosLosIds.value.every((id) => seleccionados.value.has(id)),
+);
+
+function marcarODesmarcarTodos() {
+  seleccionados.value = todoSeleccionado.value ? new Set() : new Set(todosLosIds.value);
+}
+
 function guardar() {
   if (!props.rol) {
     return;
@@ -99,22 +126,66 @@ defineExpose({ cerrar });
       No hay permisos activos en el catálogo.
     </div>
     <div v-else>
-      <div v-for="grupo in grupos" :key="grupo.modulo" class="mb-3">
-        <h3 class="titulo-modulo mb-2">{{ grupo.modulo }}</h3>
-        <div class="row row-cols-1 row-cols-md-2 g-2">
-          <div class="col" v-for="permiso in grupo.permisos" :key="permiso.id_permiso">
-            <div class="form-check">
-              <input
-                :id="`permiso-rol-${permiso.id_permiso}`"
-                class="form-check-input"
-                type="checkbox"
-                :checked="estaSeleccionado(permiso.id_permiso)"
-                @change="alternar(permiso.id_permiso)"
-              />
-              <label class="form-check-label" :for="`permiso-rol-${permiso.id_permiso}`">
-                {{ permiso.accion }}
-                <code class="d-block codigo-permiso">{{ permiso.codigo }}</code>
-              </label>
+      <div class="form-check mb-3">
+        <input
+          id="permiso-rol-todos"
+          class="form-check-input"
+          type="checkbox"
+          :checked="todoSeleccionado"
+          @change="marcarODesmarcarTodos"
+        />
+        <label class="form-check-label fw-semibold" for="permiso-rol-todos">Seleccionar todos los permisos</label>
+      </div>
+
+      <div id="acordeonPermisosRol" class="accordion accordion-flush">
+        <div v-for="(grupo, indice) in grupos" :key="grupo.modulo" class="accordion-item">
+          <h3 class="accordion-header">
+            <button
+              class="accordion-button collapsed titulo-modulo"
+              type="button"
+              data-bs-toggle="collapse"
+              :data-bs-target="`#grupoPermisoRol-${indice}`"
+              aria-expanded="false"
+              :aria-controls="`grupoPermisoRol-${indice}`"
+            >
+              {{ grupo.modulo }}
+            </button>
+          </h3>
+          <div
+            :id="`grupoPermisoRol-${indice}`"
+            class="accordion-collapse collapse"
+            data-bs-parent="#acordeonPermisosRol"
+          >
+            <div class="accordion-body">
+              <div class="form-check mb-2 pb-2 border-bottom">
+                <input
+                  :id="`permiso-rol-grupo-${indice}`"
+                  class="form-check-input"
+                  type="checkbox"
+                  :checked="grupoCompleto(grupo.permisos)"
+                  @change="marcarODesmarcarGrupo(grupo.permisos)"
+                />
+                <label class="form-check-label fw-semibold" :for="`permiso-rol-grupo-${indice}`">
+                  Seleccionar todo en {{ grupo.modulo }}
+                </label>
+              </div>
+              <div class="row row-cols-1 row-cols-md-2 g-2">
+                <div class="col" v-for="permiso in grupo.permisos" :key="permiso.id_permiso">
+                  <div class="form-check">
+                    <input
+                      :id="`permiso-rol-${permiso.id_permiso}`"
+                      class="form-check-input"
+                      type="checkbox"
+                      :checked="estaSeleccionado(permiso.id_permiso)"
+                      @change="alternar(permiso.id_permiso)"
+                    />
+                    <label class="form-check-label" :for="`permiso-rol-${permiso.id_permiso}`">
+                      {{ permiso.accion }}
+                      <code class="d-block codigo-permiso">{{ permiso.codigo }}</code>
+                    </label>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -140,8 +211,15 @@ defineExpose({ cerrar });
   color: var(--bs-dark);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  border-bottom: 1px solid var(--bs-primary-border-subtle);
-  padding-bottom: 0.25rem;
+}
+
+.titulo-modulo:not(.collapsed) {
+  color: var(--bs-primary);
+  background-color: var(--bs-primary-bg-subtle);
+}
+
+.titulo-modulo:focus {
+  box-shadow: none;
 }
 
 .codigo-permiso {
