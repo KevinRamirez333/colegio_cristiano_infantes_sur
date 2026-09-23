@@ -172,7 +172,6 @@ defineExpose({ cerrar });
         <h3 class="titulo-seccion mb-2">Agregar permiso especial</h3>
         <div class="row g-2 align-items-end">
           <div class="col-8 col-md-9">
-            <label class="etiqueta-campo form-label">Permiso</label>
             <input
               v-model="textoPermisoBuscado"
               list="listaPermisosDisponibles"
