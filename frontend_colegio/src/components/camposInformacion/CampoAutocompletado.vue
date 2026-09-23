@@ -1,6 +1,9 @@
 <script setup lang="ts" generic="T">
 import { computed, ref } from 'vue';
-
+/*Generacion de una lista  para que aparezca al hacer click en algun campo, 
+se realizo asi ya que con una lista tipo flotante que se utilizan en otras 
+vistas genera aveces error en que el navegador e intenta guardar ese dato del input
+como usuario del sistema.*/
 const props = withDefaults(
   defineProps<{
     modelValue: string;

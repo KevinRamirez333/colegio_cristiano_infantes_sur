@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue';
+import { onMounted, onUnmounted, reactive, ref } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { DatosCambiarPassword } from './tipos';
 import { cerrarModal } from '@/utils/modal';
@@ -58,8 +58,19 @@ function guardar() {
 
 function cerrar() {
   cerrarModal('modalCambiarContrasenaUsuario');
-  limpiarFormulario();
 }
+
+// Cancelar y la "X" cierran el modal vía data-bs-dismiss (nativo de Bootstrap), sin pasar
+// por cerrar(): si el formulario solo se limpiaba ahí, un cierre así (o tras un error)
+// dejaba los datos escritos la próxima vez que se abriera. Se limpia al abrir en su lugar.
+let elementoModal: HTMLElement | null = null;
+onMounted(() => {
+  elementoModal = document.getElementById('modalCambiarContrasenaUsuario');
+  elementoModal?.addEventListener('show.bs.modal', limpiarFormulario);
+});
+onUnmounted(() => {
+  elementoModal?.removeEventListener('show.bs.modal', limpiarFormulario);
+});
 
 defineExpose({ cerrar });
 </script>
