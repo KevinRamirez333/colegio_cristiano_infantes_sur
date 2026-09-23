@@ -124,11 +124,6 @@ defineExpose({ cerrar });
     </div>
 
     <div class="mb-3">
-      <label class="etiqueta-campo form-label">Contraseña <span class="text-danger">*</span></label>
-      <input v-model="form.password" type="password" class="form-control" placeholder="Mínimo 6 caracteres" />
-    </div>
-
-    <div class="mb-3">
       <label class="etiqueta-campo form-label">Rol <span class="text-danger">*</span></label>
       <select v-model="form.idRol" class="form-select">
         <option :value="null" disabled>Selecciona un rol…</option>
@@ -136,6 +131,11 @@ defineExpose({ cerrar });
           {{ rol.nombre }}
         </option>
       </select>
+    </div>
+
+    <div class="mb-3">
+      <label class="etiqueta-campo form-label">Contraseña <span class="text-danger">*</span></label>
+      <input v-model="form.password" type="password" class="form-control" placeholder="Mínimo 6 caracteres" />
     </div>
   </ModalBase>
 </template>
