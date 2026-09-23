@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
+import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
 import type { MateriaDisponible, MateriaDeGrado, DatosAsignarMateria, DatosDesactivarMateria, Grado } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
+import { capitalizarTexto } from '@/utils/capitalizarTexto';
 
 const props = withDefaults(
   defineProps<{
@@ -50,8 +52,9 @@ const {
   textoBuscado: textoMateriaBuscado,
   idElegido: idMateriaElegido,
   opcionesFiltradas,
+  obtenerTexto: obtenerTextoMateria,
   limpiar: limpiarBusquedaMateria,
-} = crearBuscadorListado(catalogoDisponible, (m) => m.id_materia, (m) => m.nombre);
+} = crearBuscadorListado(catalogoDisponible, (m) => m.id_materia, (m) => capitalizarTexto(m.nombre));
 
 function asignar() {
   if (!props.grado || !idMateriaElegido.value) {
@@ -87,6 +90,8 @@ defineExpose({ cerrar });
     :error="error"
     ocultar-accion-guardar
   >
+    <EvitarAutoCompletado />
+
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Grado</label>
       <p class="form-control-plaintext fw-semibold text-dark mb-0 text-capitalize">
@@ -144,7 +149,11 @@ defineExpose({ cerrar });
               autocomplete="off"
             />
             <datalist id="listaMateriasDisponibles">
-              <option v-for="materia in opcionesFiltradas" :key="materia.id_materia" :value="materia.nombre" />
+              <option
+                v-for="materia in opcionesFiltradas"
+                :key="materia.id_materia"
+                :value="obtenerTextoMateria(materia)"
+              />
             </datalist>
           </div>
           <div class="col-4 col-md-3 text-md-end">
