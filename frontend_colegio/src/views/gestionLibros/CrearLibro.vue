@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, reactive } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
+import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
 import type { DatosNuevoLibro } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 
@@ -70,6 +71,8 @@ defineExpose({ cerrar });
     :guardando="guardando"
     @guardar="guardar"
   >
+    <EvitarAutoCompletado />
+
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Nombre <span class="text-danger">*</span></label>
       <input v-model="form.nombre" type="text" class="form-control" placeholder="ej: Matemática 1" />

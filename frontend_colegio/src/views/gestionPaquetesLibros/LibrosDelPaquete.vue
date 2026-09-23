@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
+import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
+import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 import type { LibroDelGrado, LibroDePaquete, DatosAsignarLibro, DatosDesactivarLibro, Paquete } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
@@ -56,8 +58,16 @@ const {
   textoBuscado: textoLibroBuscado,
   idElegido: idLibroElegido,
   opcionesFiltradas,
+  obtenerTexto: obtenerTextoLibro,
   limpiar: limpiarBusquedaLibro,
 } = crearBuscadorListado(catalogoDisponible, (l) => l.id_libro, (l) => l.nombre);
+
+// Igual que en MateriasDeGrado.vue: al elegir del panel, se copia el texto ya
+// resuelto al buscador, que dispara su watcher interno y resuelve idLibroElegido
+// por coincidencia exacta de texto (ver crearBuscadorListado).
+function seleccionarLibro(libro: LibroDelGrado) {
+  textoLibroBuscado.value = obtenerTextoLibro(libro);
+}
 
 function asignar() {
   if (!props.paquete || !idLibroElegido.value) {
@@ -93,6 +103,8 @@ defineExpose({ cerrar });
     :error="error"
     ocultar-accion-guardar
   >
+    <EvitarAutoCompletado />
+
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Paquete</label>
       <p class="form-control-plaintext fw-semibold text-dark mb-0">
@@ -153,17 +165,14 @@ defineExpose({ cerrar });
         <div class="row g-2 align-items-end">
           <div class="col-8 col-md-9">
             <label class="etiqueta-campo form-label">Libro</label>
-            <input
+            <CampoAutocompletado
               v-model="textoLibroBuscado"
-              list="listaLibrosDisponibles"
-              type="text"
-              class="form-control"
+              :opciones="opcionesFiltradas"
+              :obtener-texto="obtenerTextoLibro"
               placeholder="Escribe para buscar un libro…"
-              autocomplete="off"
+              ancho-maximo="100%"
+              @seleccionar="seleccionarLibro"
             />
-            <datalist id="listaLibrosDisponibles">
-              <option v-for="libro in opcionesFiltradas" :key="libro.id_libro" :value="libro.nombre" />
-            </datalist>
           </div>
           <div class="col-4 col-md-3 text-md-end">
             <button
