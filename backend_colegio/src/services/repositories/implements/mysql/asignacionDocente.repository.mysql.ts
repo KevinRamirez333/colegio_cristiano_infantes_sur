@@ -9,7 +9,7 @@ const SELECT_ASIGNACION = `SELECT
   a.id_asignacion, a.id_empleado,
   CONCAT(e.nombre, ' ', e.apellido) AS catedratico,
   a.id_materia, m.nombre AS materia,
-  a.id_grado, g.nombre AS grado,
+  a.id_grado, g.nombre AS grado, n.nombre AS nivel,
   a.id_seccion, s.nombre AS seccion,
   a.id_ciclo,
   CASE WHEN a.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
@@ -17,6 +17,7 @@ const SELECT_ASIGNACION = `SELECT
   INNER JOIN empleados e ON a.id_empleado = e.id_empleado
   INNER JOIN materias m ON a.id_materia = m.id_materia
   INNER JOIN grados g ON a.id_grado = g.id_grado
+  INNER JOIN nivel_educativo n ON g.id_nivel = n.id_nivel
   INNER JOIN secciones s ON a.id_seccion = s.id_seccion`;
 
 export class AsignacionDocenteRepositoryMySQL implements AsignacionDocenteRepository {

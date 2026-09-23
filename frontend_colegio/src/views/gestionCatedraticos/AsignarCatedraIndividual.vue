@@ -1,12 +1,23 @@
 <script setup lang="ts">
-import { computed, reactive } from 'vue';
-import type { DatosAsignarIndividual, GradoDisponible, MateriaDeGrado, SeccionDisponible } from './tipos';
+import { computed, reactive, watch } from 'vue';
+import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
+import type {
+  AsignacionDocente,
+  DatosAsignarIndividual,
+  GradoDisponible,
+  MateriaDeGrado,
+  SeccionDisponible,
+} from './tipos';
+import { crearBuscadorListado } from '@/utils/buscadorListado';
+import { capitalizarTexto } from '@/utils/capitalizarTexto';
+import { etiquetaGrado } from './formatoGrado';
 
 const props = withDefaults(
   defineProps<{
     grados: GradoDisponible[];
     secciones: SeccionDisponible[];
     materiasDelGrado: MateriaDeGrado[];
+    asignacionesActivas: AsignacionDocente[];
     guardando?: boolean;
   }>(),
   { guardando: false },
@@ -20,24 +31,56 @@ const emit = defineEmits<{
 const form = reactive({
   idGrado: null as number | null,
   idSeccion: null as number | null,
-  idMateria: null as number | null,
 });
 
 const seccionesDelGrado = computed(() => props.secciones.filter((s) => s.id_grado === form.idGrado));
 
+// Una materia deja de ofrecerse en cuanto este catedrático ya la tiene activa en el
+// grado y sección elegidos: volver a elegirla solo reactivaría la misma clase.
+const materiasDisponibles = computed(() =>
+  props.materiasDelGrado.filter(
+    (materia) =>
+      materia.estado === 'activo' &&
+      !props.asignacionesActivas.some(
+        (a) =>
+          a.estado === 'activo' &&
+          a.id_grado === form.idGrado &&
+          a.id_seccion === form.idSeccion &&
+          a.id_materia === materia.id_materia,
+      ),
+  ),
+);
+
+const {
+  textoBuscado: textoMateriaBuscado,
+  idElegido: idMateriaElegido,
+  opcionesFiltradas: materiasFiltradas,
+  obtenerTexto: obtenerTextoMateria,
+  limpiar: limpiarBusquedaMateria,
+} = crearBuscadorListado(materiasDisponibles, (m) => m.id_materia, (m) => capitalizarTexto(m.nombre));
+
+function seleccionarMateria(materia: MateriaDeGrado) {
+  textoMateriaBuscado.value = obtenerTextoMateria(materia);
+}
+
 function onCambiarGrado() {
   form.idSeccion = null;
-  form.idMateria = null;
+  limpiarBusquedaMateria();
   if (form.idGrado) {
     emit('cambiar-grado', form.idGrado);
   }
 }
 
+// La disponibilidad de materias depende también de la sección (no solo del grado),
+// así que cambiar de sección puede dejar elegida una materia que ya no aplica.
+watch(() => form.idSeccion, limpiarBusquedaMateria);
+
 function guardar() {
-  if (!form.idMateria || !form.idGrado || !form.idSeccion) {
+  if (!idMateriaElegido.value || !form.idGrado || !form.idSeccion) {
     return;
   }
-  emit('guardar', { id_materia: form.idMateria, id_grado: form.idGrado, id_seccion: form.idSeccion });
+  emit('guardar', { id_materia: idMateriaElegido.value, id_grado: form.idGrado, id_seccion: form.idSeccion });
+  limpiarBusquedaMateria();
 }
 </script>
 
@@ -48,7 +91,7 @@ function guardar() {
       <select v-model="form.idGrado" class="form-select" @change="onCambiarGrado">
         <option :value="null" disabled>Selecciona un grado…</option>
         <option v-for="grado in grados" :key="grado.id_grado" :value="grado.id_grado">
-          {{ grado.nombre }}
+          {{ etiquetaGrado(grado) }}
         </option>
       </select>
     </div>
@@ -63,16 +106,20 @@ function guardar() {
     </div>
     <div class="col-md-4">
       <label class="etiqueta-campo form-label">Materia</label>
-      <select v-model="form.idMateria" class="form-select" :disabled="!form.idGrado">
-        <option :value="null" disabled>
-          {{ form.idGrado ? 'Selecciona una materia…' : 'Primero selecciona un grado…' }}
-        </option>
-        <option v-for="materia in materiasDelGrado" :key="materia.id_materia" :value="materia.id_materia">
-          {{ materia.nombre }}
-        </option>
-      </select>
+      <CampoAutocompletado
+        v-model="textoMateriaBuscado"
+        :opciones="materiasFiltradas"
+        :obtener-texto="obtenerTextoMateria"
+        :placeholder="form.idGrado ? 'Escribe para buscar una materia…' : 'Primero selecciona un grado…'"
+        ancho-maximo="100%"
+        :disabled="!form.idGrado"
+        @seleccionar="seleccionarMateria"
+      />
       <div v-if="form.idGrado && materiasDelGrado.length === 0" class="form-text">
         Este grado no tiene materias vinculadas.
+      </div>
+      <div v-else-if="form.idGrado && form.idSeccion && materiasDisponibles.length === 0" class="form-text">
+        Ya tienes asignadas todas las materias de este grado en esta sección.
       </div>
     </div>
   </div>
@@ -80,7 +127,7 @@ function guardar() {
     <button
       type="button"
       class="btn btn-primary"
-      :disabled="!form.idMateria || !form.idSeccion || guardando"
+      :disabled="!idMateriaElegido || !form.idSeccion || guardando"
       @click="guardar"
     >
       {{ guardando ? 'Asignando…' : 'Asignar' }}

@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import { reactive } from 'vue';
+import { computed } from 'vue';
+import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 import type { Catedratico, DatosAsignarMateria, MateriaDisponible } from './tipos';
+import { crearBuscadorListado } from '@/utils/buscadorListado';
+import { capitalizarTexto } from '@/utils/capitalizarTexto';
 
 const props = withDefaults(
   defineProps<{
@@ -15,15 +18,25 @@ const emit = defineEmits<{
   guardar: [datos: DatosAsignarMateria];
 }>();
 
-const form = reactive({
-  idMateria: null as number | null,
-});
+const materiasRef = computed(() => props.materias);
+const {
+  textoBuscado: textoMateriaBuscado,
+  idElegido: idMateriaElegido,
+  opcionesFiltradas: materiasFiltradas,
+  obtenerTexto: obtenerTextoMateria,
+  limpiar: limpiarBusquedaMateria,
+} = crearBuscadorListado(materiasRef, (m) => m.id_materia, (m) => capitalizarTexto(m.nombre));
+
+function seleccionarMateria(materia: MateriaDisponible) {
+  textoMateriaBuscado.value = obtenerTextoMateria(materia);
+}
 
 function guardar() {
-  if (!form.idMateria) {
+  if (!idMateriaElegido.value) {
     return;
   }
-  emit('guardar', { id_materia: form.idMateria });
+  emit('guardar', { id_materia: idMateriaElegido.value });
+  limpiarBusquedaMateria();
 }
 </script>
 
@@ -36,15 +49,17 @@ function guardar() {
   <div class="row g-2 align-items-end">
     <div class="col-md-8">
       <label class="etiqueta-campo form-label">Materia</label>
-      <select v-model="form.idMateria" class="form-select">
-        <option :value="null" disabled>Selecciona una materia…</option>
-        <option v-for="materia in materias" :key="materia.id_materia" :value="materia.id_materia">
-          {{ materia.nombre }}
-        </option>
-      </select>
+      <CampoAutocompletado
+        v-model="textoMateriaBuscado"
+        :opciones="materiasFiltradas"
+        :obtener-texto="obtenerTextoMateria"
+        placeholder="Escribe para buscar una materia…"
+        ancho-maximo="100%"
+        @seleccionar="seleccionarMateria"
+      />
     </div>
     <div class="col-md-4 text-md-end">
-      <button type="button" class="btn btn-primary w-100" :disabled="!form.idMateria || guardando" @click="guardar">
+      <button type="button" class="btn btn-primary w-100" :disabled="!idMateriaElegido || guardando" @click="guardar">
         {{ guardando ? 'Asignando…' : 'Asignar en todos los grados' }}
       </button>
     </div>

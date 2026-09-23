@@ -24,6 +24,7 @@ export interface AsignacionDocente {
   materia: string;
   id_grado: number;
   grado: string;
+  nivel: string;
   id_seccion: number;
   seccion: string;
   id_ciclo: number;
@@ -37,11 +38,12 @@ export interface MateriaDisponible {
   estado: 'activo' | 'inactivo';
 }
 
-/** Catálogo de grados activos. */
+/** Catálogo de grados activos. `nivel` viene del JOIN que ya hace GET /grados contra nivel_educativo. */
 export interface GradoDisponible {
   id_grado: number;
   nombre: string;
   estado: 'activo' | 'inactivo';
+  nivel: string;
 }
 
 /** Catálogo de secciones activas; se filtra en cascada por el grado elegido. */

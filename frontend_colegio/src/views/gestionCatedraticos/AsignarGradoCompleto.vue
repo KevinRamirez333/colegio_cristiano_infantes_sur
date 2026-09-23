@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive } from 'vue';
 import type { Catedratico, DatosAsignarGrado, GradoDisponible, SeccionDisponible } from './tipos';
+import { etiquetaGrado } from './formatoGrado';
 
 const props = withDefaults(
   defineProps<{
@@ -47,7 +48,7 @@ function guardar() {
       <select v-model="form.idGrado" class="form-select" @change="onCambiarGrado">
         <option :value="null" disabled>Selecciona un grado…</option>
         <option v-for="grado in grados" :key="grado.id_grado" :value="grado.id_grado">
-          {{ grado.nombre }}
+          {{ etiquetaGrado(grado) }}
         </option>
       </select>
     </div>

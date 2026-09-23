@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
+import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
 import permisosService from '@/services/permisos.service';
 import AsignarCatedraIndividual from './AsignarCatedraIndividual.vue';
 import AsignarGradoCompleto from './AsignarGradoCompleto.vue';
 import AsignarMateriaTodosLosGrados from './AsignarMateriaTodosLosGrados.vue';
+import { capitalizarTexto } from '@/utils/capitalizarTexto';
+import { etiquetaGrado } from './formatoGrado';
 import type {
   AsignacionDocente,
   Catedratico,
@@ -14,6 +17,7 @@ import type {
   GradoDisponible,
   MateriaDeGrado,
   MateriaDisponible,
+  OmitidaAsignacionMasiva,
   ResultadoAsignacionMasiva,
   SeccionDisponible,
 } from './tipos';
@@ -62,6 +66,19 @@ watch(
   },
 );
 
+// Texto de cada línea en la lista de "clases omitidas" (resultadoMasivo.omitidas): materia
+// y grado llegan en minúsculas desde el backend, así que se capitalizan para mostrarlos.
+// La sección no necesita capitalizarse (son letras sueltas como "A" o "B").
+function textoOmitido(omitido: OmitidaAsignacionMasiva) {
+  return [
+    omitido.materia ? capitalizarTexto(omitido.materia) : null,
+    omitido.grado ? capitalizarTexto(omitido.grado) : null,
+    omitido.seccion,
+  ]
+    .filter(Boolean)
+    .join(' — ');
+}
+
 function cambiarEstado(asignacion: AsignacionDocente) {
   emit('cambiar-estado', {
     id_asignacion: asignacion.id_asignacion,
@@ -80,11 +97,13 @@ defineExpose({ cerrar });
   <ModalBase
     id="modalMateriasDelCatedratico"
     icono="bi-easel"
-    titulo="Cátedras del Catedrático"
+    titulo="Materias del Catedrático"
     tamano="grande"
     :error="error"
     ocultar-accion-guardar
   >
+    <EvitarAutoCompletado />
+
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Catedrático</label>
       <p class="form-control-plaintext fw-semibold text-dark mb-0">
@@ -114,8 +133,8 @@ defineExpose({ cerrar });
           </tbody>
           <tbody v-else>
             <tr v-for="asignacion in asignacionesActivas" :key="asignacion.id_asignacion">
-              <td class="fw-semibold text-dark text-capitalize">{{ asignacion.materia }}</td>
-              <td class="text-capitalize">{{ asignacion.grado }}</td>
+              <td class="fw-semibold text-dark">{{ capitalizarTexto(asignacion.materia) }}</td>
+              <td>{{ etiquetaGrado({ nombre: asignacion.grado, nivel: asignacion.nivel }) }}</td>
               <td>{{ asignacion.seccion }}</td>
               <td>
                 <span class="badge rounded-pill bg-success-subtle text-success">ACTIVA</span>
@@ -146,9 +165,8 @@ defineExpose({ cerrar });
           No se modificaron {{ resultadoMasivo.omitidas.length }}
           {{ resultadoMasivo.omitidas.length === 1 ? 'clase' : 'clases' }} porque ya tenían catedrático:
           <ul class="mb-0">
-            <li v-for="(omitida, indice) in resultadoMasivo.omitidas" :key="indice">
-              {{ [omitida.materia, omitida.grado, omitida.seccion].filter(Boolean).join(' — ') }}:
-              {{ omitida.motivo }}
+            <li v-for="(omitido, indice) in resultadoMasivo.omitidas" :key="indice">
+              {{ textoOmitido(omitido) }}: {{ omitido.motivo }}
             </li>
           </ul>
         </div>
@@ -190,6 +208,7 @@ defineExpose({ cerrar });
           :grados="grados"
           :secciones="secciones"
           :materias-del-grado="materiasDelGradoIndividual"
+          :asignaciones-activas="asignacionesActivas"
           :guardando="guardando"
           @cambiar-grado="(idGrado) => emit('cambiar-grado-individual', idGrado)"
           @guardar="(datos) => emit('crear-individual', datos)"

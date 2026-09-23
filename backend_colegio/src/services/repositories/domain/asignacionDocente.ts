@@ -9,5 +9,6 @@ export interface AsignacionDocente {
   catedratico?: string;
   materia?: string;
   grado?: string;
+  nivel?: string;
   seccion?: string;
 }
