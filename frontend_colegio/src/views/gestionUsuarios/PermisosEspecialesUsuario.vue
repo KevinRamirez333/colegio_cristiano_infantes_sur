@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onMounted, onUnmounted } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type {
   DatosAsignarPermisoEspecial,
@@ -47,7 +47,7 @@ const catalogoDisponible = computed(() =>
 
 // Una excepción inactiva ya no aplica (equivale a revocada) y no tiene ninguna
 // acción posible desde esta tabla, así que se oculta. Para volver a otorgarla se
-// reasigna desde "Agregar excepción" (ver catalogoDisponible arriba).
+// reasigna desde "Agregar permiso especial" (ver catalogoDisponible arriba).
 const especialesActivos = computed(() => props.especiales.filter((e) => e.estado === 'activo'));
 
 // El <input> con <datalist> deja escribir y filtrar entre muchos permisos sin
@@ -91,6 +91,17 @@ function cerrar() {
   cerrarModal('modalPermisosEspecialesUsuario');
 }
 
+// Sin esto, el texto buscado quedaba escrito la próxima vez que se abriera el modal
+// (Cancelar y la "X" cierran vía data-bs-dismiss, sin pasar por cerrar()).
+let elementoModal: HTMLElement | null = null;
+onMounted(() => {
+  elementoModal = document.getElementById('modalPermisosEspecialesUsuario');
+  elementoModal?.addEventListener('show.bs.modal', limpiarBusquedaPermiso);
+});
+onUnmounted(() => {
+  elementoModal?.removeEventListener('show.bs.modal', limpiarBusquedaPermiso);
+});
+
 defineExpose({ cerrar });
 </script>
 
@@ -125,7 +136,7 @@ defineExpose({ cerrar });
           <tbody v-if="especialesActivos.length === 0">
             <tr>
               <td colspan="4" class="text-center text-secondary py-3">
-                Este usuario no tiene excepciones de permisos.
+                Este usuario no tiene permisos especiales asignados.
               </td>
             </tr>
           </tbody>
@@ -158,7 +169,7 @@ defineExpose({ cerrar });
       </div>
 
       <div class="agregar-excepcion p-3 rounded-3">
-        <h3 class="titulo-seccion mb-2">Agregar excepción</h3>
+        <h3 class="titulo-seccion mb-2">Agregar permiso especial</h3>
         <div class="row g-2 align-items-end">
           <div class="col-8 col-md-9">
             <label class="etiqueta-campo form-label">Permiso</label>
