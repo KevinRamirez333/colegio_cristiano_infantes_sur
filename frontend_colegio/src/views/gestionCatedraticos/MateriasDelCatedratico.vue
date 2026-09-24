@@ -69,7 +69,7 @@ watch(
 // Texto de cada línea en la lista de "clases omitidas" (resultadoMasivo.omitidas): materia
 // y grado llegan en minúsculas desde el backend, así que se capitalizan para mostrarlos.
 // La sección no necesita capitalizarse (son letras sueltas como "A" o "B").
-function textoClaseOmitida(omitido: OmitidaAsignacionMasiva) {
+function textoMateriaOmitida(omitido: OmitidaAsignacionMasiva) {
   return [
     omitido.materia ? capitalizarTexto(omitido.materia) : null,
     omitido.grado ? capitalizarTexto(omitido.grado) : null,
@@ -166,7 +166,7 @@ defineExpose({ cerrar });
           {{ resultadoMasivo.omitidas.length === 1 ? 'clase' : 'clases' }} porque ya tenían catedrático:
           <ul class="mb-0">
             <li v-for="(omitido, indice) in resultadoMasivo.omitidas" :key="indice">
-              {{ textoClaseOmitida(omitido) }}: {{ omitido.motivo }}
+              {{ textoMateriaOmitida(omitido) }}: {{ omitido.motivo }}
             </li>
           </ul>
         </div>
