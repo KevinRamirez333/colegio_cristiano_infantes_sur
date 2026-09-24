@@ -9,7 +9,7 @@ export interface FilaActividadParaReporte {
   fecha_actividad: string | Date | null;
   hora_inicio: string | null;
   monto: number;
-  estado: 'activa' | 'anulada';
+  estado: 'activa' | 'anulada' | 'finalizada';
 }
 
 export interface ActividadRepository {

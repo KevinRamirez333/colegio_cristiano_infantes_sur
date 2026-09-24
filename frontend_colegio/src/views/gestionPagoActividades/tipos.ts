@@ -50,7 +50,7 @@ export interface ActividadCatalogo {
   id_ciclo: number;
   nombre: string;
   monto: number;
-  estado: 'activa' | 'anulada';
+  estado: 'activa' | 'anulada' | 'finalizada';
 }
 
 /** Fila editable de la tabla dinámica del modal de creación. Sin cantidad: cada

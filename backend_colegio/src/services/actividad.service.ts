@@ -94,6 +94,7 @@ export class ActividadService implements ActividadServiceInterface {
       totalRegistros: filas.length,
       activas: filas.filter((fila) => fila.estado === 'activa').length,
       anuladas: filas.filter((fila) => fila.estado === 'anulada').length,
+      finalizadas: filas.filter((fila) => fila.estado === 'finalizada').length,
     };
 
     return {

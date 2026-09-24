@@ -2535,3 +2535,38 @@ INSERT INTO rol_permiso (id_rol, id_permiso)
 SELECT r.id_rol, p.id_permiso FROM roles r
 JOIN permisos p ON p.codigo = 'BALANCE_FINANCIERO.REPORTE'
 WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Migración (2026-09-24): actividades.estado pasa de boolean a un tercer
+-- estado 'finalizada'
+-- ================================================
+-- Mismo motivo y mismo patrón que la migración de suspensiones.estado
+-- (línea ~2017): al llegar fecha_actividad, una actividad debía finalizar
+-- sola y dejar de ofrecerse en Pago de Actividades, sin que nadie la anule a
+-- mano. El backend sincroniza `estado` a 'finalizada' con un UPDATE
+-- (comparando fecha_actividad contra CURDATE(), la fecha del propio
+-- servidor de BD) justo antes de cada SELECT de actividades
+-- (`obtenerActividades`/`obtenerActividadPorId`/`obtenerActividadesParaReporte`
+-- en actividad.repository.mysql.ts). Una actividad 'finalizada' es de solo
+-- lectura en el frontend (sin editar/anular/activar), igual que ya era
+-- 'anulada'; y al dejar de ser 'activa', el combo de Pago de Actividades
+-- (que ya filtraba por estado === 'activa') deja de ofrecerla sola, sin
+-- tocar ese filtro.
+-- Un boolean no alcanza para 3 valores, así que la columna deja de ser
+-- `boolean` y pasa a `ENUM('activa','anulada','finalizada')`, guardando el
+-- string directamente (ya no hace falta el CASE WHEN 1/0 -> texto que usaban
+-- las queries).
+ALTER TABLE actividades ADD COLUMN estado_nuevo ENUM('activa','anulada','finalizada') NOT NULL DEFAULT 'activa';
+
+UPDATE actividades SET estado_nuevo = CASE
+  WHEN estado = 0 THEN 'anulada'
+  ELSE 'activa'
+END;
+
+ALTER TABLE actividades DROP COLUMN estado;
+ALTER TABLE actividades CHANGE estado_nuevo estado ENUM('activa','anulada','finalizada') NOT NULL DEFAULT 'activa';
+
+-- Índice para que el UPDATE de sincronización (WHERE estado='activa' AND
+-- fecha_actividad < CURDATE(), que corre antes de cada SELECT de
+-- actividades) use una búsqueda indexada en vez de escanear toda la tabla.
+CREATE INDEX idx_activ_estado_fecha ON actividades(estado, fecha_actividad);

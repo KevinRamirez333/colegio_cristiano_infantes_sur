@@ -26,8 +26,10 @@ const ANCHO_FECHA = 90;
 const ANCHO_HORA = 75;
 const ANCHO_MONTO = 90;
 
-function textoEstado(estado: 'activa' | 'anulada'): string {
-  return estado === 'activa' ? 'Activa' : 'Anulada';
+function textoEstado(estado: 'activa' | 'anulada' | 'finalizada'): string {
+  if (estado === 'activa') return 'Activa';
+  if (estado === 'finalizada') return 'Finalizada';
+  return 'Anulada';
 }
 
 export class ActividadesProgramadasReporte {
@@ -113,7 +115,7 @@ export class ActividadesProgramadasReporte {
     doc.fontSize(12).fillColor(COLOR_TEXTO).font('Helvetica-Bold').text('RESUMEN GENERAL', MARGEN_IZQ, y);
     y += 23;
 
-    const anchoColumnaResumen = anchoContenido / 3;
+    const anchoColumnaResumen = anchoContenido / 4;
     const alturaEncabezadoBox = 24;
     const alturaValorBox = 34;
     const yBox = y;
@@ -124,7 +126,7 @@ export class ActividadesProgramadasReporte {
       .strokeColor(COLOR_BORDE)
       .lineWidth(1)
       .stroke();
-    for (let i = 1; i <= 2; i++) {
+    for (let i = 1; i <= 3; i++) {
       doc
         .strokeColor(COLOR_BORDE)
         .moveTo(MARGEN_IZQ + anchoColumnaResumen * i, yBox)
@@ -132,7 +134,7 @@ export class ActividadesProgramadasReporte {
         .stroke();
     }
 
-    const etiquetasResumen = ['TOTAL DE ACTIVIDADES', 'ACTIVAS', 'ANULADAS'];
+    const etiquetasResumen = ['TOTAL DE ACTIVIDADES', 'ACTIVAS', 'FINALIZADAS', 'ANULADAS'];
     doc.fontSize(8).fillColor(COLOR_GRIS).font('Helvetica-Bold');
     etiquetasResumen.forEach((etiqueta, i) => {
       doc.text(etiqueta, MARGEN_IZQ + anchoColumnaResumen * i, yBox + 8, {
@@ -144,6 +146,7 @@ export class ActividadesProgramadasReporte {
     const valoresResumen = [
       String(datos.resumen.totalRegistros),
       String(datos.resumen.activas),
+      String(datos.resumen.finalizadas),
       String(datos.resumen.anuladas),
     ];
     doc.fontSize(16).fillColor(COLOR_TEXTO).font('Helvetica-Bold');

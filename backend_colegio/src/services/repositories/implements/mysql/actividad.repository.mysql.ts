@@ -17,16 +17,27 @@ export class ActividadRepositoryMySQL implements ActividadRepository {
     ]);
     return result.insertId;
   }
+  // Sincroniza a 'finalizada' las actividades activas cuya fecha ya pasó,
+  // comparando contra CURDATE() del propio servidor de BD (no la fecha del
+  // navegador de quien consulta). Se corre antes de cada SELECT en vez de con
+  // un cron, igual que suspensiones: así el dato siempre queda correcto sin
+  // depender de un proceso programado corriendo en el servicio de backend en
+  // la nube. El WHERE usa idx_activ_estado_fecha, así que si no hay nada
+  // vencido esto es una búsqueda indexada, no un recorrido de toda la tabla.
+  private async sincronizarFinalizadas(): Promise<void> {
+    const query = `UPDATE actividades SET estado = 'finalizada' WHERE estado = 'activa' AND fecha_actividad < CURDATE()`;
+    await connector.query(query);
+  }
   async obtenerActividades(): Promise<Actividad[]> {
-    const query = `SELECT id_actividad, id_ciclo, nombre, descripcion, tipo, monto, fecha_actividad, hora_inicio,
-      CASE WHEN estado = 1 THEN 'activa' ELSE 'anulada' END AS estado
+    await this.sincronizarFinalizadas();
+    const query = `SELECT id_actividad, id_ciclo, nombre, descripcion, tipo, monto, fecha_actividad, hora_inicio, estado
       FROM actividades`;
     const [rows]: any = await connector.query(query);
     return rows;
   }
   async obtenerActividadPorId(id: number): Promise<Actividad | null> {
-    const query = `SELECT id_actividad, id_ciclo, nombre, descripcion, tipo, monto, fecha_actividad, hora_inicio,
-      CASE WHEN estado = 1 THEN 'activa' ELSE 'anulada' END AS estado
+    await this.sincronizarFinalizadas();
+    const query = `SELECT id_actividad, id_ciclo, nombre, descripcion, tipo, monto, fecha_actividad, hora_inicio, estado
       FROM actividades WHERE id_actividad = ?`;
     const [rows]: any = await connector.query(query, [id]);
     if (rows.length === 0) {
@@ -48,11 +59,11 @@ export class ActividadRepositoryMySQL implements ActividadRepository {
     ]);
   }
   async activarActividad(id: number): Promise<void> {
-    const query = 'update actividades set estado = 1 where id_actividad = ?';
+    const query = `update actividades set estado = 'activa' where id_actividad = ?`;
     await connector.query(query, [id]);
   }
   async anularActividad(id: number): Promise<void> {
-    const query = 'update actividades set estado = 0 where id_actividad = ?';
+    const query = `update actividades set estado = 'anulada' where id_actividad = ?`;
     await connector.query(query, [id]);
   }
   async obtenerActividadesParaReporte(
@@ -60,8 +71,8 @@ export class ActividadRepositoryMySQL implements ActividadRepository {
     fechaFin: string,
     idCiclo: number,
   ): Promise<FilaActividadParaReporte[]> {
-    const query = `SELECT nombre, tipo, fecha_actividad, hora_inicio, monto,
-      CASE WHEN estado = 1 THEN 'activa' ELSE 'anulada' END AS estado
+    await this.sincronizarFinalizadas();
+    const query = `SELECT nombre, tipo, fecha_actividad, hora_inicio, monto, estado
       FROM actividades
       WHERE id_ciclo = ? AND fecha_actividad BETWEEN ? AND ?
       ORDER BY fecha_actividad, hora_inicio`;

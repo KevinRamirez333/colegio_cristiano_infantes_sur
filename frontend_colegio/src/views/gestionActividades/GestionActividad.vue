@@ -83,9 +83,11 @@ const actividadesFiltradas = computed(() =>
 
 const totalActivas = computed(() => actividades.value.filter((a) => a.estado === 'activa').length);
 const totalAnuladas = computed(() => actividades.value.filter((a) => a.estado === 'anulada').length);
+const totalFinalizadas = computed(() => actividades.value.filter((a) => a.estado === 'finalizada').length);
 
 const tarjetasEstadisticas = computed(() => [
   { etiqueta: 'Actividades Activas', valor: totalActivas.value, icono: 'bi-check-circle', clase: 'bg-success-subtle text-success' },
+  { etiqueta: 'Actividades Finalizadas', valor: totalFinalizadas.value, icono: 'bi-check2-circle', clase: 'bg-info-subtle text-info-emphasis' },
   { etiqueta: 'Actividades Anuladas', valor: totalAnuladas.value, icono: 'bi-slash-circle', clase: 'bg-secondary-subtle text-secondary' },
   { etiqueta: 'Total de Actividades', valor: actividades.value.length, icono: 'bi-stars', clase: 'bg-warning-subtle text-warning-emphasis' },
 ]);
@@ -219,6 +221,7 @@ async function alternarEstadoActividad(actividad: Actividad) {
           <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
             <option value="">Todos los estados</option>
             <option value="activa">Activas</option>
+            <option value="finalizada">Finalizadas</option>
             <option value="anulada">Anuladas</option>
           </select>
         </div>
@@ -258,7 +261,8 @@ async function alternarEstadoActividad(actividad: Actividad) {
         nombre-entidad-plural="actividades"
         :total-sin-filtrar="actividades.length"
         :total-activos="totalActivas"
-        :total-inactivos="totalAnuladas"
+        :total-inactivos="totalAnuladas + totalFinalizadas"
+        etiqueta-inactivos="No vigentes"
       >
         <template #encabezado>
           <tr>
@@ -282,13 +286,17 @@ async function alternarEstadoActividad(actividad: Actividad) {
             <td>
               <span
                 class="badge rounded-pill"
-                :class="actividad.estado === 'activa' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'"
+                :class="{
+                  'bg-success-subtle text-success': actividad.estado === 'activa',
+                  'bg-info-subtle text-info-emphasis': actividad.estado === 'finalizada',
+                  'bg-secondary-subtle text-secondary': actividad.estado === 'anulada',
+                }"
               >
-                {{ actividad.estado === 'activa' ? 'ACTIVA' : 'ANULADA' }}
+                {{ actividad.estado === 'activa' ? 'ACTIVA' : actividad.estado === 'finalizada' ? 'FINALIZADA' : 'ANULADA' }}
               </span>
             </td>
             <td class="text-center">
-              <div class="btn-group" role="group">
+              <div v-if="actividad.estado !== 'finalizada'" class="btn-group" role="group">
                 <button
                   v-if="permisosService.puede('actividades', 'editar') && actividad.estado === 'activa'"
                   type="button"
@@ -309,6 +317,7 @@ async function alternarEstadoActividad(actividad: Actividad) {
                   <i class="bi" :class="actividad.estado === 'activa' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
               </div>
+              <span v-else class="text-secondary small">—</span>
             </td>
           </tr>
         </template>

@@ -7,5 +7,5 @@ export interface Actividad {
   monto: number;
   fecha_actividad?: string | null;
   hora_inicio?: string | null;
-  estado?: 'activa' | 'anulada';
+  estado?: 'activa' | 'anulada' | 'finalizada';
 }
