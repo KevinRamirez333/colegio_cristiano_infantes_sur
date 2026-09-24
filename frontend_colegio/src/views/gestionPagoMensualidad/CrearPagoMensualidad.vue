@@ -146,7 +146,7 @@ const intentoGuardar = ref(false);
 // nunca se manda id_ciclo desde aquí).
 const cicloActivoTexto = computed(() => {
   const activo = props.ciclos.find((c) => c.estado === 'activo');
-  return activo ? `${activo.descripcion || activo.anio} (Activo)` : 'No hay un ciclo activo';
+  return activo ? `${activo.anio}` : 'No hay un ciclo activo';
 });
 
 watch(idEncargadoElegido, async (id) => {
@@ -388,7 +388,7 @@ defineExpose({ cerrar });
     </div>
 
     <div class="row">
-      <div class="col-12 col-md-7 mb-3">
+      <div class="col-12 col-md-6 mb-3">
         <label class="etiqueta-campo form-label">Encargado <span class="text-danger">*</span></label>
         <CampoAutocompletado
           v-model="textoEncargadoBuscado"
@@ -405,7 +405,7 @@ defineExpose({ cerrar });
         <input type="text" class="form-control" :value="cicloActivoTexto" disabled />
         <div class="form-text">Siempre es el ciclo activo, no se puede cambiar.</div>
       </div>
-      <div class="col-12 col-md-2 mb-3">
+      <div class="col-12 col-md-3 mb-3">
         <label class="etiqueta-campo form-label">Fecha</label>
         <input v-model="fecha" type="date" class="form-control" disabled />
         <div class="form-text">Siempre es hoy.</div>
