@@ -10,7 +10,7 @@ import type {
 } from './tipos';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
 import { capitalizarTexto } from '@/utils/capitalizarTexto';
-import { etiquetaGrado } from './formatoGrado';
+import { etiquetaGrado, ordenarGrados } from '@/utils/ordenGrados';
 
 const props = withDefaults(
   defineProps<{
@@ -32,6 +32,10 @@ const form = reactive({
   idGrado: null as number | null,
   idSeccion: null as number | null,
 });
+
+// Mismo orden que el resto del sistema: de mayor a menor nivel académico y, dentro de
+// Básico/Primaria, de grado más alto a más bajo (ver utils/ordenGrados.ts).
+const gradosOrdenados = computed(() => ordenarGrados(props.grados));
 
 const seccionesDelGrado = computed(() => props.secciones.filter((s) => s.id_grado === form.idGrado));
 
@@ -90,7 +94,7 @@ function guardar() {
       <label class="etiqueta-campo form-label">Grado</label>
       <select v-model="form.idGrado" class="form-select" @change="onCambiarGrado">
         <option :value="null" disabled>Selecciona un grado…</option>
-        <option v-for="grado in grados" :key="grado.id_grado" :value="grado.id_grado">
+        <option v-for="grado in gradosOrdenados" :key="grado.id_grado" :value="grado.id_grado">
           {{ etiquetaGrado(grado) }}
         </option>
       </select>

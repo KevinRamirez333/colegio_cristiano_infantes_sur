@@ -6,7 +6,7 @@ import CampoAutocompletado from '@/components/camposInformacion/CampoAutocomplet
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
 import { capitalizarTexto } from '@/utils/capitalizarTexto';
-import { etiquetaGrado, ordenarGrados } from '@/views/gestionCalificaciones/ordenGrados';
+import { etiquetaGrado, ordenarGrados } from '@/utils/ordenGrados';
 import type {
   AlumnoCatalogoReporte,
   FiltrosReporteCalificaciones,

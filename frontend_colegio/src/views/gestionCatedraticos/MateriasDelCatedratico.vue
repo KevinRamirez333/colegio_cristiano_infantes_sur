@@ -3,11 +3,11 @@ import { computed, ref, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
 import permisosService from '@/services/permisos.service';
-import AsignarCatedraIndividual from './AsignarCatedraIndividual.vue';
+import AsignarMateriaIndividual from './AsignarMateriaIndividual.vue';
 import AsignarGradoCompleto from './AsignarGradoCompleto.vue';
 import AsignarMateriaTodosLosGrados from './AsignarMateriaTodosLosGrados.vue';
 import { capitalizarTexto } from '@/utils/capitalizarTexto';
-import { etiquetaGrado } from './formatoGrado';
+import { etiquetaGrado } from '@/utils/ordenGrados';
 import type {
   AsignacionDocente,
   Catedratico,
@@ -134,7 +134,7 @@ defineExpose({ cerrar });
           <tbody v-else>
             <tr v-for="asignacion in asignacionesActivas" :key="asignacion.id_asignacion">
               <td class="fw-semibold text-dark">{{ capitalizarTexto(asignacion.materia) }}</td>
-              <td>{{ etiquetaGrado({ nombre: asignacion.grado, nivel: asignacion.nivel }) }}</td>
+              <td>{{ etiquetaGrado(asignacion) }}</td>
               <td>{{ asignacion.seccion }}</td>
               <td>
                 <span class="badge rounded-pill bg-success-subtle text-success">ACTIVA</span>
@@ -173,7 +173,7 @@ defineExpose({ cerrar });
       </div>
 
       <div v-if="permisosService.puede('asignaciones-docente', 'crear')" class="agregar-catedra p-3 rounded-3">
-        <h3 class="titulo-seccion mb-2">Agregar cátedra</h3>
+        <h3 class="titulo-seccion mb-2">Agregar materia</h3>
 
         <div class="btn-group mb-3" role="group">
           <button
@@ -202,7 +202,7 @@ defineExpose({ cerrar });
           </button>
         </div>
 
-        <AsignarCatedraIndividual
+        <AsignarMateriaIndividual
           v-if="modo === 'individual'"
           :key="`individual-${catedratico?.id_empleado}`"
           :grados="grados"
@@ -213,6 +213,7 @@ defineExpose({ cerrar });
           @cambiar-grado="(idGrado) => emit('cambiar-grado-individual', idGrado)"
           @guardar="(datos) => emit('crear-individual', datos)"
         />
+
         <AsignarGradoCompleto
           v-else-if="modo === 'grado'"
           :key="`grado-${catedratico?.id_empleado}`"

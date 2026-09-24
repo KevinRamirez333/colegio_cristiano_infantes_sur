@@ -24,7 +24,7 @@ import { TOTAL_BIMESTRES } from './constantes';
 import { abrirModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
 import { capitalizarTexto } from '@/utils/capitalizarTexto';
-import { etiquetaGrado, ordenarGrados } from './ordenGrados';
+import { etiquetaGrado, ordenarGrados } from '@/utils/ordenGrados';
 import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 
 const bimestresDisponibles = Array.from({ length: TOTAL_BIMESTRES }, (_, i) => i + 1);

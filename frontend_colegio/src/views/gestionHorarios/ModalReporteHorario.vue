@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import { cerrarModal } from '@/utils/modal';
-import { etiquetaGrado, ordenarGrados } from '@/views/gestionCalificaciones/ordenGrados';
+import { etiquetaGrado, ordenarGrados } from '@/utils/ordenGrados';
 import type { DocenteOpcionReporte, FiltrosReporteHorario, GradoOpcionReporte, SeccionCatalogoReporte } from './tipos';
 
 const props = withDefaults(

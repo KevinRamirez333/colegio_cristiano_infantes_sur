@@ -38,11 +38,12 @@ export interface MateriaDisponible {
   estado: 'activo' | 'inactivo';
 }
 
-/** Catálogo de grados activos. `nivel` viene del JOIN que ya hace GET /grados contra nivel_educativo. */
+/** Catálogo de grados activos, ya mapeado desde GET /grados (que expone `nombre`) al campo
+ *  `grado` que usan ordenarGrados()/etiquetaGrado() (ver utils/ordenGrados.ts), igual que en
+ *  los demás módulos que ordenan por grado/nivel (ej. GestionHorario.vue). */
 export interface GradoDisponible {
   id_grado: number;
-  nombre: string;
-  estado: 'activo' | 'inactivo';
+  grado: string;
   nivel: string;
 }
 

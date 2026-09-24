@@ -39,7 +39,9 @@ async function cargarMateriasDisponibles() {
 async function cargarGradosDisponibles() {
   try {
     const response = await api.get('/grados');
-    gradosDisponibles.value = (response.data as GradoDisponible[]).filter((g) => g.estado === 'activo');
+    gradosDisponibles.value = (response.data as any[])
+      .filter((g) => g.estado === 'activo')
+      .map((g) => ({ id_grado: g.id_grado, grado: g.nombre, nivel: g.nivel }));
   } catch (err) {
     // ver comentario de arriba
   }
