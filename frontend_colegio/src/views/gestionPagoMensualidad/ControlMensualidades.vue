@@ -11,6 +11,7 @@ import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
 import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 import { NOMBRES_MESES } from '@/utils/meses';
+import { etiquetaGrado, ordenarGrados } from '@/utils/ordenGrados';
 import type {
   AlumnoOpcion,
   CicloOpcion,
@@ -49,6 +50,13 @@ async function cargarGrados() {
     grados.value = [];
   }
 }
+// El select de Grado necesita el mismo orden (mayor a menor nivel académico) y la
+// misma capitalización que ya usan los demás selectores de grado del proyecto
+// (ver ordenGrados.ts); GradoCatalogo trae el nombre en `nombre`, no en `grado`,
+// así que se remapea antes de ordenar (mismo criterio que GestionHorario.vue).
+const gradosOrdenados = computed(() =>
+  ordenarGrados(grados.value.map((g) => ({ id_grado: g.id_grado, grado: g.nombre, nivel: g.nivel }))),
+);
 
 const secciones = ref<SeccionOpcion[]>([]);
 async function cargarSecciones() {
@@ -219,8 +227,8 @@ const tarjetasEstadisticas = computed(() => [
               <label class="etiqueta-campo form-label">Grado</label>
               <select v-model.number="idGradoElegido" class="form-select">
                 <option :value="null">Todos los grados</option>
-                <option v-for="grado in grados" :key="grado.id_grado" :value="grado.id_grado">
-                  {{ grado.nombre }}
+                <option v-for="grado in gradosOrdenados" :key="grado.id_grado" :value="grado.id_grado">
+                  {{ etiquetaGrado(grado) }}
                 </option>
               </select>
             </div>
