@@ -153,18 +153,21 @@ export class AdelantosReporte {
     y += 20;
 
     const colFecha = MARGEN_IZQ + 10;
-    const anchoFecha = 70;
-    const colEmpleado = 165;
-    const anchoEmpleado = 180;
-    const colMonto = 350;
-    const anchoMonto = 90;
-    const colEstado = 445;
-    const anchoEstado = 87;
+    const anchoFecha = 50;
+    const colEmpleado = 145;
+    const anchoEmpleado = 125;
+    const colMotivo = 280;
+    const anchoMotivo = 100;
+    const colMonto = 390;
+    const anchoMonto = 60;
+    const colEstado = 460;
+    const anchoEstado = 72;
 
     doc.rect(MARGEN_IZQ, y, ANCHO_CONTENIDO, 20).fill(COLOR_GRIS_CLARO);
     doc.fontSize(10).fillColor(COLOR_TEXTO).font('Helvetica-Bold');
     doc.text('Fecha', colFecha, y + 5, { width: anchoFecha });
     doc.text('Empleado', colEmpleado, y + 5, { width: anchoEmpleado });
+    doc.text('Motivo', colMotivo, y + 5, { width: anchoMotivo });
     doc.text('Monto', colMonto, y + 5, { width: anchoMonto, align: 'right' });
     doc.text('Estado', colEstado, y + 5, { width: anchoEstado, align: 'center' });
     y += 28;
@@ -175,14 +178,23 @@ export class AdelantosReporte {
       y += 20;
     } else {
       doc.font('Helvetica');
+      // La altura de cada fila ya no es fija: crece si el motivo o el nombre del
+      // empleado necesitan más de una línea, mismo patrón que
+      // encargadosGrado.reporte.ts (doc.heightOfString).
+      const ALTO_FILA_MIN = 18;
       for (const adelanto of datos.adelantos) {
-        y = asegurarEspacio(doc, y);
+        const textoEmpleado = `${adelanto.nombre ?? ''} ${adelanto.apellido ?? ''}`.trim();
+        const textoMotivo = adelanto.motivo?.trim() || '—';
+        const alturaEmpleado = doc.fontSize(10).heightOfString(textoEmpleado, { width: anchoEmpleado });
+        const alturaMotivo = doc.fontSize(9).heightOfString(textoMotivo, { width: anchoMotivo });
+        const alturaFila = Math.max(ALTO_FILA_MIN, alturaEmpleado, alturaMotivo);
+
+        y = asegurarEspacio(doc, y, alturaFila + 10);
         doc.fontSize(10).fillColor(COLOR_TEXTO);
         doc.text(formatearFecha(adelanto.fecha), colFecha, y, { width: anchoFecha });
-        doc.text(`${adelanto.nombre ?? ''} ${adelanto.apellido ?? ''}`.trim(), colEmpleado, y, {
-          width: anchoEmpleado,
-        });
-        doc.text(`Q${formatearMoneda(adelanto.monto_total)}`, colMonto, y, {
+        doc.text(textoEmpleado, colEmpleado, y, { width: anchoEmpleado });
+        doc.fontSize(9).text(textoMotivo, colMotivo, y, { width: anchoMotivo });
+        doc.fontSize(10).text(`Q${formatearMoneda(adelanto.monto_total)}`, colMonto, y, {
           width: anchoMonto,
           align: 'right',
         });
@@ -190,7 +202,7 @@ export class AdelantosReporte {
           width: anchoEstado,
           align: 'center',
         });
-        y += 18;
+        y += alturaFila + 10;
       }
       y = asegurarEspacio(doc, y);
       doc

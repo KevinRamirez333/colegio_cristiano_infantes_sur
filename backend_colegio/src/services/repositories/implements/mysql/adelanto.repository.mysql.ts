@@ -93,7 +93,7 @@ export class AdelantoRepositoryMySQL implements AdelantoRepository {
     idCiclo: number,
   ): Promise<Adelanto[]> {
     const query = `SELECT
-      a.id_adelanto, a.id_empleado, a.id_ciclo, a.fecha, a.monto_total, a.saldo_pendiente, a.estado,
+      a.id_adelanto, a.id_empleado, a.id_ciclo, a.fecha, a.monto_total, a.saldo_pendiente, a.estado, a.motivo,
       e.nombre, e.apellido
       FROM adelantos a
       INNER JOIN empleados e ON a.id_empleado = e.id_empleado

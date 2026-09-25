@@ -300,7 +300,7 @@ async function onConfirmarAnular() {
       <TablaListado
         :items="adelantosFiltrados"
         :cargando="cargando"
-        :cantidad-columnas="6"
+        :cantidad-columnas="7"
         nombre-entidad-plural="adelantos"
         :total-sin-filtrar="adelantos.length"
         :total-activos="totalVigentes"
@@ -310,6 +310,7 @@ async function onConfirmarAnular() {
           <tr>
             <th>Empleado</th>
             <th>Fecha</th>
+            <th>Motivo</th>
             <th class="text-end">Monto Total</th>
             <th class="text-end">Saldo Pendiente</th>
             <th>Estado</th>
@@ -320,6 +321,15 @@ async function onConfirmarAnular() {
           <tr>
             <td class="fw-semibold text-dark">{{ adelanto.nombre }} {{ adelanto.apellido }}</td>
             <td>{{ formatearFecha(String(adelanto.fecha)) }}</td>
+            <td class="align-middle">
+              <span
+                class="d-inline-block text-truncate text-secondary"
+                style="max-width: 220px"
+                :title="adelanto.motivo"
+              >
+                {{ adelanto.motivo || '—' }}
+              </span>
+            </td>
             <td class="text-end">Q{{ Number(adelanto.monto_total).toFixed(2) }}</td>
             <td class="text-end">Q{{ Number(adelanto.saldo_pendiente).toFixed(2) }}</td>
             <td>
