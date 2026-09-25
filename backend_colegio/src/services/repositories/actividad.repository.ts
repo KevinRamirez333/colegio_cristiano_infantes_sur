@@ -14,7 +14,7 @@ export interface FilaActividadParaReporte {
 
 export interface ActividadRepository {
   crearActividad(actividad: Actividad): Promise<number>;
-  obtenerActividades(): Promise<Actividad[]>;
+  obtenerActividadesPorCiclo(idCiclo: number): Promise<Actividad[]>;
   obtenerActividadPorId(id: number): Promise<Actividad | null>;
   actualizarActividad(id: number, actividad: Actividad): Promise<void>;
   activarActividad(id: number): Promise<void>;

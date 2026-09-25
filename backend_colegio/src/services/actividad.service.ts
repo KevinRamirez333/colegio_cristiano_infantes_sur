@@ -30,7 +30,12 @@ export class ActividadService implements ActividadServiceInterface {
     });
   }
   async obtenerActividades(): Promise<Actividad[]> {
-    return await this.actividadRepository.obtenerActividades();
+    const ciclos = await this.cicloEscolarRepository.obtenerCiclos();
+    const cicloActivo = ciclos.find((ciclo) => ciclo.estado === 'activo');
+    if (!cicloActivo) {
+      throw new Error('No hay un ciclo escolar activo');
+    }
+    return await this.actividadRepository.obtenerActividadesPorCiclo(cicloActivo.id_ciclo as number);
   }
   async obtenerActividadPorId(id: number): Promise<Actividad | null> {
     if (!id) {

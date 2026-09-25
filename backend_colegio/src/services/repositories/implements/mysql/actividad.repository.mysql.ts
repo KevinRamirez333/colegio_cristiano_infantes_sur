@@ -28,11 +28,11 @@ export class ActividadRepositoryMySQL implements ActividadRepository {
     const query = `UPDATE actividades SET estado = 'finalizada' WHERE estado = 'activa' AND fecha_actividad < CURDATE()`;
     await connector.query(query);
   }
-  async obtenerActividades(): Promise<Actividad[]> {
+  async obtenerActividadesPorCiclo(idCiclo: number): Promise<Actividad[]> {
     await this.sincronizarFinalizadas();
     const query = `SELECT id_actividad, id_ciclo, nombre, descripcion, tipo, monto, fecha_actividad, hora_inicio, estado
-      FROM actividades`;
-    const [rows]: any = await connector.query(query);
+      FROM actividades WHERE id_ciclo = ?`;
+    const [rows]: any = await connector.query(query, [idCiclo]);
     return rows;
   }
   async obtenerActividadPorId(id: number): Promise<Actividad | null> {
