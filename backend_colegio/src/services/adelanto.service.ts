@@ -13,7 +13,7 @@ export class AdelantoService implements AdelantoServiceInterface {
   ) {}
 
   async crearAdelanto(adelanto: Adelanto): Promise<number> {
-    if (!adelanto.id_empleado || !adelanto.monto_total || !adelanto.fecha) {
+    if (!adelanto.id_empleado || !adelanto.monto_total || !adelanto.fecha || !adelanto.motivo?.trim()) {
       throw new Error('Faltan datos para crear el adelanto');
     }
     const empleado = await this.empleadoRepository.obtenerEmpleadoPorId(adelanto.id_empleado);
@@ -38,6 +38,7 @@ export class AdelantoService implements AdelantoServiceInterface {
       id_ciclo: cicloActivo.id_ciclo as number,
       fecha: adelanto.fecha,
       monto_total: adelanto.monto_total,
+      motivo: adelanto.motivo.trim(),
     });
   }
 
@@ -53,7 +54,13 @@ export class AdelantoService implements AdelantoServiceInterface {
   }
 
   async actualizarAdelanto(id: number, adelanto: Adelanto): Promise<void> {
-    if (!id || !adelanto.id_empleado || !adelanto.monto_total || !adelanto.fecha) {
+    if (
+      !id ||
+      !adelanto.id_empleado ||
+      !adelanto.monto_total ||
+      !adelanto.fecha ||
+      !adelanto.motivo?.trim()
+    ) {
       throw new Error('Faltan datos para actualizar el adelanto');
     }
     const existente = await this.adelantoRepository.obtenerAdelantoPorId(id);
@@ -81,6 +88,7 @@ export class AdelantoService implements AdelantoServiceInterface {
       id_ciclo: existente.id_ciclo,
       fecha: adelanto.fecha,
       monto_total: adelanto.monto_total,
+      motivo: adelanto.motivo.trim(),
     });
   }
 

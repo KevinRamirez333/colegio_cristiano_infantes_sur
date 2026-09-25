@@ -9,6 +9,7 @@ export interface Adelanto {
   monto_total: number | string;
   saldo_pendiente: number | string;
   estado: 'pendiente' | 'descontado' | 'anulado';
+  motivo: string;
   nombre: string;
   apellido: string;
 }
@@ -26,6 +27,7 @@ export interface DatosNuevoAdelanto {
   id_empleado: number | null;
   monto_total: number | null;
   fecha: string;
+  motivo: string;
 }
 
 /** Datos que emite el modal de edición (EditarAdelanto.vue). */
@@ -34,6 +36,7 @@ export interface DatosEdicionAdelanto {
   id_empleado: number | null;
   monto_total: number | null;
   fecha: string;
+  motivo: string;
 }
 
 /** Ciclo escolar (GET /ciclo-escolar), usado para elegir el ciclo del reporte de

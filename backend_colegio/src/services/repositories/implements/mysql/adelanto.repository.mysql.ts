@@ -5,21 +5,22 @@ import connector from '../../../../common/persistence/persistence.mysql';
 export class AdelantoRepositoryMySQL implements AdelantoRepository {
   async crear(adelanto: Adelanto): Promise<number> {
     const query = `insert into adelantos
-      (id_empleado, id_ciclo, fecha, monto_total, saldo_pendiente)
-      values (?, ?, ?, ?, ?)`;
+      (id_empleado, id_ciclo, fecha, monto_total, saldo_pendiente, motivo)
+      values (?, ?, ?, ?, ?, ?)`;
     const values = [
       adelanto.id_empleado,
       adelanto.id_ciclo,
       adelanto.fecha,
       adelanto.monto_total,
       adelanto.monto_total,
+      adelanto.motivo,
     ];
     const [result]: any = await connector.query(query, values);
     return result.insertId;
   }
   async obtenerAdelantos(): Promise<Adelanto[]> {
     const query = `SELECT
-      a.id_adelanto, a.id_empleado, a.id_ciclo, a.fecha, a.monto_total, a.saldo_pendiente, a.estado,
+      a.id_adelanto, a.id_empleado, a.id_ciclo, a.fecha, a.monto_total, a.saldo_pendiente, a.estado, a.motivo,
       e.nombre, e.apellido
       FROM adelantos a
       INNER JOIN empleados e ON a.id_empleado = e.id_empleado`;
@@ -28,7 +29,7 @@ export class AdelantoRepositoryMySQL implements AdelantoRepository {
   }
   async obtenerAdelantoPorId(id: number): Promise<Adelanto | null> {
     const query = `SELECT
-      a.id_adelanto, a.id_empleado, a.id_ciclo, a.fecha, a.monto_total, a.saldo_pendiente, a.estado,
+      a.id_adelanto, a.id_empleado, a.id_ciclo, a.fecha, a.monto_total, a.saldo_pendiente, a.estado, a.motivo,
       e.nombre, e.apellido
       FROM adelantos a
       INNER JOIN empleados e ON a.id_empleado = e.id_empleado
@@ -62,13 +63,14 @@ export class AdelantoRepositoryMySQL implements AdelantoRepository {
   }
   async actualizar(id: number, adelanto: Adelanto): Promise<void> {
     const query = `update adelantos set
-      id_empleado = ?, monto_total = ?, saldo_pendiente = ?, fecha = ?
+      id_empleado = ?, monto_total = ?, saldo_pendiente = ?, fecha = ?, motivo = ?
       where id_adelanto = ?`;
     const values = [
       adelanto.id_empleado,
       adelanto.monto_total,
       adelanto.monto_total,
       adelanto.fecha,
+      adelanto.motivo,
       id,
     ];
     await connector.query(query, values);

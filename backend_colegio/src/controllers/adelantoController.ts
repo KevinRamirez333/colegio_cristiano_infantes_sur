@@ -64,11 +64,12 @@ export class AdelantoController {
   @before(requierePermiso('adelantos', 'crear'))
   public async crearAdelanto(req: any, res: any) {
     try {
-      const { id_empleado, monto_total, fecha } = req.body;
+      const { id_empleado, monto_total, fecha, motivo } = req.body;
       const id = await this.adelantoService.crearAdelanto({
         id_empleado,
         monto_total,
         fecha,
+        motivo,
       } as Adelanto);
       res.status(201).send({ id_adelanto: id, message: 'Adelanto creado exitosamente' });
     } catch (error: any) {
@@ -81,11 +82,12 @@ export class AdelantoController {
   public async actualizarAdelanto(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
-      const { id_empleado, monto_total, fecha } = req.body;
+      const { id_empleado, monto_total, fecha, motivo } = req.body;
       await this.adelantoService.actualizarAdelanto(id, {
         id_empleado,
         monto_total,
         fecha,
+        motivo,
       } as Adelanto);
       res.status(200).send({ message: 'Adelanto actualizado exitosamente' });
     } catch (error: any) {

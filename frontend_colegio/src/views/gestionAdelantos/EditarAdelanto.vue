@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
+import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
 import type { Adelanto, DatosEdicionAdelanto, EmpleadoDisponible } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
@@ -26,6 +27,7 @@ const emit = defineEmits<{
 const form = reactive({
   montoTotal: null as number | null,
   fecha: '',
+  motivo: '',
 });
 
 function textoDeEmpleado(empleado: { nombre: string; apellido: string; id_empleado: number }) {
@@ -45,6 +47,7 @@ const {
 function cargarFormulario(adelanto: Adelanto | null) {
   form.montoTotal = adelanto ? Number(adelanto.monto_total) : null;
   form.fecha = adelanto?.fecha ? String(adelanto.fecha).slice(0, 10) : '';
+  form.motivo = adelanto?.motivo ?? '';
   textoEmpleadoBuscado.value = adelanto ? textoDeEmpleado(adelanto) : '';
 }
 
@@ -75,6 +78,7 @@ function guardar() {
     id_empleado: idEmpleadoElegido.value,
     monto_total: form.montoTotal,
     fecha: form.fecha,
+    motivo: form.motivo.trim(),
   });
 }
 
@@ -95,6 +99,8 @@ defineExpose({ cerrar });
     :guardando="guardando"
     @guardar="guardar"
   >
+    <EvitarAutoCompletado />
+
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Empleado <span class="text-danger">*</span></label>
       <input
@@ -129,6 +135,18 @@ defineExpose({ cerrar });
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Fecha <span class="text-danger">*</span></label>
       <input v-model="form.fecha" type="date" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+      <label class="etiqueta-campo form-label">Motivo <span class="text-danger">*</span></label>
+      <textarea
+        v-model="form.motivo"
+        class="form-control"
+        rows="2"
+        maxlength="255"
+        placeholder="ej: gastos médicos del empleado"
+        autocomplete="off"
+      ></textarea>
     </div>
   </ModalBase>
 </template>

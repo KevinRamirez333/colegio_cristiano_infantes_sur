@@ -177,8 +177,8 @@ function abrirAnular(adelanto: Adelanto) {
 async function onGuardarAdelanto(datos: DatosNuevoAdelanto) {
   errorCreacion.value = null;
 
-  if (!datos.id_empleado || !datos.monto_total || datos.monto_total <= 0 || !datos.fecha) {
-    errorCreacion.value = 'Completa el empleado, un monto mayor a 0 y la fecha';
+  if (!datos.id_empleado || !datos.monto_total || datos.monto_total <= 0 || !datos.fecha || !datos.motivo) {
+    errorCreacion.value = 'Completa el empleado, un monto mayor a 0, la fecha y el motivo';
     return;
   }
 
@@ -189,6 +189,7 @@ async function onGuardarAdelanto(datos: DatosNuevoAdelanto) {
       id_empleado: datos.id_empleado,
       monto_total: datos.monto_total,
       fecha: datos.fecha,
+      motivo: datos.motivo,
     });
     refCrearAdelanto.value?.cerrar();
     await cargarAdelantos();
@@ -203,8 +204,8 @@ async function onGuardarAdelanto(datos: DatosNuevoAdelanto) {
 async function onEditarAdelanto(datos: DatosEdicionAdelanto) {
   errorEdicion.value = null;
 
-  if (!datos.id_empleado || !datos.monto_total || datos.monto_total <= 0 || !datos.fecha) {
-    errorEdicion.value = 'Completa el empleado, un monto mayor a 0 y la fecha';
+  if (!datos.id_empleado || !datos.monto_total || datos.monto_total <= 0 || !datos.fecha || !datos.motivo) {
+    errorEdicion.value = 'Completa el empleado, un monto mayor a 0, la fecha y el motivo';
     return;
   }
 
@@ -215,6 +216,7 @@ async function onEditarAdelanto(datos: DatosEdicionAdelanto) {
       id_empleado: datos.id_empleado,
       monto_total: datos.monto_total,
       fecha: datos.fecha,
+      motivo: datos.motivo,
     });
     refEditarAdelanto.value?.cerrar();
     await cargarAdelantos();

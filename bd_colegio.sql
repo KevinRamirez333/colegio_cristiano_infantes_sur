@@ -2570,3 +2570,16 @@ ALTER TABLE actividades CHANGE estado_nuevo estado ENUM('activa','anulada','fina
 -- fecha_actividad < CURDATE(), que corre antes de cada SELECT de
 -- actividades) use una búsqueda indexada en vez de escanear toda la tabla.
 CREATE INDEX idx_activ_estado_fecha ON actividades(estado, fecha_actividad);
+
+-- ================================================
+-- Migración (2026-09-24): adelantos.motivo
+-- ================================================
+-- La tabla `adelantos` (requerimiento 23, línea ~210) no guardaba el motivo por el
+-- que se otorga el adelanto de salario. Se agrega como campo obligatorio para
+-- registros nuevos; los 4 registros que ya existían al momento de la migración se
+-- respaldan con un valor por defecto ('No especificado') para no violar NOT NULL.
+-- El backend (adelanto.service.ts) exige `motivo` en crear/actualizar igual que
+-- `monto_total`/`fecha`, y el frontend lo pide como campo obligatorio en los
+-- modales de Crear/Editar Adelanto.
+ALTER TABLE adelantos
+    ADD COLUMN motivo VARCHAR(255) NOT NULL DEFAULT 'No especificado';

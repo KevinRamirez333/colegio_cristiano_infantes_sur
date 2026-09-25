@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
+import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
 import type { DatosNuevoAdelanto, EmpleadoDisponible } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
@@ -25,6 +26,7 @@ const emit = defineEmits<{
 const form = reactive({
   montoTotal: null as number | null,
   fecha: '',
+  motivo: '',
 });
 
 // El <input> con <datalist> deja escribir y filtrar entre muchos empleados sin
@@ -45,6 +47,7 @@ const {
 function limpiarFormulario() {
   form.montoTotal = null;
   form.fecha = '';
+  form.motivo = '';
   limpiarBusquedaEmpleado();
 }
 
@@ -53,6 +56,7 @@ function guardar() {
     id_empleado: idEmpleadoElegido.value,
     monto_total: form.montoTotal,
     fecha: form.fecha,
+    motivo: form.motivo.trim(),
   });
 }
 
@@ -84,6 +88,8 @@ defineExpose({ cerrar });
     :guardando="guardando"
     @guardar="guardar"
   >
+    <EvitarAutoCompletado />
+
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Empleado <span class="text-danger">*</span></label>
       <input
@@ -118,6 +124,18 @@ defineExpose({ cerrar });
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Fecha <span class="text-danger">*</span></label>
       <input v-model="form.fecha" type="date" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+      <label class="etiqueta-campo form-label">Motivo <span class="text-danger">*</span></label>
+      <textarea
+        v-model="form.motivo"
+        class="form-control"
+        rows="2"
+        maxlength="255"
+        placeholder="ej: gastos médicos del empleado"
+        autocomplete="off"
+      ></textarea>
     </div>
   </ModalBase>
 </template>
