@@ -2583,3 +2583,14 @@ CREATE INDEX idx_activ_estado_fecha ON actividades(estado, fecha_actividad);
 -- modales de Crear/Editar Adelanto.
 ALTER TABLE adelantos
     ADD COLUMN motivo VARCHAR(255) NOT NULL DEFAULT 'No especificado';
+
+-- ================================================
+-- Migración (2026-09-25): detalle_pago_inscripciones.descuento -> desc_pronto_pago
+-- ================================================
+-- Renombrado por claridad: `descuento` a secas se confundía con la columna hermana
+-- `descuento_adicional` (línea ~708) aunque representan cosas distintas — este es el
+-- descuento AUTOMÁTICO por pronto pago (calculado contra `descuento_inscripcion`,
+-- línea ~740), el otro es manual. Mismo dato, mismo comportamiento, solo cambia el
+-- nombre de la columna.
+ALTER TABLE detalle_pago_inscripciones
+    CHANGE descuento desc_pronto_pago DECIMAL(12,2) NOT NULL DEFAULT 0;

@@ -53,14 +53,14 @@ export class PagoInscripcionRepositoryMySQL implements PagoInscripcionRepository
           throw new Error('No hay precio de inscripción configurado para este grado en este ciclo');
         }
         const montoBase = Number(rows[0].monto);
-        const descuento = aplicaDescuento ? montoDescuento : 0;
+        const descuentoProntoPago = aplicaDescuento ? montoDescuento : 0;
         const descuentoAdicional = Number(linea.descuento_adicional ?? 0);
-        const subtotal = calcularSubtotal(montoBase, descuento, descuentoAdicional);
+        const subtotal = calcularSubtotal(montoBase, descuentoProntoPago, descuentoAdicional);
         total += subtotal;
         lineasCalculadas.push({
           ...linea,
           monto_base: montoBase,
-          descuento,
+          desc_pronto_pago: descuentoProntoPago,
           descuento_adicional: descuentoAdicional,
           motivo_descuento: linea.motivo_descuento ?? null,
           subtotal,
@@ -72,13 +72,13 @@ export class PagoInscripcionRepositoryMySQL implements PagoInscripcionRepository
       const idPago = resultPago.insertId;
 
       const queryDetalle = `insert into detalle_pago_inscripciones
-        (id_pago, id_alumno, id_grado, monto_base, descuento, descuento_adicional, motivo_descuento, subtotal) values ?`;
+        (id_pago, id_alumno, id_grado, monto_base, desc_pronto_pago, descuento_adicional, motivo_descuento, subtotal) values ?`;
       const values = lineasCalculadas.map((l) => [
         idPago,
         l.id_alumno,
         l.id_grado,
         l.monto_base,
-        l.descuento,
+        l.desc_pronto_pago,
         l.descuento_adicional,
         l.motivo_descuento,
         l.subtotal,
@@ -115,7 +115,7 @@ export class PagoInscripcionRepositoryMySQL implements PagoInscripcionRepository
     const [filasCabecera]: any = await connector.query(queryCabecera, [id]);
     if (filasCabecera.length === 0) return null;
     const queryDetalle = `SELECT d.id_detalle, d.id_pago, d.id_alumno, d.id_grado,
-      d.monto_base, d.descuento, d.descuento_adicional, d.motivo_descuento, d.subtotal,
+      d.monto_base, d.desc_pronto_pago, d.descuento_adicional, d.motivo_descuento, d.subtotal,
       CONCAT(a.nombre, ' ', a.apellido) AS alumno,
       g.nombre AS grado
       FROM detalle_pago_inscripciones d
@@ -165,7 +165,7 @@ export class PagoInscripcionRepositoryMySQL implements PagoInscripcionRepository
 
     const idsPago = cabeceras.map((cabecera: PagoInscripcion) => cabecera.id_pago);
     const queryDetalle = `SELECT d.id_detalle, d.id_pago, d.id_alumno, d.id_grado,
-      d.monto_base, d.descuento, d.descuento_adicional, d.motivo_descuento, d.subtotal,
+      d.monto_base, d.desc_pronto_pago, d.descuento_adicional, d.motivo_descuento, d.subtotal,
       CONCAT(a.nombre, ' ', a.apellido) AS alumno,
       g.nombre AS grado
       FROM detalle_pago_inscripciones d

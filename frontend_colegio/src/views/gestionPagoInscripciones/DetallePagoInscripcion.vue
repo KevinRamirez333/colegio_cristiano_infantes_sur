@@ -54,7 +54,7 @@ withDefaults(
             <td class="fw-semibold text-dark">{{ fila.alumno }}</td>
             <td>{{ fila.grado }}</td>
             <td class="text-end">Q{{ Number(fila.monto_base).toFixed(2) }}</td>
-            <td class="text-end">Q{{ Number(fila.descuento).toFixed(2) }}</td>
+            <td class="text-end">Q{{ Number(fila.desc_pronto_pago).toFixed(2) }}</td>
             <td class="text-end">Q{{ Number(fila.descuento_adicional).toFixed(2) }}</td>
             <td class="text-secondary small">{{ fila.motivo_descuento || '—' }}</td>
             <td class="text-end">Q{{ Number(fila.subtotal).toFixed(2) }}</td>

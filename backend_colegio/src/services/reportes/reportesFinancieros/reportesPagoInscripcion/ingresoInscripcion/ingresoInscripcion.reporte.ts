@@ -214,7 +214,7 @@ export class IngresoInscripcionReporte {
             width: anchoMontoBase,
             align: 'right',
           });
-          doc.text(`-Q${formatearMoneda(linea.descuento ?? 0)}`, colDescuento, y, {
+          doc.text(`-Q${formatearMoneda(linea.desc_pronto_pago ?? 0)}`, colDescuento, y, {
             width: anchoDescuento,
             align: 'right',
           });

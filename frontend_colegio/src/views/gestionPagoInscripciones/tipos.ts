@@ -15,16 +15,16 @@ export interface PagoInscripcion {
   alumnos: string | null;
 }
 
-/** Una línea del detalle de un pago ya guardado. `descuento` es el descuento por pronto
- *  pago (automático); `descuento_adicional` es un descuento MANUAL (ej. hermanos, caso
- *  especial) decidido caso por caso al cobrar, con `motivo_descuento` obligatorio si es > 0. */
+/** Una línea del detalle de un pago ya guardado. `desc_pronto_pago` es el descuento por
+ *  pronto pago (automático); `descuento_adicional` es un descuento MANUAL (ej. hermanos,
+ *  caso especial) decidido caso por caso al cobrar, con `motivo_descuento` obligatorio si es > 0. */
 export interface DetallePagoInscripcion {
   id_detalle: number;
   id_pago: number;
   id_alumno: string;
   id_grado: number;
   monto_base: number;
-  descuento: number;
+  desc_pronto_pago: number;
   descuento_adicional: number;
   motivo_descuento: string | null;
   subtotal: number;
