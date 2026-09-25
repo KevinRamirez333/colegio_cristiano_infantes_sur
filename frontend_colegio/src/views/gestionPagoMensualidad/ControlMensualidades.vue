@@ -35,10 +35,10 @@ async function cargarCiclos() {
     ciclos.value = [];
   }
 }
-const cicloActivoTexto = computed(() => {
-  const activo = ciclos.value.find((c) => c.estado === 'activo');
-  return activo ? activo.descripcion || String(activo.anio) : 'No hay un ciclo activo';
-});
+const cicloActivo = computed(() => ciclos.value.find((c) => c.estado === 'activo') ?? null);
+const cicloActivoTexto = computed(() =>
+  cicloActivo.value ? cicloActivo.value.descripcion || String(cicloActivo.value.anio) : 'No hay un ciclo activo',
+);
 
 const grados = ref<GradoCatalogo[]>([]);
 async function cargarGrados() {
@@ -73,7 +73,6 @@ async function cargarAlumnos() {
 
 const hoy = new Date();
 const mesElegido = ref<number>(hoy.getMonth() + 1);
-const anioElegido = ref<number>(hoy.getFullYear());
 const idGradoElegido = ref<number | null>(null);
 const idSeccionElegida = ref<number | null>(null);
 
@@ -91,14 +90,14 @@ const cargando = ref(false);
 const error = ref('');
 
 async function cargarControl() {
-  if (!mesElegido.value || !anioElegido.value) return;
+  if (!mesElegido.value || !cicloActivo.value) return;
   cargando.value = true;
   error.value = '';
   try {
     const response = await api.get('/pagos-mensualidades/control', {
       params: {
         mes: mesElegido.value,
-        anio: anioElegido.value,
+        anio: cicloActivo.value.anio,
         id_grado: idGradoElegido.value ?? undefined,
         id_seccion: idSeccionElegida.value ?? undefined,
       },
@@ -112,7 +111,7 @@ async function cargarControl() {
   }
 }
 
-watch([mesElegido, anioElegido, idGradoElegido, idSeccionElegida], cargarControl);
+watch([mesElegido, idGradoElegido, idSeccionElegida], cargarControl);
 
 onMounted(async () => {
   if (!permisosService.puede(MODULO, 'ver')) return;
@@ -173,13 +172,6 @@ const tarjetasEstadisticas = computed(() => [
   { etiqueta: '% de Cobranza', valor: porcentajeCobranza.value, icono: 'bi-graph-up', clase: 'bg-primary-subtle text-primary' },
 ]);
 
-// Selector de año: no hay catálogo de años, se ofrece un rango simple alrededor
-// del año actual (mismo criterio simple que ya prefiere el proyecto para este
-// tipo de selector, ver feedback_soluciones_simples_ui).
-const aniosDisponibles = computed(() => {
-  const base = hoy.getFullYear();
-  return [base - 1, base, base + 1];
-});
 </script>
 
 <template>
@@ -221,12 +213,6 @@ const aniosDisponibles = computed(() => {
                 <option v-for="(nombreMes, indice) in NOMBRES_MESES" :key="indice" :value="indice + 1">
                   {{ nombreMes }}
                 </option>
-              </select>
-            </div>
-            <div>
-              <label class="etiqueta-campo form-label">Año</label>
-              <select v-model.number="anioElegido" class="form-select">
-                <option v-for="anio in aniosDisponibles" :key="anio" :value="anio">{{ anio }}</option>
               </select>
             </div>
             <div>

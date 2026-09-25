@@ -344,7 +344,7 @@ async function confirmarAnulacion() {
             <td>{{ formatearFecha(pago.fecha) }}</td>
             <td class="fw-semibold text-dark">{{ pago.encargado }}</td>
             <td>{{ pago.alumnos || '—' }}</td>
-            <td>{{ pago.ciclo_descripcion || pago.ciclo_anio }}</td>
+            <td>{{ pago.ciclo_anio }}</td>
             <td class="text-end">Q{{ Number(pago.total).toFixed(2) }}</td>
             <td>
               <span
