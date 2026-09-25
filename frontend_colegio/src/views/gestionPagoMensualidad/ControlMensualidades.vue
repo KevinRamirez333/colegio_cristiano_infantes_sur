@@ -43,7 +43,7 @@ async function cargarCiclos() {
 }
 const cicloActivo = computed(() => ciclos.value.find((c) => c.estado === 'activo') ?? null);
 const cicloActivoTexto = computed(() =>
-  cicloActivo.value ? cicloActivo.value.descripcion || String(cicloActivo.value.anio) : 'No hay un ciclo activo',
+  cicloActivo.value ? String(cicloActivo.value.anio) : 'No hay un ciclo activo',
 );
 
 const grados = ref<GradoCatalogo[]>([]);
