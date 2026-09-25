@@ -12,6 +12,7 @@ import { formatearFecha } from '@/utils/formatearFecha';
 import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 import { NOMBRES_MESES } from '@/utils/meses';
 import { etiquetaGrado, ordenarGrados } from '@/utils/ordenGrados';
+import { capitalizarTexto } from '@/utils/capitalizarTexto';
 
 // El colegio solo cobra mensualidad de enero a octubre (mismo rango que
 // MESES_SOLVENCIA_MENSUALIDAD en pagoMensualidad.service.ts): no tiene sentido
@@ -281,7 +282,7 @@ const tarjetasEstadisticas = computed(() => [
           <template #fila="{ item: fila }">
             <tr>
               <td class="fw-semibold text-dark">{{ fila.alumno }}</td>
-              <td>{{ fila.grado }}</td>
+              <td>{{ capitalizarTexto(fila.grado) }}</td>
               <td>{{ fila.seccion }}</td>
               <td>
                 <span
