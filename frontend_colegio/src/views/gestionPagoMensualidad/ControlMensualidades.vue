@@ -12,6 +12,11 @@ import { formatearFecha } from '@/utils/formatearFecha';
 import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 import { NOMBRES_MESES } from '@/utils/meses';
 import { etiquetaGrado, ordenarGrados } from '@/utils/ordenGrados';
+
+// El colegio solo cobra mensualidad de enero a octubre (mismo rango que
+// MESES_SOLVENCIA_MENSUALIDAD en pagoMensualidad.service.ts): no tiene sentido
+// ofrecer noviembre/diciembre en este selector.
+const MESES_MENSUALIDAD = NOMBRES_MESES.slice(0, 10);
 import type {
   AlumnoOpcion,
   CicloOpcion,
@@ -80,7 +85,9 @@ async function cargarAlumnos() {
 }
 
 const hoy = new Date();
-const mesElegido = ref<number>(hoy.getMonth() + 1);
+// Si hoy es noviembre/diciembre (fuera del rango de mensualidad), cae en octubre
+// en vez de un mes que no existe en el selector.
+const mesElegido = ref<number>(Math.min(hoy.getMonth() + 1, MESES_MENSUALIDAD.length));
 const idGradoElegido = ref<number | null>(null);
 const idSeccionElegida = ref<number | null>(null);
 
@@ -218,7 +225,7 @@ const tarjetasEstadisticas = computed(() => [
             <div>
               <label class="etiqueta-campo form-label">Mes</label>
               <select v-model.number="mesElegido" class="form-select">
-                <option v-for="(nombreMes, indice) in NOMBRES_MESES" :key="indice" :value="indice + 1">
+                <option v-for="(nombreMes, indice) in MESES_MENSUALIDAD" :key="indice" :value="indice + 1">
                   {{ nombreMes }}
                 </option>
               </select>
