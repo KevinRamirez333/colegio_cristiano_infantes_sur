@@ -13,6 +13,15 @@ export class EntregaDocumentoService implements EntregaDocumentoServiceInterface
     private cicloEscolarRepository: CicloEscolarRepository,
   ) {}
 
+  private async obtenerCicloActivo() {
+    const ciclos = await this.cicloEscolarRepository.obtenerCiclos();
+    const cicloActivo = ciclos.find((ciclo) => ciclo.estado === 'activo');
+    if (!cicloActivo) {
+      throw new Error('No hay un ciclo escolar activo');
+    }
+    return cicloActivo;
+  }
+
   async crearEntrega(entrega: EntregaDocumento): Promise<number> {
     if (
       !entrega.id_alumno ||
@@ -33,8 +42,14 @@ export class EntregaDocumentoService implements EntregaDocumentoServiceInterface
     }
     return await this.entregaDocumentoRepository.crearEntrega(entrega);
   }
+  // Si no viene id_ciclo explícito (la pantalla principal no lo manda), se acota al
+  // ciclo activo en vez de traer entregas de todos los ciclos.
   async obtenerEntregas(filtros?: EntregaDocumentoFiltros): Promise<EntregaDocumento[]> {
-    return await this.entregaDocumentoRepository.obtenerEntregas(filtros);
+    const cicloActivo = await this.obtenerCicloActivo();
+    return await this.entregaDocumentoRepository.obtenerEntregas({
+      ...filtros,
+      id_ciclo: filtros?.id_ciclo ?? (cicloActivo.id_ciclo as number),
+    });
   }
   async obtenerEntregaPorId(id: number): Promise<EntregaDocumento | null> {
     if (!id) {

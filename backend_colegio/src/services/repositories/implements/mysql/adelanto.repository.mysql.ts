@@ -18,13 +18,14 @@ export class AdelantoRepositoryMySQL implements AdelantoRepository {
     const [result]: any = await connector.query(query, values);
     return result.insertId;
   }
-  async obtenerAdelantos(): Promise<Adelanto[]> {
+  async obtenerAdelantosPorCiclo(idCiclo: number): Promise<Adelanto[]> {
     const query = `SELECT
       a.id_adelanto, a.id_empleado, a.id_ciclo, a.fecha, a.monto_total, a.saldo_pendiente, a.estado, a.motivo,
       e.nombre, e.apellido
       FROM adelantos a
-      INNER JOIN empleados e ON a.id_empleado = e.id_empleado`;
-    const [rows]: any = await connector.query(query);
+      INNER JOIN empleados e ON a.id_empleado = e.id_empleado
+      WHERE a.id_ciclo = ?`;
+    const [rows]: any = await connector.query(query, [idCiclo]);
     return rows;
   }
   async obtenerAdelantoPorId(id: number): Promise<Adelanto | null> {

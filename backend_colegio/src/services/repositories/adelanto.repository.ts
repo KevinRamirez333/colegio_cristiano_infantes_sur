@@ -2,7 +2,7 @@ import { Adelanto } from './domain/adelanto';
 
 export interface AdelantoRepository {
   crear(adelanto: Adelanto): Promise<number>;
-  obtenerAdelantos(): Promise<Adelanto[]>;
+  obtenerAdelantosPorCiclo(idCiclo: number): Promise<Adelanto[]>;
   obtenerAdelantoPorId(id: number): Promise<Adelanto | null>;
   obtenerPendientesPorEmpleado(idEmpleado: number): Promise<Adelanto[]>;
   obtenerSaldoPendienteTotalPorEmpleado(idEmpleado: number, excluirId?: number): Promise<number>;

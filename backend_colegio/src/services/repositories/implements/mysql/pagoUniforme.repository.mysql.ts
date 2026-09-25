@@ -72,9 +72,9 @@ export class PagoUniformeRepositoryMySQL implements PagoUniformeRepository {
     }
   }
 
-  async obtenerPagos(): Promise<PagoUniforme[]> {
-    const query = `${QUERY_CABECERA} ORDER BY p.fecha DESC, p.id_pago DESC`;
-    const [rows]: any = await connector.query(query);
+  async obtenerPagosPorCiclo(idCiclo: number): Promise<PagoUniforme[]> {
+    const query = `${QUERY_CABECERA} WHERE p.id_ciclo = ? ORDER BY p.fecha DESC, p.id_pago DESC`;
+    const [rows]: any = await connector.query(query, [idCiclo]);
     return rows;
   }
 

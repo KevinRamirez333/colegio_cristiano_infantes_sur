@@ -11,13 +11,14 @@ export class RecepcionRepositoryMySQL implements RecepcionRepository {
     const [result]: any = await connector.query(query, values);
     return result.insertId;
   }
-  async obtenerRecepciones(): Promise<RecepcionSemanal[]> {
+  async obtenerRecepcionesPorCiclo(idCiclo: number): Promise<RecepcionSemanal[]> {
     const query = `SELECT rs.id_recepcion, rs.id_ciclo, rs.semana_inicio, rs.semana_fin,
       CASE WHEN rs.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
       CAST(ce.anio AS CHAR) AS ciclo
       FROM recepcion_semanal rs
-      INNER JOIN ciclo_escolar ce ON rs.id_ciclo = ce.id_ciclo`;
-    const [rows]: any = await connector.query(query);
+      INNER JOIN ciclo_escolar ce ON rs.id_ciclo = ce.id_ciclo
+      WHERE rs.id_ciclo = ?`;
+    const [rows]: any = await connector.query(query, [idCiclo]);
     return rows;
   }
   async obtenerRecepcionPorId(id: number): Promise<RecepcionSemanal | null> {

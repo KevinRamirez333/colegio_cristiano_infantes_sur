@@ -122,9 +122,9 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
     }
   }
 
-  async obtenerPagos(): Promise<PagoMensualidad[]> {
-    const query = `${QUERY_CABECERA} ORDER BY p.fecha DESC, p.id_pago_mensualidad DESC`;
-    const [rows]: any = await connector.query(query);
+  async obtenerPagosPorCiclo(idCiclo: number): Promise<PagoMensualidad[]> {
+    const query = `${QUERY_CABECERA} WHERE p.id_ciclo = ? ORDER BY p.fecha DESC, p.id_pago_mensualidad DESC`;
+    const [rows]: any = await connector.query(query, [idCiclo]);
     return rows;
   }
 

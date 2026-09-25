@@ -106,7 +106,8 @@ export class PagoActividadService implements PagoActividadServiceInterface {
   }
 
   async obtenerPagos(): Promise<PagoActividad[]> {
-    return await this.pagoActividadRepository.obtenerPagos();
+    const cicloActivo = await this.obtenerCicloActivo();
+    return await this.pagoActividadRepository.obtenerPagosPorCiclo(cicloActivo.id_ciclo as number);
   }
 
   async obtenerPagoConDetalle(id: number): Promise<PagoActividadConDetalle | null> {

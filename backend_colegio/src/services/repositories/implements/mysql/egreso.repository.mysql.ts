@@ -22,9 +22,9 @@ export class EgresoRepositoryMySQL implements EgresoRepository {
     ]);
     return result.insertId;
   }
-  async obtenerEgresos(): Promise<Egreso[]> {
-    const query = `${QUERY_CABECERA} ORDER BY e.fecha DESC, e.id_egreso DESC`;
-    const [rows]: any = await connector.query(query);
+  async obtenerEgresosPorCiclo(idCiclo: number): Promise<Egreso[]> {
+    const query = `${QUERY_CABECERA} WHERE e.id_ciclo = ? ORDER BY e.fecha DESC, e.id_egreso DESC`;
+    const [rows]: any = await connector.query(query, [idCiclo]);
     return rows;
   }
   async obtenerEgresoPorId(id: number): Promise<Egreso | null> {

@@ -1,11 +1,24 @@
 import { RecepcionServiceInterface } from './interfaces/recepcion.service.interface';
 import { RecepcionRepository } from './repositories/recepcion.repository';
+import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { RecepcionSemanal } from './repositories/domain/recepcionSemanal';
 import { DetalleRecepcion } from './repositories/domain/detalleRecepcion';
 import { DatosReporteTurnosRecepcion } from './interfaces/reportes/reportesAdministrativos/reportesRecepcion/turnosRecepcion/datosReporteTurnosRecepcion';
 
 export class RecepcionService implements RecepcionServiceInterface {
-  constructor(private recepcionRepository: RecepcionRepository) {}
+  constructor(
+    private recepcionRepository: RecepcionRepository,
+    private cicloEscolarRepository: CicloEscolarRepository,
+  ) {}
+
+  private async obtenerCicloActivo() {
+    const ciclos = await this.cicloEscolarRepository.obtenerCiclos();
+    const cicloActivo = ciclos.find((ciclo) => ciclo.estado === 'activo');
+    if (!cicloActivo) {
+      throw new Error('No hay un ciclo escolar activo');
+    }
+    return cicloActivo;
+  }
 
   async crearRecepcion(recepcion: RecepcionSemanal): Promise<number> {
     if (!recepcion.id_ciclo || !recepcion.semana_inicio || !recepcion.semana_fin) {
@@ -17,7 +30,8 @@ export class RecepcionService implements RecepcionServiceInterface {
     return await this.recepcionRepository.crearRecepcion(recepcion);
   }
   async obtenerRecepciones(): Promise<RecepcionSemanal[]> {
-    return await this.recepcionRepository.obtenerRecepciones();
+    const cicloActivo = await this.obtenerCicloActivo();
+    return await this.recepcionRepository.obtenerRecepcionesPorCiclo(cicloActivo.id_ciclo as number);
   }
   async obtenerRecepcionPorId(id: number): Promise<RecepcionSemanal | null> {
     if (!id) {

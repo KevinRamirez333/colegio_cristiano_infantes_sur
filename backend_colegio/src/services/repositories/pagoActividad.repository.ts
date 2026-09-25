@@ -3,7 +3,7 @@ import { DetallePagoActividad } from './domain/detallePagoActividad';
 
 export interface PagoActividadRepository {
   crearPagoConDetalle(pago: PagoActividad, lineas: DetallePagoActividad[]): Promise<number>;
-  obtenerPagos(): Promise<PagoActividad[]>;
+  obtenerPagosPorCiclo(idCiclo: number): Promise<PagoActividad[]>;
   obtenerPagoPorId(id: number): Promise<PagoActividad | null>;
   obtenerPagoConDetalle(id: number): Promise<PagoActividadConDetalle | null>;
   anularPago(id: number): Promise<void>;

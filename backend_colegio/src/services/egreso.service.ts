@@ -50,7 +50,8 @@ export class EgresoService implements EgresoServiceInterface {
   }
 
   async obtenerEgresos(): Promise<Egreso[]> {
-    return await this.egresoRepository.obtenerEgresos();
+    const cicloActivo = await this.obtenerCicloActivo();
+    return await this.egresoRepository.obtenerEgresosPorCiclo(cicloActivo.id_ciclo as number);
   }
 
   async obtenerEgresoPorId(id: number): Promise<Egreso | null> {

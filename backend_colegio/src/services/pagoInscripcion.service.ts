@@ -15,6 +15,15 @@ export class PagoInscripcionService implements PagoInscripcionServiceInterface {
     private cicloEscolarRepository: CicloEscolarRepository,
   ) {}
 
+  private async obtenerCicloActivo() {
+    const ciclos = await this.cicloEscolarRepository.obtenerCiclos();
+    const cicloActivo = ciclos.find((ciclo) => ciclo.estado === 'activo');
+    if (!cicloActivo) {
+      throw new Error('No hay un ciclo escolar activo');
+    }
+    return cicloActivo;
+  }
+
   async crearPago(
     idEncargado: number,
     idCiclo: number,
@@ -78,7 +87,8 @@ export class PagoInscripcionService implements PagoInscripcionServiceInterface {
   }
 
   async obtenerPagos(): Promise<PagoInscripcion[]> {
-    return await this.pagoInscripcionRepository.obtenerPagos();
+    const cicloActivo = await this.obtenerCicloActivo();
+    return await this.pagoInscripcionRepository.obtenerPagosPorCiclo(cicloActivo.id_ciclo as number);
   }
 
   async obtenerPagoConDetalle(id: number): Promise<PagoInscripcionConDetalle | null> {

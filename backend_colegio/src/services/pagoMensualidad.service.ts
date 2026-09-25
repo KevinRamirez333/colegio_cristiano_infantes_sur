@@ -107,7 +107,8 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
   }
 
   async obtenerPagos(): Promise<PagoMensualidad[]> {
-    return await this.pagoMensualidadRepository.obtenerPagos();
+    const cicloActivo = await this.obtenerCicloActivo();
+    return await this.pagoMensualidadRepository.obtenerPagosPorCiclo(cicloActivo.id_ciclo as number);
   }
 
   async obtenerPagoConDetalle(id: number): Promise<PagoMensualidadConDetalle | null> {

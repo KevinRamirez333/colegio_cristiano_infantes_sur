@@ -16,7 +16,7 @@ export interface FilaTurnoRecepcionReporte {
 
 export interface RecepcionRepository {
   crearRecepcion(recepcion: RecepcionSemanal): Promise<number>;
-  obtenerRecepciones(): Promise<RecepcionSemanal[]>;
+  obtenerRecepcionesPorCiclo(idCiclo: number): Promise<RecepcionSemanal[]>;
   obtenerRecepcionPorId(id: number): Promise<RecepcionSemanal | null>;
   actualizarRecepcion(id: number, recepcion: RecepcionSemanal): Promise<void>;
   activarRecepcion(id: number): Promise<void>;

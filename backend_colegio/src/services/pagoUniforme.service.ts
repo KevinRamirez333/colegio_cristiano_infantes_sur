@@ -108,7 +108,8 @@ export class PagoUniformeService implements PagoUniformeServiceInterface {
   }
 
   async obtenerPagos(): Promise<PagoUniforme[]> {
-    return await this.pagoUniformeRepository.obtenerPagos();
+    const cicloActivo = await this.obtenerCicloActivo();
+    return await this.pagoUniformeRepository.obtenerPagosPorCiclo(cicloActivo.id_ciclo as number);
   }
 
   async obtenerPagoConDetalle(id: number): Promise<PagoUniformeConDetalle | null> {

@@ -94,9 +94,9 @@ export class PagoLibroRepositoryMySQL implements PagoLibroRepository {
     }
   }
 
-  async obtenerPagos(): Promise<PagoLibro[]> {
-    const query = `${QUERY_CABECERA} ORDER BY p.fecha DESC, p.id_pago_libro DESC`;
-    const [rows]: any = await connector.query(query);
+  async obtenerPagosPorCiclo(idCiclo: number): Promise<PagoLibro[]> {
+    const query = `${QUERY_CABECERA} WHERE p.id_ciclo = ? ORDER BY p.fecha DESC, p.id_pago_libro DESC`;
+    const [rows]: any = await connector.query(query, [idCiclo]);
     return rows;
   }
 

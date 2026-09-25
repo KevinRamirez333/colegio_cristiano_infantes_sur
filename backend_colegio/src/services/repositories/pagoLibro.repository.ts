@@ -5,7 +5,7 @@ import { ResumenPaqueteVendido } from '../interfaces/reportes/reportesFinanciero
 
 export interface PagoLibroRepository {
   crearPagoConDetalle(pago: PagoLibro, lineas: DetallePagoLibro[]): Promise<number>;
-  obtenerPagos(): Promise<PagoLibro[]>;
+  obtenerPagosPorCiclo(idCiclo: number): Promise<PagoLibro[]>;
   obtenerPagoPorId(id: number): Promise<PagoLibro | null>;
   obtenerPagoConDetalle(id: number): Promise<PagoLibroConDetalle | null>;
   anularPago(id: number): Promise<void>;

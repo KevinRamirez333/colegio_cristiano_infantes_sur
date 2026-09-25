@@ -6,7 +6,7 @@ export interface PagoMensualidadRepository {
   // Resuelve el monto de cada línea (cadena inscripción -> sección -> grado -> nivel
   // educativo -> monto_mensual) y valida duplicados dentro de la misma transacción.
   crearPagoConDetalle(pago: PagoMensualidad, lineas: DetallePagoMensualidad[]): Promise<number>;
-  obtenerPagos(): Promise<PagoMensualidad[]>;
+  obtenerPagosPorCiclo(idCiclo: number): Promise<PagoMensualidad[]>;
   obtenerPagoPorId(id: number): Promise<PagoMensualidad | null>;
   obtenerPagoConDetalle(id: number): Promise<PagoMensualidadConDetalle | null>;
   anularPago(id: number): Promise<void>;

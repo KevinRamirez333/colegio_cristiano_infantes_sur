@@ -12,6 +12,15 @@ export class AdelantoService implements AdelantoServiceInterface {
     private cicloEscolarRepository: CicloEscolarRepository,
   ) {}
 
+  private async obtenerCicloActivo() {
+    const ciclos = await this.cicloEscolarRepository.obtenerCiclos();
+    const cicloActivo = ciclos.find((ciclo) => ciclo.estado === 'activo');
+    if (!cicloActivo) {
+      throw new Error('No hay un ciclo escolar activo');
+    }
+    return cicloActivo;
+  }
+
   async crearAdelanto(adelanto: Adelanto): Promise<number> {
     if (!adelanto.id_empleado || !adelanto.monto_total || !adelanto.fecha || !adelanto.motivo?.trim()) {
       throw new Error('Faltan datos para crear el adelanto');
@@ -21,11 +30,7 @@ export class AdelantoService implements AdelantoServiceInterface {
       throw new Error('Empleado no encontrado');
     }
 
-    const ciclos = await this.cicloEscolarRepository.obtenerCiclos();
-    const cicloActivo = ciclos.find((ciclo) => ciclo.estado === 'activo');
-    if (!cicloActivo) {
-      throw new Error('No hay un ciclo escolar activo para registrar el adelanto');
-    }
+    const cicloActivo = await this.obtenerCicloActivo();
 
     await this.validarTopeSalario(
       adelanto.id_empleado,
@@ -43,7 +48,8 @@ export class AdelantoService implements AdelantoServiceInterface {
   }
 
   async obtenerAdelantos(): Promise<Adelanto[]> {
-    return await this.adelantoRepository.obtenerAdelantos();
+    const cicloActivo = await this.obtenerCicloActivo();
+    return await this.adelantoRepository.obtenerAdelantosPorCiclo(cicloActivo.id_ciclo as number);
   }
 
   async obtenerAdelantoPorId(id: number): Promise<Adelanto | null> {

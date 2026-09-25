@@ -27,13 +27,14 @@ export class SuspensionRepositoryMySQL implements SuspensionRepository {
     const query = `UPDATE suspensiones SET estado = 'finalizada' WHERE estado = 'activa' AND fecha_fin < CURDATE()`;
     await connector.query(query);
   }
-  async obtenerSuspensiones(): Promise<Suspension[]> {
+  async obtenerSuspensionesPorCiclo(idCiclo: number): Promise<Suspension[]> {
     await this.sincronizarFinalizadas();
     const query = `SELECT s.id_suspension, s.id_alumno, s.id_ciclo, s.motivo, s.fecha_inicio, s.fecha_fin, s.observaciones, s.estado,
       a.nombre, a.apellido
       FROM suspensiones s
-      JOIN alumnos a ON a.id_alumno = s.id_alumno`;
-    const [rows]: any = await connector.query(query);
+      JOIN alumnos a ON a.id_alumno = s.id_alumno
+      WHERE s.id_ciclo = ?`;
+    const [rows]: any = await connector.query(query, [idCiclo]);
     return rows;
   }
   async obtenerSuspensionPorId(id: number): Promise<Suspension | null> {

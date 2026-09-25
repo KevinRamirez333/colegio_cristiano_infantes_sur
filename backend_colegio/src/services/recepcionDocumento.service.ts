@@ -13,6 +13,15 @@ export class RecepcionDocumentoService implements RecepcionDocumentoServiceInter
     private cicloEscolarRepository: CicloEscolarRepository,
   ) {}
 
+  private async obtenerCicloActivo() {
+    const ciclos = await this.cicloEscolarRepository.obtenerCiclos();
+    const cicloActivo = ciclos.find((ciclo) => ciclo.estado === 'activo');
+    if (!cicloActivo) {
+      throw new Error('No hay un ciclo escolar activo');
+    }
+    return cicloActivo;
+  }
+
   async crearRecepcion(recepcion: RecepcionDocumento): Promise<number> {
     if (!recepcion.id_alumno || !recepcion.id_tipo_documento || !recepcion.id_ciclo) {
       throw new Error('Faltan datos para crear la recepción de documento');
@@ -27,8 +36,14 @@ export class RecepcionDocumentoService implements RecepcionDocumentoServiceInter
     }
     return await this.recepcionDocumentoRepository.crearRecepcion(recepcion);
   }
+  // Si no viene id_ciclo explícito (la pantalla principal no lo manda), se acota al
+  // ciclo activo en vez de traer recepciones de todos los ciclos.
   async obtenerRecepciones(filtros?: RecepcionDocumentoFiltros): Promise<RecepcionDocumento[]> {
-    return await this.recepcionDocumentoRepository.obtenerRecepciones(filtros);
+    const cicloActivo = await this.obtenerCicloActivo();
+    return await this.recepcionDocumentoRepository.obtenerRecepciones({
+      ...filtros,
+      id_ciclo: filtros?.id_ciclo ?? (cicloActivo.id_ciclo as number),
+    });
   }
   async obtenerRecepcionPorId(id: number): Promise<RecepcionDocumento | null> {
     if (!id) {

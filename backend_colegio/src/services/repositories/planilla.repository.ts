@@ -4,7 +4,7 @@ import { DetallePlanilla } from './domain/detallePlanilla';
 export interface PlanillaRepository {
   crear(planilla: Planilla): Promise<number>;
   crearDetalle(detalle: DetallePlanilla): Promise<number>;
-  obtenerPlanillas(): Promise<Planilla[]>;
+  obtenerPlanillasPorCiclo(idCiclo: number): Promise<Planilla[]>;
   obtenerPlanillaPorId(id: number): Promise<Planilla | null>;
   obtenerDetallePorPlanilla(idPlanilla: number): Promise<DetallePlanilla[]>;
   activarPlanilla(id: number): Promise<void>;

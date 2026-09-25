@@ -17,6 +17,15 @@ export class PlanillaService implements PlanillaServiceInterface {
     private cicloEscolarRepository: CicloEscolarRepository,
   ) {}
 
+  private async obtenerCicloActivo() {
+    const ciclos = await this.cicloEscolarRepository.obtenerCiclos();
+    const cicloActivo = ciclos.find((ciclo) => ciclo.estado === 'activo');
+    if (!cicloActivo) {
+      throw new Error('No hay un ciclo escolar activo');
+    }
+    return cicloActivo;
+  }
+
   async crearPlanilla(planilla: Planilla): Promise<number> {
     if (!planilla.id_ciclo || !planilla.mes || !planilla.anio || !planilla.fecha_pago) {
       throw new Error('Faltan datos para generar la planilla');
@@ -72,7 +81,8 @@ export class PlanillaService implements PlanillaServiceInterface {
   }
 
   async obtenerPlanillas(): Promise<Planilla[]> {
-    return await this.planillaRepository.obtenerPlanillas();
+    const cicloActivo = await this.obtenerCicloActivo();
+    return await this.planillaRepository.obtenerPlanillasPorCiclo(cicloActivo.id_ciclo as number);
   }
 
   async obtenerPlanillaConDetalle(id: number): Promise<PlanillaConDetalle | null> {

@@ -24,11 +24,11 @@ export class PlanillaRepositoryMySQL implements PlanillaRepository {
     const [result]: any = await connector.query(query, values);
     return result.insertId;
   }
-  async obtenerPlanillas(): Promise<Planilla[]> {
+  async obtenerPlanillasPorCiclo(idCiclo: number): Promise<Planilla[]> {
     const query = `SELECT id_planilla, id_ciclo, mes, anio, fecha_pago,
       CASE WHEN estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
-      FROM planillas`;
-    const [rows]: any = await connector.query(query);
+      FROM planillas WHERE id_ciclo = ?`;
+    const [rows]: any = await connector.query(query, [idCiclo]);
     return rows;
   }
   async obtenerPlanillaPorId(id: number): Promise<Planilla | null> {

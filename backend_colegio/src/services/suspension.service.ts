@@ -13,6 +13,15 @@ export class SuspensionService implements SuspensionServiceInterface {
     private cicloEscolarRepository: CicloEscolarRepository,
   ) {}
 
+  private async obtenerCicloActivo() {
+    const ciclos = await this.cicloEscolarRepository.obtenerCiclos();
+    const cicloActivo = ciclos.find((ciclo) => ciclo.estado === 'activo');
+    if (!cicloActivo) {
+      throw new Error('No hay un ciclo escolar activo');
+    }
+    return cicloActivo;
+  }
+
   async crearSuspension(suspension: Suspension): Promise<number> {
     if (!suspension.id_alumno || !suspension.motivo || !suspension.fecha_inicio || !suspension.fecha_fin) {
       throw new Error('Faltan datos para crear la suspensión');
@@ -21,11 +30,7 @@ export class SuspensionService implements SuspensionServiceInterface {
       throw new Error('La fecha de fin no puede ser anterior a la fecha de inicio');
     }
 
-    const ciclos = await this.cicloEscolarRepository.obtenerCiclos();
-    const cicloActivo = ciclos.find((ciclo) => ciclo.estado === 'activo');
-    if (!cicloActivo) {
-      throw new Error('No hay un ciclo escolar activo para registrar la suspensión');
-    }
+    const cicloActivo = await this.obtenerCicloActivo();
 
     return await this.suspensionRepository.crearSuspension({
       ...suspension,
@@ -33,7 +38,8 @@ export class SuspensionService implements SuspensionServiceInterface {
     });
   }
   async obtenerSuspensiones(): Promise<Suspension[]> {
-    return await this.suspensionRepository.obtenerSuspensiones();
+    const cicloActivo = await this.obtenerCicloActivo();
+    return await this.suspensionRepository.obtenerSuspensionesPorCiclo(cicloActivo.id_ciclo as number);
   }
   async obtenerSuspensionPorId(id: number): Promise<Suspension | null> {
     if (!id) {
