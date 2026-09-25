@@ -61,15 +61,21 @@ export class ActividadController {
   public async actualizarActividad(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
-      const { nombre, descripcion, tipo, monto, fecha_actividad, hora_inicio } = req.body;
-      await this.actividadService.actualizarActividad(id, {
-        nombre,
-        descripcion,
-        tipo,
-        monto,
-        fecha_actividad,
-        hora_inicio,
-      } as Actividad);
+      const { nombre, descripcion, tipo, monto, fecha_actividad, hora_inicio, motivo, fecha_modificacion } = req.body;
+      await this.actividadService.actualizarActividad(
+        id,
+        {
+          nombre,
+          descripcion,
+          tipo,
+          monto,
+          fecha_actividad,
+          hora_inicio,
+        } as Actividad,
+        req.usuario.id_usuario,
+        motivo ?? null,
+        fecha_modificacion,
+      );
       res.status(200).send({ message: 'Actividad actualizada exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -92,6 +98,18 @@ export class ActividadController {
       }
     } catch (error) {
       res.status(500).send('Error al actualizar el estado de la actividad');
+    }
+  }
+  @route('/:id/historial')
+  @GET()
+  @before(requierePermiso('actividades', 'ver'))
+  public async obtenerHistorialPrecio(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const historial = await this.actividadService.obtenerHistorialPrecio(id);
+      res.status(200).send(historial);
+    } catch (error) {
+      res.status(500).send({ message: 'Error al obtener el historial de la actividad' });
     }
   }
 

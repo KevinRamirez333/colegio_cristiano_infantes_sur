@@ -9,6 +9,7 @@ import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearActividad from './CrearActividad.vue';
 import EditarActividad from './EditarActividad.vue';
+import HistorialPrecioActividad from './HistorialPrecioActividad.vue';
 import ModalReporteActividades from './ModalReporteActividades.vue';
 import type {
   Actividad,
@@ -16,9 +17,11 @@ import type {
   DatosEdicionActividad,
   DatosNuevaActividad,
   FiltrosReporteActividades,
+  HistorialPrecioActividad as HistorialPrecio,
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
+import { fechaHoraLocalAhora } from '@/utils/fechaLocal';
 import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 
 const actividades = ref<Actividad[]>([]);
@@ -138,6 +141,10 @@ async function onEditarActividad(datos: DatosEdicionActividad) {
       monto: datos.monto,
       fecha_actividad: datos.fecha_actividad,
       hora_inicio: datos.hora_inicio,
+      motivo: datos.motivo,
+      // Solo se manda fecha_modificacion cuando hay motivo (o sea, cuando el monto
+      // cambió): si no cambió, el backend no escribe historial y este campo se ignora.
+      fecha_modificacion: datos.motivo ? fechaHoraLocalAhora() : undefined,
     });
     refEditarActividad.value?.cerrar();
     await cargarActividades();
@@ -180,6 +187,29 @@ async function generarReporteActividades(filtros: FiltrosReporteActividades) {
     errorReporte.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el reporte');
   } finally {
     generandoReporte.value = false;
+  }
+}
+
+// --- Historial de precio de la actividad ---
+const actividadSeleccionadaHistorial = ref<Actividad | null>(null);
+const historialPrecio = ref<HistorialPrecio[]>([]);
+const cargandoHistorialPrecio = ref(false);
+const errorHistorialPrecio = ref<string | null>(null);
+
+async function abrirHistorialPrecio(actividad: Actividad) {
+  actividadSeleccionadaHistorial.value = actividad;
+  historialPrecio.value = [];
+  errorHistorialPrecio.value = null;
+  cargandoHistorialPrecio.value = true;
+  abrirModal('modalHistorialPrecioActividad');
+
+  try {
+    const response = await api.get(`/actividades/${actividad.id_actividad}/historial`);
+    historialPrecio.value = response.data;
+  } catch (err) {
+    errorHistorialPrecio.value = 'No se pudo cargar el historial de esta actividad';
+  } finally {
+    cargandoHistorialPrecio.value = false;
   }
 }
 
@@ -296,7 +326,7 @@ async function alternarEstadoActividad(actividad: Actividad) {
               </span>
             </td>
             <td class="text-center">
-              <div v-if="actividad.estado !== 'finalizada'" class="btn-group" role="group">
+              <div class="btn-group" role="group">
                 <button
                   v-if="permisosService.puede('actividades', 'editar') && actividad.estado === 'activa'"
                   type="button"
@@ -307,7 +337,7 @@ async function alternarEstadoActividad(actividad: Actividad) {
                   <i class="bi bi-pencil"></i>
                 </button>
                 <button
-                  v-if="permisosService.puede('actividades', actividad.estado === 'activa' ? 'anular' : 'activar')"
+                  v-if="actividad.estado !== 'finalizada' && permisosService.puede('actividades', actividad.estado === 'activa' ? 'anular' : 'activar')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   :title="actividad.estado === 'activa' ? 'Anular' : 'Activar'"
@@ -316,8 +346,16 @@ async function alternarEstadoActividad(actividad: Actividad) {
                 >
                   <i class="bi" :class="actividad.estado === 'activa' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
+                <button
+                  v-if="permisosService.puede('actividades', 'ver')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Ver historial de precio"
+                  @click="abrirHistorialPrecio(actividad)"
+                >
+                  <i class="bi bi-clock-history"></i>
+                </button>
               </div>
-              <span v-else class="text-secondary small">—</span>
             </td>
           </tr>
         </template>
@@ -338,6 +376,13 @@ async function alternarEstadoActividad(actividad: Actividad) {
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarActividad"
+    />
+
+    <HistorialPrecioActividad
+      :actividad="actividadSeleccionadaHistorial?.nombre ?? null"
+      :historial="historialPrecio"
+      :cargando="cargandoHistorialPrecio"
+      :error="errorHistorialPrecio"
     />
 
     <ModalReporteActividades

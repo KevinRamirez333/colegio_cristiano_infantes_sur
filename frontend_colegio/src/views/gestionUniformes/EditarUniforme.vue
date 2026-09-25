@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, reactive, watch } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
+import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
 import type { Uniforme, DatosEdicionUniforme } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 
@@ -25,6 +26,7 @@ const form = reactive({
   descripcion: '',
   monto: null as number | null,
   existencias: null as number | null,
+  motivo: '',
 });
 
 function cargarFormulario(uniforme: Uniforme | null) {
@@ -32,7 +34,14 @@ function cargarFormulario(uniforme: Uniforme | null) {
   form.descripcion = uniforme?.descripcion ?? '';
   form.monto = uniforme?.monto ?? null;
   form.existencias = uniforme?.existencias ?? null;
+  form.motivo = '';
 }
+
+// El motivo solo es obligatorio cuando el monto realmente cambia respecto al uniforme
+// original: editar nombre/descripción/existencias sin tocar el precio no necesita
+// justificación (mismo criterio que decide el backend en uniforme.repository.mysql.ts).
+const cambioMonto = computed(() => props.uniforme !== null && Number(form.monto ?? 0) !== Number(props.uniforme.monto));
+const puedeGuardar = computed(() => !cambioMonto.value || form.motivo.trim().length > 0);
 
 // Precarga el formulario cada vez que se selecciona un uniforme distinto para editar.
 watch(() => props.uniforme, cargarFormulario, { immediate: true });
@@ -62,6 +71,7 @@ function guardar() {
     descripcion: form.descripcion,
     monto: form.monto ?? 0,
     existencias: form.existencias ?? 0,
+    motivo: cambioMonto.value ? form.motivo.trim() : undefined,
   });
 }
 
@@ -80,8 +90,11 @@ defineExpose({ cerrar });
     texto-guardar="Guardar Cambios"
     :error="error"
     :guardando="guardando"
+    :deshabilitar-guardar="!puedeGuardar"
     @guardar="guardar"
   >
+    <EvitarAutoCompletado />
+
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Nombre <span class="text-danger">*</span></label>
       <input v-model="form.nombre" type="text" class="form-control" placeholder="ej: Uniforme diario" />
@@ -102,6 +115,19 @@ defineExpose({ cerrar });
         <label class="etiqueta-campo form-label">Existencias</label>
         <input v-model.number="form.existencias" type="number" class="form-control" min="0" step="1" placeholder="0" />
       </div>
+    </div>
+
+    <div v-if="cambioMonto" class="mb-3">
+      <label class="etiqueta-campo form-label">Motivo del cambio de precio <span class="text-danger">*</span></label>
+      <textarea
+        v-model="form.motivo"
+        class="form-control"
+        rows="2"
+        maxlength="500"
+        placeholder="Ej. ajuste anual de precios"
+        autocomplete="off"
+      ></textarea>
+      <div class="form-text">El precio de este uniforme ya estaba configurado; queda registro de este cambio en el historial.</div>
     </div>
   </ModalBase>
 </template>

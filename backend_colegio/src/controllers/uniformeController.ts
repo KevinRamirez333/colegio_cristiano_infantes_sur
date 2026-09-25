@@ -50,8 +50,14 @@ export class UniformeController {
   public async actualizarUniforme(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
-      const { nombre, descripcion, monto, existencias } = req.body;
-      await this.uniformeService.actualizarUniforme(id, { nombre, descripcion, monto, existencias } as Uniforme);
+      const { nombre, descripcion, monto, existencias, motivo, fecha_modificacion } = req.body;
+      await this.uniformeService.actualizarUniforme(
+        id,
+        { nombre, descripcion, monto, existencias } as Uniforme,
+        req.usuario.id_usuario,
+        motivo ?? null,
+        fecha_modificacion,
+      );
       res.status(200).send({ message: 'Uniforme actualizado exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -74,6 +80,18 @@ export class UniformeController {
       }
     } catch (error) {
       res.status(500).send('Error al actualizar el estado del uniforme');
+    }
+  }
+  @route('/:id/historial')
+  @GET()
+  @before(requierePermiso('uniformes', 'ver'))
+  public async obtenerHistorialPrecio(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const historial = await this.uniformeService.obtenerHistorialPrecio(id);
+      res.status(200).send(historial);
+    } catch (error) {
+      res.status(500).send({ message: 'Error al obtener el historial del uniforme' });
     }
   }
 }

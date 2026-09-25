@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, reactive, watch } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
+import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
 import type { Actividad, DatosEdicionActividad } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 
@@ -27,6 +28,7 @@ const form = reactive({
   monto: 0,
   fecha_actividad: '',
   hora_inicio: '',
+  motivo: '',
 });
 
 function cargarFormulario(actividad: Actividad | null) {
@@ -36,7 +38,15 @@ function cargarFormulario(actividad: Actividad | null) {
   form.monto = actividad?.monto ?? 0;
   form.fecha_actividad = actividad?.fecha_actividad ?? '';
   form.hora_inicio = actividad?.hora_inicio ?? '';
+  form.motivo = '';
 }
+
+// El motivo solo es obligatorio cuando el monto realmente cambia respecto a la
+// actividad original: editar nombre/descripción/tipo/fecha/hora sin tocar el precio
+// no necesita justificación (mismo criterio que decide el backend en
+// actividad.repository.mysql.ts).
+const cambioMonto = computed(() => props.actividad !== null && Number(form.monto ?? 0) !== Number(props.actividad.monto));
+const puedeGuardar = computed(() => !cambioMonto.value || form.motivo.trim().length > 0);
 
 // Precarga el formulario cada vez que se selecciona una actividad distinta para editar.
 watch(() => props.actividad, cargarFormulario, { immediate: true });
@@ -68,6 +78,7 @@ function guardar() {
     monto: form.monto,
     fecha_actividad: form.fecha_actividad,
     hora_inicio: form.hora_inicio,
+    motivo: cambioMonto.value ? form.motivo.trim() : undefined,
   });
 }
 
@@ -86,8 +97,11 @@ defineExpose({ cerrar });
     texto-guardar="Guardar Cambios"
     :error="error"
     :guardando="guardando"
+    :deshabilitar-guardar="!puedeGuardar"
     @guardar="guardar"
   >
+    <EvitarAutoCompletado />
+
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Nombre <span class="text-danger">*</span></label>
       <input v-model="form.nombre" type="text" class="form-control" placeholder="ej: Feria Científica" />
@@ -122,6 +136,19 @@ defineExpose({ cerrar });
     <div class="mb-3 mt-3">
       <label class="etiqueta-campo form-label">Descripción</label>
       <textarea v-model="form.descripcion" class="form-control" rows="2" placeholder="Descripción (opcional)"></textarea>
+    </div>
+
+    <div v-if="cambioMonto" class="mb-3">
+      <label class="etiqueta-campo form-label">Motivo del cambio de precio <span class="text-danger">*</span></label>
+      <textarea
+        v-model="form.motivo"
+        class="form-control"
+        rows="2"
+        maxlength="500"
+        placeholder="Ej. ajuste de costos del evento"
+        autocomplete="off"
+      ></textarea>
+      <div class="form-text">El precio de esta actividad ya estaba configurado; queda registro de este cambio en el historial.</div>
     </div>
   </ModalBase>
 </template>

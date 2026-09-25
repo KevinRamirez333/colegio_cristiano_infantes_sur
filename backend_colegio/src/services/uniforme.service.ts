@@ -1,6 +1,7 @@
 import { UniformeServiceInterface } from './interfaces/uniforme.service.interface';
 import { UniformeRepository } from './repositories/uniforme.repository';
 import { Uniforme } from './repositories/domain/uniforme';
+import { HistorialPrecioUniforme } from './repositories/domain/historialPrecioUniforme';
 
 export class UniformeService implements UniformeServiceInterface {
   constructor(private uniformeRepository: UniformeRepository) {}
@@ -40,7 +41,13 @@ export class UniformeService implements UniformeServiceInterface {
     }
     return await this.uniformeRepository.obtenerUniformePorId(id);
   }
-  async actualizarUniforme(id: number, uniforme: Uniforme): Promise<void> {
+  async actualizarUniforme(
+    id: number,
+    uniforme: Uniforme,
+    idUsuario: number,
+    motivo: string | null,
+    fechaModificacion: string,
+  ): Promise<void> {
     if (!id || !uniforme.nombre) {
       throw new Error('Faltan datos para actualizar el uniforme');
     }
@@ -68,7 +75,7 @@ export class UniformeService implements UniformeServiceInterface {
     if (uniformeConMismoNombre && uniformeConMismoNombre.id_uniforme !== id) {
       throw new Error('Ya existe un uniforme con ese nombre');
     }
-    await this.uniformeRepository.actualizarUniforme(id, { ...uniforme, nombre, existencias });
+    await this.uniformeRepository.actualizarUniforme(id, { ...uniforme, nombre, existencias }, idUsuario, motivo, fechaModificacion);
   }
   async activarUniforme(id: number): Promise<void> {
     if (!id) {
@@ -89,5 +96,15 @@ export class UniformeService implements UniformeServiceInterface {
       throw new Error('Uniforme no encontrado');
     }
     await this.uniformeRepository.desactivarUniforme(id);
+  }
+  async obtenerHistorialPrecio(idUniforme: number): Promise<HistorialPrecioUniforme[]> {
+    if (!idUniforme) {
+      throw new Error('El id del uniforme es requerido');
+    }
+    const uniformeExistente = await this.uniformeRepository.obtenerUniformePorId(idUniforme);
+    if (!uniformeExistente) {
+      throw new Error('Uniforme no encontrado');
+    }
+    return await this.uniformeRepository.obtenerHistorialPrecio(idUniforme);
   }
 }

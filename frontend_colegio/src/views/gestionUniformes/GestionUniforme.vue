@@ -9,8 +9,15 @@ import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearUniforme from './CrearUniforme.vue';
 import EditarUniforme from './EditarUniforme.vue';
-import type { Uniforme, DatosEdicionUniforme, DatosNuevoUniforme } from './tipos';
+import HistorialPrecioUniforme from './HistorialPrecioUniforme.vue';
+import type {
+  Uniforme,
+  DatosEdicionUniforme,
+  DatosNuevoUniforme,
+  HistorialPrecioUniforme as HistorialPrecio,
+} from './tipos';
 import { abrirModal } from '@/utils/modal';
+import { fechaHoraLocalAhora } from '@/utils/fechaLocal';
 
 const uniformes = ref<Uniforme[]>([]);
 const cargando = ref(false);
@@ -108,6 +115,10 @@ async function onEditarUniforme(datos: DatosEdicionUniforme) {
       descripcion: datos.descripcion,
       monto: datos.monto,
       existencias: datos.existencias,
+      motivo: datos.motivo,
+      // Solo se manda fecha_modificacion cuando hay motivo (o sea, cuando el monto
+      // cambió): si no cambió, el backend no escribe historial y este campo se ignora.
+      fecha_modificacion: datos.motivo ? fechaHoraLocalAhora() : undefined,
     });
     refEditarUniforme.value?.cerrar();
     await cargarUniformes();
@@ -116,6 +127,29 @@ async function onEditarUniforme(datos: DatosEdicionUniforme) {
     errorEdicion.value = err.response?.data?.message ?? 'No se pudo actualizar el uniforme';
   } finally {
     guardandoEdicion.value = false;
+  }
+}
+
+// --- Historial de precio del uniforme ---
+const uniformeSeleccionadoHistorial = ref<Uniforme | null>(null);
+const historialPrecio = ref<HistorialPrecio[]>([]);
+const cargandoHistorialPrecio = ref(false);
+const errorHistorialPrecio = ref<string | null>(null);
+
+async function abrirHistorialPrecio(uniforme: Uniforme) {
+  uniformeSeleccionadoHistorial.value = uniforme;
+  historialPrecio.value = [];
+  errorHistorialPrecio.value = null;
+  cargandoHistorialPrecio.value = true;
+  abrirModal('modalHistorialPrecioUniforme');
+
+  try {
+    const response = await api.get(`/uniformes/${uniforme.id_uniforme}/historial`);
+    historialPrecio.value = response.data;
+  } catch (err) {
+    errorHistorialPrecio.value = 'No se pudo cargar el historial de este uniforme';
+  } finally {
+    cargandoHistorialPrecio.value = false;
   }
 }
 
@@ -227,6 +261,15 @@ async function alternarEstadoUniforme(uniforme: Uniforme) {
                 >
                   <i class="bi" :class="uniforme.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
+                <button
+                  v-if="permisosService.puede('uniformes', 'ver')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Ver historial de precio"
+                  @click="abrirHistorialPrecio(uniforme)"
+                >
+                  <i class="bi bi-clock-history"></i>
+                </button>
               </div>
             </td>
           </tr>
@@ -248,6 +291,13 @@ async function alternarEstadoUniforme(uniforme: Uniforme) {
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarUniforme"
+    />
+
+    <HistorialPrecioUniforme
+      :uniforme="uniformeSeleccionadoHistorial?.nombre ?? null"
+      :historial="historialPrecio"
+      :cargando="cargandoHistorialPrecio"
+      :error="errorHistorialPrecio"
     />
   </div>
 </template>

@@ -2,6 +2,7 @@ import { ActividadServiceInterface } from './interfaces/actividad.service.interf
 import { ActividadRepository } from './repositories/actividad.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { Actividad } from './repositories/domain/actividad';
+import { HistorialPrecioActividad } from './repositories/domain/historialPrecioActividad';
 import {
   DatosReporteActividadesProgramadas,
   ResumenActividadesReporte,
@@ -43,7 +44,13 @@ export class ActividadService implements ActividadServiceInterface {
     }
     return await this.actividadRepository.obtenerActividadPorId(id);
   }
-  async actualizarActividad(id: number, actividad: Actividad): Promise<void> {
+  async actualizarActividad(
+    id: number,
+    actividad: Actividad,
+    idUsuario: number,
+    motivo: string | null,
+    fechaModificacion: string,
+  ): Promise<void> {
     if (!id || !actividad.nombre || !actividad.tipo || !actividad.monto || !actividad.fecha_actividad) {
       throw new Error('Faltan datos para actualizar la actividad');
     }
@@ -51,7 +58,7 @@ export class ActividadService implements ActividadServiceInterface {
     if (!actividadExistente) {
       throw new Error('Actividad no encontrada');
     }
-    await this.actividadRepository.actualizarActividad(id, actividad);
+    await this.actividadRepository.actualizarActividad(id, actividad, idUsuario, motivo, fechaModificacion);
   }
   async activarActividad(id: number): Promise<void> {
     if (!id) {
@@ -114,5 +121,16 @@ export class ActividadService implements ActividadServiceInterface {
         estado: fila.estado,
       })),
     };
+  }
+
+  async obtenerHistorialPrecio(idActividad: number): Promise<HistorialPrecioActividad[]> {
+    if (!idActividad) {
+      throw new Error('El id de la actividad es requerido');
+    }
+    const actividadExistente = await this.actividadRepository.obtenerActividadPorId(idActividad);
+    if (!actividadExistente) {
+      throw new Error('Actividad no encontrada');
+    }
+    return await this.actividadRepository.obtenerHistorialPrecio(idActividad);
   }
 }
