@@ -28,7 +28,7 @@ export class HorarioRepositoryMySQL implements HorarioRepository {
     return result.insertId;
   }
   async obtenerHorariosPorCiclo(idCiclo: number): Promise<Horario[]> {
-    const query = `${SELECT_HORARIO} WHERE a.id_ciclo = ?`;
+    const query = `${SELECT_HORARIO} WHERE gs.id_ciclo = ?`;
     const [rows]: any = await connector.query(query, [idCiclo]);
     return rows;
   }
