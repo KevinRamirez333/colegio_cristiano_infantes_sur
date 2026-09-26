@@ -192,7 +192,7 @@ async function alternarEstado(asignacion: AsignacionSeccion) {
 
     <div class="container-fluid p-4">
       <div class="mb-4">
-        <h1 class="fuente-marca fs-4 text-dark mb-1">Secciones de Grados</h1>
+        <h1 class="fuente-marca fs-4 text-dark mb-1">Asignación de Secciones</h1>
         <p class="text-secondary mb-0">
           Definir qué secciones ofrece cada grado en cada ciclo escolar, y con cuánta capacidad.
         </p>

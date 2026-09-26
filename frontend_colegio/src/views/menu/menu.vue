@@ -224,7 +224,7 @@ const seccionesMenu: SeccionMenu[] = [
           { clave: 'niveles-educativos', texto: 'Niveles Educativos', icono: 'bi-layers' },
           { clave: 'grados', texto: 'Grados', icono: 'bi-signpost-split' },
           { clave: 'secciones', texto: 'Secciones', icono: 'bi-columns-gap' },
-          { clave: 'secciones-de-grados', texto: 'Secciones de Grados', icono: 'bi-diagram-2' },
+          { clave: 'secciones-de-grados', texto: 'Asignación de Secciones', icono: 'bi-diagram-2' },
         ],
       },
       { clave: 'materias', texto: 'Gestión de materias', icono: 'bi-journal-bookmark' },
