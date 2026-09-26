@@ -27,7 +27,7 @@ export class PlanillaService implements PlanillaServiceInterface {
   }
 
   async crearPlanilla(planilla: Planilla): Promise<number> {
-    if (!planilla.id_ciclo || !planilla.mes || !planilla.anio || !planilla.fecha_pago) {
+    if (!planilla.id_ciclo || !planilla.mes || !planilla.fecha_pago) {
       throw new Error('Faltan datos para generar la planilla');
     }
 

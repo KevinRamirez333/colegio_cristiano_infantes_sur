@@ -67,11 +67,10 @@ export class PlanillaController {
   @before(requierePermiso('salarios', 'crear'))
   public async crearPlanilla(req: any, res: any) {
     try {
-      const { id_ciclo, mes, anio, fecha_pago } = req.body;
+      const { id_ciclo, mes, fecha_pago } = req.body;
       const id = await this.planillaService.crearPlanilla({
         id_ciclo,
         mes,
-        anio,
         fecha_pago,
       } as Planilla);
       res.status(201).send({ id_planilla: id, message: 'Planilla generada exitosamente' });

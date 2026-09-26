@@ -44,7 +44,6 @@ function guardar() {
   emit('guardar', {
     id_ciclo: form.id_ciclo,
     mes: form.mes,
-    anio: anioSeleccionado.value,
     fecha_pago: form.fecha_pago,
   });
 }

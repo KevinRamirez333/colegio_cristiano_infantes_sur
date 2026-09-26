@@ -132,7 +132,7 @@ const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
 const planillasFiltradas = computed(() =>
   planillas.value.filter((p) => {
-    const texto = `${NOMBRES_MESES[p.mes - 1]} ${p.anio}`.toLowerCase();
+    const texto = `${NOMBRES_MESES[p.mes - 1]} ${p.ciclo_anio}`.toLowerCase();
     const coincideTexto = texto.includes(busqueda.value.toLowerCase());
     const coincideEstado = !filtroEstado.value || p.estado === filtroEstado.value;
     return coincideTexto && coincideEstado;
@@ -151,7 +151,7 @@ const tarjetasEstadisticas = computed(() => [
 async function onGuardarSalario(datos: DatosNuevaPlanilla) {
   errorCreacion.value = null;
 
-  if (!datos.id_ciclo || !datos.mes || !datos.anio || !datos.fecha_pago) {
+  if (!datos.id_ciclo || !datos.mes || !datos.fecha_pago) {
     errorCreacion.value = 'Completa el ciclo escolar, el mes y la fecha de pago';
     return;
   }
@@ -162,7 +162,6 @@ async function onGuardarSalario(datos: DatosNuevaPlanilla) {
     await api.post('/planillas', {
       id_ciclo: datos.id_ciclo,
       mes: datos.mes,
-      anio: datos.anio,
       fecha_pago: datos.fecha_pago,
     });
     refCrearSalario.value?.cerrar();
@@ -276,7 +275,7 @@ async function verDetalle(planilla: Planilla) {
         <template #fila="{ item: planilla }">
           <tr>
             <td class="fw-semibold text-dark">{{ NOMBRES_MESES[planilla.mes - 1] }}</td>
-            <td>{{ planilla.anio }}</td>
+            <td>{{ planilla.ciclo_anio }}</td>
             <td>{{ formatearFecha(String(planilla.fecha_pago)) }}</td>
             <td>
               <span

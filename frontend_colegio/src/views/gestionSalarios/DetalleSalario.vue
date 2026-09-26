@@ -26,7 +26,7 @@ withDefaults(
     ocultar-accion-guardar
   >
     <div v-if="planilla" class="mb-3">
-      <span class="fw-semibold text-dark">{{ NOMBRES_MESES[planilla.mes - 1] }} {{ planilla.anio }}</span>
+      <span class="fw-semibold text-dark">{{ NOMBRES_MESES[planilla.mes - 1] }} {{ planilla.ciclo_anio }}</span>
       <span class="text-secondary"> · Fecha de pago: {{ String(planilla.fecha_pago).slice(0, 10) }}</span>
     </div>
 

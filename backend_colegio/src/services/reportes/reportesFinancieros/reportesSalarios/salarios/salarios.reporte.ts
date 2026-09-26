@@ -175,7 +175,7 @@ export class SalariosReporte {
           .fontSize(12)
           .fillColor(COLOR_TEXTO)
           .font('Helvetica-Bold')
-          .text(`PLANILLA - ${nombreMes.toUpperCase()} ${planilla.anio}`, MARGEN_IZQ, y);
+          .text(`PLANILLA - ${nombreMes.toUpperCase()} ${datos.ciclo.anio}`, MARGEN_IZQ, y);
         doc
           .fontSize(9)
           .fillColor(COLOR_GRIS)

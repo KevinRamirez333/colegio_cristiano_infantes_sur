@@ -1,12 +1,14 @@
 /** Forma que expone GET /planillas. fecha_pago es DATE en MySQL; mysql2 la serializa
- * como ISO 8601 con hora 00:00:00.000Z (mismo comportamiento que en ciclo escolar). */
+ * como ISO 8601 con hora 00:00:00.000Z (mismo comportamiento que en ciclo escolar).
+ * anio no se guarda en planillas (sería redundante con id_ciclo): ciclo_anio viene
+ * de un JOIN a ciclo_escolar, mismo patrón que gestionEgresos/gestionPagoLibros/etc. */
 export interface Planilla {
   id_planilla: number;
   id_ciclo: number;
   mes: number;
-  anio: number;
   fecha_pago: string;
   estado: 'activo' | 'inactivo';
+  ciclo_anio: number;
 }
 
 /** Fila de detalle de una planilla. salario_base/adelantos/salario_liquido son DECIMAL
@@ -31,7 +33,6 @@ export interface PlanillaConDetalle extends Planilla {
 export interface DatosNuevaPlanilla {
   id_ciclo: number | null;
   mes: number | null;
-  anio: number | null;
   fecha_pago: string;
 }
 

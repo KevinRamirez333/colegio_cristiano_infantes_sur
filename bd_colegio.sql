@@ -2829,3 +2829,11 @@ where r.nombre = 'ADMINISTRADOR';
 -- asignaciones_docente_backup_20260926 / traslados_inscripcion_backup_20260926 (CREATE
 -- TABLE ... AS SELECT * FROM ...). Quedaron esas 4 tablas en la base real; se pueden
 -- borrar (DROP TABLE) una vez confirmado que todo el sistema quedó funcionando bien.
+
+-- planillas guardaba id_ciclo (año escolar) Y anio (número puro) por separado,
+-- ambos representando el mismo año: redundante. Se elimina `anio`; el año a
+-- mostrar se obtiene con JOIN a ciclo_escolar por id_ciclo, mismo patrón que
+-- egresos/pagos_actividades/pagos_uniformes/pagos_libros/pagos_mensualidades/
+-- pago_inscripciones. MySQL reduce automáticamente el índice uq_planilla de
+-- (id_ciclo, mes, anio) a (id_ciclo, mes) al soltar la columna.
+ALTER TABLE planillas DROP COLUMN anio;

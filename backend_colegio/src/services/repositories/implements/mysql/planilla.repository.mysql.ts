@@ -3,10 +3,18 @@ import { Planilla } from '../../domain/planilla';
 import { DetallePlanilla } from '../../domain/detallePlanilla';
 import connector from '../../../../common/persistence/persistence.mysql';
 
+// El año no se guarda en planillas (sería redundante con id_ciclo): se obtiene
+// con JOIN a ciclo_escolar, mismo patrón que egresos/pagos_actividades/etc.
+const QUERY_CABECERA = `SELECT p.id_planilla, p.id_ciclo, p.mes, p.fecha_pago,
+  CASE WHEN p.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
+  c.anio AS ciclo_anio
+  FROM planillas p
+  INNER JOIN ciclo_escolar c ON c.id_ciclo = p.id_ciclo`;
+
 export class PlanillaRepositoryMySQL implements PlanillaRepository {
   async crear(planilla: Planilla): Promise<number> {
-    const query = 'insert into planillas (id_ciclo, mes, anio, fecha_pago) values (?, ?, ?, ?)';
-    const values = [planilla.id_ciclo, planilla.mes, planilla.anio, planilla.fecha_pago];
+    const query = 'insert into planillas (id_ciclo, mes, fecha_pago) values (?, ?, ?)';
+    const values = [planilla.id_ciclo, planilla.mes, planilla.fecha_pago];
     const [result]: any = await connector.query(query, values);
     return result.insertId;
   }
@@ -25,16 +33,12 @@ export class PlanillaRepositoryMySQL implements PlanillaRepository {
     return result.insertId;
   }
   async obtenerPlanillasPorCiclo(idCiclo: number): Promise<Planilla[]> {
-    const query = `SELECT id_planilla, id_ciclo, mes, anio, fecha_pago,
-      CASE WHEN estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
-      FROM planillas WHERE id_ciclo = ?`;
+    const query = `${QUERY_CABECERA} WHERE p.id_ciclo = ?`;
     const [rows]: any = await connector.query(query, [idCiclo]);
     return rows;
   }
   async obtenerPlanillaPorId(id: number): Promise<Planilla | null> {
-    const query = `SELECT id_planilla, id_ciclo, mes, anio, fecha_pago,
-      CASE WHEN estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
-      FROM planillas WHERE id_planilla = ?`;
+    const query = `${QUERY_CABECERA} WHERE p.id_planilla = ?`;
     const [rows]: any = await connector.query(query, [id]);
     if (rows.length === 0) {
       return null;
@@ -63,11 +67,9 @@ export class PlanillaRepositoryMySQL implements PlanillaRepository {
     meses: number[],
     idCiclo: number,
   ): Promise<(Planilla & { detalle: DetallePlanilla[] })[]> {
-    const queryCabecera = `SELECT id_planilla, id_ciclo, mes, anio, fecha_pago,
-      CASE WHEN estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
-      FROM planillas
-      WHERE estado = 1 AND id_ciclo = ? AND mes IN (?)
-      ORDER BY mes ASC, id_planilla ASC`;
+    const queryCabecera = `${QUERY_CABECERA}
+      WHERE p.estado = 1 AND p.id_ciclo = ? AND p.mes IN (?)
+      ORDER BY p.mes ASC, p.id_planilla ASC`;
     const [cabeceras]: any = await connector.query(queryCabecera, [idCiclo, meses]);
     if (cabeceras.length === 0) {
       return [];
