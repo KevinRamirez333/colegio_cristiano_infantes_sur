@@ -3,7 +3,7 @@ import { EncargadoRepository } from './repositories/encargado.repository';
 import { Encargado } from './repositories/domain/encargado';
 import { AlumnoDeEncargado } from './repositories/domain/alumnoDeEncargado';
 import { GradoRepository } from './repositories/grado.repository';
-import { SeccionRepository } from './repositories/seccion.repository';
+import { GradoSeccionRepository } from './repositories/gradoSeccion.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import {
   DatosReporteEncargadosGrado,
@@ -15,7 +15,7 @@ export class EncargadoService implements EncargadoServiceInterface {
   constructor(
     private encargadoRepository: EncargadoRepository,
     private gradoRepository: GradoRepository,
-    private seccionRepository: SeccionRepository,
+    private gradoSeccionRepository: GradoSeccionRepository,
     private cicloEscolarRepository: CicloEscolarRepository,
   ) {}
 
@@ -100,7 +100,7 @@ export class EncargadoService implements EncargadoServiceInterface {
 
   async generarDatosReporteEncargadosGrado(
     idGrado: number,
-    idSeccion: number | null,
+    idGradoSeccion: number | null,
   ): Promise<DatosReporteEncargadosGrado> {
     if (!idGrado) {
       throw new Error('El grado es requerido');
@@ -110,23 +110,27 @@ export class EncargadoService implements EncargadoServiceInterface {
       throw new Error('Grado no encontrado');
     }
 
+    const cicloActivo = await this.obtenerCicloActivo();
+
     let nombreSeccionPedida: string | null = null;
-    if (idSeccion !== null) {
-      const seccion = await this.seccionRepository.obtenerSeccionPorId(idSeccion);
-      if (!seccion) {
+    if (idGradoSeccion !== null) {
+      const gradoSeccion = await this.gradoSeccionRepository.obtenerPorId(idGradoSeccion);
+      if (!gradoSeccion) {
         throw new Error('Sección no encontrada');
       }
-      if (seccion.id_grado !== idGrado) {
+      if (gradoSeccion.id_grado !== idGrado) {
         throw new Error('La sección no pertenece al grado seleccionado');
       }
-      nombreSeccionPedida = seccion.nombre;
+      if (gradoSeccion.id_ciclo !== cicloActivo.id_ciclo) {
+        throw new Error('La sección no pertenece al ciclo activo');
+      }
+      nombreSeccionPedida = gradoSeccion.seccion ?? null;
     }
 
-    const cicloActivo = await this.obtenerCicloActivo();
     const filas = await this.encargadoRepository.obtenerEncargadosPorGradoYCiclo(
       idGrado,
       cicloActivo.id_ciclo as number,
-      idSeccion,
+      idGradoSeccion,
     );
 
     const porSeccion = new Map<string, { encargados: Map<number, EncargadoConAlumnosReporte>; sinEncargado: string[] }>();
@@ -172,7 +176,7 @@ export class EncargadoService implements EncargadoServiceInterface {
     return {
       grado: grado.nombre as string,
       anioCiclo: cicloActivo.anio as number,
-      todasLasSecciones: idSeccion === null,
+      todasLasSecciones: idGradoSeccion === null,
       tablas,
     };
   }

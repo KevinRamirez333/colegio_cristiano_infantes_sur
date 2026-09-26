@@ -1,11 +1,12 @@
 import { InscripcionServiceInterface } from './interfaces/inscripcion.service.interface';
 import { InscripcionRepository, TrasladoInscripcion } from './repositories/inscripcion.repository';
 import { AlumnoRepository } from './repositories/alumno.repository';
-import { SeccionRepository } from './repositories/seccion.repository';
 import { GradoRepository } from './repositories/grado.repository';
+import { GradoSeccionRepository } from './repositories/gradoSeccion.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { PagoInscripcionRepository } from './repositories/pagoInscripcion.repository';
 import { Inscripcion } from './repositories/domain/inscripcion';
+import { GradoSeccion } from './repositories/domain/gradoSeccion';
 import {
   AlumnoInscritoReporte,
   DatosReporteAlumnosInscritos,
@@ -16,8 +17,8 @@ export class InscripcionService implements InscripcionServiceInterface {
   constructor(
     private inscripcionRepository: InscripcionRepository,
     private alumnoRepository: AlumnoRepository,
-    private seccionRepository: SeccionRepository,
     private gradoRepository: GradoRepository,
+    private gradoSeccionRepository: GradoSeccionRepository,
     private cicloEscolarRepository: CicloEscolarRepository,
     private pagoInscripcionRepository: PagoInscripcionRepository,
   ) {}
@@ -31,24 +32,21 @@ export class InscripcionService implements InscripcionServiceInterface {
     return cicloActivo;
   }
 
-  private async validarSeccionActiva(idSeccion: number, idCiclo: number) {
-    const seccion = await this.seccionRepository.obtenerSeccionPorId(idSeccion);
-    if (!seccion) {
-      throw new Error('Sección no encontrada');
+  private async validarGradoSeccionActiva(idGradoSeccion: number): Promise<GradoSeccion> {
+    const gradoSeccion = await this.gradoSeccionRepository.obtenerPorId(idGradoSeccion);
+    if (!gradoSeccion) {
+      throw new Error('La sección elegida no existe');
     }
-    if (seccion.estado !== 'activo') {
-      throw new Error('La sección está inactiva');
+    if (gradoSeccion.estado !== 'activo') {
+      throw new Error('Esta sección no está disponible en este ciclo');
     }
-    const inscritos = await this.inscripcionRepository.obtenerInscripcionesActivasPorSeccionYCiclo(
-      idSeccion,
-      idCiclo,
-    );
-    if (inscritos.length >= seccion.capacidad) {
+    const inscritos = await this.inscripcionRepository.obtenerInscripcionesActivasPorGradoSeccion(idGradoSeccion);
+    if (inscritos.length >= gradoSeccion.capacidad) {
       throw new Error(
-        `La sección ${seccion.nombre} ya alcanzó su capacidad máxima (${seccion.capacidad} alumnos)`,
+        `La sección ${gradoSeccion.seccion} ya alcanzó su capacidad máxima (${gradoSeccion.capacidad} alumnos)`,
       );
     }
-    return seccion;
+    return gradoSeccion;
   }
 
   async obtenerInscripciones(): Promise<Inscripcion[]> {
@@ -56,8 +54,8 @@ export class InscripcionService implements InscripcionServiceInterface {
     return await this.inscripcionRepository.obtenerInscripcionesPorCiclo(cicloActivo.id_ciclo as number);
   }
 
-  async crearInscripcion(idAlumno: string, idSeccion: number, fechaInscripcion: string): Promise<number> {
-    if (!idAlumno || !idSeccion || !fechaInscripcion) {
+  async crearInscripcion(idAlumno: string, idGradoSeccion: number, fechaInscripcion: string): Promise<number> {
+    if (!idAlumno || !idGradoSeccion || !fechaInscripcion) {
       throw new Error('Faltan datos para crear la inscripción');
     }
     const cicloActivo = await this.obtenerCicloActivo();
@@ -78,14 +76,17 @@ export class InscripcionService implements InscripcionServiceInterface {
       throw new Error('Este alumno no tiene un pago de inscripción registrado para este ciclo. Registra el pago antes de inscribirlo.');
     }
 
-    await this.validarSeccionActiva(idSeccion, cicloActivo.id_ciclo as number);
+    const gradoSeccion = await this.validarGradoSeccionActiva(idGradoSeccion);
+    if (gradoSeccion.id_ciclo !== cicloActivo.id_ciclo) {
+      throw new Error('La sección elegida no pertenece al ciclo activo');
+    }
 
     const inscripcionActiva = await this.inscripcionRepository.obtenerInscripcionActivaDeAlumnoEnCiclo(
       idAlumno,
       cicloActivo.id_ciclo as number,
     );
     if (inscripcionActiva) {
-      if (inscripcionActiva.id_seccion === idSeccion) {
+      if (inscripcionActiva.id_grado_seccion === idGradoSeccion) {
         throw new Error('Este alumno ya está inscrito en esta sección');
       }
       throw new Error(
@@ -95,7 +96,7 @@ export class InscripcionService implements InscripcionServiceInterface {
 
     return await this.inscripcionRepository.crearOReactivarInscripcion(
       idAlumno,
-      idSeccion,
+      idGradoSeccion,
       cicloActivo.id_ciclo as number,
       fechaInscripcion,
     );
@@ -103,27 +104,30 @@ export class InscripcionService implements InscripcionServiceInterface {
 
   async cambiarSeccion(
     id: number,
-    idSeccion: number,
+    idGradoSeccion: number,
     observacion: string | null,
     fechaTraslado: string,
   ): Promise<void> {
-    if (!id || !idSeccion || !fechaTraslado) {
+    if (!id || !idGradoSeccion || !fechaTraslado) {
       throw new Error('Faltan datos para cambiar de sección');
     }
     const inscripcionExistente = await this.inscripcionRepository.obtenerInscripcionPorId(id);
     if (!inscripcionExistente) {
       throw new Error('Inscripción no encontrada');
     }
-    if (inscripcionExistente.id_seccion === idSeccion) {
+    if (inscripcionExistente.id_grado_seccion === idGradoSeccion) {
       throw new Error('El alumno ya está en esa sección');
     }
-    await this.validarSeccionActiva(idSeccion, inscripcionExistente.id_ciclo as number);
-    const idSeccionOrigen = inscripcionExistente.id_seccion;
-    await this.inscripcionRepository.actualizarSeccion(id, idSeccion);
+    const gradoSeccion = await this.validarGradoSeccionActiva(idGradoSeccion);
+    if (gradoSeccion.id_ciclo !== inscripcionExistente.id_ciclo) {
+      throw new Error('La nueva sección debe pertenecer al mismo ciclo de la inscripción');
+    }
+    const idGradoSeccionOrigen = inscripcionExistente.id_grado_seccion;
+    await this.inscripcionRepository.actualizarGradoSeccion(id, idGradoSeccion);
     await this.inscripcionRepository.registrarTraslado(
       id,
-      idSeccionOrigen,
-      idSeccion,
+      idGradoSeccionOrigen,
+      idGradoSeccion,
       observacion || null,
       fechaTraslado,
     );
@@ -161,7 +165,7 @@ export class InscripcionService implements InscripcionServiceInterface {
 
   async generarDatosReporteAlumnosInscritos(
     idGrado: number,
-    idSeccion: number | null,
+    idGradoSeccion: number | null,
   ): Promise<DatosReporteAlumnosInscritos> {
     if (!idGrado) {
       throw new Error('El grado es requerido');
@@ -171,23 +175,27 @@ export class InscripcionService implements InscripcionServiceInterface {
       throw new Error('Grado no encontrado');
     }
 
+    const cicloActivo = await this.obtenerCicloActivo();
+
     let nombreSeccionPedida: string | null = null;
-    if (idSeccion !== null) {
-      const seccion = await this.seccionRepository.obtenerSeccionPorId(idSeccion);
-      if (!seccion) {
+    if (idGradoSeccion !== null) {
+      const gradoSeccion = await this.gradoSeccionRepository.obtenerPorId(idGradoSeccion);
+      if (!gradoSeccion) {
         throw new Error('Sección no encontrada');
       }
-      if (seccion.id_grado !== idGrado) {
+      if (gradoSeccion.id_grado !== idGrado) {
         throw new Error('La sección no pertenece al grado seleccionado');
       }
-      nombreSeccionPedida = seccion.nombre;
+      if (gradoSeccion.id_ciclo !== cicloActivo.id_ciclo) {
+        throw new Error('La sección no pertenece al ciclo activo');
+      }
+      nombreSeccionPedida = gradoSeccion.seccion ?? null;
     }
 
-    const cicloActivo = await this.obtenerCicloActivo();
     const filas = await this.inscripcionRepository.obtenerAlumnosInscritosPorGradoYCiclo(
       idGrado,
       cicloActivo.id_ciclo as number,
-      idSeccion,
+      idGradoSeccion,
     );
 
     const porSeccion = new Map<string, AlumnoInscritoReporte[]>();
@@ -217,7 +225,7 @@ export class InscripcionService implements InscripcionServiceInterface {
     return {
       grado: grado.nombre as string,
       anioCiclo: cicloActivo.anio as number,
-      todasLasSecciones: idSeccion === null,
+      todasLasSecciones: idGradoSeccion === null,
       tablas,
     };
   }

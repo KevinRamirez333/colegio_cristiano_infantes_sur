@@ -82,7 +82,7 @@ function seleccionarGrado(grado: GradoDelUsuarioReporte) {
 }
 
 interface SeccionDisponible {
-  id_seccion: number;
+  id_grado_seccion: number;
   seccion: string;
 }
 
@@ -94,24 +94,24 @@ const seccionesDisponibles = computed<SeccionDisponible[]>(() => {
   }
   const entradas = props.gradosDelUsuario.filter((g) => g.id_grado === idGradoElegido.value);
   const restringidas = entradas.filter(
-    (g): g is GradoDelUsuarioReporte & { id_seccion: number; seccion: string } => g.id_seccion != null,
+    (g): g is GradoDelUsuarioReporte & { id_grado_seccion: number; seccion: string } => g.id_grado_seccion != null,
   );
   if (restringidas.length > 0) {
     const vistas = new Map<number, SeccionDisponible>();
     for (const entrada of restringidas) {
-      vistas.set(entrada.id_seccion, { id_seccion: entrada.id_seccion, seccion: entrada.seccion });
+      vistas.set(entrada.id_grado_seccion, { id_grado_seccion: entrada.id_grado_seccion, seccion: entrada.seccion });
     }
     return Array.from(vistas.values());
   }
   return props.seccionesCatalogo
     .filter((s) => s.id_grado === idGradoElegido.value && s.estado === 'activo')
-    .map((s) => ({ id_seccion: s.id_seccion, seccion: s.nombre }));
+    .map((s) => ({ id_grado_seccion: s.id_grado_seccion, seccion: s.nombre }));
 });
 
 watch(idGradoElegido, (idGrado) => {
   idSeccionElegida.value = null;
   if (idGrado && seccionesDisponibles.value.length === 1) {
-    idSeccionElegida.value = seccionesDisponibles.value[0]!.id_seccion;
+    idSeccionElegida.value = seccionesDisponibles.value[0]!.id_grado_seccion;
   }
 });
 
@@ -122,11 +122,11 @@ const bimestresDisponibles = ref<number[]>([]);
 const cargandoBimestres = ref(false);
 const bimestreElegido = ref<number | null>(null);
 
-async function cargarBimestresDisponibles(idGrado: number, idSeccion: number) {
+async function cargarBimestresDisponibles(idGradoSeccion: number) {
   cargandoBimestres.value = true;
   try {
     const response = await api.get('/calificaciones/reportes/grado/bimestres', {
-      params: { idGrado, idSeccion },
+      params: { idGradoSeccion },
     });
     bimestresDisponibles.value = response.data;
   } catch {
@@ -140,7 +140,7 @@ watch([idGradoElegido, idSeccionElegida], ([idGrado, idSeccion]) => {
   bimestreElegido.value = null;
   bimestresDisponibles.value = [];
   if (idGrado && idSeccion) {
-    cargarBimestresDisponibles(idGrado, idSeccion);
+    cargarBimestresDisponibles(idSeccion);
   }
 });
 
@@ -164,8 +164,7 @@ function guardar() {
   if (porGrado.value) {
     emit('generar', {
       modo: 'grado',
-      idGrado: idGradoElegido.value as number,
-      idSeccion: idSeccionElegida.value as number,
+      idGradoSeccion: idSeccionElegida.value as number,
       bimestre: bimestreElegido.value,
     });
   } else {
@@ -256,7 +255,7 @@ defineExpose({ cerrar });
             :disabled="!idGradoElegido"
           >
             <option :value="null" disabled>Selecciona…</option>
-            <option v-for="seccion in seccionesDisponibles" :key="seccion.id_seccion" :value="seccion.id_seccion">
+            <option v-for="seccion in seccionesDisponibles" :key="seccion.id_grado_seccion" :value="seccion.id_grado_seccion">
               {{ seccion.seccion }}
             </option>
           </select>

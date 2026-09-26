@@ -26,10 +26,10 @@ export interface EncargadoRepository {
   activarEncargado(id: number): Promise<void>;
   desactivarEncargado(id: number): Promise<void>;
   obtenerAlumnosDeEncargado(idEncargado: number): Promise<AlumnoDeEncargado[]>;
-  // idSeccion null = todas las secciones del grado.
+  // idGradoSeccion null = todas las secciones del grado.
   obtenerEncargadosPorGradoYCiclo(
     idGrado: number,
     idCiclo: number,
-    idSeccion: number | null,
+    idGradoSeccion: number | null,
   ): Promise<EncargadoGradoFila[]>;
 }

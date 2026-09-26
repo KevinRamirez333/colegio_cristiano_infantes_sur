@@ -67,31 +67,31 @@ function seleccionarGrado(grado: GradoDelUsuario) {
 }
 
 interface SeccionDisponible {
-  id_seccion: number;
+  id_grado_seccion: number;
   seccion: string;
 }
 
 // Secciones del grado elegido: si el usuario tiene restricción (catedrático, sus filas
-// en gradosDelUsuario sí traen id_seccion), solo las de sus propias asignaciones ahí;
-// si no (ADMINISTRADOR), todas las secciones activas del catálogo general.
+// en gradosDelUsuario sí traen id_grado_seccion), solo las de sus propias asignaciones
+// ahí; si no (ADMINISTRADOR), todas las secciones activas del catálogo general.
 const seccionesDisponibles = computed<SeccionDisponible[]>(() => {
   if (!idGradoElegido.value) {
     return [];
   }
   const entradas = gradosDelUsuario.value.filter((g) => g.id_grado === idGradoElegido.value);
-  const restringidas = entradas.filter((g): g is GradoDelUsuario & { id_seccion: number; seccion: string } =>
-    g.id_seccion != null,
+  const restringidas = entradas.filter((g): g is GradoDelUsuario & { id_grado_seccion: number; seccion: string } =>
+    g.id_grado_seccion != null,
   );
   if (restringidas.length > 0) {
     const vistas = new Map<number, SeccionDisponible>();
     for (const entrada of restringidas) {
-      vistas.set(entrada.id_seccion, { id_seccion: entrada.id_seccion, seccion: entrada.seccion });
+      vistas.set(entrada.id_grado_seccion, { id_grado_seccion: entrada.id_grado_seccion, seccion: entrada.seccion });
     }
     return Array.from(vistas.values());
   }
   return seccionesCatalogo.value
     .filter((s) => s.id_grado === idGradoElegido.value && s.estado === 'activo')
-    .map((s) => ({ id_seccion: s.id_seccion, seccion: s.nombre }));
+    .map((s) => ({ id_grado_seccion: s.id_grado_seccion, seccion: s.nombre }));
 });
 
 async function cargarGradosDelUsuario() {
@@ -113,10 +113,33 @@ async function cargarGradosDelUsuario() {
   }
 }
 
+// Este catálogo no es el listado plano de /secciones (el catálogo de nombres "A"/"B"/"C"):
+// es la combinación grado+sección del ciclo activo (grado_seccion), la única forma de
+// saber qué secciones ofrece CADA grado este ciclo. Por eso se pide a /asignacion-secciones
+// y no a /secciones.
+async function obtenerIdCicloActivo(): Promise<number | null> {
+  try {
+    const response = await api.get('/ciclo-escolar');
+    return response.data.find((c: any) => c.estado === 'activo')?.id_ciclo ?? null;
+  } catch {
+    return null;
+  }
+}
+
 async function cargarSeccionesCatalogo() {
   try {
-    const response = await api.get('/secciones');
-    seccionesCatalogo.value = response.data;
+    const idCiclo = await obtenerIdCicloActivo();
+    if (!idCiclo) {
+      seccionesCatalogo.value = [];
+      return;
+    }
+    const response = await api.get('/asignacion-secciones', { params: { id_ciclo: idCiclo } });
+    seccionesCatalogo.value = response.data.map((gs: any) => ({
+      id_grado_seccion: gs.id_grado_seccion,
+      id_grado: gs.id_grado,
+      nombre: gs.seccion,
+      estado: gs.estado,
+    }));
   } catch (err) {
     // Si falla, el selector de Sección para ADMINISTRADOR simplemente queda sin
     // opciones (los catedráticos no dependen de este catálogo).
@@ -150,18 +173,18 @@ onMounted(() => {
 watch(idGradoElegido, (idGrado) => {
   idSeccionElegida.value = null;
   if (idGrado && seccionesDisponibles.value.length === 1) {
-    idSeccionElegida.value = seccionesDisponibles.value[0]!.id_seccion;
+    idSeccionElegida.value = seccionesDisponibles.value[0]!.id_grado_seccion;
   }
 });
 
 const alumnosDelGrado = ref<AlumnoDeGrado[]>([]);
 const cargandoAlumnos = ref(false);
 
-async function cargarAlumnosDelGrado(idGrado: number, idSeccion: number) {
+async function cargarAlumnosDelGrado(idGrado: number, idGradoSeccion: number) {
   cargandoAlumnos.value = true;
   errorGrados.value = null;
   try {
-    const response = await api.get(`/calificaciones/grado/${idGrado}/alumnos?idSeccion=${idSeccion}`);
+    const response = await api.get(`/calificaciones/grado/${idGrado}/alumnos?idGradoSeccion=${idGradoSeccion}`);
     alumnosDelGrado.value = response.data;
   } catch (err: any) {
     errorGrados.value = err.response?.data?.message ?? 'No se pudo cargar el listado de alumnos';
@@ -371,8 +394,7 @@ async function generarReporteCalificaciones(filtros: FiltrosReporteCalificacione
           })
         : await api.get('/calificaciones/reportes/grado', {
             params: {
-              idGrado: filtros.idGrado,
-              idSeccion: filtros.idSeccion,
+              idGradoSeccion: filtros.idGradoSeccion,
               bimestre: filtros.bimestre ?? undefined,
               fechaGeneracion,
             },
@@ -455,7 +477,7 @@ async function generarReporteCalificaciones(filtros: FiltrosReporteCalificacione
               :disabled="!idGradoElegido"
             >
               <option :value="null" disabled>Selecciona…</option>
-              <option v-for="seccion in seccionesDisponibles" :key="seccion.id_seccion" :value="seccion.id_seccion">
+              <option v-for="seccion in seccionesDisponibles" :key="seccion.id_grado_seccion" :value="seccion.id_grado_seccion">
                 {{ seccion.seccion }}
               </option>
             </select>

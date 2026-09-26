@@ -14,6 +14,7 @@ import GestionMateria from '@/views/gestionMaterias/GestionMateria.vue';
 import GestionNivelEducativo from '@/views/gestionNivelEducativo/GestionNivelEducativo.vue';
 import GestionGrado from '@/views/gestionGrados/GestionGrado.vue';
 import GestionSeccion from '@/views/gestionSecciones/GestionSeccion.vue';
+import GestionSeccionesDeGrados from '@/views/gestionSeccionesDeGrados/GestionSeccionesDeGrados.vue';
 import GestionHorario from '@/views/gestionHorarios/GestionHorario.vue';
 import GestionActividad from '@/views/gestionActividades/GestionActividad.vue';
 import GestionLibro from '@/views/gestionLibros/GestionLibro.vue';
@@ -126,6 +127,12 @@ const router = createRouter({
           name: 'gestion-secciones',
           component: GestionSeccion,
           meta: { clave: 'secciones', permisoModulo: 'secciones' },
+        },
+        {
+          path: 'asignacion-secciones',
+          name: 'asignacion-secciones',
+          component: GestionSeccionesDeGrados,
+          meta: { clave: 'secciones-de-grados', permisoModulo: 'Asignacion-Secciones' },
         },
         {
           path: 'gestion-horarios',

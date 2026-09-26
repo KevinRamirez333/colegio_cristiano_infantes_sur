@@ -48,8 +48,7 @@ const materiasDisponibles = computed(() =>
       !props.asignacionesActivas.some(
         (a) =>
           a.estado === 'activo' &&
-          a.id_grado === form.idGrado &&
-          a.id_seccion === form.idSeccion &&
+          a.id_grado_seccion === form.idSeccion &&
           a.id_materia === materia.id_materia,
       ),
   ),
@@ -83,7 +82,7 @@ function guardar() {
   if (!idMateriaElegido.value || !form.idGrado || !form.idSeccion) {
     return;
   }
-  emit('guardar', { id_materia: idMateriaElegido.value, id_grado: form.idGrado, id_seccion: form.idSeccion });
+  emit('guardar', { id_materia: idMateriaElegido.value, id_grado_seccion: form.idSeccion });
   limpiarBusquedaMateria();
 }
 </script>
@@ -103,7 +102,7 @@ function guardar() {
       <label class="etiqueta-campo form-label">Sección</label>
       <select v-model="form.idSeccion" class="form-select" :disabled="!form.idGrado">
         <option :value="null" disabled>Selecciona una sección…</option>
-        <option v-for="seccion in seccionesDelGrado" :key="seccion.id_seccion" :value="seccion.id_seccion">
+        <option v-for="seccion in seccionesDelGrado" :key="seccion.id_grado_seccion" :value="seccion.id_grado_seccion">
           {{ seccion.nombre }}
         </option>
       </select>

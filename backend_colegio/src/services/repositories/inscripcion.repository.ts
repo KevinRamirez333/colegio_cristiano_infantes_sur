@@ -27,7 +27,7 @@ export interface AlumnoInscritoFila {
 export interface InscripcionRepository {
   crearOReactivarInscripcion(
     idAlumno: string,
-    idSeccion: number,
+    idGradoSeccion: number,
     idCiclo: number,
     fechaInscripcion: string,
   ): Promise<number>;
@@ -35,22 +35,23 @@ export interface InscripcionRepository {
   obtenerInscripcionPorId(id: number): Promise<Inscripcion | null>;
   obtenerInscripcionActivaDeAlumnoEnCiclo(idAlumno: string, idCiclo: number): Promise<Inscripcion | null>;
   obtenerInscripcionesActivasPorGradoYCiclo(idGrado: number, idCiclo: number): Promise<Inscripcion[]>;
-  obtenerInscripcionesActivasPorSeccionYCiclo(idSeccion: number, idCiclo: number): Promise<Inscripcion[]>;
-  actualizarSeccion(id: number, idSeccion: number): Promise<void>;
+  // El ciclo ya no se pasa aparte: id_grado_seccion ya lo implica.
+  obtenerInscripcionesActivasPorGradoSeccion(idGradoSeccion: number): Promise<Inscripcion[]>;
+  actualizarGradoSeccion(id: number, idGradoSeccion: number): Promise<void>;
   activarInscripcion(id: number): Promise<void>;
   desactivarInscripcion(id: number): Promise<void>;
   registrarTraslado(
     idInscripcion: number,
-    idSeccionOrigen: number,
-    idSeccionDestino: number,
+    idGradoSeccionOrigen: number,
+    idGradoSeccionDestino: number,
     observacion: string | null,
     fechaTraslado: string,
   ): Promise<void>;
   obtenerTrasladosDeInscripcion(idInscripcion: number): Promise<TrasladoInscripcion[]>;
-  // idSeccion null = todas las secciones del grado.
+  // idGradoSeccion null = todas las secciones del grado.
   obtenerAlumnosInscritosPorGradoYCiclo(
     idGrado: number,
     idCiclo: number,
-    idSeccion: number | null,
+    idGradoSeccion: number | null,
   ): Promise<AlumnoInscritoFila[]>;
 }

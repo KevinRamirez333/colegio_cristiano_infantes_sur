@@ -67,11 +67,10 @@ export class CatedraticoController {
   public async asignarGradoCompleto(req: any, res: any) {
     try {
       const idEmpleado = parseInt(req.params.idEmpleado);
-      const { id_grado, id_seccion } = req.body;
+      const { id_grado_seccion } = req.body;
       const resultado = await this.catedraticoService.asignarGradoCompletoACatedratico(
         idEmpleado,
-        id_grado,
-        id_seccion,
+        id_grado_seccion,
       );
       res.status(200).send(resultado);
     } catch (error) {

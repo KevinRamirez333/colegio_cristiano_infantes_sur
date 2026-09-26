@@ -5,14 +5,16 @@ export interface GradoDelUsuarioReporte {
   id_grado: number;
   grado: string;
   nivel: string;
-  id_seccion?: number;
+  id_grado_seccion?: number;
   seccion?: string;
 }
 
-/** Catálogo de secciones activas (GET /secciones), solo para poblar el selector de
- *  Sección cuando el usuario es ADMINISTRADOR. */
+/** Catálogo de secciones vinculadas a cada grado en el ciclo activo (GET
+ *  /asignacion-secciones?id_ciclo=X, remapeando su campo `seccion` a `nombre`), solo para
+ *  poblar el selector de Sección cuando el usuario es ADMINISTRADOR. No es el listado
+ *  plano de /secciones (el catálogo de nombres "A"/"B"/"C"). */
 export interface SeccionCatalogoReporte {
-  id_seccion: number;
+  id_grado_seccion: number;
   id_grado: number;
   nombre: string;
   estado: 'activo' | 'inactivo';
@@ -29,4 +31,4 @@ export interface AlumnoCatalogoReporte {
 
 export type FiltrosReporteCalificaciones =
   | { modo: 'estudiante'; idInscripcion: number }
-  | { modo: 'grado'; idGrado: number; idSeccion: number; bimestre: number | null };
+  | { modo: 'grado'; idGradoSeccion: number; bimestre: number | null };

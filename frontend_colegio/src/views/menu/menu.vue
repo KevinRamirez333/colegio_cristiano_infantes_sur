@@ -66,6 +66,7 @@ const rutaPorClave: Record<string, string> = {
   'niveles-educativos': 'gestion-niveles-educativos',
   grados: 'gestion-grados',
   secciones: 'gestion-secciones',
+  'secciones-de-grados': 'asignacion-secciones',
   horarios: 'gestion-horarios',
   inscripciones: 'gestion-inscripciones',
   calificaciones: 'gestion-calificaciones',
@@ -115,6 +116,7 @@ const permisoModuloPorClave: Record<string, string> = {
   'tipos-documento': 'tipos-de-documento',
   'recepcion-documentos': 'recepcion-de-documentos',
   'recepcion-estudiantes': 'recepcion',
+  'secciones-de-grados': 'Asignacion-Secciones',
 };
 
 // El enlace activo se calcula a partir de la ruta actual (meta.clave),
@@ -222,6 +224,7 @@ const seccionesMenu: SeccionMenu[] = [
           { clave: 'niveles-educativos', texto: 'Niveles Educativos', icono: 'bi-layers' },
           { clave: 'grados', texto: 'Grados', icono: 'bi-signpost-split' },
           { clave: 'secciones', texto: 'Secciones', icono: 'bi-columns-gap' },
+          { clave: 'secciones-de-grados', texto: 'Secciones de Grados', icono: 'bi-diagram-2' },
         ],
       },
       { clave: 'materias', texto: 'Gestión de materias', icono: 'bi-journal-bookmark' },

@@ -77,7 +77,7 @@ export interface InscripcionActivaOpcion {
   id_alumno: string;
   id_grado: number;
   grado: string;
-  id_seccion: number;
+  id_grado_seccion: number;
   seccion: string;
 }
 
@@ -156,10 +156,12 @@ export interface ControlMensualidadFila {
   meses_pagados: number;
 }
 
-/** Catálogo de secciones (GET /secciones), para el filtro en cascada Grado -> Sección
- *  de Control de Mensualidades. */
+/** Catálogo de secciones vinculadas a cada grado en el ciclo activo (GET
+ *  /asignacion-secciones?id_ciclo=X, remapeando su campo `seccion` a `nombre`), para el
+ *  filtro en cascada Grado -> Sección de Control de Mensualidades. No es el listado
+ *  plano de /secciones (el catálogo de nombres "A"/"B"/"C"). */
 export interface SeccionOpcion {
-  id_seccion: number;
+  id_grado_seccion: number;
   id_grado: number;
   nombre: string;
   estado: 'activo' | 'inactivo';

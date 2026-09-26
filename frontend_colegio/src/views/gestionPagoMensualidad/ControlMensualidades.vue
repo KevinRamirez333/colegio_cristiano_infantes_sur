@@ -64,11 +64,21 @@ const gradosOrdenados = computed(() =>
   ordenarGrados(grados.value.map((g) => ({ id_grado: g.id_grado, grado: g.nombre, nivel: g.nivel }))),
 );
 
+// Este catálogo no es el listado plano de /secciones (el catálogo de nombres "A"/"B"/"C"):
+// es la combinación grado+sección del ciclo activo (grado_seccion), la única forma de
+// saber qué secciones ofrece CADA grado este ciclo. Por eso se pide a /asignacion-secciones
+// y no a /secciones.
 const secciones = ref<SeccionOpcion[]>([]);
 async function cargarSecciones() {
+  if (!cicloActivo.value) {
+    secciones.value = [];
+    return;
+  }
   try {
-    const response = await api.get('/secciones');
-    secciones.value = response.data.filter((s: SeccionOpcion) => s.estado === 'activo');
+    const response = await api.get('/asignacion-secciones', { params: { id_ciclo: cicloActivo.value.id_ciclo } });
+    secciones.value = response.data
+      .filter((gs: any) => gs.estado === 'activo')
+      .map((gs: any) => ({ id_grado_seccion: gs.id_grado_seccion, id_grado: gs.id_grado, nombre: gs.seccion, estado: gs.estado }));
   } catch {
     secciones.value = [];
   }
@@ -115,7 +125,7 @@ async function cargarControl() {
         mes: mesElegido.value,
         anio: cicloActivo.value.anio,
         id_grado: idGradoElegido.value ?? undefined,
-        id_seccion: idSeccionElegida.value ?? undefined,
+        id_grado_seccion: idSeccionElegida.value ?? undefined,
       },
     });
     filas.value = response.data;
@@ -131,7 +141,9 @@ watch([mesElegido, idGradoElegido, idSeccionElegida], cargarControl);
 
 onMounted(async () => {
   if (!permisosService.puede(MODULO, 'ver')) return;
-  await Promise.all([cargarCiclos(), cargarGrados(), cargarSecciones()]);
+  // cargarSecciones depende de cicloActivo (ya resuelto), así que va después de cargarCiclos.
+  await cargarCiclos();
+  await Promise.all([cargarGrados(), cargarSecciones()]);
   await cargarControl();
   if (permisosService.puede(MODULO_PAGO, 'Reporte-Solvencia')) {
     cargarAlumnos();
@@ -244,7 +256,7 @@ const tarjetasEstadisticas = computed(() => [
               <label class="etiqueta-campo form-label">Sección</label>
               <select v-model.number="idSeccionElegida" class="form-select" :disabled="!idGradoElegido">
                 <option :value="null">Todas las secciones</option>
-                <option v-for="seccion in seccionesDelGrado" :key="seccion.id_seccion" :value="seccion.id_seccion">
+                <option v-for="seccion in seccionesDelGrado" :key="seccion.id_grado_seccion" :value="seccion.id_grado_seccion">
                   {{ seccion.nombre }}
                 </option>
               </select>

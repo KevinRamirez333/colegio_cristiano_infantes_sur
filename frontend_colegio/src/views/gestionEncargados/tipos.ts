@@ -62,16 +62,18 @@ export interface GradoOpcionReporte {
   nivel: string;
 }
 
-/** Catálogo de secciones activas (GET /secciones). */
+/** Catálogo de secciones vinculadas a cada grado en el ciclo activo (GET
+ *  /asignacion-secciones?id_ciclo=X, remapeando su campo `seccion` a `nombre`). No es el
+ *  listado plano de /secciones (el catálogo de nombres "A"/"B"/"C"). */
 export interface SeccionCatalogoReporte {
-  id_seccion: number;
+  id_grado_seccion: number;
   id_grado: number;
   nombre: string;
   estado: 'activo' | 'inactivo';
 }
 
-/** Datos que emite el modal del reporte de encargados (ModalReporteEncargadosGrado.vue). idSeccion null = todas las secciones del grado. */
+/** Datos que emite el modal del reporte de encargados (ModalReporteEncargadosGrado.vue). idGradoSeccion null = todas las secciones del grado. */
 export interface FiltrosReporteEncargadosGrado {
   idGrado: number;
-  idSeccion: number | null;
+  idGradoSeccion: number | null;
 }

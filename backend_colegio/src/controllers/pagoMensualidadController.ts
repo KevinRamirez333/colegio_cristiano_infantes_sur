@@ -83,8 +83,8 @@ export class PagoMensualidadController {
         return;
       }
       const idGrado = req.query.id_grado ? parseInt(req.query.id_grado) : null;
-      const idSeccion = req.query.id_seccion ? parseInt(req.query.id_seccion) : null;
-      const control = await this.pagoMensualidadService.obtenerControlMensualidades(mes, anio, idGrado, idSeccion);
+      const idGradoSeccion = req.query.id_grado_seccion ? parseInt(req.query.id_grado_seccion) : null;
+      const control = await this.pagoMensualidadService.obtenerControlMensualidades(mes, anio, idGrado, idGradoSeccion);
       res.status(200).send(control);
     } catch (error) {
       const err = error as Error;

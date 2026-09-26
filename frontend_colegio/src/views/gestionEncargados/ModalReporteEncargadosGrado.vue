@@ -60,7 +60,7 @@ function guardar() {
 
   emit('generar', {
     idGrado: idGradoElegido.value as number,
-    idSeccion: incluirTodasSecciones.value ? null : (idSeccionElegida.value as number),
+    idGradoSeccion: incluirTodasSecciones.value ? null : (idSeccionElegida.value as number),
   });
 }
 
@@ -125,7 +125,7 @@ defineExpose({ cerrar });
       <label class="etiqueta-campo form-label">Sección <span class="text-danger">*</span></label>
       <select v-model.number="idSeccionElegida" class="form-select" :disabled="!idGradoElegido">
         <option :value="null" disabled>Selecciona una sección…</option>
-        <option v-for="seccion in seccionesDelGrado" :key="seccion.id_seccion" :value="seccion.id_seccion">
+        <option v-for="seccion in seccionesDelGrado" :key="seccion.id_grado_seccion" :value="seccion.id_grado_seccion">
           {{ seccion.nombre }}
         </option>
       </select>

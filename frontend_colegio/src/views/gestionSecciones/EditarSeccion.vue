@@ -1,18 +1,16 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
-import type { Seccion, DatosEdicionSeccion, GradoDisponible } from './tipos';
+import type { Seccion, DatosEdicionSeccion } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 
 const props = withDefaults(
   defineProps<{
     seccion: Seccion | null;
-    grados?: GradoDisponible[];
     guardando?: boolean;
     error?: string | null;
   }>(),
   {
-    grados: () => [],
     guardando: false,
     error: null,
   },
@@ -24,14 +22,10 @@ const emit = defineEmits<{
 
 const form = reactive({
   nombre: '',
-  idGrado: null as number | null,
-  capacidad: 0,
 });
 
 function cargarFormulario(seccion: Seccion | null) {
   form.nombre = seccion?.nombre ?? '';
-  form.idGrado = seccion?.id_grado ?? null;
-  form.capacidad = seccion?.capacidad ?? 0;
 }
 
 // Precarga el formulario cada vez que se selecciona una sección distinta para editar.
@@ -53,14 +47,12 @@ onUnmounted(() => {
 });
 
 function guardar() {
-  if (!props.seccion || !form.idGrado || !form.capacidad) {
+  if (!props.seccion) {
     return;
   }
   emit('guardar', {
     id_seccion: props.seccion.id_seccion,
-    id_grado: form.idGrado,
     nombre: form.nombre,
-    capacidad: form.capacidad,
   });
 }
 
@@ -79,27 +71,11 @@ defineExpose({ cerrar });
     texto-guardar="Guardar Cambios"
     :error="error"
     :guardando="guardando"
-    :deshabilitar-guardar="!form.idGrado || !form.capacidad"
     @guardar="guardar"
   >
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Nombre <span class="text-danger">*</span></label>
       <input v-model="form.nombre" type="text" class="form-control" placeholder="ej: A" />
-    </div>
-
-    <div class="mb-3">
-      <label class="etiqueta-campo form-label">Grado <span class="text-danger">*</span></label>
-      <select v-model="form.idGrado" class="form-select">
-        <option :value="null" disabled>Selecciona un grado…</option>
-        <option v-for="grado in grados" :key="grado.id_grado" :value="grado.id_grado">
-          {{ grado.nombre }}
-        </option>
-      </select>
-    </div>
-
-    <div class="mb-3">
-      <label class="etiqueta-campo form-label">Capacidad <span class="text-danger">*</span></label>
-      <input v-model.number="form.capacidad" type="number" min="1" class="form-control" placeholder="30" />
     </div>
   </ModalBase>
 </template>

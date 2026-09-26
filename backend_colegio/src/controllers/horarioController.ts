@@ -79,11 +79,11 @@ export class HorarioController {
     try {
       const tipo = req.query.tipo === 'docente' ? 'docente' : 'grado';
       const idGrado = req.query.idGrado ? parseInt(req.query.idGrado) : null;
-      const idSeccion = req.query.idSeccion ? parseInt(req.query.idSeccion) : null;
+      const idGradoSeccion = req.query.idGradoSeccion ? parseInt(req.query.idGradoSeccion) : null;
       const idDocente = req.query.idDocente ? parseInt(req.query.idDocente) : null;
       const { fechaGeneracion } = req.query;
       const { doc, nombreArchivo } = await this.horariosReporte.generarReporte(
-        { tipo, idGrado, idSeccion, idDocente },
+        { tipo, idGrado, idGradoSeccion, idDocente },
         String(fechaGeneracion),
       );
       res.setHeader('Content-Type', 'application/pdf');

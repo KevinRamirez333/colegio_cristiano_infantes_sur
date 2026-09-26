@@ -4,7 +4,7 @@
 export interface Inscripcion {
   id_inscripcion: number;
   id_alumno: string;
-  id_seccion: number;
+  id_grado_seccion: number;
   alumno: string;
   grado: string;
   seccion: string;
@@ -21,12 +21,14 @@ export interface AlumnoParaInscripcion {
   estado: 'activo' | 'inactivo';
 }
 
-/** Catálogo de secciones activas para los buscadores (viene de GET /secciones; `grado`
- *  ya viene del JOIN que hace ese backend). */
+/** Catálogo de combinaciones grado+sección del ciclo activo para los buscadores (viene
+ *  de GET /asignacion-secciones?id_ciclo=X, remapeando su campo `seccion` a `nombre` al
+ *  cargarlo). Reemplaza al viejo catálogo de `secciones` planas: ahora una sección solo
+ *  existe "para un grado" a través de esta vinculación. */
 export interface SeccionParaInscripcion {
-  id_seccion: number;
-  nombre: string;
+  id_grado_seccion: number;
   grado: string;
+  nombre: string;
   estado: 'activo' | 'inactivo';
 }
 
@@ -35,7 +37,7 @@ export interface SeccionParaInscripcion {
  *  nunca se le pide al backend. */
 export interface DatosNuevaInscripcion {
   id_alumno: string;
-  id_seccion: number;
+  id_grado_seccion: number;
   fecha_inscripcion: string;
 }
 
@@ -44,14 +46,14 @@ export interface DatosNuevaInscripcion {
  *  observacion es opcional: null si el usuario no escribió ningún motivo. */
 export interface DatosCambioSeccion {
   id_inscripcion: number;
-  id_seccion: number;
+  id_grado_seccion: number;
   observacion: string | null;
   fecha_traslado: string;
 }
 
 /** Forma que expone GET /inscripciones/:id/traslados: historial de cambios de sección de una
  *  inscripción, más reciente primero. grado_origen/seccion_origen/grado_destino/seccion_destino
- *  vienen de los JOIN que hace el backend contra secciones+grados. */
+ *  vienen de los JOIN que hace el backend contra secciones+grados vía grado_seccion. */
 export interface TrasladoInscripcion {
   id_traslado: number;
   grado_origen: string;

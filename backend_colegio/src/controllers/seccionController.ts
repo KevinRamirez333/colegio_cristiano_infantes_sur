@@ -37,12 +37,8 @@ export class SeccionController {
   @before(requierePermiso('secciones', 'crear'))
   public async crearSeccion(req: any, res: any) {
     try {
-      const { id_grado, nombre, capacidad } = req.body;
-      const id = await this.seccionService.crearSeccion({
-        id_grado,
-        nombre,
-        capacidad,
-      } as Seccion);
+      const { nombre } = req.body;
+      const id = await this.seccionService.crearSeccion({ nombre } as Seccion);
       res.status(201).send({ id_seccion: id, message: 'Sección creada exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -55,12 +51,8 @@ export class SeccionController {
   public async actualizarSeccion(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
-      const { id_grado, nombre, capacidad } = req.body;
-      await this.seccionService.actualizarSeccion(id, {
-        id_grado,
-        nombre,
-        capacidad,
-      } as Seccion);
+      const { nombre } = req.body;
+      await this.seccionService.actualizarSeccion(id, { nombre } as Seccion);
       res.status(200).send({ message: 'Sección actualizada exitosamente' });
     } catch (error) {
       const err = error as Error;

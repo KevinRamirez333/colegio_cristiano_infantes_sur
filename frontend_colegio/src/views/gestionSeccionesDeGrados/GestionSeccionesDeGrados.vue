@@ -1,0 +1,365 @@
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue';
+import api from '@/services/api';
+import permisosService from '@/services/permisos.service';
+import AvisoExito from '@/components/alertas/AvisoExito.vue';
+import AvisoError from '@/components/alertas/AvisoError.vue';
+import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
+import TablaListado from '@/components/tablas/TablaListado.vue';
+import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import CrearAsignacionSeccion from './CrearAsignacionSeccion.vue';
+import EditarCapacidadAsignacionSeccion from './EditarCapacidadAsignacionSeccion.vue';
+import type {
+  AsignacionSeccion,
+  CicloOpcion,
+  DatosEdicionCapacidad,
+  DatosNuevaAsignacionSeccion,
+  GradoDisponible,
+  SeccionDisponible,
+} from './tipos';
+import { abrirModal } from '@/utils/modal';
+
+const MODULO = 'Asignacion-Secciones';
+
+const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
+
+// El ciclo se preselecciona con el ciclo activo (solo puede haber uno), pero
+// sigue siendo cambiable para vincular secciones de un ciclo futuro antes de
+// que esté activo (mismo criterio que Precios de Inscripción).
+const ciclos = ref<CicloOpcion[]>([]);
+const idCicloElegido = ref<number | null>(null);
+const errorCiclos = ref('');
+
+async function cargarCiclos() {
+  errorCiclos.value = '';
+  try {
+    const response = await api.get('/ciclo-escolar');
+    ciclos.value = response.data.filter((c: CicloOpcion) => c.estado !== 'cerrado');
+    idCicloElegido.value = ciclos.value.find((c) => c.estado === 'activo')?.id_ciclo ?? ciclos.value[0]?.id_ciclo ?? null;
+  } catch {
+    errorCiclos.value = 'No se pudieron cargar los ciclos escolares';
+  }
+}
+
+const gradosDisponibles = ref<GradoDisponible[]>([]);
+async function cargarGradosDisponibles() {
+  try {
+    const response = await api.get('/grados');
+    gradosDisponibles.value = (response.data as GradoDisponible[]).filter((grado) => grado.estado === 'activo');
+  } catch {
+    gradosDisponibles.value = [];
+  }
+}
+
+const seccionesDisponibles = ref<SeccionDisponible[]>([]);
+async function cargarSeccionesDisponibles() {
+  try {
+    const response = await api.get('/secciones');
+    seccionesDisponibles.value = (response.data as SeccionDisponible[]).filter((seccion) => seccion.estado === 'activo');
+  } catch {
+    seccionesDisponibles.value = [];
+  }
+}
+
+const asignaciones = ref<AsignacionSeccion[]>([]);
+const cargando = ref(false);
+const error = ref('');
+
+async function cargarAsignaciones() {
+  if (!idCicloElegido.value) {
+    asignaciones.value = [];
+    return;
+  }
+  cargando.value = true;
+  error.value = '';
+  try {
+    const response = await api.get('/asignacion-secciones', { params: { id_ciclo: idCicloElegido.value } });
+    asignaciones.value = response.data;
+  } catch {
+    error.value = 'No se pudieron cargar las secciones vinculadas a los grados';
+  } finally {
+    cargando.value = false;
+  }
+}
+
+watch(idCicloElegido, cargarAsignaciones);
+
+onMounted(async () => {
+  await cargarCiclos();
+  await Promise.all([cargarGradosDisponibles(), cargarSeccionesDisponibles(), cargarAsignaciones()]);
+});
+
+const busqueda = ref('');
+const filtroEstado = ref('');
+
+const asignacionesFiltradas = computed(() =>
+  asignaciones.value.filter((a) => {
+    const texto = `${a.grado} ${a.seccion}`.toLowerCase();
+    const coincideTexto = texto.includes(busqueda.value.toLowerCase());
+    const coincideEstado = !filtroEstado.value || a.estado === filtroEstado.value;
+    return coincideTexto && coincideEstado;
+  }),
+);
+
+const totalActivos = computed(() => asignaciones.value.filter((a) => a.estado === 'activo').length);
+const totalInactivos = computed(() => asignaciones.value.filter((a) => a.estado === 'inactivo').length);
+
+const tarjetasEstadisticas = computed(() => [
+  { etiqueta: 'Vínculos Activos', valor: totalActivos.value, icono: 'bi-check-circle', clase: 'bg-success-subtle text-success' },
+  { etiqueta: 'Vínculos Inactivos', valor: totalInactivos.value, icono: 'bi-slash-circle', clase: 'bg-danger-subtle text-danger' },
+  { etiqueta: 'Total en este Ciclo', valor: asignaciones.value.length, icono: 'bi-diagram-2', clase: 'bg-warning-subtle text-warning-emphasis' },
+]);
+
+const refCrear = ref<InstanceType<typeof CrearAsignacionSeccion> | null>(null);
+const guardandoCreacion = ref(false);
+const errorCreacion = ref<string | null>(null);
+
+function abrirCreacion() {
+  errorCreacion.value = null;
+  abrirModal('modalCrearAsignacionSeccion');
+}
+
+async function onGuardarAsignacion(datos: DatosNuevaAsignacionSeccion) {
+  if (!idCicloElegido.value) return;
+  errorCreacion.value = null;
+  guardandoCreacion.value = true;
+
+  try {
+    await api.post('/asignacion-secciones', {
+      id_grado: datos.id_grado,
+      id_seccion: datos.id_seccion,
+      id_ciclo: idCicloElegido.value,
+      capacidad: datos.capacidad,
+    });
+    refCrear.value?.cerrar();
+    await cargarAsignaciones();
+    refAvisoExito.value?.mostrar('Sección vinculada correctamente al grado');
+  } catch (err: any) {
+    errorCreacion.value = err.response?.data?.message ?? 'No se pudo vincular la sección';
+  } finally {
+    guardandoCreacion.value = false;
+  }
+}
+
+const asignacionSeleccionada = ref<AsignacionSeccion | null>(null);
+const refEditar = ref<InstanceType<typeof EditarCapacidadAsignacionSeccion> | null>(null);
+const guardandoEdicion = ref(false);
+const errorEdicion = ref<string | null>(null);
+
+function abrirEdicion(asignacion: AsignacionSeccion) {
+  errorEdicion.value = null;
+  asignacionSeleccionada.value = asignacion;
+  abrirModal('modalEditarCapacidadAsignacionSeccion');
+}
+
+async function onEditarCapacidad(datos: DatosEdicionCapacidad) {
+  errorEdicion.value = null;
+  guardandoEdicion.value = true;
+
+  try {
+    await api.patch(`/asignacion-secciones/${datos.id_grado_seccion}/capacidad`, { capacidad: datos.capacidad });
+    refEditar.value?.cerrar();
+    await cargarAsignaciones();
+    refAvisoExito.value?.mostrar('Capacidad actualizada correctamente');
+  } catch (err: any) {
+    errorEdicion.value = err.response?.data?.message ?? 'No se pudo actualizar la capacidad';
+  } finally {
+    guardandoEdicion.value = false;
+  }
+}
+
+const idCambiandoEstado = ref<number | null>(null);
+
+async function alternarEstado(asignacion: AsignacionSeccion) {
+  idCambiandoEstado.value = asignacion.id_grado_seccion;
+  error.value = '';
+
+  try {
+    const activo = asignacion.estado !== 'activo';
+    await api.patch(`/asignacion-secciones/${asignacion.id_grado_seccion}/estado`, { activo });
+    await cargarAsignaciones();
+  } catch (err: any) {
+    error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado';
+  } finally {
+    idCambiandoEstado.value = null;
+  }
+}
+</script>
+
+<template>
+  <div class="pagina-secciones-de-grados min-vh-100 bg-light">
+    <AvisoExito ref="refAvisoExito" />
+
+    <div class="container-fluid p-4">
+      <div class="mb-4">
+        <h1 class="fuente-marca fs-4 text-dark mb-1">Secciones de Grados</h1>
+        <p class="text-secondary mb-0">
+          Definir qué secciones ofrece cada grado en cada ciclo escolar, y con cuánta capacidad.
+        </p>
+      </div>
+
+      <div v-if="!permisosService.puede(MODULO, 'ver')" class="alert alert-secondary">
+        No tienes permiso para ver las secciones vinculadas a los grados.
+      </div>
+
+      <template v-else>
+        <AvisoError :mensaje="errorCiclos" variante="pagina" />
+        <AvisoError :mensaje="error" variante="pagina" />
+
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+          <div class="d-flex flex-wrap gap-2 align-items-end">
+            <div style="min-width: 260px">
+              <label class="etiqueta-campo form-label">Ciclo Escolar</label>
+              <select v-model.number="idCicloElegido" class="form-select">
+                <option :value="null" disabled>Selecciona…</option>
+                <option v-for="ciclo in ciclos" :key="ciclo.id_ciclo" :value="ciclo.id_ciclo">
+                  {{ ciclo.descripcion || ciclo.anio }} ({{ ciclo.estado === 'activo' ? 'Activo' : 'Próximo' }})
+                </option>
+              </select>
+            </div>
+            <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por grado o sección…" />
+            <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
+              <option value="">Todos los estados</option>
+              <option value="activo">Activos</option>
+              <option value="inactivo">Inactivos</option>
+            </select>
+          </div>
+          <button
+            v-if="permisosService.puede(MODULO, 'crear')"
+            type="button"
+            class="btn btn-primary"
+            :disabled="!idCicloElegido"
+            @click="abrirCreacion"
+          >
+            <i class="bi bi-plus-lg me-1"></i>Vincular Sección
+          </button>
+        </div>
+
+        <TarjetasEstadisticas :tarjetas="tarjetasEstadisticas" />
+
+        <TablaListado
+          :items="asignacionesFiltradas"
+          :cargando="cargando"
+          :cantidad-columnas="5"
+          nombre-entidad-plural="vínculos"
+          :total-sin-filtrar="asignaciones.length"
+          :total-activos="totalActivos"
+          :total-inactivos="totalInactivos"
+        >
+          <template #encabezado>
+            <tr>
+              <th>Grado</th>
+              <th>Sección</th>
+              <th>Capacidad</th>
+              <th>Estado</th>
+              <th class="text-center">Acciones</th>
+            </tr>
+          </template>
+          <template #fila="{ item: asignacion }">
+            <tr>
+              <td class="text-capitalize fw-semibold text-dark">{{ asignacion.grado }}</td>
+              <td>{{ asignacion.seccion }}</td>
+              <td>{{ asignacion.capacidad }}</td>
+              <td>
+                <span
+                  class="badge rounded-pill"
+                  :class="asignacion.estado === 'activo' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
+                >
+                  {{ asignacion.estado === 'activo' ? 'ACTIVO' : 'INACTIVO' }}
+                </span>
+              </td>
+              <td class="text-center">
+                <div class="btn-group" role="group">
+                  <button
+                    v-if="permisosService.puede(MODULO, 'editar')"
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    title="Editar capacidad"
+                    @click="abrirEdicion(asignacion)"
+                  >
+                    <i class="bi bi-pencil-square"></i>
+                  </button>
+                  <button
+                    v-if="permisosService.puede(MODULO, asignacion.estado === 'activo' ? 'desactivar' : 'activar')"
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    :title="asignacion.estado === 'activo' ? 'Desactivar' : 'Activar'"
+                    :disabled="idCambiandoEstado === asignacion.id_grado_seccion"
+                    @click="alternarEstado(asignacion)"
+                  >
+                    <i class="bi" :class="asignacion.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </template>
+        </TablaListado>
+      </template>
+    </div>
+
+    <CrearAsignacionSeccion
+      ref="refCrear"
+      :grados="gradosDisponibles"
+      :secciones="seccionesDisponibles"
+      :vinculadas="asignaciones"
+      :guardando="guardandoCreacion"
+      :error="errorCreacion"
+      @guardar="onGuardarAsignacion"
+    />
+
+    <EditarCapacidadAsignacionSeccion
+      ref="refEditar"
+      :asignacion="asignacionSeleccionada"
+      :guardando="guardandoEdicion"
+      :error="errorEdicion"
+      @guardar="onEditarCapacidad"
+    />
+  </div>
+</template>
+
+<style scoped>
+.pagina-secciones-de-grados {
+  font-family: 'Source Sans 3', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #1f2937;
+}
+
+.fuente-marca {
+  font-family: Merriweather, Georgia, serif;
+}
+
+.etiqueta-campo {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--bs-dark);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pagina-secciones-de-grados .btn-primary {
+  --bs-btn-bg: var(--bs-primary);
+  --bs-btn-border-color: var(--bs-primary);
+  --bs-btn-hover-bg: var(--bs-dark);
+  --bs-btn-hover-border-color: var(--bs-dark);
+}
+
+.pagina-secciones-de-grados .btn-outline-secondary {
+  --bs-btn-color: var(--bs-dark);
+  --bs-btn-hover-bg: var(--bs-dark);
+  --bs-btn-hover-border-color: var(--bs-dark);
+}
+
+.pagina-secciones-de-grados .form-control:focus,
+.pagina-secciones-de-grados .form-select:focus {
+  border-color: var(--bs-primary);
+  box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.15);
+}
+
+.pagina-secciones-de-grados thead th {
+  background: var(--bs-dark);
+  color: #fff;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: none;
+}
+</style>

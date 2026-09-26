@@ -151,7 +151,7 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
     mes: number,
     anio: number,
     idGrado?: number | null,
-    idSeccion?: number | null,
+    idGradoSeccion?: number | null,
   ): Promise<ControlMensualidadFila[]> {
     if (!Number.isInteger(mes) || mes < 1 || mes > 12) {
       throw new Error('El mes debe estar entre 1 y 12');
@@ -165,7 +165,7 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
       mes,
       anio,
       idGrado ?? null,
-      idSeccion ?? null,
+      idGradoSeccion ?? null,
     );
   }
 

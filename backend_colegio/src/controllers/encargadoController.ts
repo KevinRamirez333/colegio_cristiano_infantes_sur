@@ -108,11 +108,11 @@ export class EncargadoController {
   public async generarReporteEncargadosGrado(req: any, res: any) {
     try {
       const idGrado = parseInt(req.query.idGrado);
-      const idSeccion = req.query.idSeccion ? parseInt(req.query.idSeccion) : null;
+      const idGradoSeccion = req.query.idGradoSeccion ? parseInt(req.query.idGradoSeccion) : null;
       const { fechaGeneracion } = req.query;
       const { doc, nombreArchivo } = await this.encargadosGradoReporte.generarReporte(
         idGrado,
-        idSeccion,
+        idGradoSeccion,
         String(fechaGeneracion),
       );
       res.setHeader('Content-Type', 'application/pdf');

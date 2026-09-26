@@ -40,7 +40,7 @@ const {
   limpiar: limpiarBusquedaSeccion,
 } = crearBuscadorListado(
   computed(() => props.seccionesDisponibles),
-  (s) => s.id_seccion,
+  (s) => s.id_grado_seccion,
   textoSeccion,
 );
 
@@ -57,7 +57,7 @@ watch(
 );
 
 const seccionSinCambios = computed(
-  () => !!idSeccionElegido.value && idSeccionElegido.value === props.inscripcion?.id_seccion,
+  () => !!idSeccionElegido.value && idSeccionElegido.value === props.inscripcion?.id_grado_seccion,
 );
 
 function guardar() {
@@ -66,7 +66,7 @@ function guardar() {
   }
   emit('guardar', {
     id_inscripcion: props.inscripcion.id_inscripcion,
-    id_seccion: idSeccionElegido.value,
+    id_grado_seccion: idSeccionElegido.value,
     observacion: form.observacion.trim() || null,
     fecha_traslado: form.fechaTraslado,
   });
@@ -111,7 +111,7 @@ defineExpose({ cerrar });
         autocomplete="off"
       />
       <datalist id="listaSeccionesCambio">
-        <option v-for="seccion in seccionesFiltradas" :key="seccion.id_seccion" :value="textoSeccion(seccion)" />
+        <option v-for="seccion in seccionesFiltradas" :key="seccion.id_grado_seccion" :value="textoSeccion(seccion)" />
       </datalist>
       <div v-if="seccionSinCambios" class="form-text text-danger">
         Esa es la sección en la que ya está el alumno; elige una distinta para trasladarlo.

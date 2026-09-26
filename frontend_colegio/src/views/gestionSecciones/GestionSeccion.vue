@@ -9,11 +9,10 @@ import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearSeccion from './CrearSeccion.vue';
 import EditarSeccion from './EditarSeccion.vue';
-import type { Seccion, DatosEdicionSeccion, DatosNuevaSeccion, GradoDisponible } from './tipos';
+import type { Seccion, DatosEdicionSeccion, DatosNuevaSeccion } from './tipos';
 import { abrirModal } from '@/utils/modal';
 
 const secciones = ref<Seccion[]>([]);
-const gradosDisponibles = ref<GradoDisponible[]>([]);
 const cargando = ref(false);
 const error = ref('');
 
@@ -31,21 +30,10 @@ async function cargarSecciones() {
   }
 }
 
-async function cargarGradosDisponibles() {
-  try {
-    const response = await api.get('/grados');
-    gradosDisponibles.value = (response.data as GradoDisponible[]).filter((grado) => grado.estado === 'activo');
-  } catch (err) {
-    // El catálogo de grados es solo para poblar el <select> del formulario; si
-    // falla, el select simplemente queda vacío y no bloquea el resto de la pantalla.
-  }
-}
-
 onMounted(() => {
   if (permisosService.puede('secciones', 'ver')) {
     cargarSecciones();
   }
-  cargarGradosDisponibles();
 });
 
 const busqueda = ref('');
@@ -95,9 +83,7 @@ async function onGuardarSeccion(datos: DatosNuevaSeccion) {
 
   try {
     await api.post('/secciones', {
-      id_grado: datos.id_grado,
       nombre: datos.nombre,
-      capacidad: datos.capacidad,
     });
     refCrearSeccion.value?.cerrar();
     await cargarSecciones();
@@ -115,9 +101,7 @@ async function onEditarSeccion(datos: DatosEdicionSeccion) {
 
   try {
     await api.patch(`/secciones/${datos.id_seccion}`, {
-      id_grado: datos.id_grado,
       nombre: datos.nombre,
-      capacidad: datos.capacidad,
     });
     refEditarSeccion.value?.cerrar();
     await cargarSecciones();
@@ -186,7 +170,7 @@ async function alternarEstadoSeccion(seccion: Seccion) {
       <TablaListado
         :items="seccionesFiltradas"
         :cargando="cargando"
-        :cantidad-columnas="5"
+        :cantidad-columnas="3"
         nombre-entidad-plural="secciones"
         :total-sin-filtrar="secciones.length"
         :total-activos="totalActivos"
@@ -195,8 +179,6 @@ async function alternarEstadoSeccion(seccion: Seccion) {
         <template #encabezado>
           <tr>
             <th>Nombre</th>
-            <th>Grado</th>
-            <th>Capacidad</th>
             <th>Estado</th>
             <th class="text-center">Acciones</th>
           </tr>
@@ -204,8 +186,6 @@ async function alternarEstadoSeccion(seccion: Seccion) {
         <template #fila="{ item: seccion }">
           <tr>
             <td class="fw-semibold text-dark">{{ seccion.nombre }}</td>
-            <td class="text-capitalize">{{ seccion.grado }}</td>
-            <td>{{ seccion.capacidad }}</td>
             <td>
               <span
                 class="badge rounded-pill"
@@ -245,7 +225,6 @@ async function alternarEstadoSeccion(seccion: Seccion) {
 
     <CrearSeccion
       ref="refCrearSeccion"
-      :grados="gradosDisponibles"
       :guardando="guardandoCreacion"
       :error="errorCreacion"
       @guardar="onGuardarSeccion"
@@ -254,7 +233,6 @@ async function alternarEstadoSeccion(seccion: Seccion) {
     <EditarSeccion
       ref="refEditarSeccion"
       :seccion="seccionSeleccionada"
-      :grados="gradosDisponibles"
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarSeccion"

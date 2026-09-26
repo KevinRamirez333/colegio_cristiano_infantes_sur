@@ -34,10 +34,10 @@ export class EncargadosGradoReporte {
 
   async generarReporte(
     idGrado: number,
-    idSeccion: number | null,
+    idGradoSeccion: number | null,
     fechaGeneracionCliente: string,
   ): Promise<{ doc: PDFKit.PDFDocument; nombreArchivo: string }> {
-    const datos = await this.encargadoService.generarDatosReporteEncargadosGrado(idGrado, idSeccion);
+    const datos = await this.encargadoService.generarDatosReporteEncargadosGrado(idGrado, idGradoSeccion);
 
     const doc = new PDFDocument({ margin: MARGEN_IZQ, size: 'LETTER' });
     registrarFuentesInstitucionales(doc);

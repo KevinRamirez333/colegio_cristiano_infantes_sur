@@ -26,6 +26,18 @@ async function cargarCatalogoAlumnos() {
 // completar el selector cuando es ADMINISTRADOR.
 const gradosDelUsuario = ref<GradoDelUsuarioReporte[]>([]);
 const seccionesCatalogo = ref<SeccionCatalogoReporte[]>([]);
+// El catálogo de secciones no es el listado plano de /secciones (el catálogo de nombres
+// "A"/"B"/"C"): es la combinación grado+sección del ciclo activo (grado_seccion), la
+// única forma de saber qué secciones ofrece CADA grado este ciclo.
+async function obtenerIdCicloActivo(): Promise<number | null> {
+  try {
+    const response = await api.get('/ciclo-escolar');
+    return response.data.find((c: any) => c.estado === 'activo')?.id_ciclo ?? null;
+  } catch {
+    return null;
+  }
+}
+
 async function cargarGradosYSecciones() {
   try {
     const response = await api.get('/calificaciones/mis-grados');
@@ -34,8 +46,18 @@ async function cargarGradosYSecciones() {
     gradosDelUsuario.value = [];
   }
   try {
-    const response = await api.get('/secciones');
-    seccionesCatalogo.value = response.data;
+    const idCiclo = await obtenerIdCicloActivo();
+    if (!idCiclo) {
+      seccionesCatalogo.value = [];
+      return;
+    }
+    const response = await api.get('/asignacion-secciones', { params: { id_ciclo: idCiclo } });
+    seccionesCatalogo.value = response.data.map((gs: any) => ({
+      id_grado_seccion: gs.id_grado_seccion,
+      id_grado: gs.id_grado,
+      nombre: gs.seccion,
+      estado: gs.estado,
+    }));
   } catch {
     seccionesCatalogo.value = [];
   }
@@ -74,8 +96,7 @@ async function generarReporteCalificaciones(filtros: FiltrosReporteCalificacione
           })
         : await api.get('/calificaciones/reportes/grado', {
             params: {
-              idGrado: filtros.idGrado,
-              idSeccion: filtros.idSeccion,
+              idGradoSeccion: filtros.idGradoSeccion,
               bimestre: filtros.bimestre ?? undefined,
               fechaGeneracion,
             },

@@ -41,10 +41,10 @@ export class AlumnosInscritosReporte {
 
   async generarReporte(
     idGrado: number,
-    idSeccion: number | null,
+    idGradoSeccion: number | null,
     fechaGeneracionCliente: string,
   ): Promise<{ doc: PDFKit.PDFDocument; nombreArchivo: string }> {
-    const datos = await this.inscripcionService.generarDatosReporteAlumnosInscritos(idGrado, idSeccion);
+    const datos = await this.inscripcionService.generarDatosReporteAlumnosInscritos(idGrado, idGradoSeccion);
 
     const doc = new PDFDocument({ margin: MARGEN_IZQ, size: 'LETTER' });
     registrarFuentesInstitucionales(doc);

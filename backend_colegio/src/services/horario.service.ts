@@ -3,7 +3,7 @@ import { FilaHorarioReporte, HorarioRepository } from './repositories/horario.re
 import { AsignacionDocenteRepository } from './repositories/asignacionDocente.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { GradoRepository } from './repositories/grado.repository';
-import { SeccionRepository } from './repositories/seccion.repository';
+import { GradoSeccionRepository } from './repositories/gradoSeccion.repository';
 import { CatedraticoRepository } from './repositories/catedratico.repository';
 import { Horario } from './repositories/domain/horario';
 import { capitalizarTexto } from '../common/utils/capitalizarTexto';
@@ -20,7 +20,7 @@ export class HorarioService implements HorarioServiceInterface {
     private asignacionDocenteRepository: AsignacionDocenteRepository,
     private cicloEscolarRepository: CicloEscolarRepository,
     private gradoRepository: GradoRepository,
-    private seccionRepository: SeccionRepository,
+    private gradoSeccionRepository: GradoSeccionRepository,
     private catedraticoRepository: CatedraticoRepository,
   ) {}
 
@@ -214,15 +214,15 @@ export class HorarioService implements HorarioServiceInterface {
       throw new Error('Grado no encontrado');
     }
 
-    if (filtro.idSeccion) {
-      const seccion = await this.seccionRepository.obtenerSeccionPorId(filtro.idSeccion);
-      if (!seccion) {
+    if (filtro.idGradoSeccion) {
+      const gradoSeccion = await this.gradoSeccionRepository.obtenerPorId(filtro.idGradoSeccion);
+      if (!gradoSeccion) {
         throw new Error('Sección no encontrada');
       }
       const filas = await this.horarioRepository.obtenerHorariosParaReporte({
         idCiclo,
         idGrado: filtro.idGrado,
-        idSeccion: filtro.idSeccion,
+        idGradoSeccion: filtro.idGradoSeccion,
       });
       const docenteTitular = this.calcularDocenteTitular(filas);
       return {
@@ -232,7 +232,7 @@ export class HorarioService implements HorarioServiceInterface {
         docente: null,
         tablas: [
           {
-            titulo: `Sección ${seccion.nombre.toUpperCase()}`,
+            titulo: `Sección ${(gradoSeccion.seccion ?? '').toUpperCase()}`,
             docenteTitular,
             celdas: this.filasACeldas(filas, 'grado', docenteTitular),
           },
@@ -246,10 +246,10 @@ export class HorarioService implements HorarioServiceInterface {
     const filas = await this.horarioRepository.obtenerHorariosParaReporte({ idCiclo, idGrado: filtro.idGrado });
     const mapaSecciones = new Map<number, { seccion: string; filas: FilaHorarioReporte[] }>();
     for (const fila of filas) {
-      if (!mapaSecciones.has(fila.id_seccion)) {
-        mapaSecciones.set(fila.id_seccion, { seccion: fila.seccion, filas: [] });
+      if (!mapaSecciones.has(fila.id_grado_seccion)) {
+        mapaSecciones.set(fila.id_grado_seccion, { seccion: fila.seccion, filas: [] });
       }
-      mapaSecciones.get(fila.id_seccion)!.filas.push(fila);
+      mapaSecciones.get(fila.id_grado_seccion)!.filas.push(fila);
     }
     const tablas: TablaHorarioReporte[] = Array.from(mapaSecciones.values())
       .sort((a, b) => a.seccion.localeCompare(b.seccion))

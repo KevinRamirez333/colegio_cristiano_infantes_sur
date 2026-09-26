@@ -3,8 +3,8 @@ import { CatedraticoRepository } from './repositories/catedratico.repository';
 import { EmpleadoRepository } from './repositories/empleado.repository';
 import { AsignacionDocenteRepository } from './repositories/asignacionDocente.repository';
 import { GradoRepository } from './repositories/grado.repository';
+import { GradoSeccionRepository } from './repositories/gradoSeccion.repository';
 import { MateriaRepository } from './repositories/materia.repository';
-import { SeccionRepository } from './repositories/seccion.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { Catedratico } from './repositories/domain/catedratico';
 import { AsignacionDocente } from './repositories/domain/asignacionDocente';
@@ -16,8 +16,8 @@ export class CatedraticoService implements CatedraticoServiceInterface {
     private empleadoRepository: EmpleadoRepository,
     private asignacionDocenteRepository: AsignacionDocenteRepository,
     private gradoRepository: GradoRepository,
+    private gradoSeccionRepository: GradoSeccionRepository,
     private materiaRepository: MateriaRepository,
-    private seccionRepository: SeccionRepository,
     private cicloEscolarRepository: CicloEscolarRepository,
   ) {}
 
@@ -59,23 +59,27 @@ export class CatedraticoService implements CatedraticoServiceInterface {
 
   async asignarGradoCompletoACatedratico(
     idEmpleado: number,
-    idGrado: number,
-    idSeccion: number,
+    idGradoSeccion: number,
   ): Promise<ResultadoAsignacionMasiva> {
-    if (!idEmpleado || !idGrado || !idSeccion) {
+    if (!idEmpleado || !idGradoSeccion) {
       throw new Error('Faltan datos para la asignación masiva');
     }
     await this.verificarCatedraticoActivo(idEmpleado);
+    const gradoSeccion = await this.gradoSeccionRepository.obtenerPorId(idGradoSeccion);
+    if (!gradoSeccion) {
+      throw new Error('La sección elegida no existe');
+    }
     const cicloActivo = await this.obtenerCicloActivo();
-    const materiasDelGrado = await this.gradoRepository.obtenerMateriasDeGrado(idGrado);
+    if (gradoSeccion.id_ciclo !== cicloActivo.id_ciclo) {
+      throw new Error('La sección elegida no pertenece al ciclo activo');
+    }
+    const materiasDelGrado = await this.gradoRepository.obtenerMateriasDeGrado(gradoSeccion.id_grado);
     const materiasActivas = materiasDelGrado.filter((materia) => materia.estado === 'activo');
     const resultado: ResultadoAsignacionMasiva = { creadas: 0, omitidas: [] };
     for (const materia of materiasActivas) {
       const activa = await this.asignacionDocenteRepository.obtenerAsignacionActivaDeClase(
         materia.id_materia,
-        idGrado,
-        idSeccion,
-        cicloActivo.id_ciclo as number,
+        idGradoSeccion,
       );
       if (activa && activa.id_empleado !== idEmpleado) {
         resultado.omitidas.push({
@@ -88,9 +92,7 @@ export class CatedraticoService implements CatedraticoServiceInterface {
       await this.asignacionDocenteRepository.crearAsignacion({
         id_empleado: idEmpleado,
         id_materia: materia.id_materia,
-        id_grado: idGrado,
-        id_seccion: idSeccion,
-        id_ciclo: cicloActivo.id_ciclo as number,
+        id_grado_seccion: idGradoSeccion,
       });
       resultado.creadas++;
     }
@@ -107,25 +109,25 @@ export class CatedraticoService implements CatedraticoServiceInterface {
     await this.verificarCatedraticoActivo(idEmpleado);
     const cicloActivo = await this.obtenerCicloActivo();
     const gradosDeLaMateria = await this.materiaRepository.obtenerGradosDeMateria(idMateria);
-    const secciones = await this.seccionRepository.obtenerSecciones();
     const resultado: ResultadoAsignacionMasiva = { creadas: 0, omitidas: [] };
     for (const grado of gradosDeLaMateria) {
-      const seccionesDelGrado = secciones.filter(
-        (seccion) => seccion.id_grado === grado.id_grado && seccion.estado === 'activo',
+      const seccionesDelGrado = await this.gradoSeccionRepository.obtenerPorGradoYCiclo(
+        grado.id_grado,
+        cicloActivo.id_ciclo as number,
       );
-      for (const seccion of seccionesDelGrado) {
+      const seccionesActivas = seccionesDelGrado.filter((gradoSeccion) => gradoSeccion.estado === 'activo');
+      for (const gradoSeccion of seccionesActivas) {
+        const idGradoSeccion = gradoSeccion.id_grado_seccion as number;
         const activa = await this.asignacionDocenteRepository.obtenerAsignacionActivaDeClase(
           idMateria,
-          grado.id_grado,
-          seccion.id_seccion as number,
-          cicloActivo.id_ciclo as number,
+          idGradoSeccion,
         );
         if (activa && activa.id_empleado !== idEmpleado) {
           resultado.omitidas.push({
             id_grado: grado.id_grado,
             grado: grado.nombre,
-            id_seccion: seccion.id_seccion,
-            seccion: seccion.nombre,
+            id_seccion: gradoSeccion.id_seccion,
+            seccion: gradoSeccion.seccion,
             motivo: `Ya asignada a ${activa.catedratico}`,
           });
           continue;
@@ -133,9 +135,7 @@ export class CatedraticoService implements CatedraticoServiceInterface {
         await this.asignacionDocenteRepository.crearAsignacion({
           id_empleado: idEmpleado,
           id_materia: idMateria,
-          id_grado: grado.id_grado,
-          id_seccion: seccion.id_seccion as number,
-          id_ciclo: cicloActivo.id_ciclo as number,
+          id_grado_seccion: idGradoSeccion,
         });
         resultado.creadas++;
       }

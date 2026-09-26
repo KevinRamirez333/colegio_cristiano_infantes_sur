@@ -24,8 +24,8 @@ export class InscripcionController {
   @before(requierePermiso('inscripciones', 'crear'))
   public async crearInscripcion(req: any, res: any) {
     try {
-      const { id_alumno, id_seccion, fecha_inscripcion } = req.body;
-      const id = await this.inscripcionService.crearInscripcion(id_alumno, id_seccion, fecha_inscripcion);
+      const { id_alumno, id_grado_seccion, fecha_inscripcion } = req.body;
+      const id = await this.inscripcionService.crearInscripcion(id_alumno, id_grado_seccion, fecha_inscripcion);
       res.status(201).send({ id_inscripcion: id, message: 'Inscripción registrada exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -38,8 +38,8 @@ export class InscripcionController {
   public async cambiarSeccion(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
-      const { id_seccion, observacion, fecha_traslado } = req.body;
-      await this.inscripcionService.cambiarSeccion(id, id_seccion, observacion ?? null, fecha_traslado);
+      const { id_grado_seccion, observacion, fecha_traslado } = req.body;
+      await this.inscripcionService.cambiarSeccion(id, id_grado_seccion, observacion ?? null, fecha_traslado);
       res.status(200).send({ message: 'Sección actualizada exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -85,11 +85,11 @@ export class InscripcionController {
   public async generarReporteAlumnosInscritos(req: any, res: any) {
     try {
       const idGrado = parseInt(req.query.idGrado);
-      const idSeccion = req.query.idSeccion ? parseInt(req.query.idSeccion) : null;
+      const idGradoSeccion = req.query.idGradoSeccion ? parseInt(req.query.idGradoSeccion) : null;
       const { fechaGeneracion } = req.query;
       const { doc, nombreArchivo } = await this.alumnosInscritosReporte.generarReporte(
         idGrado,
-        idSeccion,
+        idGradoSeccion,
         String(fechaGeneracion),
       );
       res.setHeader('Content-Type', 'application/pdf');

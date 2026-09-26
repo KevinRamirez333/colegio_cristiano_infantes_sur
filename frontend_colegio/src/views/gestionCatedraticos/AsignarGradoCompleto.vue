@@ -36,7 +36,7 @@ function guardar() {
   if (!form.idGrado || !form.idSeccion) {
     return;
   }
-  emit('guardar', { id_grado: form.idGrado, id_seccion: form.idSeccion });
+  emit('guardar', { id_grado_seccion: form.idSeccion });
 }
 </script>
 
@@ -60,7 +60,7 @@ function guardar() {
       <label class="etiqueta-campo form-label">Sección</label>
       <select v-model="form.idSeccion" class="form-select" :disabled="!form.idGrado">
         <option :value="null" disabled>Selecciona una sección…</option>
-        <option v-for="seccion in seccionesDelGrado" :key="seccion.id_seccion" :value="seccion.id_seccion">
+        <option v-for="seccion in seccionesDelGrado" :key="seccion.id_grado_seccion" :value="seccion.id_grado_seccion">
           {{ seccion.nombre }}
         </option>
       </select>

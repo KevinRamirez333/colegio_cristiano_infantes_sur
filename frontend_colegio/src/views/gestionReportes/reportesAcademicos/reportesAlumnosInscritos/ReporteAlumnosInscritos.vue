@@ -21,11 +21,32 @@ async function cargarGrados() {
   }
 }
 
+// El catálogo de secciones ahora depende del ciclo activo (grado_seccion), no es
+// más un listado plano de /secciones.
+async function obtenerIdCicloActivo(): Promise<number | null> {
+  try {
+    const response = await api.get('/ciclo-escolar');
+    return response.data.find((c: any) => c.estado === 'activo')?.id_ciclo ?? null;
+  } catch {
+    return null;
+  }
+}
+
 const seccionesCatalogo = ref<SeccionCatalogoReporte[]>([]);
 async function cargarSecciones() {
   try {
-    const response = await api.get('/secciones');
-    seccionesCatalogo.value = response.data;
+    const idCiclo = await obtenerIdCicloActivo();
+    if (!idCiclo) {
+      seccionesCatalogo.value = [];
+      return;
+    }
+    const response = await api.get('/asignacion-secciones', { params: { id_ciclo: idCiclo } });
+    seccionesCatalogo.value = response.data.map((gs: any) => ({
+      id_grado_seccion: gs.id_grado_seccion,
+      id_grado: gs.id_grado,
+      nombre: gs.seccion,
+      estado: gs.estado,
+    }));
   } catch {
     seccionesCatalogo.value = [];
   }
@@ -56,7 +77,7 @@ async function generarReporteAlumnosInscritos(filtros: FiltrosReporteAlumnosInsc
     const response = await api.get('/inscripciones/reportes/alumnos', {
       params: {
         idGrado: filtros.idGrado,
-        idSeccion: filtros.idSeccion ?? undefined,
+        idGradoSeccion: filtros.idGradoSeccion ?? undefined,
         fechaGeneracion,
       },
       responseType: 'blob',

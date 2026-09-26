@@ -6,19 +6,16 @@ export class SeccionService implements SeccionServiceInterface {
   constructor(private seccionRepository: SeccionRepository) {}
 
   async crearSeccion(seccion: Seccion): Promise<number> {
-    if (!seccion.id_grado || !seccion.nombre || !seccion.capacidad) {
-      throw new Error('El grado, el nombre y la capacidad de la sección son requeridos');
+    if (!seccion.nombre) {
+      throw new Error('El nombre de la sección es requerido');
     }
     const nombre = seccion.nombre.trim().toUpperCase();
     if (!nombre) {
       throw new Error('El nombre de la sección es requerido');
     }
-    const seccionExistente = await this.seccionRepository.obtenerSeccionPorNombreYGrado(
-      nombre,
-      seccion.id_grado,
-    );
+    const seccionExistente = await this.seccionRepository.obtenerSeccionPorNombre(nombre);
     if (seccionExistente) {
-      throw new Error('Ya existe una sección con ese nombre en este grado');
+      throw new Error('Ya existe una sección con ese nombre');
     }
     return await this.seccionRepository.crearSeccion({ ...seccion, nombre });
   }
@@ -32,7 +29,7 @@ export class SeccionService implements SeccionServiceInterface {
     return await this.seccionRepository.obtenerSeccionPorId(id);
   }
   async actualizarSeccion(id: number, seccion: Seccion): Promise<void> {
-    if (!id || !seccion.id_grado || !seccion.nombre || !seccion.capacidad) {
+    if (!id || !seccion.nombre) {
       throw new Error('Faltan datos para actualizar la sección');
     }
     const nombre = seccion.nombre.trim().toUpperCase();
@@ -43,12 +40,9 @@ export class SeccionService implements SeccionServiceInterface {
     if (!seccionExistente) {
       throw new Error('Sección no encontrada');
     }
-    const seccionConMismoNombre = await this.seccionRepository.obtenerSeccionPorNombreYGrado(
-      nombre,
-      seccion.id_grado,
-    );
+    const seccionConMismoNombre = await this.seccionRepository.obtenerSeccionPorNombre(nombre);
     if (seccionConMismoNombre && seccionConMismoNombre.id_seccion !== id) {
-      throw new Error('Ya existe una sección con ese nombre en este grado');
+      throw new Error('Ya existe una sección con ese nombre');
     }
     await this.seccionRepository.actualizarSeccion(id, { ...seccion, nombre });
   }

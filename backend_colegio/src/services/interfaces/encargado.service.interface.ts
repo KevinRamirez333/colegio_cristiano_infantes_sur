@@ -10,6 +10,9 @@ export interface EncargadoServiceInterface {
   activarEncargado(id: number): Promise<void>;
   desactivarEncargado(id: number): Promise<void>;
   obtenerAlumnosDeEncargado(idEncargado: number): Promise<AlumnoDeEncargado[]>;
-  // idSeccion null = todas las secciones del grado.
-  generarDatosReporteEncargadosGrado(idGrado: number, idSeccion: number | null): Promise<DatosReporteEncargadosGrado>;
+  // idGradoSeccion null = todas las secciones del grado.
+  generarDatosReporteEncargadosGrado(
+    idGrado: number,
+    idGradoSeccion: number | null,
+  ): Promise<DatosReporteEncargadosGrado>;
 }

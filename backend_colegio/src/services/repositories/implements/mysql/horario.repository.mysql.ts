@@ -12,8 +12,9 @@ const SELECT_HORARIO = `SELECT
   INNER JOIN asignaciones_docente a ON h.id_asignacion = a.id_asignacion
   INNER JOIN empleados e ON a.id_empleado = e.id_empleado
   INNER JOIN materias m ON a.id_materia = m.id_materia
-  INNER JOIN grados g ON a.id_grado = g.id_grado
-  INNER JOIN secciones s ON a.id_seccion = s.id_seccion`;
+  INNER JOIN grado_seccion gs ON a.id_grado_seccion = gs.id_grado_seccion
+  INNER JOIN grados g ON gs.id_grado = g.id_grado
+  INNER JOIN secciones s ON gs.id_seccion = s.id_seccion`;
 
 export class HorarioRepositoryMySQL implements HorarioRepository {
   async crearHorario(horario: Horario): Promise<number> {
@@ -63,7 +64,8 @@ export class HorarioRepositoryMySQL implements HorarioRepository {
       FROM horarios h
       INNER JOIN asignaciones_docente a ON h.id_asignacion = a.id_asignacion
       INNER JOIN materias m ON a.id_materia = m.id_materia
-      WHERE a.id_empleado = ? AND h.dia = ? AND h.estado = 1 AND a.id_ciclo = ?
+      INNER JOIN grado_seccion gs ON a.id_grado_seccion = gs.id_grado_seccion
+      WHERE a.id_empleado = ? AND h.dia = ? AND h.estado = 1 AND gs.id_ciclo = ?
         AND ? < h.hora_fin AND ? > h.hora_inicio`;
     const params: any[] = [idEmpleado, dia, idCiclo, horaInicio, horaFin];
     if (idHorarioExcluir) {
@@ -78,25 +80,26 @@ export class HorarioRepositoryMySQL implements HorarioRepository {
     return rows[0] as ChoqueHorario;
   }
   async obtenerHorariosParaReporte(filtro: FiltroHorarioReporte): Promise<FilaHorarioReporte[]> {
-    let query = `SELECT a.id_seccion, g.nombre AS grado, s.nombre AS seccion,
+    let query = `SELECT a.id_grado_seccion, g.nombre AS grado, s.nombre AS seccion,
       CONCAT(e.nombre, ' ', e.apellido) AS catedratico,
       m.nombre AS materia, h.dia, h.hora_inicio, h.hora_fin
       FROM horarios h
       INNER JOIN asignaciones_docente a ON h.id_asignacion = a.id_asignacion
       INNER JOIN empleados e ON a.id_empleado = e.id_empleado
       INNER JOIN materias m ON a.id_materia = m.id_materia
-      INNER JOIN grados g ON a.id_grado = g.id_grado
-      INNER JOIN secciones s ON a.id_seccion = s.id_seccion
-      WHERE a.id_ciclo = ? AND h.estado = 1 AND a.estado = 1`;
+      INNER JOIN grado_seccion gs ON a.id_grado_seccion = gs.id_grado_seccion
+      INNER JOIN grados g ON gs.id_grado = g.id_grado
+      INNER JOIN secciones s ON gs.id_seccion = s.id_seccion
+      WHERE gs.id_ciclo = ? AND h.estado = 1 AND a.estado = 1`;
     const params: any[] = [filtro.idCiclo];
     if (filtro.idEmpleado) {
       query += ' AND a.id_empleado = ?';
       params.push(filtro.idEmpleado);
-    } else if (filtro.idSeccion) {
-      query += ' AND a.id_seccion = ?';
-      params.push(filtro.idSeccion);
+    } else if (filtro.idGradoSeccion) {
+      query += ' AND a.id_grado_seccion = ?';
+      params.push(filtro.idGradoSeccion);
     } else if (filtro.idGrado) {
-      query += ' AND a.id_grado = ?';
+      query += ' AND gs.id_grado = ?';
       params.push(filtro.idGrado);
     }
     // El ENUM de h.dia se declaró en el orden Lunes..Viernes, así que ORDER BY h.dia

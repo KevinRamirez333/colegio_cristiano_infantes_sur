@@ -20,7 +20,7 @@ export interface PagoMensualidadServiceInterface {
     mes: number,
     anio: number,
     idGrado?: number | null,
-    idSeccion?: number | null,
+    idGradoSeccion?: number | null,
   ): Promise<ControlMensualidadFila[]>;
   generarDatosReporte(
     fechaInicio: string,

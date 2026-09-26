@@ -7,15 +7,17 @@ export interface GradoDelUsuario {
   id_grado: number;
   grado: string;
   nivel: string;
-  id_seccion?: number;
+  id_grado_seccion?: number;
   seccion?: string;
 }
 
-/** Catálogo de secciones activas (viene de GET /secciones), usado solo para poblar el
- *  selector de Sección cuando el usuario es ADMINISTRADOR (sin restricción de asignación,
- *  ve todas las secciones activas del grado elegido). */
+/** Catálogo de secciones vinculadas a cada grado en el ciclo activo (GET
+ *  /asignacion-secciones?id_ciclo=X, remapeando su campo `seccion` a `nombre`), usado solo
+ *  para poblar el selector de Sección cuando el usuario es ADMINISTRADOR (sin restricción
+ *  de asignación, ve todas las secciones activas del grado elegido). No es el listado
+ *  plano de /secciones (el catálogo de nombres "A"/"B"/"C"). */
 export interface SeccionCatalogo {
-  id_seccion: number;
+  id_grado_seccion: number;
   id_grado: number;
   nombre: string;
   estado: 'activo' | 'inactivo';

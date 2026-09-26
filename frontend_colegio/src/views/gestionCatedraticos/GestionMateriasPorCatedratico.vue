@@ -47,10 +47,30 @@ async function cargarGradosDisponibles() {
   }
 }
 
+// Este catálogo no es el listado plano de /secciones (el catálogo de nombres "A"/"B"/"C"):
+// es la combinación grado+sección del ciclo activo (grado_seccion), la única forma de
+// saber qué secciones ofrece CADA grado este ciclo. Por eso se pide a /asignacion-secciones
+// y no a /secciones.
+async function obtenerIdCicloActivo(): Promise<number | null> {
+  try {
+    const response = await api.get('/ciclo-escolar');
+    return response.data.find((c: any) => c.estado === 'activo')?.id_ciclo ?? null;
+  } catch {
+    return null;
+  }
+}
+
 async function cargarSeccionesDisponibles() {
   try {
-    const response = await api.get('/secciones');
-    seccionesDisponibles.value = (response.data as SeccionDisponible[]).filter((s) => s.estado === 'activo');
+    const idCiclo = await obtenerIdCicloActivo();
+    if (!idCiclo) {
+      seccionesDisponibles.value = [];
+      return;
+    }
+    const response = await api.get('/asignacion-secciones', { params: { id_ciclo: idCiclo } });
+    seccionesDisponibles.value = (response.data as any[])
+      .filter((gs) => gs.estado === 'activo')
+      .map((gs) => ({ id_grado_seccion: gs.id_grado_seccion, id_grado: gs.id_grado, nombre: gs.seccion, estado: gs.estado }));
   } catch (err) {
     // ver comentario de arriba
   }

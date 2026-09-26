@@ -22,10 +22,10 @@ export interface AsignacionDocente {
   catedratico: string;
   id_materia: number;
   materia: string;
+  id_grado_seccion: number;
   id_grado: number;
   grado: string;
   nivel: string;
-  id_seccion: number;
   seccion: string;
   id_ciclo: number;
   estado: 'activo' | 'inactivo';
@@ -47,9 +47,10 @@ export interface GradoDisponible {
   nivel: string;
 }
 
-/** Catálogo de secciones activas; se filtra en cascada por el grado elegido. */
+/** Catálogo de secciones vinculadas a cada grado en el ciclo activo (grado_seccion);
+ *  se filtra en cascada por el grado elegido. */
 export interface SeccionDisponible {
-  id_seccion: number;
+  id_grado_seccion: number;
   id_grado: number;
   nombre: string;
   estado: 'activo' | 'inactivo';
@@ -65,13 +66,11 @@ export interface MateriaDeGrado {
 
 export interface DatosAsignarIndividual {
   id_materia: number;
-  id_grado: number;
-  id_seccion: number;
+  id_grado_seccion: number;
 }
 
 export interface DatosAsignarGrado {
-  id_grado: number;
-  id_seccion: number;
+  id_grado_seccion: number;
 }
 
 export interface DatosAsignarMateria {

@@ -22,12 +22,11 @@ export class AsignacionDocenteController {
   @before(requierePermiso('asignaciones-docente', 'crear'))
   public async crearAsignacion(req: any, res: any) {
     try {
-      const { id_empleado, id_materia, id_grado, id_seccion } = req.body;
+      const { id_empleado, id_materia, id_grado_seccion } = req.body;
       const id = await this.asignacionDocenteService.crearAsignacion({
         id_empleado,
         id_materia,
-        id_grado,
-        id_seccion,
+        id_grado_seccion,
       } as AsignacionDocente);
       res.status(201).send({ id_asignacion: id, message: 'Asignación creada exitosamente' });
     } catch (error) {
@@ -41,12 +40,11 @@ export class AsignacionDocenteController {
   public async editarAsignacion(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
-      const { id_empleado, id_materia, id_grado, id_seccion } = req.body;
+      const { id_empleado, id_materia, id_grado_seccion } = req.body;
       await this.asignacionDocenteService.editarAsignacion(id, {
         id_empleado,
         id_materia,
-        id_grado,
-        id_seccion,
+        id_grado_seccion,
       } as AsignacionDocente);
       res.status(200).send({ message: 'Asignación actualizada exitosamente' });
     } catch (error) {

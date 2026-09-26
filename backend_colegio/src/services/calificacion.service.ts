@@ -10,8 +10,8 @@ import {
 } from './interfaces/calificacion.service.interface';
 import { CalificacionRepository } from './repositories/calificacion.repository';
 import { InscripcionRepository } from './repositories/inscripcion.repository';
-import { SeccionRepository } from './repositories/seccion.repository';
 import { GradoRepository } from './repositories/grado.repository';
+import { GradoSeccionRepository } from './repositories/gradoSeccion.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { AsignacionDocenteRepository } from './repositories/asignacionDocente.repository';
 import { MateriaDeGrado } from './repositories/domain/materiaDeGrado';
@@ -31,8 +31,8 @@ export class CalificacionService implements CalificacionServiceInterface {
   constructor(
     private calificacionRepository: CalificacionRepository,
     private inscripcionRepository: InscripcionRepository,
-    private seccionRepository: SeccionRepository,
     private gradoRepository: GradoRepository,
+    private gradoSeccionRepository: GradoSeccionRepository,
     private cicloEscolarRepository: CicloEscolarRepository,
     private asignacionDocenteRepository: AsignacionDocenteRepository,
   ) {}
@@ -57,14 +57,6 @@ export class CalificacionService implements CalificacionServiceInterface {
     return inscripcion;
   }
 
-  private async obtenerIdGradoDeSeccion(idSeccion: number): Promise<number> {
-    const seccion = await this.seccionRepository.obtenerSeccionPorId(idSeccion);
-    if (!seccion) {
-      throw new Error('Sección no encontrada');
-    }
-    return seccion.id_grado;
-  }
-
   private async obtenerMateriasActivasDeGrado(idGrado: number): Promise<MateriaDeGrado[]> {
     const materias = await this.gradoRepository.obtenerMateriasDeGrado(idGrado);
     return materias.filter((materia) => materia.estado === 'activo');
@@ -81,19 +73,15 @@ export class CalificacionService implements CalificacionServiceInterface {
 
   private async validarAsignacionDocente(
     idMateria: number,
-    idGrado: number,
-    idSeccion: number,
+    idGradoSeccion: number,
     usuarioActual: UsuarioActual,
   ): Promise<void> {
     if (usuarioActual.rol === ROL_ADMINISTRADOR) {
       return;
     }
-    const cicloActivo = await this.obtenerCicloActivo();
     const asignacion = await this.asignacionDocenteRepository.obtenerAsignacionActivaDeClase(
       idMateria,
-      idGrado,
-      idSeccion,
-      cicloActivo.id_ciclo as number,
+      idGradoSeccion,
     );
     if (!asignacion || asignacion.id_empleado !== usuarioActual.id_empleado) {
       throw new Error('No tienes una asignación activa para dictar esa materia en este grado y sección');
@@ -107,8 +95,7 @@ export class CalificacionService implements CalificacionServiceInterface {
   // en asignaciones_docente, ver CatedraticoService.asignarGradoCompletoACatedratico).
   private async filtrarMateriasPorUsuario(
     materias: MateriaDeGrado[],
-    idGrado: number,
-    idSeccion: number,
+    idGradoSeccion: number,
     usuarioActual: UsuarioActual,
   ): Promise<MateriaDeGrado[]> {
     if (usuarioActual.rol === ROL_ADMINISTRADOR) {
@@ -121,15 +108,30 @@ export class CalificacionService implements CalificacionServiceInterface {
     );
     const materiasAsignadas = new Set(
       asignaciones
-        .filter(
-          (asignacion) =>
-            asignacion.estado === 'activo' &&
-            asignacion.id_grado === idGrado &&
-            asignacion.id_seccion === idSeccion,
-        )
+        .filter((asignacion) => asignacion.estado === 'activo' && asignacion.id_grado_seccion === idGradoSeccion)
         .map((asignacion) => asignacion.id_materia),
     );
     return materias.filter((materia) => materiasAsignadas.has(materia.id_materia));
+  }
+
+  // Mismo chequeo de acceso que usan varios métodos de abajo (un catedrático solo puede
+  // tocar una sección donde tiene una asignación activa este ciclo); id_grado_seccion ya
+  // implica el ciclo, así que basta una sola comparación.
+  private async validarAccesoSeccion(idGradoSeccion: number, usuarioActual: UsuarioActual): Promise<void> {
+    if (usuarioActual.rol === ROL_ADMINISTRADOR) {
+      return;
+    }
+    const cicloActivo = await this.obtenerCicloActivo();
+    const asignaciones = await this.asignacionDocenteRepository.obtenerAsignacionesDeEmpleado(
+      usuarioActual.id_empleado,
+      cicloActivo.id_ciclo as number,
+    );
+    const tieneAcceso = asignaciones.some(
+      (asignacion) => asignacion.estado === 'activo' && asignacion.id_grado_seccion === idGradoSeccion,
+    );
+    if (!tieneAcceso) {
+      throw new Error('No tienes una asignación activa en esa sección');
+    }
   }
 
   async obtenerPlanillaAlumnoBimestre(
@@ -142,12 +144,10 @@ export class CalificacionService implements CalificacionServiceInterface {
     }
     this.validarBimestre(bimestre);
     const inscripcion = await this.obtenerInscripcionExistente(idInscripcion);
-    const idGrado = await this.obtenerIdGradoDeSeccion(inscripcion.id_seccion);
-    const materiasDelGrado = await this.obtenerMateriasActivasDeGrado(idGrado);
+    const materiasDelGrado = await this.obtenerMateriasActivasDeGrado(inscripcion.id_grado as number);
     const materias = await this.filtrarMateriasPorUsuario(
       materiasDelGrado,
-      idGrado,
-      inscripcion.id_seccion,
+      inscripcion.id_grado_seccion,
       usuarioActual,
     );
     const notas = await this.calificacionRepository.obtenerNotasDeInscripcion(idInscripcion);
@@ -179,8 +179,7 @@ export class CalificacionService implements CalificacionServiceInterface {
     if (inscripcion.estado !== 'activo') {
       throw new Error('La inscripción está inactiva');
     }
-    const idGrado = await this.obtenerIdGradoDeSeccion(inscripcion.id_seccion);
-    const materiasActivas = await this.obtenerMateriasActivasDeGrado(idGrado);
+    const materiasActivas = await this.obtenerMateriasActivasDeGrado(inscripcion.id_grado as number);
 
     if (bimestre > 1) {
       const notasExistentes = await this.calificacionRepository.obtenerNotasDeInscripcion(idInscripcion);
@@ -196,7 +195,7 @@ export class CalificacionService implements CalificacionServiceInterface {
         throw new Error('La materia no pertenece al grado del alumno');
       }
       this.validarNota(fila.nota);
-      await this.validarAsignacionDocente(fila.id_materia, idGrado, inscripcion.id_seccion, usuarioActual);
+      await this.validarAsignacionDocente(fila.id_materia, inscripcion.id_grado_seccion, usuarioActual);
     }
 
     await this.calificacionRepository.guardarNotasEnLote(
@@ -236,19 +235,17 @@ export class CalificacionService implements CalificacionServiceInterface {
     ]);
     const nivelPorGrado = new Map(catalogoGrados.map((grado) => [grado.id_grado as number, grado.nivel as string]));
 
-    // Un catedrático puede dar distintas materias en la misma combinación grado+sección,
-    // o dar clase en varias secciones de un mismo grado (ej. Primero A y Primero B): se
-    // deduplica por (id_grado, id_seccion) para que cada combinación real aparezca una
-    // sola vez en el selector.
-    const combinaciones = new Map<string, GradoDeUsuario>();
+    // Un catedrático puede dar distintas materias en la misma combinación grado+sección:
+    // id_grado_seccion ya es único por combinación, así que sirve directo como clave de
+    // dedup (antes se armaba una clave compuesta a mano con grado+sección).
+    const combinaciones = new Map<number, GradoDeUsuario>();
     for (const asignacion of asignaciones) {
       if (asignacion.estado === 'activo') {
-        const clave = `${asignacion.id_grado}-${asignacion.id_seccion}`;
-        combinaciones.set(clave, {
-          id_grado: asignacion.id_grado,
+        combinaciones.set(asignacion.id_grado_seccion, {
+          id_grado: asignacion.id_grado as number,
           grado: asignacion.grado as string,
-          nivel: nivelPorGrado.get(asignacion.id_grado) ?? '',
-          id_seccion: asignacion.id_seccion,
+          nivel: nivelPorGrado.get(asignacion.id_grado as number) ?? '',
+          id_grado_seccion: asignacion.id_grado_seccion,
           seccion: asignacion.seccion as string,
         });
       }
@@ -259,30 +256,17 @@ export class CalificacionService implements CalificacionServiceInterface {
   async obtenerAlumnosDeGrado(
     idGrado: number,
     usuarioActual: UsuarioActual,
-    idSeccion?: number | null,
+    idGradoSeccion?: number | null,
   ): Promise<AlumnoDeGrado[]> {
     const cicloActivo = await this.obtenerCicloActivo();
 
     if (usuarioActual.rol !== ROL_ADMINISTRADOR) {
-      if (!idSeccion) {
+      if (!idGradoSeccion) {
         throw new Error('Debes indicar la sección');
       }
-      const asignaciones = await this.asignacionDocenteRepository.obtenerAsignacionesDeEmpleado(
-        usuarioActual.id_empleado,
-        cicloActivo.id_ciclo as number,
-      );
-      const tieneAcceso = asignaciones.some(
-        (asignacion) =>
-          asignacion.estado === 'activo' &&
-          asignacion.id_grado === idGrado &&
-          asignacion.id_seccion === idSeccion,
-      );
-      if (!tieneAcceso) {
-        throw new Error('No tienes una asignación activa en esa sección');
-      }
-      const inscripciones = await this.inscripcionRepository.obtenerInscripcionesActivasPorSeccionYCiclo(
-        idSeccion,
-        cicloActivo.id_ciclo as number,
+      await this.validarAccesoSeccion(idGradoSeccion, usuarioActual);
+      const inscripciones = await this.inscripcionRepository.obtenerInscripcionesActivasPorGradoSeccion(
+        idGradoSeccion,
       );
       return inscripciones.map((inscripcion) => ({
         id_inscripcion: inscripcion.id_inscripcion as number,
@@ -293,11 +277,8 @@ export class CalificacionService implements CalificacionServiceInterface {
 
     // ADMINISTRADOR: sin restricción. Si se especifica sección, se acota a esa sección;
     // si no, trae todas las secciones del grado.
-    const inscripciones = idSeccion
-      ? await this.inscripcionRepository.obtenerInscripcionesActivasPorSeccionYCiclo(
-          idSeccion,
-          cicloActivo.id_ciclo as number,
-        )
+    const inscripciones = idGradoSeccion
+      ? await this.inscripcionRepository.obtenerInscripcionesActivasPorGradoSeccion(idGradoSeccion)
       : await this.inscripcionRepository.obtenerInscripcionesActivasPorGradoYCiclo(
           idGrado,
           cicloActivo.id_ciclo as number,
@@ -314,8 +295,7 @@ export class CalificacionService implements CalificacionServiceInterface {
       throw new Error('El id de la inscripción es requerido');
     }
     const inscripcion = await this.obtenerInscripcionExistente(idInscripcion);
-    const idGrado = await this.obtenerIdGradoDeSeccion(inscripcion.id_seccion);
-    const materias = await this.obtenerMateriasActivasDeGrado(idGrado);
+    const materias = await this.obtenerMateriasActivasDeGrado(inscripcion.id_grado as number);
     const notas = await this.calificacionRepository.obtenerNotasDeInscripcion(idInscripcion);
 
     const boleta: NotaBoleta[] = [];
@@ -361,12 +341,12 @@ export class CalificacionService implements CalificacionServiceInterface {
       cicloActivo.id_ciclo as number,
     );
     const seccionesConAcceso = new Set(
-      asignaciones.filter((asignacion) => asignacion.estado === 'activo').map((asignacion) => asignacion.id_seccion),
+      asignaciones.filter((asignacion) => asignacion.estado === 'activo').map((asignacion) => asignacion.id_grado_seccion),
     );
 
     const inscripcionesPorSeccion = await Promise.all(
-      Array.from(seccionesConAcceso).map((idSeccion) =>
-        this.inscripcionRepository.obtenerInscripcionesActivasPorSeccionYCiclo(idSeccion, cicloActivo.id_ciclo as number),
+      Array.from(seccionesConAcceso).map((idGradoSeccion) =>
+        this.inscripcionRepository.obtenerInscripcionesActivasPorGradoSeccion(idGradoSeccion),
       ),
     );
 
@@ -396,27 +376,6 @@ export class CalificacionService implements CalificacionServiceInterface {
     };
   }
 
-  // Mismo chequeo de acceso que obtenerAlumnosDeGrado (un catedrático solo puede pedir el
-  // reporte de una sección donde tiene una asignación activa este ciclo), separado a un
-  // helper propio porque acá no depende de traer antes el listado de alumnos.
-  private async validarAccesoSeccion(idGrado: number, idSeccion: number, usuarioActual: UsuarioActual): Promise<void> {
-    if (usuarioActual.rol === ROL_ADMINISTRADOR) {
-      return;
-    }
-    const cicloActivo = await this.obtenerCicloActivo();
-    const asignaciones = await this.asignacionDocenteRepository.obtenerAsignacionesDeEmpleado(
-      usuarioActual.id_empleado,
-      cicloActivo.id_ciclo as number,
-    );
-    const tieneAcceso = asignaciones.some(
-      (asignacion) =>
-        asignacion.estado === 'activo' && asignacion.id_grado === idGrado && asignacion.id_seccion === idSeccion,
-    );
-    if (!tieneAcceso) {
-      throw new Error('No tienes una asignación activa en esa sección');
-    }
-  }
-
   private async obtenerNotasDeInscripciones(idsInscripcion: number[]): Promise<Map<number, Calificacion[]>> {
     const resultados = await Promise.all(
       idsInscripcion.map((idInscripcion) => this.calificacionRepository.obtenerNotasDeInscripcion(idInscripcion)),
@@ -429,17 +388,9 @@ export class CalificacionService implements CalificacionServiceInterface {
   // Bimestres que ya tienen al menos una nota registrada en la sección: el modal del
   // reporte "por grado" solo ofrece elegir entre esos (más la opción "todos"), en vez de
   // mostrar los TOTAL_BIMESTRES completos aunque la sección apenas lleve el primero.
-  async obtenerBimestresDisponiblesDeGrado(
-    idGrado: number,
-    idSeccion: number,
-    usuarioActual: UsuarioActual,
-  ): Promise<number[]> {
-    await this.validarAccesoSeccion(idGrado, idSeccion, usuarioActual);
-    const cicloActivo = await this.obtenerCicloActivo();
-    const inscripciones = await this.inscripcionRepository.obtenerInscripcionesActivasPorSeccionYCiclo(
-      idSeccion,
-      cicloActivo.id_ciclo as number,
-    );
+  async obtenerBimestresDisponiblesDeGrado(idGradoSeccion: number, usuarioActual: UsuarioActual): Promise<number[]> {
+    await this.validarAccesoSeccion(idGradoSeccion, usuarioActual);
+    const inscripciones = await this.inscripcionRepository.obtenerInscripcionesActivasPorGradoSeccion(idGradoSeccion);
     const notasPorInscripcion = await this.obtenerNotasDeInscripciones(
       inscripciones.map((inscripcion) => inscripcion.id_inscripcion as number),
     );
@@ -457,27 +408,27 @@ export class CalificacionService implements CalificacionServiceInterface {
   // obtenerBoletaDeInscripcion/BoletaAlumno.vue). Un bimestre específico muestra la nota
   // cruda de ese bimestre en vez de un promedio.
   async generarDatosReporteCalificacionesGrado(
-    idGrado: number,
-    idSeccion: number,
+    idGradoSeccion: number,
     bimestre: number | null,
     usuarioActual: UsuarioActual,
   ): Promise<DatosReporteCalificacionesGrado> {
-    await this.validarAccesoSeccion(idGrado, idSeccion, usuarioActual);
+    await this.validarAccesoSeccion(idGradoSeccion, usuarioActual);
     if (bimestre !== null) {
       this.validarBimestre(bimestre);
     }
 
-    const materiasDelGrado = await this.obtenerMateriasActivasDeGrado(idGrado);
-    const materias = await this.filtrarMateriasPorUsuario(materiasDelGrado, idGrado, idSeccion, usuarioActual);
+    const gradoSeccion = await this.gradoSeccionRepository.obtenerPorId(idGradoSeccion);
+    if (!gradoSeccion) {
+      throw new Error('Sección no encontrada');
+    }
+
+    const materiasDelGrado = await this.obtenerMateriasActivasDeGrado(gradoSeccion.id_grado);
+    const materias = await this.filtrarMateriasPorUsuario(materiasDelGrado, idGradoSeccion, usuarioActual);
     if (materias.length === 0) {
       throw new Error('No tienes materias asignadas en esta sección');
     }
 
-    const cicloActivo = await this.obtenerCicloActivo();
-    const inscripciones = await this.inscripcionRepository.obtenerInscripcionesActivasPorSeccionYCiclo(
-      idSeccion,
-      cicloActivo.id_ciclo as number,
-    );
+    const inscripciones = await this.inscripcionRepository.obtenerInscripcionesActivasPorGradoSeccion(idGradoSeccion);
     if (inscripciones.length === 0) {
       throw new Error('Esta sección no tiene alumnos inscritos');
     }

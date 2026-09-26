@@ -24,7 +24,7 @@ export interface UsuarioActual {
   rol: string | null;
 }
 
-// Para ADMINISTRADOR, una fila por grado activo (id_seccion/seccion ausentes: sin
+// Para ADMINISTRADOR, una fila por grado activo (id_grado_seccion/seccion ausentes: sin
 // restricción, ve todas las secciones del grado). Para un catedrático, una fila por
 // cada combinación grado+sección donde tiene una asignación activa este ciclo (puede
 // dar clase en una sección de un grado y no en otra del mismo grado). `nivel` viene
@@ -34,7 +34,7 @@ export interface GradoDeUsuario {
   id_grado: number;
   grado: string;
   nivel: string;
-  id_seccion?: number;
+  id_grado_seccion?: number;
   seccion?: string;
 }
 
@@ -71,18 +71,13 @@ export interface CalificacionServiceInterface {
   obtenerAlumnosDeGrado(
     idGrado: number,
     usuarioActual: UsuarioActual,
-    idSeccion?: number | null,
+    idGradoSeccion?: number | null,
   ): Promise<AlumnoDeGrado[]>;
   obtenerCatalogoAlumnosParaReporte(usuarioActual: UsuarioActual): Promise<AlumnoCatalogoReporte[]>;
   generarDatosReporteBoletaAlumno(idInscripcion: number): Promise<DatosReporteBoletaAlumno>;
-  obtenerBimestresDisponiblesDeGrado(
-    idGrado: number,
-    idSeccion: number,
-    usuarioActual: UsuarioActual,
-  ): Promise<number[]>;
+  obtenerBimestresDisponiblesDeGrado(idGradoSeccion: number, usuarioActual: UsuarioActual): Promise<number[]>;
   generarDatosReporteCalificacionesGrado(
-    idGrado: number,
-    idSeccion: number,
+    idGradoSeccion: number,
     bimestre: number | null,
     usuarioActual: UsuarioActual,
   ): Promise<DatosReporteCalificacionesGrado>;

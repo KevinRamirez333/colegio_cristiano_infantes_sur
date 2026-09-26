@@ -25,15 +25,13 @@ export class CalificacionesGradoReporte {
   constructor(private calificacionService: CalificacionServiceInterface) {}
 
   async generarReporte(
-    idGrado: number,
-    idSeccion: number,
+    idGradoSeccion: number,
     bimestre: number | null,
     usuarioActual: UsuarioActual,
     fechaGeneracionCliente: string,
   ): Promise<{ doc: PDFKit.PDFDocument; nombreArchivo: string }> {
     const datos = await this.calificacionService.generarDatosReporteCalificacionesGrado(
-      idGrado,
-      idSeccion,
+      idGradoSeccion,
       bimestre,
       usuarioActual,
     );

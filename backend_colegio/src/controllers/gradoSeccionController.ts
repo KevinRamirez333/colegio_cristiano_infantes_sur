@@ -1,0 +1,80 @@
+import { GET, PATCH, POST, before, route } from 'awilix-express';
+import { GradoSeccionServiceInterface } from '../services/interfaces/gradoSeccion.service.interface';
+import { GradoSeccion } from '../services/repositories/domain/gradoSeccion';
+import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+
+@route('/asignacion-secciones')
+export class GradoSeccionController {
+  constructor(private gradoSeccionService: GradoSeccionServiceInterface) {}
+
+  // Sin permiso de módulo: inscripciones, asignaciones-docente, calificaciones,
+  // horarios y sus reportes también consultan este listado como referencia.
+  @GET()
+  public async obtenerPorCiclo(req: any, res: any) {
+    try {
+      const idCiclo = parseInt(req.query.id_ciclo);
+      if (!idCiclo) {
+        res.status(400).send({ message: 'El id_ciclo es requerido' });
+        return;
+      }
+      const filas = await this.gradoSeccionService.obtenerPorCiclo(idCiclo);
+      res.status(200).send(filas);
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+
+  @POST()
+  @before(requierePermiso('Asignacion-Secciones', 'crear'))
+  public async crear(req: any, res: any) {
+    try {
+      const { id_grado, id_seccion, id_ciclo, capacidad } = req.body;
+      const id = await this.gradoSeccionService.crear({
+        id_grado,
+        id_seccion,
+        id_ciclo,
+        capacidad: Number(capacidad),
+      } as GradoSeccion);
+      res.status(201).send({ id_grado_seccion: id, message: 'Sección vinculada correctamente al grado' });
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+
+  @route('/:id/capacidad')
+  @PATCH()
+  @before(requierePermiso('Asignacion-Secciones', 'editar'))
+  public async actualizarCapacidad(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const { capacidad } = req.body;
+      await this.gradoSeccionService.actualizarCapacidad(id, Number(capacidad));
+      res.status(200).send({ message: 'Capacidad actualizada exitosamente' });
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+
+  @route('/:id/estado')
+  @PATCH()
+  @before(requierePermiso('Asignacion-Secciones', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
+  public async actualizarEstado(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const { activo } = req.body;
+      if (activo) {
+        await this.gradoSeccionService.activar(id);
+        res.status(200).send({ message: 'Sección activada exitosamente' });
+      } else {
+        await this.gradoSeccionService.desactivar(id);
+        res.status(200).send({ message: 'Sección desactivada exitosamente' });
+      }
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+}

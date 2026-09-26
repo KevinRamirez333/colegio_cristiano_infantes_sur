@@ -7,11 +7,11 @@ export interface ChoqueHorario {
   materia: string;
 }
 
-// Fila para el reporte de Horarios: trae id_seccion (no solo el nombre) porque el
+// Fila para el reporte de Horarios: trae id_grado_seccion (no solo el nombre) porque el
 // modo "grado con todas las secciones" agrupa varias tablas por ese id, mismo
 // criterio que FilaMateriaGradoReporte.
 export interface FilaHorarioReporte {
-  id_seccion: number;
+  id_grado_seccion: number;
   grado: string;
   seccion: string;
   catedratico: string;
@@ -21,13 +21,13 @@ export interface FilaHorarioReporte {
   hora_fin: string;
 }
 
-// idSeccion filtra una sección puntual; si no viene, idGrado (si viene) filtra todo el
-// grado; idEmpleado filtra por docente. Los tres son excluyentes en la práctica (los
+// idGradoSeccion filtra una sección puntual; si no viene, idGrado (si viene) filtra todo
+// el grado; idEmpleado filtra por docente. Los tres son excluyentes en la práctica (los
 // arma el service), el repository solo aplica los que reciba.
 export interface FiltroHorarioReporte {
   idCiclo: number;
   idGrado?: number;
-  idSeccion?: number;
+  idGradoSeccion?: number;
   idEmpleado?: number;
 }
 

@@ -1,9 +1,9 @@
-// idGrado/idSeccion solo aplican con tipo 'grado' (idSeccion null = todas las secciones
-// del grado); idDocente solo aplica con tipo 'docente'.
+// idGrado/idGradoSeccion solo aplican con tipo 'grado' (idGradoSeccion null = todas las
+// secciones del grado); idDocente solo aplica con tipo 'docente'.
 export interface FiltroReporteHorarios {
   tipo: 'grado' | 'docente';
   idGrado: number | null;
-  idSeccion: number | null;
+  idGradoSeccion: number | null;
   idDocente: number | null;
 }
 

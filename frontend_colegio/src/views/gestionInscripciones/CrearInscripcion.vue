@@ -55,7 +55,7 @@ const {
   limpiar: limpiarBusquedaSeccion,
 } = crearBuscadorListado(
   computed(() => props.seccionesDisponibles),
-  (s) => s.id_seccion,
+  (s) => s.id_grado_seccion,
   textoSeccion,
 );
 
@@ -71,7 +71,7 @@ function guardar() {
   }
   emit('guardar', {
     id_alumno: idAlumnoElegido.value,
-    id_seccion: idSeccionElegido.value,
+    id_grado_seccion: idSeccionElegido.value,
     fecha_inscripcion: form.fechaInscripcion,
   });
 }
@@ -135,7 +135,7 @@ defineExpose({ cerrar });
         autocomplete="off"
       />
       <datalist id="listaSeccionesInscripcion">
-        <option v-for="seccion in seccionesFiltradas" :key="seccion.id_seccion" :value="textoSeccion(seccion)" />
+        <option v-for="seccion in seccionesFiltradas" :key="seccion.id_grado_seccion" :value="textoSeccion(seccion)" />
       </datalist>
       <div v-if="seccionesDisponibles.length === 0" class="form-text">
         No hay secciones activas. Ve a Gestión de Grados para crear una.

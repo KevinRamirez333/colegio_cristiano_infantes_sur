@@ -2594,3 +2594,238 @@ ALTER TABLE adelantos
 -- nombre de la columna.
 ALTER TABLE detalle_pago_inscripciones
     CHANGE descuento desc_pronto_pago DECIMAL(12,2) NOT NULL DEFAULT 0;
+
+-- ================================================
+-- Migración (2026-09-25): grado_seccion (capacidad y oferta de secciones
+-- versionada por ciclo escolar)
+-- ================================================
+-- Motivo: secciones.id_grado y secciones.capacidad eran fijos para siempre y
+-- compartidos por todos los ciclos escolares. Eso impedía tener un cupo distinto
+-- por ciclo para la misma sección (ej. subir capacidad en 2027 sin afectar el
+-- histórico de 2026), y ofrecer una sección solo en ciertos ciclos (una "C" nueva
+-- no debía aparecer retroactivamente en años anteriores). Se detectó al activar
+-- el ciclo 2027 e intentar inscribir sin haber vinculado secciones a ese ciclo.
+--
+-- Se introduce `grado_seccion` (grado + sección + ciclo + capacidad, módulo de
+-- permisos propio "Asignacion-Secciones" con Ver/Crear/Editar/Activar/Desactivar,
+-- pantalla GestionSeccionesDeGrados en el frontend); `secciones` pasa a ser un
+-- catálogo puro de nombres (igual que materias/cargos). De paso se resuelve
+-- `asignaciones_docente`, que tenía la inconsistencia contraria (guardaba
+-- id_grado + id_seccion + id_ciclo como columnas redundantes en vez de derivarlas
+-- por FK) — se colapsan a un solo id_grado_seccion.
+--
+-- IMPORTANTE: revisar cada bloque y los SELECT de verificación antes de continuar
+-- con el siguiente (idealmente dentro de una transacción con respaldo previo de
+-- la base real). Después de correr esto hay que recompilar y reiniciar el backend
+-- (ver nota de la migración descuento -> desc_pronto_pago, arriba, para no repetir
+-- el mismo olvido).
+
+-- --- Paso 1: mapeo de deduplicación de secciones por nombre ---
+-- Hoy puede haber varias filas con el mismo nombre ("B") para distintos grados,
+-- porque secciones.id_grado ataba cada fila a un solo grado para siempre. Se arma
+-- un mapeo id_seccion_viejo -> id_seccion_nuevo (el MIN(id_seccion) de cada
+-- nombre) que se usa en los pasos siguientes; secciones NO se toca todavía (sigue
+-- teniendo todas sus filas y su id_grado/capacidad originales — se necesitan
+-- intactos para reconstruir el histórico real en el paso 2, antes de que nada
+-- quede remapeado).
+CREATE TABLE dedupe_seccion (
+    id_seccion_viejo INT PRIMARY KEY,
+    id_seccion_nuevo INT NOT NULL
+);
+
+INSERT INTO dedupe_seccion (id_seccion_viejo, id_seccion_nuevo)
+SELECT s.id_seccion, canon.id_seccion_canonico
+FROM secciones s
+INNER JOIN (
+    SELECT nombre, MIN(id_seccion) AS id_seccion_canonico
+    FROM secciones
+    GROUP BY nombre
+) canon ON canon.nombre = s.nombre;
+
+-- --- Paso 2: crear grado_seccion y reconstruir el histórico ---
+CREATE TABLE grado_seccion (
+    id_grado_seccion INT AUTO_INCREMENT,
+    id_grado   INT NOT NULL,
+    id_seccion INT NOT NULL,
+    id_ciclo   INT NOT NULL,
+    capacidad  INT NOT NULL DEFAULT 30,
+    estado     boolean NOT NULL DEFAULT TRUE,
+    CONSTRAINT pk_grado_seccion PRIMARY KEY (id_grado_seccion),
+    CONSTRAINT fk_gs_grado   FOREIGN KEY (id_grado)   REFERENCES grados(id_grado),
+    CONSTRAINT fk_gs_seccion FOREIGN KEY (id_seccion) REFERENCES secciones(id_seccion),
+    CONSTRAINT fk_gs_ciclo   FOREIGN KEY (id_ciclo)   REFERENCES ciclo_escolar(id_ciclo),
+    CONSTRAINT uq_grado_seccion UNIQUE (id_grado, id_seccion, id_ciclo)
+);
+
+-- No existe un historial real de "qué secciones ofrecía cada grado en cada
+-- ciclo": se reconstruye a partir de la actividad ya registrada (inscripciones y
+-- asignaciones_docente), usando el id_grado ORIGINAL de cada fila (el de
+-- secciones para inscripciones —que aún no se ha tocado—, el propio de
+-- asignaciones_docente) y el id_seccion ya traducido a su canónico. Dos grados
+-- que comparten el nombre "B" generan dos filas distintas aquí (mismo
+-- id_seccion canónico, distinto id_grado): es exactamente el modelo nuevo. Una
+-- combinación grado+sección+ciclo sin ninguna actividad histórica no se inventa;
+-- se agrega después a mano desde GestionSeccionesDeGrados si hace falta.
+INSERT IGNORE INTO grado_seccion (id_grado, id_seccion, id_ciclo, capacidad, estado)
+SELECT DISTINCT s.id_grado, d.id_seccion_nuevo, i.id_ciclo, s.capacidad, s.estado
+FROM inscripciones i
+INNER JOIN secciones s ON s.id_seccion = i.id_seccion
+INNER JOIN dedupe_seccion d ON d.id_seccion_viejo = s.id_seccion;
+
+INSERT IGNORE INTO grado_seccion (id_grado, id_seccion, id_ciclo, capacidad, estado)
+SELECT DISTINCT s.id_grado, d.id_seccion_nuevo, a.id_ciclo, s.capacidad, s.estado
+FROM asignaciones_docente a
+INNER JOIN secciones s ON s.id_seccion = a.id_seccion
+INNER JOIN dedupe_seccion d ON d.id_seccion_viejo = s.id_seccion;
+
+-- --- Paso 3: inscripciones.id_seccion + id_ciclo -> id_grado_seccion ---
+ALTER TABLE inscripciones ADD COLUMN id_grado_seccion INT NULL AFTER id_alumno;
+
+UPDATE inscripciones i
+INNER JOIN secciones s ON s.id_seccion = i.id_seccion
+INNER JOIN dedupe_seccion d ON d.id_seccion_viejo = s.id_seccion
+INNER JOIN grado_seccion gs
+    ON gs.id_grado = s.id_grado AND gs.id_seccion = d.id_seccion_nuevo AND gs.id_ciclo = i.id_ciclo
+SET i.id_grado_seccion = gs.id_grado_seccion;
+
+-- Debe devolver 0. Si no, detenerse y revisar antes de continuar.
+SELECT COUNT(*) AS inscripciones_sin_grado_seccion FROM inscripciones WHERE id_grado_seccion IS NULL;
+
+ALTER TABLE inscripciones MODIFY COLUMN id_grado_seccion INT NOT NULL;
+-- uq_inscripcion (id_alumno, id_ciclo) es hoy el único índice que sirve de soporte a
+-- fk_inscripcion_alumno (id_alumno es su columna izquierda): hace falta darle un índice
+-- propio antes de poder soltar uq_inscripcion, o MySQL rechaza el DROP INDEX
+-- ("Cannot drop index 'uq_inscripcion': needed in a foreign key constraint").
+ALTER TABLE inscripciones ADD INDEX idx_inscripcion_alumno (id_alumno);
+ALTER TABLE inscripciones
+    DROP FOREIGN KEY fk_inscripcion_seccion,
+    DROP FOREIGN KEY fk_inscripcion_ciclo,
+    DROP INDEX uq_inscripcion,
+    DROP COLUMN id_seccion,
+    DROP COLUMN id_ciclo;
+ALTER TABLE inscripciones
+    ADD CONSTRAINT fk_inscripcion_grado_seccion FOREIGN KEY (id_grado_seccion) REFERENCES grado_seccion(id_grado_seccion);
+-- El UNIQUE (id_alumno, id_ciclo) ya no se puede expresar en la BD (el ciclo vive
+-- dos saltos de FK más allá, vía grado_seccion): queda como trade-off aceptado.
+-- La protección de "un alumno, una inscripción activa por ciclo" sigue existiendo
+-- a nivel de aplicación (inscripcion.service.ts ya la valida antes de crear).
+
+-- --- Paso 4: asignaciones_docente.id_grado + id_seccion + id_ciclo -> id_grado_seccion ---
+ALTER TABLE asignaciones_docente ADD COLUMN id_grado_seccion INT NULL AFTER id_materia;
+
+-- Usa el id_grado PROPIO de asignaciones_docente (no el de secciones): es la
+-- fuente más directa y no depende de que la fila de secciones siga intacta.
+UPDATE asignaciones_docente a
+INNER JOIN dedupe_seccion d ON d.id_seccion_viejo = a.id_seccion
+INNER JOIN grado_seccion gs
+    ON gs.id_grado = a.id_grado AND gs.id_seccion = d.id_seccion_nuevo AND gs.id_ciclo = a.id_ciclo
+SET a.id_grado_seccion = gs.id_grado_seccion;
+
+-- Debe devolver 0. Si no, detenerse y revisar antes de continuar.
+SELECT COUNT(*) AS asignaciones_sin_grado_seccion FROM asignaciones_docente WHERE id_grado_seccion IS NULL;
+
+ALTER TABLE asignaciones_docente MODIFY COLUMN id_grado_seccion INT NOT NULL;
+-- Mismo problema que en inscripciones: uq_asignacion (id_empleado, id_materia, id_grado,
+-- id_seccion, id_ciclo) e idx_asig_empleado_ciclo (id_empleado, id_ciclo, línea ~1471) son
+-- hoy los únicos índices con id_empleado como columna izquierda, y sostienen a
+-- fk_asig_catedratico. Ambos se caen al soltar id_grado/id_seccion/id_ciclo, así que
+-- hace falta un índice propio para id_empleado antes.
+ALTER TABLE asignaciones_docente ADD INDEX idx_asig_empleado (id_empleado);
+ALTER TABLE asignaciones_docente
+    DROP FOREIGN KEY fk_asig_grado,
+    DROP FOREIGN KEY fk_asig_seccion,
+    DROP FOREIGN KEY fk_asig_ciclo,
+    DROP INDEX uq_asignacion,
+    DROP INDEX idx_asig_empleado_ciclo,
+    DROP COLUMN id_grado,
+    DROP COLUMN id_seccion,
+    DROP COLUMN id_ciclo;
+ALTER TABLE asignaciones_docente
+    ADD CONSTRAINT fk_asig_grado_seccion FOREIGN KEY (id_grado_seccion) REFERENCES grado_seccion(id_grado_seccion),
+    ADD CONSTRAINT uq_asignacion UNIQUE (id_empleado, id_materia, id_grado_seccion);
+
+-- --- Paso 5: traslados_inscripcion.id_seccion_origen/destino -> id_grado_seccion_origen/destino ---
+-- Asunción confirmada con los datos reales: un traslado nunca cambia de grado
+-- (solo de sección dentro del mismo grado), así que el grado de cada tramo se
+-- toma del grado de la inscripción asociada (ya resuelto en el paso 3). Requiere
+-- que el paso 3 ya haya corrido.
+ALTER TABLE traslados_inscripcion
+    ADD COLUMN id_grado_seccion_origen INT NULL AFTER id_seccion_origen,
+    ADD COLUMN id_grado_seccion_destino INT NULL AFTER id_seccion_destino;
+
+UPDATE traslados_inscripcion t
+INNER JOIN inscripciones i ON i.id_inscripcion = t.id_inscripcion
+INNER JOIN grado_seccion gsi ON gsi.id_grado_seccion = i.id_grado_seccion
+INNER JOIN dedupe_seccion do_ ON do_.id_seccion_viejo = t.id_seccion_origen
+INNER JOIN dedupe_seccion dd ON dd.id_seccion_viejo = t.id_seccion_destino
+INNER JOIN grado_seccion gso
+    ON gso.id_grado = gsi.id_grado AND gso.id_seccion = do_.id_seccion_nuevo AND gso.id_ciclo = gsi.id_ciclo
+INNER JOIN grado_seccion gsd
+    ON gsd.id_grado = gsi.id_grado AND gsd.id_seccion = dd.id_seccion_nuevo AND gsd.id_ciclo = gsi.id_ciclo
+SET t.id_grado_seccion_origen = gso.id_grado_seccion,
+    t.id_grado_seccion_destino = gsd.id_grado_seccion;
+
+-- Debe devolver 0. Si no, detenerse y revisar antes de continuar.
+SELECT COUNT(*) AS traslados_sin_grado_seccion
+FROM traslados_inscripcion
+WHERE id_grado_seccion_origen IS NULL OR id_grado_seccion_destino IS NULL;
+
+ALTER TABLE traslados_inscripcion
+    MODIFY COLUMN id_grado_seccion_origen INT NOT NULL,
+    MODIFY COLUMN id_grado_seccion_destino INT NOT NULL;
+ALTER TABLE traslados_inscripcion
+    DROP FOREIGN KEY fk_traslado_origen,
+    DROP FOREIGN KEY fk_traslado_destino,
+    DROP COLUMN id_seccion_origen,
+    DROP COLUMN id_seccion_destino;
+ALTER TABLE traslados_inscripcion
+    ADD CONSTRAINT fk_traslado_gs_origen  FOREIGN KEY (id_grado_seccion_origen)  REFERENCES grado_seccion(id_grado_seccion),
+    ADD CONSTRAINT fk_traslado_gs_destino FOREIGN KEY (id_grado_seccion_destino) REFERENCES grado_seccion(id_grado_seccion);
+
+-- --- Paso 6: secciones pierde id_grado y capacidad, queda como catálogo puro ---
+-- A esta altura ninguna otra tabla referencia ya un id_seccion "duplicado" (todas
+-- migraron a grado_seccion, que solo usa los canónicos vía dedupe_seccion): es
+-- seguro borrar las filas repetidas por nombre.
+DELETE s FROM secciones s
+INNER JOIN dedupe_seccion d ON d.id_seccion_viejo = s.id_seccion
+WHERE s.id_seccion <> d.id_seccion_nuevo;
+
+ALTER TABLE secciones
+    DROP INDEX uq_seccion_grado_nombre,
+    DROP FOREIGN KEY fk_seccion_grado,
+    DROP COLUMN id_grado,
+    DROP COLUMN capacidad;
+ALTER TABLE secciones ADD CONSTRAINT uq_seccion_nombre UNIQUE (nombre);
+
+-- --- Paso 7: limpieza ---
+DROP TABLE dedupe_seccion;
+
+-- --- Paso 8: permisos del módulo nuevo "Asignacion-Secciones" ---
+-- Mismo criterio de 5 acciones estándar que Secciones/Grados/Materias (línea
+-- ~1420), NO el patrón "Gestionar-x" de las vinculaciones simples: esta pantalla
+-- es su propio módulo (GestionSeccionesDeGrados en el frontend), con Crear/
+-- Editar/Activar/Desactivar propios, no una vinculación colgada de Grados.
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('ASIGNACION_SECCIONES.VER', 'Asignacion-Secciones', 'Ver', 'Ver_AsignacionSecciones',
+ 'Permite ver las secciones vinculadas a cada grado, por ciclo escolar.'),
+('ASIGNACION_SECCIONES.CREAR', 'Asignacion-Secciones', 'Crear', 'Crear_AsignacionSecciones',
+ 'Permite vincular una sección a un grado en un ciclo, con su capacidad.'),
+('ASIGNACION_SECCIONES.EDITAR', 'Asignacion-Secciones', 'Editar', 'Editar_AsignacionSecciones',
+ 'Permite editar la capacidad de una sección ya vinculada a un grado.'),
+('ASIGNACION_SECCIONES.ACTIVAR', 'Asignacion-Secciones', 'Activar', 'Activar_AsignacionSecciones',
+ 'Permite reactivar una sección vinculada a un grado.'),
+('ASIGNACION_SECCIONES.DESACTIVAR', 'Asignacion-Secciones', 'Desactivar', 'Desactivar_AsignacionSecciones',
+ 'Permite desactivar una sección vinculada a un grado.');
+
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo = 'Asignacion-Secciones'
+where r.nombre = 'ADMINISTRADOR';
+
+-- Ejecutado el 2026-09-26 contra la base real. Antes del paso 1 se respaldaron
+-- secciones/inscripciones/asignaciones_docente/traslados_inscripcion completas en
+-- tablas secciones_backup_20260926 / inscripciones_backup_20260926 /
+-- asignaciones_docente_backup_20260926 / traslados_inscripcion_backup_20260926 (CREATE
+-- TABLE ... AS SELECT * FROM ...). Quedaron esas 4 tablas en la base real; se pueden
+-- borrar (DROP TABLE) una vez confirmado que todo el sistema quedó funcionando bien.

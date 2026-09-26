@@ -68,8 +68,8 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
         const [filasMonto]: any = await conexion.query(
           `SELECT ne.monto_mensual
            FROM inscripciones i
-           INNER JOIN secciones s ON s.id_seccion = i.id_seccion
-           INNER JOIN grados g ON g.id_grado = s.id_grado
+           INNER JOIN grado_seccion gs ON gs.id_grado_seccion = i.id_grado_seccion
+           INNER JOIN grados g ON g.id_grado = gs.id_grado
            INNER JOIN nivel_educativo ne ON ne.id_nivel = g.id_nivel
            WHERE i.id_inscripcion = ?
            FOR UPDATE`,
@@ -152,8 +152,9 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
       FROM detalle_pago_mensualidad d
       INNER JOIN alumnos a ON a.id_alumno = d.id_alumno
       INNER JOIN inscripciones i ON i.id_inscripcion = d.id_inscripcion
-      INNER JOIN secciones s ON s.id_seccion = i.id_seccion
-      INNER JOIN grados g ON g.id_grado = s.id_grado
+      INNER JOIN grado_seccion gs ON gs.id_grado_seccion = i.id_grado_seccion
+      INNER JOIN secciones s ON s.id_seccion = gs.id_seccion
+      INNER JOIN grados g ON g.id_grado = gs.id_grado
       WHERE d.id_pago_mensualidad = ?
       ORDER BY d.anio, d.mes, a.nombre, a.apellido`;
     const [detalle]: any = await connector.query(queryDetalle, [id]);
@@ -203,17 +204,17 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
     mes: number,
     anio: number,
     idGrado: number | null,
-    idSeccion: number | null,
+    idGradoSeccion: number | null,
   ): Promise<ControlMensualidadFila[]> {
-    const condiciones = ['i.id_ciclo = ?', 'i.estado = 1'];
+    const condiciones = ['gs.id_ciclo = ?', 'i.estado = 1'];
     const parametros: any[] = [idCiclo];
     if (idGrado) {
       condiciones.push('g.id_grado = ?');
       parametros.push(idGrado);
     }
-    if (idSeccion) {
-      condiciones.push('s.id_seccion = ?');
-      parametros.push(idSeccion);
+    if (idGradoSeccion) {
+      condiciones.push('i.id_grado_seccion = ?');
+      parametros.push(idGradoSeccion);
     }
 
     const query = `SELECT i.id_inscripcion, i.id_alumno,
@@ -229,8 +230,9 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
        WHERE d2.id_inscripcion = i.id_inscripcion AND p2.id_ciclo = ? AND p2.estado = 1) AS meses_pagados
       FROM inscripciones i
       INNER JOIN alumnos a ON a.id_alumno = i.id_alumno
-      INNER JOIN secciones s ON s.id_seccion = i.id_seccion
-      INNER JOIN grados g ON g.id_grado = s.id_grado
+      INNER JOIN grado_seccion gs ON gs.id_grado_seccion = i.id_grado_seccion
+      INNER JOIN grados g ON g.id_grado = gs.id_grado
+      INNER JOIN secciones s ON s.id_seccion = gs.id_seccion
       LEFT JOIN detalle_pago_mensualidad dm ON dm.id_inscripcion = i.id_inscripcion AND dm.mes = ? AND dm.anio = ?
       LEFT JOIN pagos_mensualidades pm ON pm.id_pago_mensualidad = dm.id_pago_mensualidad AND pm.estado = 1
       WHERE ${condiciones.join(' AND ')}
@@ -261,8 +263,9 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
       FROM detalle_pago_mensualidad d
       INNER JOIN alumnos a ON a.id_alumno = d.id_alumno
       INNER JOIN inscripciones i ON i.id_inscripcion = d.id_inscripcion
-      INNER JOIN secciones s ON s.id_seccion = i.id_seccion
-      INNER JOIN grados g ON g.id_grado = s.id_grado
+      INNER JOIN grado_seccion gs ON gs.id_grado_seccion = i.id_grado_seccion
+      INNER JOIN secciones s ON s.id_seccion = gs.id_seccion
+      INNER JOIN grados g ON g.id_grado = gs.id_grado
       WHERE d.id_pago_mensualidad IN (?)`;
     const [detalle]: any = await connector.query(queryDetalle, [idsPago]);
 

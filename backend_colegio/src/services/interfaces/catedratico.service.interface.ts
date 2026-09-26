@@ -10,8 +10,7 @@ export interface CatedraticoServiceInterface {
   obtenerAsignacionesDelCatedratico(idEmpleado: number): Promise<AsignacionDocente[]>;
   asignarGradoCompletoACatedratico(
     idEmpleado: number,
-    idGrado: number,
-    idSeccion: number,
+    idGradoSeccion: number,
   ): Promise<ResultadoAsignacionMasiva>;
   asignarMateriaATodosLosGradosACatedratico(
     idEmpleado: number,

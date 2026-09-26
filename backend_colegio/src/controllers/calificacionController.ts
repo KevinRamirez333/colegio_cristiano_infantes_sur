@@ -80,9 +80,9 @@ export class CalificacionController {
   public async obtenerAlumnosDeGrado(req: any, res: any) {
     try {
       const idGrado = parseInt(req.params.idGrado);
-      const idSeccion = req.query.idSeccion ? parseInt(req.query.idSeccion) : null;
+      const idGradoSeccion = req.query.idGradoSeccion ? parseInt(req.query.idGradoSeccion) : null;
       const usuarioActual = { id_empleado: req.usuario.id_empleado, rol: req.usuario.rol };
-      const alumnos = await this.calificacionService.obtenerAlumnosDeGrado(idGrado, usuarioActual, idSeccion);
+      const alumnos = await this.calificacionService.obtenerAlumnosDeGrado(idGrado, usuarioActual, idGradoSeccion);
       res.status(200).send(alumnos);
     } catch (error) {
       const err = error as Error;
@@ -129,12 +129,10 @@ export class CalificacionController {
   @before(requierePermiso('calificaciones', 'reporte-grado'))
   public async obtenerBimestresDisponiblesReporte(req: any, res: any) {
     try {
-      const idGrado = parseInt(req.query.idGrado);
-      const idSeccion = parseInt(req.query.idSeccion);
+      const idGradoSeccion = parseInt(req.query.idGradoSeccion);
       const usuarioActual = { id_empleado: req.usuario.id_empleado, rol: req.usuario.rol };
       const bimestres = await this.calificacionService.obtenerBimestresDisponiblesDeGrado(
-        idGrado,
-        idSeccion,
+        idGradoSeccion,
         usuarioActual,
       );
       res.status(200).send(bimestres);
@@ -149,14 +147,12 @@ export class CalificacionController {
   @before(requierePermiso('calificaciones', 'reporte-grado'))
   public async generarReporteGrado(req: any, res: any) {
     try {
-      const idGrado = parseInt(req.query.idGrado);
-      const idSeccion = parseInt(req.query.idSeccion);
+      const idGradoSeccion = parseInt(req.query.idGradoSeccion);
       const bimestre = req.query.bimestre ? Number(req.query.bimestre) : null;
       const { fechaGeneracion } = req.query;
       const usuarioActual = { id_empleado: req.usuario.id_empleado, rol: req.usuario.rol };
       const { doc, nombreArchivo } = await this.calificacionesGradoReporte.generarReporte(
-        idGrado,
-        idSeccion,
+        idGradoSeccion,
         bimestre,
         usuarioActual,
         String(fechaGeneracion),

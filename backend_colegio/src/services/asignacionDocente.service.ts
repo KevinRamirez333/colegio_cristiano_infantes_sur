@@ -3,6 +3,7 @@ import { AsignacionDocenteRepository } from './repositories/asignacionDocente.re
 import { CatedraticoRepository } from './repositories/catedratico.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { GradoRepository } from './repositories/grado.repository';
+import { GradoSeccionRepository } from './repositories/gradoSeccion.repository';
 import { AsignacionDocente } from './repositories/domain/asignacionDocente';
 
 export class AsignacionDocenteService implements AsignacionDocenteServiceInterface {
@@ -11,6 +12,7 @@ export class AsignacionDocenteService implements AsignacionDocenteServiceInterfa
     private catedraticoRepository: CatedraticoRepository,
     private cicloEscolarRepository: CicloEscolarRepository,
     private gradoRepository: GradoRepository,
+    private gradoSeccionRepository: GradoSeccionRepository,
   ) {}
 
   private async obtenerCicloActivo() {
@@ -39,18 +41,11 @@ export class AsignacionDocenteService implements AsignacionDocenteServiceInterfa
 
   private async verificarClaseLibre(
     idMateria: number,
-    idGrado: number,
-    idSeccion: number,
-    idCiclo: number,
+    idGradoSeccion: number,
     idEmpleado: number,
     idAsignacionExcluir?: number,
   ): Promise<void> {
-    const activa = await this.asignacionDocenteRepository.obtenerAsignacionActivaDeClase(
-      idMateria,
-      idGrado,
-      idSeccion,
-      idCiclo,
-    );
+    const activa = await this.asignacionDocenteRepository.obtenerAsignacionActivaDeClase(idMateria, idGradoSeccion);
     if (activa && activa.id_asignacion !== idAsignacionExcluir && activa.id_empleado !== idEmpleado) {
       throw new Error(
         `Ya hay un catedrático asignado a esta materia en este grado y sección: "${activa.catedratico}". Desactívalo primero si quieres reasignarla.`,
@@ -58,29 +53,27 @@ export class AsignacionDocenteService implements AsignacionDocenteServiceInterfa
     }
   }
 
+  private async obtenerGradoSeccionValidado(idGradoSeccion: number) {
+    const gradoSeccion = await this.gradoSeccionRepository.obtenerPorId(idGradoSeccion);
+    if (!gradoSeccion) {
+      throw new Error('La sección elegida no existe');
+    }
+    return gradoSeccion;
+  }
+
   async crearAsignacion(asignacion: AsignacionDocente): Promise<number> {
-    if (
-      !asignacion.id_empleado ||
-      !asignacion.id_materia ||
-      !asignacion.id_grado ||
-      !asignacion.id_seccion
-    ) {
+    if (!asignacion.id_empleado || !asignacion.id_materia || !asignacion.id_grado_seccion) {
       throw new Error('Faltan datos para crear la asignación');
     }
     await this.verificarCatedraticoActivo(asignacion.id_empleado);
-    await this.verificarMateriaPerteneceAGrado(asignacion.id_materia, asignacion.id_grado);
+    const gradoSeccion = await this.obtenerGradoSeccionValidado(asignacion.id_grado_seccion);
+    await this.verificarMateriaPerteneceAGrado(asignacion.id_materia, gradoSeccion.id_grado);
     const cicloActivo = await this.obtenerCicloActivo();
-    await this.verificarClaseLibre(
-      asignacion.id_materia,
-      asignacion.id_grado,
-      asignacion.id_seccion,
-      cicloActivo.id_ciclo as number,
-      asignacion.id_empleado,
-    );
-    return await this.asignacionDocenteRepository.crearAsignacion({
-      ...asignacion,
-      id_ciclo: cicloActivo.id_ciclo as number,
-    });
+    if (gradoSeccion.id_ciclo !== cicloActivo.id_ciclo) {
+      throw new Error('La sección elegida no pertenece al ciclo activo');
+    }
+    await this.verificarClaseLibre(asignacion.id_materia, asignacion.id_grado_seccion, asignacion.id_empleado);
+    return await this.asignacionDocenteRepository.crearAsignacion(asignacion);
   }
 
   async obtenerAsignaciones(): Promise<AsignacionDocente[]> {
@@ -103,13 +96,7 @@ export class AsignacionDocenteService implements AsignacionDocenteServiceInterfa
   }
 
   async editarAsignacion(id: number, asignacion: AsignacionDocente): Promise<void> {
-    if (
-      !id ||
-      !asignacion.id_empleado ||
-      !asignacion.id_materia ||
-      !asignacion.id_grado ||
-      !asignacion.id_seccion
-    ) {
+    if (!id || !asignacion.id_empleado || !asignacion.id_materia || !asignacion.id_grado_seccion) {
       throw new Error('Faltan datos para editar la asignación');
     }
     const asignacionExistente = await this.asignacionDocenteRepository.obtenerAsignacionPorId(id);
@@ -117,15 +104,12 @@ export class AsignacionDocenteService implements AsignacionDocenteServiceInterfa
       throw new Error('Asignación no encontrada');
     }
     await this.verificarCatedraticoActivo(asignacion.id_empleado);
-    await this.verificarMateriaPerteneceAGrado(asignacion.id_materia, asignacion.id_grado);
-    await this.verificarClaseLibre(
-      asignacion.id_materia,
-      asignacion.id_grado,
-      asignacion.id_seccion,
-      asignacionExistente.id_ciclo as number,
-      asignacion.id_empleado,
-      id,
-    );
+    const gradoSeccion = await this.obtenerGradoSeccionValidado(asignacion.id_grado_seccion);
+    await this.verificarMateriaPerteneceAGrado(asignacion.id_materia, gradoSeccion.id_grado);
+    if (gradoSeccion.id_ciclo !== asignacionExistente.id_ciclo) {
+      throw new Error('La sección elegida debe pertenecer al mismo ciclo de la asignación');
+    }
+    await this.verificarClaseLibre(asignacion.id_materia, asignacion.id_grado_seccion, asignacion.id_empleado, id);
     await this.asignacionDocenteRepository.actualizarAsignacion(id, asignacion);
   }
 
@@ -139,9 +123,7 @@ export class AsignacionDocenteService implements AsignacionDocenteServiceInterfa
     }
     await this.verificarClaseLibre(
       asignacionExistente.id_materia,
-      asignacionExistente.id_grado,
-      asignacionExistente.id_seccion,
-      asignacionExistente.id_ciclo as number,
+      asignacionExistente.id_grado_seccion,
       asignacionExistente.id_empleado,
       id,
     );

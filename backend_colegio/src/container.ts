@@ -60,6 +60,8 @@ import { GradoRepositoryMySQL } from './services/repositories/implements/mysql/g
 import { GradoService } from './services/grado.service';
 import { SeccionRepositoryMySQL } from './services/repositories/implements/mysql/seccion.repository.mysql';
 import { SeccionService } from './services/seccion.service';
+import { GradoSeccionRepositoryMySQL } from './services/repositories/implements/mysql/gradoSeccion.repository.mysql';
+import { GradoSeccionService } from './services/gradoSeccion.service';
 import { AsignacionDocenteRepositoryMySQL } from './services/repositories/implements/mysql/asignacionDocente.repository.mysql';
 import { AsignacionDocenteService } from './services/asignacionDocente.service';
 import { HorarioRepositoryMySQL } from './services/repositories/implements/mysql/horario.repository.mysql';
@@ -132,6 +134,7 @@ export default (app: express.Application) => {
     nivelEducativoRepository: asClass(NivelEducativoRepositoryMySQL).scoped(),
     gradoRepository: asClass(GradoRepositoryMySQL).scoped(),
     seccionRepository: asClass(SeccionRepositoryMySQL).scoped(),
+    gradoSeccionRepository: asClass(GradoSeccionRepositoryMySQL).scoped(),
     asignacionDocenteRepository: asClass(AsignacionDocenteRepositoryMySQL).scoped(),
     horarioRepository: asClass(HorarioRepositoryMySQL).scoped(),
     paqueteRepository: asClass(PaqueteRepositoryMySQL).scoped(),
@@ -184,6 +187,7 @@ export default (app: express.Application) => {
     nivelEducativoService: asClass(NivelEducativoService).scoped(),
     gradoService: asClass(GradoService).scoped(),
     seccionService: asClass(SeccionService).scoped(),
+    gradoSeccionService: asClass(GradoSeccionService).scoped(),
     asignacionDocenteService: asClass(AsignacionDocenteService).scoped(),
     horarioService: asClass(HorarioService).scoped(),
     horariosReporte: asClass(HorariosReporte).scoped(),

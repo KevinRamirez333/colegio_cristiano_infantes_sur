@@ -49,9 +49,10 @@ export interface GradoOpcionReporte {
   nivel: string;
 }
 
-/** Catálogo de secciones activas (GET /secciones). */
+/** Catálogo de secciones vinculadas a cada grado en el ciclo activo (GET
+ *  /asignacion-secciones?id_ciclo=X, remapeando su campo `seccion` a `nombre`). */
 export interface SeccionCatalogoReporte {
-  id_seccion: number;
+  id_grado_seccion: number;
   id_grado: number;
   nombre: string;
   estado: 'activo' | 'inactivo';
@@ -66,11 +67,11 @@ export interface DocenteOpcionReporte {
 }
 
 /** Filtros que arma el modal de reporte para GET /horarios/reportes/horario.
- *  tipo 'grado': idGrado requerido, idSeccion null = todas las secciones del grado.
+ *  tipo 'grado': idGrado requerido, idGradoSeccion null = todas las secciones del grado.
  *  tipo 'docente': idDocente requerido. */
 export interface FiltrosReporteHorario {
   tipo: 'grado' | 'docente';
   idGrado: number | null;
-  idSeccion: number | null;
+  idGradoSeccion: number | null;
   idDocente: number | null;
 }

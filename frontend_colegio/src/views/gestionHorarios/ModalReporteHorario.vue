@@ -77,14 +77,14 @@ function guardar() {
   if (errorValidacion.value) return;
 
   if (tipoElegido.value === 'docente') {
-    emit('generar', { tipo: 'docente', idGrado: null, idSeccion: null, idDocente: idDocenteElegido.value });
+    emit('generar', { tipo: 'docente', idGrado: null, idGradoSeccion: null, idDocente: idDocenteElegido.value });
     return;
   }
 
   emit('generar', {
     tipo: 'grado',
     idGrado: idGradoElegido.value,
-    idSeccion: incluirTodasSecciones.value ? null : idSeccionElegida.value,
+    idGradoSeccion: incluirTodasSecciones.value ? null : idSeccionElegida.value,
     idDocente: null,
   });
 }
@@ -161,7 +161,7 @@ defineExpose({ cerrar });
         <label class="etiqueta-campo form-label">Sección <span class="text-danger">*</span></label>
         <select v-model.number="idSeccionElegida" class="form-select" :disabled="!idGradoElegido">
           <option :value="null" disabled>Selecciona una sección…</option>
-          <option v-for="seccion in seccionesDelGrado" :key="seccion.id_seccion" :value="seccion.id_seccion">
+          <option v-for="seccion in seccionesDelGrado" :key="seccion.id_grado_seccion" :value="seccion.id_grado_seccion">
             {{ seccion.nombre }}
           </option>
         </select>
