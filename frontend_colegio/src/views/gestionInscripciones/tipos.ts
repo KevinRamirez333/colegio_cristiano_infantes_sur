@@ -38,8 +38,10 @@ export interface SeccionParaInscripcion {
 
 /** Grado pagado en el pago de inscripción activo de un alumno para el ciclo activo (viene
  *  de GET /inscripciones/validar-pago/:idAlumno). null si no tiene ningún pago registrado:
- *  en ese caso no se le puede crear una inscripción (el backend también lo rechaza). */
-export type GradoPagado = { id_grado: number; grado: string } | null;
+ *  en ese caso no se le puede crear una inscripción (el backend también lo rechaza). `nivel`
+ *  es necesario para distinguir grados homónimos entre niveles (ej. "primero" primaria vs.
+ *  "primero" básico), igual que en GradoDisponible (ver utils/ordenGrados.ts). */
+export type GradoPagado = { id_grado: number; grado: string; nivel: string } | null;
 
 /** Datos que emite el modal de creación (CrearInscripcion.vue). fecha_inscripcion se
  *  calcula en el navegador con la fecha local del usuario (ver utils/fechaLocal.ts),

@@ -54,7 +54,9 @@ export class InscripcionService implements InscripcionServiceInterface {
     return await this.inscripcionRepository.obtenerInscripcionesPorCiclo(cicloActivo.id_ciclo as number);
   }
 
-  async obtenerGradoPagadoDeAlumno(idAlumno: string): Promise<{ id_grado: number; grado: string } | null> {
+  async obtenerGradoPagadoDeAlumno(
+    idAlumno: string,
+  ): Promise<{ id_grado: number; grado: string; nivel: string } | null> {
     if (!idAlumno) {
       throw new Error('El alumno es requerido');
     }

@@ -6,7 +6,7 @@ import type { AlumnoParaInscripcion, DatosNuevaInscripcion, GradoPagado, Seccion
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
 import { fechaLocalHoy } from '@/utils/fechaLocal';
-import { capitalizarTexto } from '@/utils/capitalizarTexto';
+import { etiquetaGrado } from '@/utils/ordenGrados';
 
 const props = withDefaults(
   defineProps<{
@@ -164,7 +164,7 @@ defineExpose({ cerrar });
           cargandoGradoPagado
             ? 'Verificando pago…'
             : gradoPagado
-              ? capitalizarTexto(gradoPagado.grado)
+              ? etiquetaGrado(gradoPagado)
               : 'Selecciona un alumno'
         "
       />
@@ -184,7 +184,7 @@ defineExpose({ cerrar });
           :value="seccion.id_grado_seccion"
           :disabled="cupoDisponible(seccion) <= 0"
         >
-          {{ seccion.nombre }} (Cupo: {{ Math.max(cupoDisponible(seccion), 0) }}/{{ seccion.capacidad }})
+          {{ seccion.nombre }} (Cupo: {{ seccion.inscritos }}/{{ seccion.capacidad }})
         </option>
       </select>
       <div v-if="gradoPagado && seccionesDelGradoPagado.length === 0" class="form-text">

@@ -10,7 +10,12 @@ export interface PagoInscripcionRepository {
   existePagoActivoParaAlumnoYCiclo(idAlumno: string, idCiclo: number): Promise<boolean>;
   // Grado pagado en el pago de inscripción activo del alumno para ese ciclo (null si no
   // tiene ninguno). Usado por Inscripciones para restringir a qué grado puede asignarse.
-  obtenerGradoPagado(idAlumno: string, idCiclo: number): Promise<{ id_grado: number; grado: string } | null>;
+  // `nivel` viene del JOIN a nivel_educativo: dos grados pueden compartir nombre entre
+  // niveles (ej. "primero" de primaria vs. "primero" de básico), hace falta para distinguirlos.
+  obtenerGradoPagado(
+    idAlumno: string,
+    idCiclo: number,
+  ): Promise<{ id_grado: number; grado: string; nivel: string } | null>;
   obtenerPagosParaReporte(
     fechaInicio: string,
     fechaFin: string,

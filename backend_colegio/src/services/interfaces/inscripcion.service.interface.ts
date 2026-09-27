@@ -7,7 +7,7 @@ export interface InscripcionServiceInterface {
   obtenerInscripciones(): Promise<Inscripcion[]>;
   // Grado pagado en el pago de inscripción activo del alumno para el ciclo activo (null
   // si no tiene ninguno registrado). Insumo del formulario de creación en el frontend.
-  obtenerGradoPagadoDeAlumno(idAlumno: string): Promise<{ id_grado: number; grado: string } | null>;
+  obtenerGradoPagadoDeAlumno(idAlumno: string): Promise<{ id_grado: number; grado: string; nivel: string } | null>;
   cambiarSeccion(
     id: number,
     idGradoSeccion: number,
