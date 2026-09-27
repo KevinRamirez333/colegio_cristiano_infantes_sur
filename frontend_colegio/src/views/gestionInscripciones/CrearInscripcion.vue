@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
-import type { AlumnoParaInscripcion, DatosNuevaInscripcion, SeccionParaInscripcion } from './tipos';
+import api from '@/services/api';
+import type { AlumnoParaInscripcion, DatosNuevaInscripcion, GradoPagado, SeccionParaInscripcion } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
 import { fechaLocalHoy } from '@/utils/fechaLocal';
+import { capitalizarTexto } from '@/utils/capitalizarTexto';
 
 const props = withDefaults(
   defineProps<{
@@ -44,25 +46,53 @@ const {
   textoAlumno,
 );
 
-function textoSeccion(seccion: SeccionParaInscripcion) {
-  return `${seccion.grado} — ${seccion.nombre}`;
-}
+// El grado ya no se elige a mano: lo define el pago de inscripción del alumno (ver
+// GET /inscripciones/validar-pago/:idAlumno). Al cambiar de alumno se resuelve de nuevo
+// y se limpia la sección elegida, porque pertenecía al grado del alumno anterior.
+const idSeccionElegido = ref<number | null>(null);
+const gradoPagado = ref<GradoPagado>(null);
+const cargandoGradoPagado = ref(false);
+const errorGradoPagado = ref<string | null>(null);
 
-const {
-  textoBuscado: textoSeccionBuscado,
-  idElegido: idSeccionElegido,
-  opcionesFiltradas: seccionesFiltradas,
-  limpiar: limpiarBusquedaSeccion,
-} = crearBuscadorListado(
-  computed(() => props.seccionesDisponibles),
-  (s) => s.id_grado_seccion,
-  textoSeccion,
-);
+watch(idAlumnoElegido, async (idAlumno) => {
+  gradoPagado.value = null;
+  errorGradoPagado.value = null;
+  idSeccionElegido.value = null;
+  if (!idAlumno) return;
+
+  cargandoGradoPagado.value = true;
+  try {
+    const response = await api.get(`/inscripciones/validar-pago/${idAlumno}`);
+    gradoPagado.value = response.data;
+    if (!gradoPagado.value) {
+      errorGradoPagado.value = 'Este alumno no tiene un pago de inscripción registrado para este ciclo.';
+    }
+  } catch (err: any) {
+    gradoPagado.value = null;
+    errorGradoPagado.value = err.response?.data?.message ?? 'No se pudo verificar el pago de inscripción de este alumno.';
+  } finally {
+    cargandoGradoPagado.value = false;
+  }
+});
+
+// Solo las secciones del grado que el alumno pagó, con su cupo disponible (capacidad
+// - inscritos) para poder deshabilitar en el <select> las que ya están llenas.
+const seccionesDelGradoPagado = computed(() => {
+  if (!gradoPagado.value) return [];
+  const idGrado = gradoPagado.value.id_grado;
+  return props.seccionesDisponibles.filter((s) => s.id_grado === idGrado);
+});
+
+function cupoDisponible(seccion: SeccionParaInscripcion): number {
+  return seccion.capacidad - seccion.inscritos;
+}
 
 function limpiarFormulario() {
   form.fechaInscripcion = fechaLocalHoy();
   limpiarBusquedaAlumno();
-  limpiarBusquedaSeccion();
+  idSeccionElegido.value = null;
+  gradoPagado.value = null;
+  errorGradoPagado.value = null;
 }
 
 function guardar() {
@@ -125,20 +155,40 @@ defineExpose({ cerrar });
     </div>
 
     <div class="mb-3">
-      <label class="etiqueta-campo form-label">Grado y Sección <span class="text-danger">*</span></label>
+      <label class="etiqueta-campo form-label">Grado</label>
       <input
-        v-model="textoSeccionBuscado"
-        list="listaSeccionesInscripcion"
         type="text"
         class="form-control"
-        placeholder="Escribe para buscar un grado y sección…"
-        autocomplete="off"
+        disabled
+        :value="
+          cargandoGradoPagado
+            ? 'Verificando pago…'
+            : gradoPagado
+              ? capitalizarTexto(gradoPagado.grado)
+              : 'Selecciona un alumno'
+        "
       />
-      <datalist id="listaSeccionesInscripcion">
-        <option v-for="seccion in seccionesFiltradas" :key="seccion.id_grado_seccion" :value="textoSeccion(seccion)" />
-      </datalist>
-      <div v-if="seccionesDisponibles.length === 0" class="form-text">
-        No hay secciones activas. Ve a Gestión de Grados para crear una.
+      <div v-if="!cargandoGradoPagado && errorGradoPagado" class="form-text text-danger">
+        {{ errorGradoPagado }}
+      </div>
+      <div v-else class="form-text">Lo define el grado que el alumno pagó en su inscripción.</div>
+    </div>
+
+    <div class="mb-3">
+      <label class="etiqueta-campo form-label">Sección <span class="text-danger">*</span></label>
+      <select v-model.number="idSeccionElegido" class="form-select" :disabled="!gradoPagado">
+        <option :value="null" disabled>Selecciona una sección…</option>
+        <option
+          v-for="seccion in seccionesDelGradoPagado"
+          :key="seccion.id_grado_seccion"
+          :value="seccion.id_grado_seccion"
+          :disabled="cupoDisponible(seccion) <= 0"
+        >
+          {{ seccion.nombre }} (Cupo: {{ Math.max(cupoDisponible(seccion), 0) }}/{{ seccion.capacidad }})
+        </option>
+      </select>
+      <div v-if="gradoPagado && seccionesDelGradoPagado.length === 0" class="form-text">
+        No hay secciones activas para este grado. Ve a Gestión de Grados para crear una.
       </div>
     </div>
 

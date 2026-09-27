@@ -6,6 +6,7 @@ import CampoAutocompletado from '@/components/camposInformacion/CampoAutocomplet
 import { crearBuscadorListado } from '@/utils/buscadorListado';
 import { cerrarModal } from '@/utils/modal';
 import { fechaLocalHoy } from '@/utils/fechaLocal';
+import { etiquetaGrado, ordenarGrados } from '@/utils/ordenGrados';
 import type {
   AlumnoDeEncargado,
   AlumnoOpcion,
@@ -251,6 +252,11 @@ function precioInactivo(idGrado: number): boolean {
   return preciosEstimados.value.find((p) => p.id_grado === idGrado)?.estado === 'inactivo';
 }
 
+// Mismo orden que el resto del sistema: de mayor a menor nivel académico y, dentro de
+// Básico/Primaria, de grado más alto a más bajo (ver utils/ordenGrados.ts). GradoCatalogo
+// expone `nombre`, no `grado`: se remapea para poder usar ordenarGrados()/etiquetaGrado().
+const gradosOrdenados = computed(() => ordenarGrados(props.grados.map((g) => ({ ...g, grado: g.nombre }))));
+
 // Un alumno ya agregado a otra línea no puede volver a ofrecerse: no hay
 // cantidad que fusionar, así que la única forma de evitar el duplicado es
 // no dejarlo seleccionar de nuevo.
@@ -483,12 +489,12 @@ defineExpose({ cerrar });
                 <select v-model.number="linea.id_grado" class="form-select form-select-sm">
                   <option :value="null" disabled>Selecciona…</option>
                   <option
-                    v-for="grado in grados"
+                    v-for="grado in gradosOrdenados"
                     :key="grado.id_grado"
                     :value="grado.id_grado"
                     :disabled="precioInactivo(grado.id_grado)"
                   >
-                    {{ grado.nombre }}{{ precioInactivo(grado.id_grado) ? ' (precio inactivo)' : '' }}
+                    {{ etiquetaGrado(grado) }}{{ precioInactivo(grado.id_grado) ? ' (precio inactivo)' : '' }}
                   </option>
                 </select>
               </td>

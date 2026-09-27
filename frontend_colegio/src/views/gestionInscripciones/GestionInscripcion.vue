@@ -85,8 +85,11 @@ async function cargarSeccionesDisponibles() {
     const response = await api.get('/asignacion-secciones', { params: { id_ciclo: idCiclo } });
     secciones.value = response.data.map((gs: any) => ({
       id_grado_seccion: gs.id_grado_seccion,
+      id_grado: gs.id_grado,
       grado: gs.grado,
       nombre: gs.seccion,
+      capacidad: gs.capacidad,
+      inscritos: gs.inscritos,
       estado: gs.estado,
     }));
   } catch (err) {

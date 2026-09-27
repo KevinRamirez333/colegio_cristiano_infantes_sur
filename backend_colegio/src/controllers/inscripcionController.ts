@@ -20,6 +20,20 @@ export class InscripcionController {
       res.status(400).send({ message: err.message });
     }
   }
+  // Ruta literal antes de "/:id" para que Express no la confunda con un id (mismo
+  // criterio que /reportes/periodo en PlanillaController). Solamente se pasa el idAlumno y el ciclo se busca en el service
+  @route('/validar-pago/:idAlumno')
+  @GET()
+  @before(requierePermiso('inscripciones', 'crear'))
+  public async obtenerGradoPagado(req: any, res: any) {
+    try {
+      const gradoPagado = await this.inscripcionService.obtenerGradoPagadoDeAlumno(req.params.idAlumno);
+      res.status(200).send(gradoPagado);
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
   @POST()
   @before(requierePermiso('inscripciones', 'crear'))
   public async crearInscripcion(req: any, res: any) {

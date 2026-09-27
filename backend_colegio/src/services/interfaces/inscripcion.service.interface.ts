@@ -5,6 +5,9 @@ import { DatosReporteAlumnosInscritos } from './reportes/reportesAcademicos/repo
 export interface InscripcionServiceInterface {
   crearInscripcion(idAlumno: string, idGradoSeccion: number, fechaInscripcion: string): Promise<number>;
   obtenerInscripciones(): Promise<Inscripcion[]>;
+  // Grado pagado en el pago de inscripción activo del alumno para el ciclo activo (null
+  // si no tiene ninguno registrado). Insumo del formulario de creación en el frontend.
+  obtenerGradoPagadoDeAlumno(idAlumno: string): Promise<{ id_grado: number; grado: string } | null>;
   cambiarSeccion(
     id: number,
     idGradoSeccion: number,

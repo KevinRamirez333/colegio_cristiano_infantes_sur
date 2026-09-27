@@ -54,6 +54,14 @@ export class InscripcionService implements InscripcionServiceInterface {
     return await this.inscripcionRepository.obtenerInscripcionesPorCiclo(cicloActivo.id_ciclo as number);
   }
 
+  async obtenerGradoPagadoDeAlumno(idAlumno: string): Promise<{ id_grado: number; grado: string } | null> {
+    if (!idAlumno) {
+      throw new Error('El alumno es requerido');
+    }
+    const cicloActivo = await this.obtenerCicloActivo();
+    return await this.pagoInscripcionRepository.obtenerGradoPagado(idAlumno, cicloActivo.id_ciclo as number);
+  }
+
   async crearInscripcion(idAlumno: string, idGradoSeccion: number, fechaInscripcion: string): Promise<number> {
     if (!idAlumno || !idGradoSeccion || !fechaInscripcion) {
       throw new Error('Faltan datos para crear la inscripción');
@@ -68,17 +76,22 @@ export class InscripcionService implements InscripcionServiceInterface {
       throw new Error('El alumno está inactivo, actívalo primero');
     }
 
-    const tienePago = await this.pagoInscripcionRepository.existePagoActivoParaAlumnoYCiclo(
+    const gradoPagado = await this.pagoInscripcionRepository.obtenerGradoPagado(
       idAlumno,
       cicloActivo.id_ciclo as number,
     );
-    if (!tienePago) {
+    if (!gradoPagado) {
       throw new Error('Este alumno no tiene un pago de inscripción registrado para este ciclo. Registra el pago antes de inscribirlo.');
     }
 
     const gradoSeccion = await this.validarGradoSeccionActiva(idGradoSeccion);
     if (gradoSeccion.id_ciclo !== cicloActivo.id_ciclo) {
       throw new Error('La sección elegida no pertenece al ciclo activo');
+    }
+    if (gradoSeccion.id_grado !== gradoPagado.id_grado) {
+      throw new Error(
+        `Este alumno pagó inscripción para ${gradoPagado.grado}; debe inscribirse en una sección de ese grado.`,
+      );
     }
 
     const inscripcionActiva = await this.inscripcionRepository.obtenerInscripcionActivaDeAlumnoEnCiclo(

@@ -10,4 +10,7 @@ export interface GradoSeccion {
   id_ciclo: number;
   capacidad: number;
   estado?: 'activo' | 'inactivo';
+  // Inscripciones activas actuales en esta sección (ver SELECT_GRADO_SECCION);
+  // capacidad - inscritos = cupo disponible.
+  inscritos?: number;
 }

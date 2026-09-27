@@ -2,13 +2,22 @@ import { GradoSeccionRepository } from '../../gradoSeccion.repository';
 import { GradoSeccion } from '../../domain/gradoSeccion';
 import connector from '../../../../common/persistence/persistence.mysql';
 
+// inscritos: cantidad de inscripciones activas de esta sección (LEFT JOIN porque una
+// sección recién creada no tiene ninguna todavía). capacidad - inscritos = cupo disponible.
 const SELECT_GRADO_SECCION = `SELECT
   gs.id_grado_seccion, gs.id_grado, g.nombre AS grado,
   gs.id_seccion, s.nombre AS seccion, gs.id_ciclo, gs.capacidad,
-  CASE WHEN gs.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
+  CASE WHEN gs.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
+  COALESCE(insc.total, 0) AS inscritos
   FROM grado_seccion gs
   INNER JOIN grados g ON gs.id_grado = g.id_grado
-  INNER JOIN secciones s ON gs.id_seccion = s.id_seccion`;
+  INNER JOIN secciones s ON gs.id_seccion = s.id_seccion
+  LEFT JOIN (
+    SELECT id_grado_seccion, COUNT(*) AS total
+    FROM inscripciones
+    WHERE estado = 1
+    GROUP BY id_grado_seccion
+  ) insc ON insc.id_grado_seccion = gs.id_grado_seccion`;
 
 export class GradoSeccionRepositoryMySQL implements GradoSeccionRepository {
   async crear(gradoSeccion: GradoSeccion): Promise<number> {

@@ -8,6 +8,9 @@ export interface PagoInscripcionRepository {
   obtenerPagoConDetalle(id: number): Promise<PagoInscripcionConDetalle | null>;
   anularPago(id: number): Promise<void>;
   existePagoActivoParaAlumnoYCiclo(idAlumno: string, idCiclo: number): Promise<boolean>;
+  // Grado pagado en el pago de inscripción activo del alumno para ese ciclo (null si no
+  // tiene ninguno). Usado por Inscripciones para restringir a qué grado puede asignarse.
+  obtenerGradoPagado(idAlumno: string, idCiclo: number): Promise<{ id_grado: number; grado: string } | null>;
   obtenerPagosParaReporte(
     fechaInicio: string,
     fechaFin: string,

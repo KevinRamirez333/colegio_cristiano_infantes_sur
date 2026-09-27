@@ -24,13 +24,22 @@ export interface AlumnoParaInscripcion {
 /** Catálogo de combinaciones grado+sección del ciclo activo para los buscadores (viene
  *  de GET /asignacion-secciones?id_ciclo=X, remapeando su campo `seccion` a `nombre` al
  *  cargarlo). Reemplaza al viejo catálogo de `secciones` planas: ahora una sección solo
- *  existe "para un grado" a través de esta vinculación. */
+ *  existe "para un grado" a través de esta vinculación. id_grado/capacidad/inscritos se
+ *  usan para filtrar por el grado pagado y mostrar el cupo disponible en CrearInscripcion.vue. */
 export interface SeccionParaInscripcion {
   id_grado_seccion: number;
+  id_grado: number;
   grado: string;
   nombre: string;
+  capacidad: number;
+  inscritos: number;
   estado: 'activo' | 'inactivo';
 }
+
+/** Grado pagado en el pago de inscripción activo de un alumno para el ciclo activo (viene
+ *  de GET /inscripciones/validar-pago/:idAlumno). null si no tiene ningún pago registrado:
+ *  en ese caso no se le puede crear una inscripción (el backend también lo rechaza). */
+export type GradoPagado = { id_grado: number; grado: string } | null;
 
 /** Datos que emite el modal de creación (CrearInscripcion.vue). fecha_inscripcion se
  *  calcula en el navegador con la fecha local del usuario (ver utils/fechaLocal.ts),
