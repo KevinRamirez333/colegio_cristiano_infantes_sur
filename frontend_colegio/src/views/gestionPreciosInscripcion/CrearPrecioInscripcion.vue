@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, reactive } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import { cerrarModal } from '@/utils/modal';
+import { capitalizarTexto } from '@/utils/capitalizarTexto';
 import { etiquetaGrado, ordenarGrados } from '@/utils/ordenGrados';
 import type { DatosNuevoPrecioInscripcion, GradoConNivel, NivelOpcion, PrecioInscripcionPorGrado } from './tipos';
 
@@ -142,7 +143,7 @@ defineExpose({ cerrar });
       <select v-model.number="form.idNivel" class="form-select">
         <option :value="null" disabled>Selecciona…</option>
         <option v-for="nivel in niveles" :key="nivel.id_nivel" :value="nivel.id_nivel">
-          {{ nivel.nombre }}
+          {{ capitalizarTexto(nivel.nombre) }}
         </option>
       </select>
       <div class="form-text">
