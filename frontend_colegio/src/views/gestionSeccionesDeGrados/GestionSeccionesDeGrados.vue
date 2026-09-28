@@ -23,19 +23,18 @@ const MODULO = 'Asignacion-Secciones';
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
-// El ciclo se preselecciona con el ciclo activo (solo puede haber uno), pero
-// sigue siendo cambiable para vincular secciones de un ciclo futuro antes de
-// que esté activo (mismo criterio que Precios de Inscripción).
-const ciclos = ref<CicloOpcion[]>([]);
-const idCicloElegido = ref<number | null>(null);
+// Solo puede haber un ciclo activo a la vez, y las secciones siempre se vinculan
+// a ese ciclo: no tiene caso ofrecerlo como selector, se muestra fijo (mismo
+// criterio que Precios de Inscripción, ver feedback del 2026-09-28).
+const cicloActivo = ref<CicloOpcion | null>(null);
+const idCicloElegido = computed(() => cicloActivo.value?.id_ciclo ?? null);
 const errorCiclos = ref('');
 
 async function cargarCiclos() {
   errorCiclos.value = '';
   try {
     const response = await api.get('/ciclo-escolar');
-    ciclos.value = response.data.filter((c: CicloOpcion) => c.estado !== 'cerrado');
-    idCicloElegido.value = ciclos.value.find((c) => c.estado === 'activo')?.id_ciclo ?? ciclos.value[0]?.id_ciclo ?? null;
+    cicloActivo.value = response.data.find((c: CicloOpcion) => c.estado === 'activo') ?? null;
   } catch {
     errorCiclos.value = 'No se pudieron cargar los ciclos escolares';
   }
@@ -210,12 +209,7 @@ async function alternarEstado(asignacion: AsignacionSeccion) {
           <div class="d-flex flex-wrap gap-2 align-items-end">
             <div style="min-width: 260px">
               <label class="etiqueta-campo form-label">Ciclo Escolar</label>
-              <select v-model.number="idCicloElegido" class="form-select">
-                <option :value="null" disabled>Selecciona…</option>
-                <option v-for="ciclo in ciclos" :key="ciclo.id_ciclo" :value="ciclo.id_ciclo">
-                  {{ ciclo.descripcion || ciclo.anio }} ({{ ciclo.estado === 'activo' ? 'Activo' : 'Próximo' }})
-                </option>
-              </select>
+              <input type="text" class="form-control" :value="cicloActivo?.anio ?? ''" disabled />
             </div>
             <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por grado o sección…" />
             <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
