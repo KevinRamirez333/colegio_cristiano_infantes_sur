@@ -156,17 +156,18 @@ async function onGuardarPrecioNuevo(datos: DatosNuevoPrecioInscripcion) {
 
   try {
     const fechaModificacion = fechaHoraLocalAhora();
-    await Promise.all(
-      datos.lineas.map((linea) =>
-        api.put('/precios-inscripcion', {
-          id_grado: linea.id_grado,
-          id_ciclo: idCicloElegido.value,
-          monto: linea.monto,
-          motivo: datos.motivo ?? null,
-          fecha_modificacion: fechaModificacion,
-        }),
-      ),
-    );
+    // Secuencial, no Promise.all: al aplicar a un nivel completo se guarda un precio por
+    // cada grado, y mandarlos todos en paralelo contra la misma tabla provocaba deadlocks
+    // intermitentes en MySQL ("Deadlock found when trying to get lock").
+    for (const linea of datos.lineas) {
+      await api.put('/precios-inscripcion', {
+        id_grado: linea.id_grado,
+        id_ciclo: idCicloElegido.value,
+        monto: linea.monto,
+        motivo: datos.motivo ?? null,
+        fecha_modificacion: fechaModificacion,
+      });
+    }
     refCrearPrecio.value?.cerrar();
     await cargarPrecios();
     refAvisoExito.value?.mostrar('Precio de inscripción guardado correctamente');
