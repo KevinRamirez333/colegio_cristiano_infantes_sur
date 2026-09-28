@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, reactive } from 'vue';
+import { computed, onMounted, onUnmounted, reactive } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import { cerrarModal } from '@/utils/modal';
+import { etiquetaGrado, ordenarGrados } from '@/utils/ordenGrados';
 import type { DatosNuevoPrecioInscripcion, GradoConNivel, NivelOpcion, PrecioInscripcionPorGrado } from './tipos';
 
 const props = withDefaults(
@@ -44,6 +45,11 @@ function limpiarFormulario() {
   form.monto = null;
   form.motivo = '';
 }
+
+// Mismo orden que el resto del sistema: de mayor a menor nivel académico y, dentro de
+// Básico/Primaria, de grado más alto a más bajo (ver utils/ordenGrados.ts). GradoConNivel
+// expone `nombre`, no `grado`: se remapea para poder usar ordenarGrados()/etiquetaGrado().
+const gradosOrdenados = computed(() => ordenarGrados(props.grados.map((g) => ({ ...g, grado: g.nombre }))));
 
 const gradosDelNivelElegido = () =>
   form.idNivel === null ? [] : props.grados.filter((g) => g.id_nivel === form.idNivel);
@@ -125,8 +131,8 @@ defineExpose({ cerrar });
       <label class="etiqueta-campo form-label">Grado <span class="text-danger">*</span></label>
       <select v-model.number="form.idGrado" class="form-select">
         <option :value="null" disabled>Selecciona…</option>
-        <option v-for="grado in grados" :key="grado.id_grado" :value="grado.id_grado">
-          {{ grado.nombre }} ({{ grado.nivel }}){{ yaTienePrecio(grado.id_grado) ? ' — ya tiene precio' : '' }}
+        <option v-for="grado in gradosOrdenados" :key="grado.id_grado" :value="grado.id_grado">
+          {{ etiquetaGrado(grado) }}{{ yaTienePrecio(grado.id_grado) ? ' — ya tiene precio' : '' }}
         </option>
       </select>
     </div>
