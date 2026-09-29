@@ -18,6 +18,7 @@ import type {
   SeccionDisponible,
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
+import { ordenarGrados } from '@/utils/ordenGrados';
 
 const MODULO = 'Asignacion-Secciones';
 
@@ -49,6 +50,13 @@ async function cargarGradosDisponibles() {
     gradosDisponibles.value = [];
   }
 }
+
+// Mismo orden (mayor a menor nivel académico) y remapeo de `nombre` a `grado` que
+// usan los demás selectores del proyecto (ver ordenGrados.ts / ControlMensualidades.vue),
+// para distinguir grados entre niveles en el <select> del modal de creación.
+const gradosOrdenados = computed(() =>
+  ordenarGrados(gradosDisponibles.value.map((g) => ({ id_grado: g.id_grado, grado: g.nombre, nivel: g.nivel }))),
+);
 
 const seccionesDisponibles = ref<SeccionDisponible[]>([]);
 async function cargarSeccionesDisponibles() {
@@ -93,7 +101,7 @@ const filtroEstado = ref('');
 
 const asignacionesFiltradas = computed(() =>
   asignaciones.value.filter((a) => {
-    const texto = `${a.grado} ${a.seccion}`.toLowerCase();
+    const texto = `${a.grado} ${a.nivel} ${a.seccion}`.toLowerCase();
     const coincideTexto = texto.includes(busqueda.value.toLowerCase());
     const coincideEstado = !filtroEstado.value || a.estado === filtroEstado.value;
     return coincideTexto && coincideEstado;
@@ -234,7 +242,7 @@ async function alternarEstado(asignacion: AsignacionSeccion) {
         <TablaListado
           :items="asignacionesFiltradas"
           :cargando="cargando"
-          :cantidad-columnas="5"
+          :cantidad-columnas="6"
           nombre-entidad-plural="vínculos"
           :total-sin-filtrar="asignaciones.length"
           :total-activos="totalActivos"
@@ -243,6 +251,7 @@ async function alternarEstado(asignacion: AsignacionSeccion) {
           <template #encabezado>
             <tr>
               <th>Grado</th>
+              <th>Nivel Educativo</th>
               <th>Sección</th>
               <th>Capacidad</th>
               <th>Estado</th>
@@ -252,6 +261,7 @@ async function alternarEstado(asignacion: AsignacionSeccion) {
           <template #fila="{ item: asignacion }">
             <tr>
               <td class="text-capitalize fw-semibold text-dark">{{ asignacion.grado }}</td>
+              <td class="text-capitalize">{{ asignacion.nivel }}</td>
               <td>{{ asignacion.seccion }}</td>
               <td>{{ asignacion.capacidad }}</td>
               <td>
@@ -293,7 +303,7 @@ async function alternarEstado(asignacion: AsignacionSeccion) {
 
     <CrearAsignacionSeccion
       ref="refCrear"
-      :grados="gradosDisponibles"
+      :grados="gradosOrdenados"
       :secciones="seccionesDisponibles"
       :vinculadas="asignaciones"
       :guardando="guardandoCreacion"

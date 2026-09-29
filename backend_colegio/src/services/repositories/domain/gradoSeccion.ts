@@ -5,6 +5,7 @@ export interface GradoSeccion {
   id_grado_seccion?: number;
   id_grado: number;
   grado?: string;
+  nivel?: string;
   id_seccion: number;
   seccion?: string;
   id_ciclo: number;

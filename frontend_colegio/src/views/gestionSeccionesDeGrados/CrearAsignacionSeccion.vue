@@ -2,11 +2,17 @@
 import { computed, onMounted, onUnmounted, reactive } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import { cerrarModal } from '@/utils/modal';
-import type { AsignacionSeccion, DatosNuevaAsignacionSeccion, GradoDisponible, SeccionDisponible } from './tipos';
+import { etiquetaGrado, type GradoOrdenable } from '@/utils/ordenGrados';
+import type { AsignacionSeccion, DatosNuevaAsignacionSeccion, SeccionDisponible } from './tipos';
+
+// `grados` llega ya remapeado y ordenado desde GestionSeccionesDeGrados.vue (id_grado +
+// GradoOrdenable), para mostrar "Grado - Nivel" en el <select> y así distinguir grados
+// entre niveles (mismo patrón que el resto de selectores de grado del proyecto).
+type GradoOpcion = GradoOrdenable & { id_grado: number };
 
 const props = withDefaults(
   defineProps<{
-    grados?: GradoDisponible[];
+    grados?: GradoOpcion[];
     secciones?: SeccionDisponible[];
     vinculadas?: AsignacionSeccion[];
     guardando?: boolean;
@@ -94,7 +100,7 @@ defineExpose({ cerrar });
       <select v-model.number="form.idGrado" class="form-select">
         <option :value="null" disabled>Selecciona un grado…</option>
         <option v-for="grado in grados" :key="grado.id_grado" :value="grado.id_grado">
-          {{ grado.nombre }}
+          {{ etiquetaGrado(grado) }}
         </option>
       </select>
     </div>
