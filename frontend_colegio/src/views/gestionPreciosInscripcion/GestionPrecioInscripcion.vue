@@ -29,6 +29,7 @@ import type {
 import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
 import { fechaHoraLocalAhora } from '@/utils/fechaLocal';
+import { capitalizarTexto } from '@/utils/capitalizarTexto';
 
 const MODULO = 'Precios-Inscripcion';
 
@@ -136,7 +137,8 @@ const tarjetasEstadisticas = computed(() => [
 ]);
 
 function nivelDeGrado(idGrado: number): string {
-  return gradosConNivel.value.find((g) => g.id_grado === idGrado)?.nivel ?? '—';
+  const nivel = gradosConNivel.value.find((g) => g.id_grado === idGrado)?.nivel;
+  return nivel ? capitalizarTexto(nivel) : '—';
 }
 
 const refCrearPrecio = ref<InstanceType<typeof CrearPrecioInscripcion> | null>(null);
@@ -467,7 +469,7 @@ async function abrirHistorialDescuento() {
           </template>
           <template #fila="{ item: precio }">
             <tr>
-              <td class="fw-semibold text-dark">{{ precio.grado }}</td>
+              <td class="fw-semibold text-dark">{{ capitalizarTexto(precio.grado) }}</td>
               <td>{{ nivelDeGrado(precio.id_grado) }}</td>
               <td class="text-end">
                 <span v-if="precio.monto !== null">Q{{ Number(precio.monto).toFixed(2) }}</span>
