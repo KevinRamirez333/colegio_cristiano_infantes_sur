@@ -15,7 +15,16 @@ export class ActividadService implements ActividadServiceInterface {
   ) {}
 
   async crearActividad(actividad: Actividad): Promise<number> {
-    if (!actividad.nombre || !actividad.tipo || !actividad.monto || !actividad.fecha_actividad) {
+    // monto puede ser 0 (actividad sin costo, ej. dentro del colegio): no usar !actividad.monto,
+    // que trata 0 como "falta el dato". Solo se exige que venga informado y no sea negativo.
+    if (
+      !actividad.nombre ||
+      !actividad.tipo ||
+      !actividad.fecha_actividad ||
+      actividad.monto === undefined ||
+      actividad.monto === null ||
+      Number(actividad.monto) < 0
+    ) {
       throw new Error('Faltan datos para crear la actividad');
     }
 
@@ -51,7 +60,15 @@ export class ActividadService implements ActividadServiceInterface {
     motivo: string | null,
     fechaModificacion: string,
   ): Promise<void> {
-    if (!id || !actividad.nombre || !actividad.tipo || !actividad.monto || !actividad.fecha_actividad) {
+    if (
+      !id ||
+      !actividad.nombre ||
+      !actividad.tipo ||
+      !actividad.fecha_actividad ||
+      actividad.monto === undefined ||
+      actividad.monto === null ||
+      Number(actividad.monto) < 0
+    ) {
       throw new Error('Faltan datos para actualizar la actividad');
     }
     const actividadExistente = await this.actividadRepository.obtenerActividadPorId(id);

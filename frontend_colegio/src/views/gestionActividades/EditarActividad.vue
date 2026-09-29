@@ -25,6 +25,7 @@ const form = reactive({
   nombre: '',
   descripcion: '',
   tipo: 'académica' as 'académica' | 'cultural' | 'deportiva',
+  tieneCosto: true,
   monto: 0,
   fecha_actividad: '',
   hora_inicio: '',
@@ -35,11 +36,22 @@ function cargarFormulario(actividad: Actividad | null) {
   form.nombre = actividad?.nombre ?? '';
   form.descripcion = actividad?.descripcion ?? '';
   form.tipo = actividad?.tipo ?? 'académica';
+  form.tieneCosto = Number(actividad?.monto ?? 0) > 0;
   form.monto = actividad?.monto ?? 0;
   form.fecha_actividad = actividad?.fecha_actividad ?? '';
   form.hora_inicio = actividad?.hora_inicio ?? '';
   form.motivo = '';
 }
+
+// Si se desmarca "tiene costo" el monto se fuerza a 0 (cuenta como cambio de monto,
+// así que sigue pidiendo motivo si la actividad ya tenía un precio, igual que cualquier
+// otro cambio de precio).
+watch(
+  () => form.tieneCosto,
+  (tieneCosto) => {
+    if (!tieneCosto) form.monto = 0;
+  },
+);
 
 // El motivo solo es obligatorio cuando el monto realmente cambia respecto a la
 // actividad original: editar nombre/descripción/tipo/fecha/hora sin tocar el precio
@@ -108,7 +120,7 @@ defineExpose({ cerrar });
     </div>
 
     <div class="row g-2">
-      <div class="col-6">
+      <div :class="form.tieneCosto ? 'col-6' : 'col-12'">
         <label class="etiqueta-campo form-label">Tipo <span class="text-danger">*</span></label>
         <select v-model="form.tipo" class="form-select">
           <option value="académica">Académica</option>
@@ -116,10 +128,21 @@ defineExpose({ cerrar });
           <option value="deportiva">Deportiva</option>
         </select>
       </div>
-      <div class="col-6">
+      <div v-if="form.tieneCosto" class="col-6">
         <label class="etiqueta-campo form-label">Monto <span class="text-danger">*</span></label>
-        <input v-model.number="form.monto" type="number" step="0.01" min="0" class="form-control" placeholder="0.00" />
+        <input v-model.number="form.monto" type="number" step="0.01" min="0.01" class="form-control" placeholder="0.00" />
       </div>
+    </div>
+
+    <div class="form-check form-switch mt-2 mb-3">
+      <input
+        id="switchTieneCostoEditarActividad"
+        v-model="form.tieneCosto"
+        class="form-check-input"
+        type="checkbox"
+        role="switch"
+      />
+      <label class="form-check-label" for="switchTieneCostoEditarActividad">¿Esta actividad tiene costo?</label>
     </div>
 
     <div class="row g-2 mt-0">

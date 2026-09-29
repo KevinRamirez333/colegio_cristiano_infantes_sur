@@ -308,7 +308,12 @@ async function alternarEstadoActividad(actividad: Actividad) {
           <tr>
             <td class="fw-semibold text-dark">{{ actividad.nombre }}</td>
             <td class="text-capitalize">{{ actividad.tipo }}</td>
-            <td class="text-end">Q{{ Number(actividad.monto).toFixed(2) }}</td>
+            <td class="text-end">
+              <span v-if="Number(actividad.monto) === 0" class="badge rounded-pill bg-secondary-subtle text-secondary">
+                SIN COSTO
+              </span>
+              <template v-else>Q{{ Number(actividad.monto).toFixed(2) }}</template>
+            </td>
             <td>
               <div>{{ formatearFecha(actividad.fecha_actividad ?? '') || '—' }}</div>
               <div v-if="actividad.hora_inicio" class="small text-secondary">{{ actividad.hora_inicio }}</div>
