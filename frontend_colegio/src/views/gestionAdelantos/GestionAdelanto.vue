@@ -10,17 +10,21 @@ import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearAdelanto from './CrearAdelanto.vue';
 import EditarAdelanto from './EditarAdelanto.vue';
 import AnularAdelanto from './AnularAdelanto.vue';
+import HistorialAnulacionAdelanto from './HistorialAnulacionAdelanto.vue';
 import ModalReporteAdelanto from './ModalReporteAdelanto.vue';
 import type {
   Adelanto,
   CicloOpcion,
+  DatosAnulacionAdelanto,
   DatosEdicionAdelanto,
   DatosNuevoAdelanto,
   EmpleadoDisponible,
   FiltrosReporteAdelanto,
+  HistorialAnulacionAdelanto as HistorialAnulacion,
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
+import { fechaHoraLocalAhora } from '@/utils/fechaLocal';
 import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 
 const adelantos = ref<Adelanto[]>([]);
@@ -94,6 +98,12 @@ const adelantoAAnular = ref<Adelanto | null>(null);
 const refAnularAdelanto = ref<InstanceType<typeof AnularAdelanto> | null>(null);
 const anulando = ref(false);
 const errorAnular = ref<string | null>(null);
+
+// --- Motivo de anulación del adelanto ---
+const adelantoSeleccionadoHistorial = ref<Adelanto | null>(null);
+const historialAnulacion = ref<HistorialAnulacion[]>([]);
+const cargandoHistorialAnulacion = ref(false);
+const errorHistorialAnulacion = ref<string | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -228,7 +238,7 @@ async function onEditarAdelanto(datos: DatosEdicionAdelanto) {
   }
 }
 
-async function onConfirmarAnular() {
+async function onConfirmarAnular(datos: DatosAnulacionAdelanto) {
   if (!adelantoAAnular.value) {
     return;
   }
@@ -236,7 +246,13 @@ async function onConfirmarAnular() {
   anulando.value = true;
 
   try {
-    await api.patch(`/adelantos/${adelantoAAnular.value.id_adelanto}/estado`, { activo: false });
+    await api.patch(`/adelantos/${adelantoAAnular.value.id_adelanto}/estado`, {
+      activo: false,
+      motivo: datos.motivo,
+      // Se manda la fecha/hora local del navegador (no la del servidor), igual que
+      // el motivo del cambio de precio en Actividades/Uniformes.
+      fecha_anulacion: fechaHoraLocalAhora(),
+    });
     refAnularAdelanto.value?.cerrar();
     await cargarAdelantos();
     refAvisoExito.value?.mostrar('Adelanto anulado correctamente');
@@ -244,6 +260,23 @@ async function onConfirmarAnular() {
     errorAnular.value = err.response?.data?.message ?? 'No se pudo anular el adelanto';
   } finally {
     anulando.value = false;
+  }
+}
+
+async function abrirHistorialAnulacion(adelanto: Adelanto) {
+  adelantoSeleccionadoHistorial.value = adelanto;
+  historialAnulacion.value = [];
+  errorHistorialAnulacion.value = null;
+  cargandoHistorialAnulacion.value = true;
+  abrirModal('modalHistorialAnulacionAdelanto');
+
+  try {
+    const response = await api.get(`/adelantos/${adelanto.id_adelanto}/historial-anulacion`);
+    historialAnulacion.value = response.data;
+  } catch (err) {
+    errorHistorialAnulacion.value = 'No se pudo cargar el motivo de anulación de este adelanto';
+  } finally {
+    cargandoHistorialAnulacion.value = false;
   }
 }
 </script>
@@ -373,6 +406,15 @@ async function onConfirmarAnular() {
                 >
                   <i class="bi bi-slash-circle"></i>
                 </button>
+                <button
+                  v-if="permisosService.puede('adelantos', 'ver') && adelanto.estado === 'anulado'"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Ver motivo de anulación"
+                  @click="abrirHistorialAnulacion(adelanto)"
+                >
+                  <i class="bi bi-clock-history"></i>
+                </button>
               </div>
             </td>
           </tr>
@@ -404,6 +446,13 @@ async function onConfirmarAnular() {
       :guardando="anulando"
       :error="errorAnular"
       @confirmar="onConfirmarAnular"
+    />
+
+    <HistorialAnulacionAdelanto
+      :adelanto="adelantoSeleccionadoHistorial ? `${adelantoSeleccionadoHistorial.nombre} ${adelantoSeleccionadoHistorial.apellido}` : null"
+      :historial="historialAnulacion"
+      :cargando="cargandoHistorialAnulacion"
+      :error="errorHistorialAnulacion"
     />
 
     <ModalReporteAdelanto

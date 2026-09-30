@@ -1,5 +1,6 @@
 import { AdelantoRepository } from '../../adelanto.repository';
 import { Adelanto } from '../../domain/adelanto';
+import { HistorialAnulacionAdelanto } from '../../domain/historialAnulacionAdelanto';
 import connector from '../../../../common/persistence/persistence.mysql';
 
 export class AdelantoRepositoryMySQL implements AdelantoRepository {
@@ -84,9 +85,42 @@ export class AdelantoRepositoryMySQL implements AdelantoRepository {
     const query = 'update adelantos set saldo_pendiente = ?, estado = ? where id_adelanto = ?';
     await connector.query(query, [nuevoSaldo, nuevoEstado, id]);
   }
-  async anular(id: number): Promise<void> {
-    const query = "update adelantos set estado = 'anulado' where id_adelanto = ?";
-    await connector.query(query, [id]);
+  // Igual que actividad.repository.mysql.ts -> actualizarActividad: transacción que
+  // deja el estado y la bitácora consistentes (o ninguno de los dos si algo falla).
+  async anular(id: number, idUsuario: number, motivo: string, fechaAnulacion: string): Promise<void> {
+    const conexion = await connector.getConnection();
+    try {
+      await conexion.beginTransaction();
+
+      await conexion.query("update adelantos set estado = 'anulado' where id_adelanto = ?", [id]);
+
+      await conexion.query(
+        `insert into historial_anulaciones_adelantos (id_adelanto, id_usuario, motivo, fecha_anulacion)
+          values (?, ?, ?, ?)`,
+        [id, idUsuario, motivo, fechaAnulacion],
+      );
+
+      await conexion.commit();
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
+  }
+  async obtenerHistorialAnulacion(idAdelanto: number): Promise<HistorialAnulacionAdelanto[]> {
+    // DATE_FORMAT en vez de devolver la columna DATETIME tal cual: mismo motivo de zona
+    // horaria que actividad.repository.mysql.ts -> obtenerHistorialPrecio.
+    const query = `SELECT h.id_historial, h.id_adelanto, h.id_usuario,
+      CONCAT(emp.nombre, ' ', emp.apellido) AS usuario,
+      h.motivo, DATE_FORMAT(h.fecha_anulacion, '%Y-%m-%d %H:%i:%s') AS fecha_anulacion
+      FROM historial_anulaciones_adelantos h
+      INNER JOIN usuarios u ON u.id_usuario = h.id_usuario
+      INNER JOIN empleados emp ON emp.id_empleado = u.id_empleado
+      WHERE h.id_adelanto = ?
+      ORDER BY h.fecha_anulacion DESC, h.id_historial DESC`;
+    const [rows]: any = await connector.query(query, [idAdelanto]);
+    return rows;
   }
   async obtenerAdelantosParaReporte(
     fechaInicio: string,

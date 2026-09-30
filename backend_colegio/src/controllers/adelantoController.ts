@@ -100,15 +100,27 @@ export class AdelantoController {
   public async actualizarEstadoAdelanto(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
-      const { activo } = req.body;
+      const { activo, motivo, fecha_anulacion } = req.body;
       if (activo) {
         res.status(400).send({ message: 'Un adelanto anulado no se puede reactivar' });
         return;
       }
-      await this.adelantoService.anularAdelanto(id);
+      await this.adelantoService.anularAdelanto(id, req.usuario.id_usuario, motivo, fecha_anulacion);
       res.status(200).send({ message: 'Adelanto anulado exitosamente' });
     } catch (error: any) {
       res.status(400).send({ message: error?.message ?? 'Error al anular el adelanto' });
+    }
+  }
+  @route('/:id/historial-anulacion')
+  @GET()
+  @before(requierePermiso('adelantos', 'ver'))
+  public async obtenerHistorialAnulacion(req: any, res: any) {
+    try {
+      const id = parseInt(req.params.id);
+      const historial = await this.adelantoService.obtenerHistorialAnulacion(id);
+      res.status(200).send(historial);
+    } catch (error: any) {
+      res.status(400).send({ message: error?.message ?? 'Error al obtener el historial de anulación' });
     }
   }
 }

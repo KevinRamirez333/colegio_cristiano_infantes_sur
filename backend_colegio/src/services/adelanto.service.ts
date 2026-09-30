@@ -4,6 +4,7 @@ import { AdelantoRepository } from './repositories/adelanto.repository';
 import { EmpleadoRepository } from './repositories/empleado.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { Adelanto } from './repositories/domain/adelanto';
+import { HistorialAnulacionAdelanto } from './repositories/domain/historialAnulacionAdelanto';
 
 export class AdelantoService implements AdelantoServiceInterface {
   constructor(
@@ -98,7 +99,24 @@ export class AdelantoService implements AdelantoServiceInterface {
     });
   }
 
-  async anularAdelanto(id: number): Promise<void> {
+  async anularAdelanto(id: number, idUsuario: number, motivo: string, fechaAnulacion: string): Promise<void> {
+    if (!id) {
+      throw new Error('El id del adelanto es requerido');
+    }
+    if (!motivo?.trim()) {
+      throw new Error('Debes indicar el motivo de la anulación');
+    }
+    const existente = await this.adelantoRepository.obtenerAdelantoPorId(id);
+    if (!existente) {
+      throw new Error('Adelanto no encontrado');
+    }
+    if (existente.estado === 'anulado') {
+      throw new Error('Este adelanto ya está anulado');
+    }
+    await this.adelantoRepository.anular(id, idUsuario, motivo.trim(), fechaAnulacion);
+  }
+
+  async obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacionAdelanto[]> {
     if (!id) {
       throw new Error('El id del adelanto es requerido');
     }
@@ -106,7 +124,7 @@ export class AdelantoService implements AdelantoServiceInterface {
     if (!existente) {
       throw new Error('Adelanto no encontrado');
     }
-    await this.adelantoRepository.anular(id);
+    return await this.adelantoRepository.obtenerHistorialAnulacion(id);
   }
 
   async generarDatosReporte(

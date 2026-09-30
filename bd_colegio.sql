@@ -220,6 +220,20 @@ CREATE TABLE adelantos (
     CONSTRAINT fk_adel_ciclo    FOREIGN KEY (id_ciclo)    REFERENCES ciclo_escolar(id_ciclo)
 );
 
+-- Mismo patrón que historial_precio_actividad/uniforme/libro, pero para anulaciones:
+-- un adelanto anulado no vuelve a 'pendiente' (ver adelanto.service.ts), así que solo
+-- existe como máximo una fila por adelanto (2026-09-29).
+CREATE TABLE historial_anulaciones_adelantos (
+    id_historial    INT AUTO_INCREMENT,
+    id_adelanto     INT           NOT NULL,
+    id_usuario      INT           NOT NULL,
+    motivo          VARCHAR(500)  NOT NULL,
+    fecha_anulacion DATETIME      NOT NULL,
+    CONSTRAINT pk_historial_anulacion_adelanto PRIMARY KEY (id_historial),
+    CONSTRAINT fk_haa_adelanto FOREIGN KEY (id_adelanto) REFERENCES adelantos(id_adelanto),
+    CONSTRAINT fk_haa_usuario  FOREIGN KEY (id_usuario)  REFERENCES usuarios(id_usuario)
+);
+
 -- usuario_permiso ya existía sin `estado` (creada antes de decidir no
 -- eliminar físicamente las excepciones); se agrega la columna aparte.
 ALTER TABLE usuario_permiso

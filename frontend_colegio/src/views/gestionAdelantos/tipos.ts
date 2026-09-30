@@ -55,3 +55,19 @@ export interface FiltrosReporteAdelanto {
   fechaInicio: string;
   fechaFin: string;
 }
+
+/** Motivo que emite AnularAdelanto.vue al confirmar la anulación. */
+export interface DatosAnulacionAdelanto {
+  motivo: string;
+}
+
+/** Forma que expone GET /adelantos/:id/historial-anulacion. A diferencia del historial
+ *  de precio de actividades/uniformes/libros (que puede tener varias filas), un adelanto
+ *  anulado no vuelve a 'pendiente', así que como máximo hay una fila por adelanto. */
+export interface HistorialAnulacionAdelanto {
+  id_historial: number;
+  id_adelanto: number;
+  usuario: string;
+  motivo: string;
+  fecha_anulacion: string;
+}
