@@ -36,6 +36,13 @@ onMounted(() => {
   }
 });
 
+// Q con separador de miles (ej. "Q85,400.00"); a diferencia del resto del sistema
+// (que solo usa Number(x).toFixed(2)), aquí sí hace falta porque estos montos son
+// totales acumulados de todo el mes, no un pago puntual.
+function formatearQuetzales(monto: number): string {
+  return `Q${monto.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
 const tarjetas = computed<TarjetaEstadistica[]>(() => {
   if (!datos.value) return [];
   return [
@@ -53,19 +60,19 @@ const tarjetas = computed<TarjetaEstadistica[]>(() => {
     },
     {
       etiqueta: 'Ingresos del Mes',
-      valor: `Q${Number(datos.value.ingresosMes).toFixed(2)}`,
+      valor: formatearQuetzales(datos.value.ingresosMes),
       icono: 'bi-graph-up-arrow',
       clase: 'bg-success-subtle text-success',
     },
     {
       etiqueta: 'Egresos del Mes',
-      valor: `Q${Number(datos.value.egresosMes).toFixed(2)}`,
+      valor: formatearQuetzales(datos.value.egresosMes),
       icono: 'bi-graph-down-arrow',
       clase: 'bg-danger-subtle text-danger',
     },
     {
       etiqueta: 'Balance del Mes',
-      valor: `Q${Number(datos.value.ingresosMes - datos.value.egresosMes).toFixed(2)}`,
+      valor: formatearQuetzales(datos.value.ingresosMes - datos.value.egresosMes),
       icono: 'bi-calculator',
       clase: 'bg-secondary-subtle text-dark',
     },
