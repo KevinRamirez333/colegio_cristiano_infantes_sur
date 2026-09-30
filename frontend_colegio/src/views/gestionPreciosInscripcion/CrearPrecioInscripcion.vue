@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
+import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
 import { cerrarModal } from '@/utils/modal';
 import { capitalizarTexto } from '@/utils/capitalizarTexto';
 import { etiquetaGrado, ordenarGrados } from '@/utils/ordenGrados';
@@ -77,8 +78,11 @@ function precioSeraModificado(idGrado: number): boolean {
   return actual !== null && actual !== undefined && form.monto !== null && Number(actual) !== Number(form.monto);
 }
 
+// Mismo orden descendente que gradosOrdenados (ver ordenarGrados): de mayor a menor
+// grado dentro del nivel, para que el resumen se lea Sexto→Primero / Tercero→Primero.
 function gradosASobrescribir(): GradoConNivel[] {
-  return gradosElegidos().filter((g) => precioSeraModificado(g.id_grado));
+  const grados = gradosElegidos().filter((g) => precioSeraModificado(g.id_grado));
+  return ordenarGrados(grados.map((g) => ({ ...g, grado: g.nombre })));
 }
 
 // GradoConNivel expone `nombre`, no `grado`: se remapea para poder usar etiquetaGrado()
@@ -135,6 +139,8 @@ defineExpose({ cerrar });
     :deshabilitar-guardar="!puedeGuardar()"
     @guardar="guardar"
   >
+    <EvitarAutoCompletado />
+
     <div class="mb-3">
       <div class="form-check form-switch">
         <input
@@ -182,19 +188,6 @@ defineExpose({ cerrar });
 
     <div v-if="seSobrescribiraAlgunPrecio()" class="mb-3">
       <label class="etiqueta-campo form-label">Motivo del cambio <span class="text-danger">*</span></label>
-      <!-- Campos señuelo para engañar al autocompletado del navegador -->
-      <input
-        type="text"
-        name="falsausernameremembered"
-        style="width: 0; height: 0; position: absolute; opacity: 0; overflow: hidden; z-index: -1"
-        tabindex="-1"
-      />
-      <input
-        type="password"
-        name="falsapasswordremembered"
-        style="width: 0; height: 0; position: absolute; opacity: 0; overflow: hidden; z-index: -1"
-        tabindex="-1"
-      />
       <textarea
         v-model="form.motivo"
         class="form-control"

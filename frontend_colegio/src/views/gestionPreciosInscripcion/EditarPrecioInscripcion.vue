@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
+import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
 import { cerrarModal } from '@/utils/modal';
 import type { DatosEdicionPrecioInscripcion, PrecioInscripcionPorGrado } from './tipos';
 
@@ -77,6 +78,8 @@ defineExpose({ cerrar });
     :deshabilitar-guardar="!puedeGuardar()"
     @guardar="guardar"
   >
+    <EvitarAutoCompletado />
+
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Grado</label>
       <input type="text" class="form-control" :value="precio?.grado ?? ''" disabled />
@@ -89,19 +92,6 @@ defineExpose({ cerrar });
 
     <div v-if="cambioMonto" class="mb-3">
       <label class="etiqueta-campo form-label">Motivo del cambio <span class="text-danger">*</span></label>
-      <!-- Campos señuelo para engañar al autocompletado del navegador -->
-      <input
-        type="text"
-        name="falsausernameremembered"
-        style="width: 0; height: 0; position: absolute; opacity: 0; overflow: hidden; z-index: -1"
-        tabindex="-1"
-      />
-      <input
-        type="password"
-        name="falsapasswordremembered"
-        style="width: 0; height: 0; position: absolute; opacity: 0; overflow: hidden; z-index: -1"
-        tabindex="-1"
-      />
       <textarea
         v-model="form.motivo"
         class="form-control"
