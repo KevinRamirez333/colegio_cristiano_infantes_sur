@@ -63,6 +63,12 @@ const tarjetas = computed<TarjetaEstadistica[]>(() => {
       icono: 'bi-graph-down-arrow',
       clase: 'bg-danger-subtle text-danger',
     },
+    {
+      etiqueta: 'Balance del Mes',
+      valor: `Q${Number(datos.value.ingresosMes - datos.value.egresosMes).toFixed(2)}`,
+      icono: 'bi-calculator',
+      clase: 'bg-secondary-subtle text-dark',
+    },
   ];
 });
 </script>
@@ -78,16 +84,15 @@ const tarjetas = computed<TarjetaEstadistica[]>(() => {
         <AvisoError :mensaje="error" variante="pagina" />
 
         <div class="mb-4">
-          <h1 class="fuente-marca fs-4 text-dark mb-1">
+          <h1 class="fuente-marca fs-4 text-dark mb-0">
             Ciclo Escolar {{ datos?.ciclo.anio ?? '' }}
           </h1>
-          <p v-if="datos?.ciclo.descripcion" class="text-secondary mb-0">{{ datos.ciclo.descripcion }}</p>
         </div>
 
         <div v-if="cargando" class="text-center text-secondary py-5">Cargando información…</div>
 
         <template v-else-if="datos">
-          <TarjetasEstadisticas :tarjetas="tarjetas" :columnas-md="4" />
+          <TarjetasEstadisticas :tarjetas="tarjetas" :columnas-md="5" />
 
           <div class="row g-3 mb-3">
             <div class="col-lg-7">
