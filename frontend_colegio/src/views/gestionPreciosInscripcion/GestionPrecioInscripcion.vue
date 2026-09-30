@@ -30,6 +30,7 @@ import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
 import { fechaHoraLocalAhora } from '@/utils/fechaLocal';
 import { capitalizarTexto } from '@/utils/capitalizarTexto';
+import { etiquetaGrado } from '@/utils/ordenGrados';
 
 const MODULO = 'Precios-Inscripcion';
 
@@ -139,6 +140,14 @@ const tarjetasEstadisticas = computed(() => [
 function nivelDeGrado(idGrado: number): string {
   const nivel = gradosConNivel.value.find((g) => g.id_grado === idGrado)?.nivel;
   return nivel ? capitalizarTexto(nivel) : '—';
+}
+
+// Igual que etiquetaGradoPrecio en EditarPrecioInscripcion.vue: el grado + su nivel
+// ("Tercero - Primaria"), buscando el nivel en el catálogo porque PrecioInscripcionPorGrado
+// no lo trae. Si por alguna razón no se encuentra el grado, se cae al nombre solo.
+function etiquetaGradoDePrecio(precio: PrecioInscripcionPorGrado): string {
+  const grado = gradosConNivel.value.find((g) => g.id_grado === precio.id_grado);
+  return grado ? etiquetaGrado({ ...grado, grado: grado.nombre }) : precio.grado;
 }
 
 const refCrearPrecio = ref<InstanceType<typeof CrearPrecioInscripcion> | null>(null);
@@ -263,7 +272,7 @@ const errorHistorialPrecio = ref<string | null>(null);
 
 async function abrirHistorialPrecio(precio: PrecioInscripcionPorGrado) {
   if (precio.id_precio_inscripcion === null) return;
-  gradoHistorialPrecio.value = precio.grado;
+  gradoHistorialPrecio.value = etiquetaGradoDePrecio(precio);
   historialPrecio.value = [];
   errorHistorialPrecio.value = null;
   cargandoHistorialPrecio.value = true;
