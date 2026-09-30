@@ -227,6 +227,11 @@ defineExpose({ cerrar });
   font-size: 0.72rem;
 }
 
+.form-check-input {
+  border-width: 2px;
+  border-color: var(--bs-secondary);
+}
+
 .form-check-input:checked {
   background-color: var(--bs-primary);
   border-color: var(--bs-primary);
