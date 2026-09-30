@@ -542,6 +542,7 @@ async function abrirHistorialDescuento() {
     <EditarPrecioInscripcion
       ref="refEditarPrecio"
       :precio="precioSeleccionado"
+      :grados="gradosConNivel"
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onGuardarEdicion"

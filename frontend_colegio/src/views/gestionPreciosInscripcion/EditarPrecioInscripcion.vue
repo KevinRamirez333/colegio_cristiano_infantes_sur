@@ -3,11 +3,13 @@ import { computed, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
 import { cerrarModal } from '@/utils/modal';
-import type { DatosEdicionPrecioInscripcion, PrecioInscripcionPorGrado } from './tipos';
+import { etiquetaGrado } from '@/utils/ordenGrados';
+import type { DatosEdicionPrecioInscripcion, GradoConNivel, PrecioInscripcionPorGrado } from './tipos';
 
 const props = withDefaults(
   defineProps<{
     precio: PrecioInscripcionPorGrado | null;
+    grados: GradoConNivel[];
     guardando?: boolean;
     error?: string | null;
   }>(),
@@ -16,6 +18,15 @@ const props = withDefaults(
     error: null,
   },
 );
+
+// PrecioInscripcionPorGrado no trae el nivel (ver tipos.ts): se busca en el catálogo
+// de grados, igual que nivelDeGrado() en GestionPrecioInscripcion.vue, para mostrar
+// "Tercero - Primaria" en vez de solo el nombre del grado.
+const etiquetaGradoPrecio = computed(() => {
+  if (!props.precio) return '';
+  const grado = props.grados.find((g) => g.id_grado === props.precio!.id_grado);
+  return grado ? etiquetaGrado({ ...grado, grado: grado.nombre }) : props.precio.grado;
+});
 
 const emit = defineEmits<{
   guardar: [datos: DatosEdicionPrecioInscripcion];
@@ -82,7 +93,7 @@ defineExpose({ cerrar });
 
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Grado</label>
-      <input type="text" class="form-control" :value="precio?.grado ?? ''" disabled />
+      <input type="text" class="form-control" :value="etiquetaGradoPrecio" disabled />
     </div>
 
     <div class="mb-3">
