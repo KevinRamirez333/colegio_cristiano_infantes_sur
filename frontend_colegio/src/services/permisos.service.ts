@@ -1,9 +1,29 @@
+import CryptoJS from 'crypto-js';
+
 export interface PermisoEfectivo {
   modulo: string;
   accion: string;
 }
 
 const CLAVE_ALMACENAMIENTO = 'permisos';
+
+// Esto es ofuscación, no cifrado seguro: la clave vive en el bundle del frontend, así
+// que no protege contra alguien que inspeccione el código. Solo evita que los permisos
+// se lean a simple vista abriendo la pestaña Application > Session Storage del navegador.
+const CLAVE_CIFRADO = 'colegio-permisos-sessionstorage';
+
+function cifrar(permisos: PermisoEfectivo[]): string {
+  return CryptoJS.AES.encrypt(JSON.stringify(permisos), CLAVE_CIFRADO).toString();
+}
+
+function descifrar(texto: string): PermisoEfectivo[] | null {
+  try {
+    const json = CryptoJS.AES.decrypt(texto, CLAVE_CIFRADO).toString(CryptoJS.enc.Utf8);
+    return JSON.parse(json) as PermisoEfectivo[];
+  } catch {
+    return null;
+  }
+}
 
 // modulo/accion los escribe un administrador a mano al crear el permiso (ver
 // gestionPermisos), así que la comparación se normaliza (minúsculas, sin espacios
@@ -27,16 +47,15 @@ class PermisosService {
     if (!guardados) {
       return new Set();
     }
-    try {
-      const lista = JSON.parse(guardados) as PermisoEfectivo[];
-      return new Set(lista.map((permiso) => clave(permiso.modulo, permiso.accion)));
-    } catch {
+    const lista = descifrar(guardados);
+    if (!lista) {
       return new Set();
     }
+    return new Set(lista.map((permiso) => clave(permiso.modulo, permiso.accion)));
   }
 
   guardar(permisos: PermisoEfectivo[]) {
-    sessionStorage.setItem(CLAVE_ALMACENAMIENTO, JSON.stringify(permisos));
+    sessionStorage.setItem(CLAVE_ALMACENAMIENTO, cifrar(permisos));
     this.permisos = new Set(permisos.map((permiso) => clave(permiso.modulo, permiso.accion)));
   }
 
