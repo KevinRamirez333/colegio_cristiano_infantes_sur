@@ -55,6 +55,7 @@ async function onCambiarContrasena(datos: DatosCambiarPassword) {
 // Relaciona cada clave del menú con el nombre de ruta que le corresponde.
 // Los enlaces sin ruta todavía no navegan, solo quedan pendientes de implementar.
 const rutaPorClave: Record<string, string> = {
+  dashboard: 'dashboard',
   usuarios: 'gestion-usuarios',
   roles: 'gestion-roles',
   permisos: 'gestion-permisos',
@@ -102,6 +103,7 @@ const rutaPorClave: Record<string, string> = {
 // módulo de permisos usa un nombre con espacios (ver bd_colegio.sql / permisos.service.ts).
 // Solo hace falta listar aquí las claves que difieren de su permisoModulo.
 const permisoModuloPorClave: Record<string, string> = {
+  dashboard: 'Dashboard',
   'tipos-empleado': 'tipos-de-empleado',
   'niveles-educativos': 'nivel-educativo',
   'ciclo-escolar': 'ciclo-escolar',
@@ -328,11 +330,16 @@ const seccionesMenu: SeccionMenu[] = [
         </div>
       </div>
 
-      <!-- Ciclo Escolar queda fuera de cualquier sección/acordeón: es un concepto
-           transversal del que dependen varios módulos (Grados, Secciones, Planillas…),
-           no algo propio de un solo grupo. -->
-      <div v-if="puedeVerEnlace('ciclo-escolar')" class="list-group list-group-flush lista-enlaces border-bottom">
+      <!-- Ciclo Escolar y Dashboard quedan fuera de cualquier sección/acordeón: son
+           pantallas transversales (una es un concepto del que dependen varios módulos
+           como Grados/Secciones/Planillas, la otra la portada general), no algo propio
+           de un solo grupo. -->
+      <div
+        v-if="puedeVerEnlace('ciclo-escolar') || puedeVerEnlace('dashboard')"
+        class="list-group list-group-flush lista-enlaces border-bottom"
+      >
         <a
+          v-if="puedeVerEnlace('ciclo-escolar')"
           href="#"
           class="enlace-menu list-group-item list-group-item-action d-flex align-items-center gap-2 fw-semibold small text-decoration-none"
           :class="{ active: enlaceActivo === 'ciclo-escolar' }"
@@ -341,6 +348,17 @@ const seccionesMenu: SeccionMenu[] = [
         >
           <i class="bi icono-enlace flex-shrink-0 text-center bi-calendar-range" aria-hidden="true"></i>
           <span>Ciclo Escolar</span>
+        </a>
+        <a
+          v-if="puedeVerEnlace('dashboard')"
+          href="#"
+          class="enlace-menu list-group-item list-group-item-action d-flex align-items-center gap-2 fw-semibold small text-decoration-none"
+          :class="{ active: enlaceActivo === 'dashboard' }"
+          :aria-current="enlaceActivo === 'dashboard' ? 'page' : undefined"
+          @click.prevent="seleccionarEnlace('dashboard')"
+        >
+          <i class="bi icono-enlace flex-shrink-0 text-center bi-speedometer2" aria-hidden="true"></i>
+          <span>Dashboard</span>
         </a>
       </div>
 

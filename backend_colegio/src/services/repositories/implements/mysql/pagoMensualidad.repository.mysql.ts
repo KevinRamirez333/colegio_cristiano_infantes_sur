@@ -3,6 +3,7 @@ import { PagoMensualidad, PagoMensualidadConDetalle } from '../../domain/pagoMen
 import { DetallePagoMensualidad } from '../../domain/detallePagoMensualidad';
 import { ControlMensualidadFila, MesPendiente, PagoMensualidadDeMes } from '../../domain/controlMensualidad';
 import connector from '../../../../common/persistence/persistence.mysql';
+import { mesesDelCiclo } from '../../../../common/utils/mesesDelCiclo';
 
 // alumnos: mismo patrón de subconsulta GROUP_CONCAT que ya usan pago_inscripciones
 // y encargados.alumnos, para poder buscar el recibo por alumno o por encargado.
@@ -17,30 +18,6 @@ const QUERY_CABECERA = `SELECT p.id_pago_mensualidad, p.id_encargado, p.id_ciclo
   FROM pagos_mensualidades p
   INNER JOIN encargados e ON e.id_encargado = p.id_encargado
   INNER JOIN ciclo_escolar c ON c.id_ciclo = p.id_ciclo`;
-
-// Genera la lista de (mes, año) que cubre un ciclo escolar, mes a mes, a partir de
-// fechas en texto 'YYYY-MM-DD' (nunca objetos Date: evita el corrimiento de zona
-// horaria entre el servidor y la BD que ya se cuidó en el resto del proyecto).
-function mesesDelCiclo(fechaInicio: string, fechaFin: string): MesPendiente[] {
-  const partesInicio = fechaInicio.split('-');
-  const partesFin = fechaFin.split('-');
-  const anioInicio = Number(partesInicio[0]);
-  const mesInicio = Number(partesInicio[1]);
-  const anioFin = Number(partesFin[0]);
-  const mesFin = Number(partesFin[1]);
-  const meses: MesPendiente[] = [];
-  let anio = anioInicio;
-  let mes = mesInicio;
-  while (anio < anioFin || (anio === anioFin && mes <= mesFin)) {
-    meses.push({ mes, anio });
-    mes++;
-    if (mes > 12) {
-      mes = 1;
-      anio++;
-    }
-  }
-  return meses;
-}
 
 export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository {
   async crearPagoConDetalle(pago: PagoMensualidad, lineas: DetallePagoMensualidad[]): Promise<number> {

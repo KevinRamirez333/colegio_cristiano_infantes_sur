@@ -105,6 +105,8 @@ import { EgresosReporte } from './services/reportes/reportesFinancieros/reportes
 import { BalanceFinancieroRepositoryMySQL } from './services/repositories/implements/mysql/balanceFinanciero.repository.mysql';
 import { BalanceFinancieroService } from './services/balanceFinanciero.service';
 import { BalanceFinancieroReporte } from './services/reportes/reportesFinancieros/balanceFinanciero/balanceFinanciero.reporte';
+import { DashboardRepositoryMySQL } from './services/repositories/implements/mysql/dashboard.repository.mysql';
+import { DashboardService } from './services/dashboard.service';
 
 export default (app: express.Application) => {
   const container = createContainer({
@@ -151,6 +153,7 @@ export default (app: express.Application) => {
     tipoEgresoRepository: asClass(TipoEgresoRepositoryMySQL).scoped(),
     egresoRepository: asClass(EgresoRepositoryMySQL).scoped(),
     balanceFinancieroRepository: asClass(BalanceFinancieroRepositoryMySQL).scoped(),
+    dashboardRepository: asClass(DashboardRepositoryMySQL).scoped(),
 
     usuarioService: asClass(UsuarioService).scoped(),
     autenticacionService: asClass(AutenticacionService).scoped(),
@@ -215,6 +218,7 @@ export default (app: express.Application) => {
     egresosReporte: asClass(EgresosReporte).scoped(),
     balanceFinancieroService: asClass(BalanceFinancieroService).scoped(),
     balanceFinancieroReporte: asClass(BalanceFinancieroReporte).scoped(),
+    dashboardService: asClass(DashboardService).scoped(),
   });
 
   app.use(scopePerRequest(container));

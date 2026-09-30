@@ -2851,3 +2851,22 @@ where r.nombre = 'ADMINISTRADOR';
 -- pago_inscripciones. MySQL reduce automáticamente el índice uq_planilla de
 -- (id_ciclo, mes, anio) a (id_ciclo, mes) al soltar la columna.
 ALTER TABLE planillas DROP COLUMN anio;
+
+-- ================================================
+-- Permisos (2026-09-30): módulo Dashboard (nuevo, sin CRUD)
+-- ================================================
+-- Pantalla de inicio con indicadores generales del colegio (estudiantes activos,
+-- docentes activos, ingresos/egresos del mes, gráfico de ingresos vs egresos por mes,
+-- alumnos por nivel, morosidad del mes calendario anterior, pagos de hoy y actividades
+-- próximas). Igual que Balance-Financiero, no reutiliza el módulo de ninguna entidad
+-- existente (agrega datos de varias tablas sin relación entre sí), así que se crea el
+-- módulo 'Dashboard' con una única acción 'Ver'. Incluye cifras financieras del colegio,
+-- así que -mismo criterio que Balance-Financiero- solo se otorga a ADMINISTRADOR por defecto.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('DASHBOARD.VER', 'Dashboard', 'Ver', 'Ver_Dashboard',
+ 'Permite ver el dashboard con indicadores generales del colegio (estudiantes, docentes, ingresos y egresos del mes, morosidad, actividades próximas).');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo = 'DASHBOARD.VER'
+WHERE r.nombre = 'ADMINISTRADOR';

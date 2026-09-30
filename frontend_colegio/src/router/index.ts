@@ -3,6 +3,7 @@ import { createRouter, createWebHistory } from 'vue-router';
 import permisosService from '@/services/permisos.service';
 import Login from '@/views/login/Login.vue';
 import Menu from '@/views/menu/menu.vue';
+import Dashboard from '@/views/dashboard/Dashboard.vue';
 import GestionUsuarios from '@/views/gestionUsuarios/gestionUsuarios.vue';
 import GestionRol from '@/views/gestionRoles/GestionRol.vue';
 import GestionPermiso from '@/views/gestionPermisos/GestionPermiso.vue';
@@ -60,7 +61,13 @@ const router = createRouter({
       children: [
         {
           path: '',
-          redirect: { name: 'gestion-usuarios' },
+          redirect: { name: 'dashboard' },
+        },
+        {
+          path: 'dashboard',
+          name: 'dashboard',
+          component: Dashboard,
+          meta: { clave: 'dashboard', permisoModulo: 'Dashboard' },
         },
         {
           path: 'gestion-usuarios',

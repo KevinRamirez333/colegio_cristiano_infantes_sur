@@ -1,7 +1,9 @@
 <script setup lang="ts">
 export interface TarjetaEstadistica {
   etiqueta: string;
-  valor: number;
+  // string para valores ya formateados (ej. "Q2,400.00"); las tarjetas de conteo simple
+  // siguen pasando number.
+  valor: number | string;
   icono: string;
   clase: string;
 }
