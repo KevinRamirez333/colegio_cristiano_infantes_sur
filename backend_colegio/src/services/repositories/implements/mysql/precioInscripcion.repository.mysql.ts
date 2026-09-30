@@ -22,13 +22,22 @@ export class PrecioInscripcionRepositoryMySQL implements PrecioInscripcionReposi
   // debe reactivarlo solo, son dos acciones distintas (mismo criterio que
   // guardar datos vs. activar/desactivar en el resto del sistema).
   //
-  // Si ya existía una fila para ese grado+ciclo, esto es una EDICIÓN: exige
-  // motivo y deja constancia en historial_precio_inscripcion con el monto
-  // anterior. Si es la primera vez que se configura, se inserta sin más
-  // (no hay "valor anterior" que auditar). fechaModificacion la manda el
-  // frontend (fechaHoraLocalAhora()), no la genera la BD.
-  async guardarPrecio(
-    idGrado: number,
+  // Reemplaza al viejo guardarPrecio(idGrado) de un solo grado: "aplicar a todo un
+  // nivel" desde el modal de creación mandaba una fila por grado, con el MISMO
+  // motivo para todos, y como cada llamada solo veía su propio grado no había forma
+  // de distinguir "este grado ya tenía otro precio" de "este grado ya tenía
+  // exactamente este precio" (falso "cambio" que igual exigía motivo). Con todos los
+  // grados en una sola llamada se puede comparar el lote completo contra su estado
+  // actual ANTES de escribir nada:
+  //   1) una sola consulta trae el precio actual (si existe) de cada grado del lote.
+  //   2) se clasifica cada grado: sin fila -> se creará; con fila y mismo monto ->
+  //      no hay nada que hacer (no exige motivo, no toca la fila); con fila y monto
+  //      distinto -> es la única categoría que de verdad "cambia" un precio.
+  //   3) todo se ejecuta en una misma transacción: inserta los que no tenían,
+  //      actualiza + deja historial SOLO de los que de verdad cambiaron de monto.
+  // fechaModificacion la manda el frontend (fechaHoraLocalAhora()), no la genera la BD.
+  async guardarPrecios(
+    idGrados: number[],
     idCiclo: number,
     monto: number,
     idUsuario: number,
@@ -39,33 +48,51 @@ export class PrecioInscripcionRepositoryMySQL implements PrecioInscripcionReposi
     try {
       await conexion.beginTransaction();
 
+      // Paso 1: comparar contra el estado actual, en una sola consulta para todo el lote.
       const [filas]: any = await conexion.query(
-        'select id_precio_inscripcion, monto from precios_inscripcion where id_grado = ? and id_ciclo = ? for update',
-        [idGrado, idCiclo],
+        'select id_grado, id_precio_inscripcion, monto from precios_inscripcion where id_ciclo = ? and id_grado in (?) for update',
+        [idCiclo, idGrados],
+      );
+      const existentePorGrado = new Map<number, { idPrecioInscripcion: number; montoAnterior: number }>(
+        filas.map((fila: any) => [
+          fila.id_grado,
+          { idPrecioInscripcion: fila.id_precio_inscripcion, montoAnterior: Number(fila.monto) },
+        ]),
       );
 
-      if (filas.length > 0) {
-        if (!motivo?.trim()) {
-          throw new Error('Debes indicar el motivo para modificar un precio de inscripción ya existente');
-        }
-        const idPrecioInscripcion = filas[0].id_precio_inscripcion;
-        const montoAnterior = Number(filas[0].monto);
-        await conexion.query('update precios_inscripcion set monto = ? where id_precio_inscripcion = ?', [
-          monto,
-          idPrecioInscripcion,
-        ]);
-        await conexion.query(
-          `insert into historial_precio_inscripcion
-            (id_precio_inscripcion, id_usuario, monto_anterior, monto_nuevo, motivo, fecha_modificacion)
-            values (?, ?, ?, ?, ?, ?)`,
-          [idPrecioInscripcion, idUsuario, montoAnterior, monto, motivo.trim(), fechaModificacion],
-        );
-      } else {
+      // Paso 2: clasificar. Un grado con fila y el mismo monto no entra en ninguna de
+      // las dos listas: no hay nada que insertar ni actualizar para él.
+      const gradosSinPrecio = idGrados.filter((idGrado) => !existentePorGrado.has(idGrado));
+      const gradosConPrecioDistinto = idGrados.filter((idGrado) => {
+        const existente = existentePorGrado.get(idGrado);
+        return existente !== undefined && existente.montoAnterior !== monto;
+      });
+
+      if (gradosConPrecioDistinto.length > 0 && !motivo?.trim()) {
+        throw new Error('Debes indicar el motivo para modificar un precio de inscripción ya existente');
+      }
+
+      // Paso 3: ejecutar todo en la misma transacción.
+      for (const idGrado of gradosSinPrecio) {
         await conexion.query('insert into precios_inscripcion (id_grado, id_ciclo, monto) values (?, ?, ?)', [
           idGrado,
           idCiclo,
           monto,
         ]);
+      }
+
+      for (const idGrado of gradosConPrecioDistinto) {
+        const existente = existentePorGrado.get(idGrado)!;
+        await conexion.query('update precios_inscripcion set monto = ? where id_precio_inscripcion = ?', [
+          monto,
+          existente.idPrecioInscripcion,
+        ]);
+        await conexion.query(
+          `insert into historial_precio_inscripcion
+            (id_precio_inscripcion, id_usuario, monto_anterior, monto_nuevo, motivo, fecha_modificacion)
+            values (?, ?, ?, ?, ?, ?)`,
+          [existente.idPrecioInscripcion, idUsuario, existente.montoAnterior, monto, motivo!.trim(), fechaModificacion],
+        );
       }
 
       await conexion.commit();

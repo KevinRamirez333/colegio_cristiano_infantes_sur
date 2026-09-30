@@ -156,19 +156,17 @@ async function onGuardarPrecioNuevo(datos: DatosNuevoPrecioInscripcion) {
   guardandoCreacion.value = true;
 
   try {
-    const fechaModificacion = fechaHoraLocalAhora();
-    // Secuencial, no Promise.all: al aplicar a un nivel completo se guarda un precio por
-    // cada grado, y mandarlos todos en paralelo contra la misma tabla provocaba deadlocks
-    // intermitentes en MySQL ("Deadlock found when trying to get lock").
-    for (const linea of datos.lineas) {
-      await api.put('/precios-inscripcion', {
-        id_grado: linea.id_grado,
-        id_ciclo: idCicloElegido.value,
-        monto: linea.monto,
-        motivo: datos.motivo ?? null,
-        fecha_modificacion: fechaModificacion,
-      });
-    }
+    // Una sola llamada para uno o varios grados: el backend compara cada uno contra su
+    // precio actual y clasifica (sin precio / mismo precio / precio distinto) antes de
+    // escribir nada, así que solo pide motivo y deja historial de los grados que de
+    // verdad cambian de monto (ver guardarPrecios() en el repositorio).
+    await api.put('/precios-inscripcion', {
+      id_grados: datos.idGrados,
+      id_ciclo: idCicloElegido.value,
+      monto: datos.monto,
+      motivo: datos.motivo ?? null,
+      fecha_modificacion: fechaHoraLocalAhora(),
+    });
     refCrearPrecio.value?.cerrar();
     await cargarPrecios();
     refAvisoExito.value?.mostrar('Precio de inscripción guardado correctamente');
@@ -185,6 +183,9 @@ const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 
 function abrirEdicion(precio: PrecioInscripcionPorGrado) {
+  // Un grado sin precio configurado no tiene nada que editar (el botón ya se oculta
+  // para ese caso; esto es solo una segunda barrera, igual que alternarEstadoPrecio).
+  if (precio.monto === null) return;
   errorEdicion.value = null;
   precioSeleccionado.value = precio;
   abrirModal('modalEditarPrecioInscripcion');
@@ -197,10 +198,10 @@ async function onGuardarEdicion(datos: DatosEdicionPrecioInscripcion) {
 
   try {
     await api.put('/precios-inscripcion', {
-      id_grado: datos.id_grado,
+      id_grados: [datos.id_grado],
       id_ciclo: idCicloElegido.value,
       monto: datos.monto,
-      motivo: datos.motivo,
+      motivo: datos.motivo ?? null,
       fecha_modificacion: fechaHoraLocalAhora(),
     });
     refEditarPrecio.value?.cerrar();
@@ -490,7 +491,7 @@ async function abrirHistorialDescuento() {
               <td class="text-center">
                 <div class="btn-group" role="group">
                   <button
-                    v-if="permisosService.puede(MODULO, 'editar')"
+                    v-if="precio.monto !== null && permisosService.puede(MODULO, 'editar')"
                     type="button"
                     class="btn btn-sm btn-outline-secondary"
                     title="Editar precio"

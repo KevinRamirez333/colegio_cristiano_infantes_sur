@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, watch } from 'vue';
+import { computed, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import { cerrarModal } from '@/utils/modal';
 import type { DatosEdicionPrecioInscripcion, PrecioInscripcionPorGrado } from './tipos';
@@ -27,8 +27,7 @@ const form = reactive({
 
 // A diferencia de Crear (que abre siempre limpio), Editar recibe el precio ya elegido
 // como prop, así que el formulario se rellena cuando cambia esa prop (mismo patrón
-// que EditarGrado.vue/EditarCicloEscolar.vue). El motivo siempre inicia vacío: es
-// obligatorio dejar constancia de por qué se modificó este precio ya existente.
+// que EditarGrado.vue/EditarCicloEscolar.vue). El motivo siempre inicia vacío.
 watch(
   () => props.precio,
   (precio) => {
@@ -38,13 +37,26 @@ watch(
   { immediate: true },
 );
 
+// El motivo solo es obligatorio cuando el monto realmente cambia respecto al precio
+// original: guardar el mismo monto que ya tenía (por ejemplo, solo para confirmarlo)
+// no es una modificación real, así que no hay nada que justificar (mismo criterio que
+// EditarActividad.vue -> cambioMonto, y que guardarPrecios() en el backend).
+const cambioMonto = computed(
+  () => props.precio !== null && Number(form.monto ?? 0) !== Number(props.precio.monto ?? 0),
+);
+
 function puedeGuardar(): boolean {
-  return !!props.precio && form.monto !== null && Number(form.monto) >= 0 && form.motivo.trim().length > 0;
+  if (!props.precio || form.monto === null || Number(form.monto) < 0) return false;
+  return !cambioMonto.value || form.motivo.trim().length > 0;
 }
 
 function guardar() {
   if (!props.precio || form.monto === null) return;
-  emit('guardar', { id_grado: props.precio.id_grado, monto: Number(form.monto), motivo: form.motivo.trim() });
+  emit('guardar', {
+    id_grado: props.precio.id_grado,
+    monto: Number(form.monto),
+    motivo: cambioMonto.value ? form.motivo.trim() : undefined,
+  });
 }
 
 function cerrar() {
@@ -75,7 +87,7 @@ defineExpose({ cerrar });
       <input v-model.number="form.monto" type="number" min="0" step="0.01" class="form-control" />
     </div>
 
-    <div class="mb-3">
+    <div v-if="cambioMonto" class="mb-3">
       <label class="etiqueta-campo form-label">Motivo del cambio <span class="text-danger">*</span></label>
       <!-- Campos señuelo para engañar al autocompletado del navegador -->
       <input

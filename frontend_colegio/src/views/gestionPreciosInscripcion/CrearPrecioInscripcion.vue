@@ -59,12 +59,36 @@ function yaTienePrecio(idGrado: number): boolean {
   return props.precios.find((p) => p.id_grado === idGrado)?.monto !== null;
 }
 
-// Nada de esto es "editar" desde la tabla, pero elegir aquí un grado (o un nivel con
-// algún grado) que YA tenía precio configurado igual sobrescribe un valor existente:
-// se le pide motivo y el backend deja constancia en el historial, igual que Editar.
+// Grados que se van a considerar en este guardado (uno solo, o todo el nivel elegido).
+function gradosElegidos(): GradoConNivel[] {
+  if (form.aplicarANivel) return gradosDelNivelElegido();
+  const grado = props.grados.find((g) => g.id_grado === form.idGrado);
+  return grado ? [grado] : [];
+}
+
+// Un grado solo "se sobrescribe" de verdad si ya tenía un precio DISTINTO al nuevo
+// monto: asignar el mismo monto que ya tenía (típico al completar el resto de un
+// nivel que ya traía algún grado configurado) no es un cambio, así que no debe pedir
+// motivo. El backend hace esta misma comparación antes de escribir nada (ver
+// guardarPrecios() en el repositorio); esto solo evita el viaje al servidor y le
+// muestra al usuario a qué grado(s) le va a pedir motivo antes de guardar.
+function precioSeraModificado(idGrado: number): boolean {
+  const actual = props.precios.find((p) => p.id_grado === idGrado)?.monto;
+  return actual !== null && actual !== undefined && form.monto !== null && Number(actual) !== Number(form.monto);
+}
+
+function gradosASobrescribir(): GradoConNivel[] {
+  return gradosElegidos().filter((g) => precioSeraModificado(g.id_grado));
+}
+
+// GradoConNivel expone `nombre`, no `grado`: se remapea para poder usar etiquetaGrado()
+// (mismo criterio que gradosOrdenados más arriba).
+function etiquetaGradoConNivel(grado: GradoConNivel): string {
+  return etiquetaGrado({ ...grado, grado: grado.nombre });
+}
+
 function seSobrescribiraAlgunPrecio(): boolean {
-  if (form.aplicarANivel) return gradosDelNivelElegido().some((g) => yaTienePrecio(g.id_grado));
-  return form.idGrado !== null && yaTienePrecio(form.idGrado);
+  return gradosASobrescribir().length > 0;
 }
 
 function puedeGuardar(): boolean {
@@ -77,12 +101,11 @@ function puedeGuardar(): boolean {
 function guardar() {
   if (!puedeGuardar()) return;
 
-  const monto = Number(form.monto);
-  const lineas = form.aplicarANivel
-    ? gradosDelNivelElegido().map((g) => ({ id_grado: g.id_grado, monto }))
-    : [{ id_grado: form.idGrado as number, monto }];
+  const idGrados = form.aplicarANivel
+    ? gradosDelNivelElegido().map((g) => g.id_grado)
+    : [form.idGrado as number];
 
-  emit('guardar', { lineas, motivo: form.motivo.trim() || undefined });
+  emit('guardar', { idGrados, monto: Number(form.monto), motivo: form.motivo.trim() || undefined });
 }
 
 function cerrar() {
@@ -147,8 +170,8 @@ defineExpose({ cerrar });
         </option>
       </select>
       <div class="form-text">
-        Se guardará este mismo monto para los {{ gradosDelNivelElegido().length }} grado(s) de ese nivel,
-        sobrescribiendo el precio que tuvieran configurado.
+        Se guardará este mismo monto para los {{ gradosDelNivelElegido().length }} grado(s) de ese nivel: a los que
+        no tengan precio se les creará, y a los que ya tengan uno distinto se les sobrescribirá.
       </div>
     </div>
 
@@ -187,11 +210,12 @@ defineExpose({ cerrar });
         data-1p-ignore
       ></textarea>
       <div class="form-text">
-        {{
-          form.aplicarANivel
-            ? 'Al menos un grado de ese nivel ya tiene un precio configurado; se sobrescribirá y queda registro en su historial.'
-            : 'Ese grado ya tiene un precio configurado; se sobrescribirá y queda registro en su historial.'
-        }}
+        Este motivo quedará registrado en el historial de
+        {{ gradosASobrescribir().length === 1 ? 'este grado' : 'estos grados' }}, porque ya tenían otro precio
+        configurado:
+        <ul class="mb-0 ps-3">
+          <li v-for="grado in gradosASobrescribir()" :key="grado.id_grado">{{ etiquetaGradoConNivel(grado) }}</li>
+        </ul>
       </div>
     </div>
   </ModalBase>

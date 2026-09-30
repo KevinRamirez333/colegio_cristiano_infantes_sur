@@ -72,21 +72,24 @@ export interface CicloOpcion {
   estado: 'activo' | 'cerrado';
 }
 
-/** Datos que emite CrearPrecioInscripcion.vue: una línea por cada grado a guardar
- *  (una sola si es un grado puntual, varias si se aplicó a todo un nivel). `motivo`
- *  solo es obligatorio si ALGUNO de los grados elegidos ya tenía un precio (se estaría
- *  sobrescribiendo), lo decide el propio modal comparando contra la prop `precios`. */
+/** Datos que emite CrearPrecioInscripcion.vue: un mismo monto para uno o varios grados
+ *  (uno solo si es puntual, varios si se aplicó a todo un nivel). El backend compara
+ *  contra el precio actual de CADA grado y solo exige/usa `motivo` para los que de
+ *  verdad cambian de monto (ver guardarPrecios() en el repositorio); por eso aquí
+ *  siempre se manda, sin que el frontend tenga que adivinar si hace falta. */
 export interface DatosNuevoPrecioInscripcion {
-  lineas: { id_grado: number; monto: number }[];
+  idGrados: number[];
+  monto: number;
   motivo?: string;
 }
 
-/** Datos que emite EditarPrecioInscripcion.vue: siempre un único grado ya existente,
- *  por eso el motivo siempre es obligatorio. */
+/** Datos que emite EditarPrecioInscripcion.vue: siempre un único grado ya existente.
+ *  `motivo` solo va presente cuando el monto realmente cambió respecto al precio
+ *  original (si no cambió, el backend no exige motivo ni escribe historial). */
 export interface DatosEdicionPrecioInscripcion {
   id_grado: number;
   monto: number;
-  motivo: string;
+  motivo?: string;
 }
 
 /** Una modificación registrada al precio de un grado (solo ediciones, nunca la

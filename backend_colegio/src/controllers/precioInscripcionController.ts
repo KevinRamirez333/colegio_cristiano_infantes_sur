@@ -22,21 +22,24 @@ export class PrecioInscripcionController {
     }
   }
 
+  // Un solo monto para uno o varios grados (id_grados siempre es arreglo: un grado
+  // desde "Editar precio"/"Nuevo Precio" puntual, varios desde "aplicar a todo un
+  // nivel"). Ver guardarPrecios() en el repositorio para el porqué de unificarlos.
   @PUT()
   @before(requierePermiso('Precios-Inscripcion', 'editar'))
   public async guardarPrecio(req: any, res: any) {
     try {
-      const { id_grado, id_ciclo, monto, motivo, fecha_modificacion } = req.body;
-      if (!id_grado || !id_ciclo) {
-        res.status(400).send({ message: 'El grado y el ciclo son requeridos' });
+      const { id_grados, id_ciclo, monto, motivo, fecha_modificacion } = req.body;
+      if (!Array.isArray(id_grados) || id_grados.length === 0 || !id_ciclo) {
+        res.status(400).send({ message: 'El grado (o grados) y el ciclo son requeridos' });
         return;
       }
       if (monto === undefined || monto === null || Number(monto) < 0) {
         res.status(400).send({ message: 'El monto debe ser mayor o igual a 0' });
         return;
       }
-      await this.precioInscripcionRepository.guardarPrecio(
-        id_grado,
+      await this.precioInscripcionRepository.guardarPrecios(
+        id_grados,
         id_ciclo,
         Number(monto),
         req.usuario.id_usuario,
