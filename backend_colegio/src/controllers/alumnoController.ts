@@ -46,6 +46,7 @@ export class AlumnoController {
   }
   @route('/:id')
   @GET()
+  @before(requierePermiso('alumnos', 'ver'))
   public async obtenerAlumnoPorId(req: any, res: any) {
     try {
       const id = req.params.id;
