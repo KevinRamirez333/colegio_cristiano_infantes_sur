@@ -109,8 +109,13 @@ export class GradoController {
       res.status(500).send('Error al actualizar el estado del grado');
     }
   }
+  // Ruta literal, no de selector, pero con el mismo motivo: la usan pago-libros (al
+  // registrar un pago) y paquetes de libros (al gestionar los libros de un paquete)
+  // para listar los libros del grado; basta con cualquiera de esos permisos, no hace
+  // falta el de grados.
   @route('/:id/libros')
   @GET()
+  @before(requierePermiso(['grados', 'ver'], ['Pago-Libros', 'crear'], ['paquetes', 'gestionar-libros']))
   public async obtenerLibrosDeGrado(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

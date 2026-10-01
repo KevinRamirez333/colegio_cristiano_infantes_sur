@@ -19,6 +19,7 @@ export class CargoController {
   }
   @route('/:id')
   @GET()
+  @before(requierePermiso('cargos', 'ver'))
   public async obtenerCargoPorId(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
