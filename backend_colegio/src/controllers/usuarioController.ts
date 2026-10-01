@@ -1,7 +1,7 @@
 import { GET, PATCH, POST, PUT, before, route } from 'awilix-router-core';
 import { Request, Response } from 'express';
 import { UsuarioServiceInterface } from '../services/interfaces/usuario.service.interface';
-import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { requierePermiso, requierePropioUsuario } from '../services/middlewares/autorizacion.middleware';
 
 @route('/usuarios')
 export class UsuarioController {
@@ -126,8 +126,10 @@ export class UsuarioController {
   }
   // Sin permiso de módulo: se consulta justo después del login, antes de que el
   // frontend sepa qué permisos tiene el usuario (es la fuente de esos permisos).
+  // En su lugar, solo se permite que cada usuario consulte sus propios permisos.
   @GET()
   @route('/:id/permisos-efectivos')
+  @before(requierePropioUsuario())
   public async obtenerPermisosEfectivos(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);

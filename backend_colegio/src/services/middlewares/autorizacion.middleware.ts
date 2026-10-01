@@ -84,3 +84,25 @@ export function requierePermiso(...argumentos: any[]) {
     }
   };
 }
+
+// Para rutas que un usuario consulta sobre sí mismo (p. ej. sus propios permisos
+// efectivos justo después del login, cuando el frontend todavía no sabe qué permisos
+// tiene y por lo tanto no se le puede exigir ninguno). No valida permisos de módulo,
+// solo que el :id de la ruta sea el mismo usuario autenticado por el token.
+export function requierePropioUsuario() {
+  return (req: any, res: any, next: any) => {
+    const idUsuario = req.usuario?.id_usuario;
+    if (!idUsuario) {
+      res.status(401).send({ message: 'Token no proporcionado' });
+      return;
+    }
+
+    const idSolicitado = Number(req.params.id);
+    if (idUsuario !== idSolicitado) {
+      res.status(403).send({ message: 'No tiene permisos para realizar esta acción' });
+      return;
+    }
+
+    next();
+  };
+}
