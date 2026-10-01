@@ -32,14 +32,13 @@ function abrirCambiarContrasena() {
 }
 
 async function onCambiarContrasena(datos: DatosCambiarPassword) {
-  if (!datosSesion) {
-    return;
-  }
   errorContrasena.value = null;
   guardandoContrasena.value = true;
 
   try {
-    await api.patch(`/usuarios/${datosSesion.id_usuario}/password`, {
+    // Sin id en la ruta: el backend identifica al usuario por el token, no hace
+    // falta (ni se debe poder) decirle sobre cuál cuenta operar.
+    await api.patch('/usuarios/password', {
       PasswordActual: datos.passwordActual,
       nuevaPassword: datos.passwordNueva,
     });

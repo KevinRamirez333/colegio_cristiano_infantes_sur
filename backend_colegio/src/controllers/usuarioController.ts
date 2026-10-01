@@ -178,9 +178,12 @@ export class UsuarioController {
       res.status(500).send('Error al desactivar el permiso especial');
     }
   }
-  // Sin permiso de módulo: es el usuario cambiando su propia contraseña (autoservicio
-  // desde el menú), no una acción de administración sobre otros usuarios.
-  @route('/:id/password')
+  // Sin permiso de módulo ni :id en la ruta: es el usuario cambiando su propia
+  // contraseña (autoservicio desde el menú), no una acción de administración sobre
+  // otros usuarios. Por eso el id nunca se recibe por la URL (ahí cualquiera podría
+  // poner el id de otro usuario): se toma del propio token ya verificado, así que
+  // esta ruta jamás puede operar sobre una cuenta distinta a la que inició sesión.
+  @route('/password')
   @PATCH()
   public async cambiarPassword(req: Request, res: Response) {
     try {
@@ -190,7 +193,7 @@ export class UsuarioController {
           message: 'Contraseña actual y nueva son requeridas',
         });
       }
-      const usuarioId = Number(req.params.id); // viene del JWT
+      const usuarioId = (req as any).usuario.id_usuario;
 
       const resultado = await this.usuarioService.cambiarPassword(
         usuarioId,
