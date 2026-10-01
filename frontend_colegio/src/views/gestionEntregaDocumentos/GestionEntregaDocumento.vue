@@ -73,9 +73,11 @@ async function cargarCatalogoTiposDocumento() {
   }
 }
 
+// Solo alimenta el modal de creación (nombre del empleado de la sesión, que siempre
+// está activo); el listado ya trae nombre_empleado/apellido_empleado directamente.
 async function cargarCatalogoEmpleados() {
   try {
-    const response = await api.get('/empleados');
+    const response = await api.get('/empleados/selector');
     catalogoEmpleados.value = response.data;
   } catch (err) {
     catalogoEmpleados.value = [];
@@ -129,11 +131,11 @@ onMounted(() => {
   }
   cargarCatalogoTiposDocumento();
   cargarCatalogoEncargados();
-  // catalogoEmpleados no solo alimenta el modal de creación (empleado de sesión):
-  // también resuelve la columna "Entregado Por" del listado, así que se carga
-  // siempre que se pueda ver, no solo cuando se puede crear.
-  cargarCatalogoEmpleados();
   if (permisosService.puede('entrega-documentos', 'crear')) {
+    // El listado resuelve "Entregado Por" directamente del JOIN que manda el backend;
+    // catalogoEmpleados solo hace falta aquí, para el nombre del empleado de la sesión
+    // en el modal de creación.
+    cargarCatalogoEmpleados();
     cargarCatalogoAlumnos();
     cargarCicloActivo();
   }
@@ -171,9 +173,10 @@ function nombreEncargado(id_encargado: number): string {
   return encargado ? `${encargado.nombre} ${encargado.apellido}` : `Encargado #${id_encargado}`;
 }
 
-function nombreEmpleado(id_empleado: number): string {
-  const empleado = catalogoEmpleados.value.find((e) => e.id_empleado === id_empleado);
-  return empleado ? `${empleado.nombre} ${empleado.apellido}` : `Empleado #${id_empleado}`;
+// El listado de entregas ya trae nombre_empleado/apellido_empleado (JOIN en el backend),
+// así que solo se concatenan; no hace falta buscarlo en ningún catálogo.
+function nombreEmpleado(nombre: string, apellido: string): string {
+  return `${nombre} ${apellido}`;
 }
 
 const entregasFiltradas = computed(() =>
@@ -185,7 +188,7 @@ const entregasFiltradas = computed(() =>
       e.apellido.toLowerCase().includes(texto) ||
       nombreTipoDocumento(e.id_tipo_documento).toLowerCase().includes(texto) ||
       nombreEncargado(e.id_encargado).toLowerCase().includes(texto) ||
-      nombreEmpleado(e.id_empleado).toLowerCase().includes(texto);
+      nombreEmpleado(e.nombre_empleado, e.apellido_empleado).toLowerCase().includes(texto);
     const coincideEstado = !filtroEstado.value || e.estado === filtroEstado.value;
     const coincideRegistro = !filtroRegistro.value || e.estadoRegistro === filtroRegistro.value;
     return coincideTexto && coincideEstado && coincideRegistro;
@@ -401,7 +404,7 @@ async function confirmarAnulacion() {
         </template>
         <template #fila="{ item: entrega }">
           <tr :class="{ 'opacity-50': entrega.estadoRegistro === 'inactivo' }">
-            <td>{{ nombreEmpleado(entrega.id_empleado) }}</td>
+            <td>{{ nombreEmpleado(entrega.nombre_empleado, entrega.apellido_empleado) }}</td>
             <td>
               <div class="fw-semibold text-dark">{{ entrega.nombre }} {{ entrega.apellido }}</div>
               <div class="small text-secondary">{{ entrega.id_alumno }}</div>
@@ -484,7 +487,7 @@ async function confirmarAnulacion() {
       :entrega="entregaSeleccionada"
       :nombre-tipo-documento="entregaSeleccionada ? nombreTipoDocumento(entregaSeleccionada.id_tipo_documento) : ''"
       :nombre-encargado="entregaSeleccionada ? nombreEncargado(entregaSeleccionada.id_encargado) : ''"
-      :nombre-empleado="entregaSeleccionada ? nombreEmpleado(entregaSeleccionada.id_empleado) : ''"
+      :nombre-empleado="entregaSeleccionada ? nombreEmpleado(entregaSeleccionada.nombre_empleado, entregaSeleccionada.apellido_empleado) : ''"
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarEntrega"

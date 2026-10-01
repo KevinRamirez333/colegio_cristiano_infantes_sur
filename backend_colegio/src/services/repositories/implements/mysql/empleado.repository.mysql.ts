@@ -1,4 +1,9 @@
-import { EmpleadoRepository, FiltroEmpleadosReporte, FilaEmpleadoParaReporte } from '../../empleado.repository';
+import {
+  EmpleadoRepository,
+  FiltroEmpleadosReporte,
+  FilaEmpleadoParaReporte,
+  EmpleadoSelector,
+} from '../../empleado.repository';
 import { Empleado } from '../../domain/empleado';
 import connector from '../../../../common/persistence/persistence.mysql';
 
@@ -32,6 +37,14 @@ export class EmpleadoRepositoryMySQL implements EmpleadoRepository {
       FROM empleados e
       INNER JOIN tipos_empleado t ON e.id_tipo = t.id_tipo
       INNER JOIN cargos c ON e.id_cargo = c.id_cargo`;
+    const [rows]: any = await connector.query(query);
+    return rows;
+  }
+  async obtenerEmpleadosSelector(): Promise<EmpleadoSelector[]> {
+    const query = `SELECT id_empleado, nombre, apellido
+      FROM empleados
+      WHERE estado = 1
+      ORDER BY nombre, apellido`;
     const [rows]: any = await connector.query(query);
     return rows;
   }

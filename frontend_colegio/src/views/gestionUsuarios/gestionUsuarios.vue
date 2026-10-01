@@ -57,12 +57,11 @@ async function cargarRolesDisponibles() {
   }
 }
 
+// /empleados/selector ya devuelve solo empleados activos.
 async function cargarEmpleadosDisponibles() {
   try {
-    const response = await api.get('/empleados');
-    empleadosDisponibles.value = (response.data as EmpleadoDisponible[]).filter(
-      (empleado) => empleado.estado === 'activo',
-    );
+    const response = await api.get('/empleados/selector');
+    empleadosDisponibles.value = response.data as EmpleadoDisponible[];
   } catch (err) {
     // El buscador de empleado simplemente queda vacío; no bloquea el resto de la pantalla.
   }

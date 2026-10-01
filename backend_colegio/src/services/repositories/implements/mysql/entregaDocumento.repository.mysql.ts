@@ -24,9 +24,11 @@ export class EntregaDocumentoRepositoryMySQL implements EntregaDocumentoReposito
     let query = `SELECT e.id_entrega, e.id_alumno, e.id_tipo_documento, e.id_ciclo, e.id_empleado, e.id_encargado,
       e.fecha_entrega, e.estado,
       CASE WHEN e.activo = 1 THEN 'activo' ELSE 'inactivo' END AS estadoRegistro,
-      a.nombre, a.apellido
+      a.nombre, a.apellido,
+      emp.nombre AS nombre_empleado, emp.apellido AS apellido_empleado
       FROM entrega_documentos e
-      JOIN alumnos a ON a.id_alumno = e.id_alumno`;
+      JOIN alumnos a ON a.id_alumno = e.id_alumno
+      JOIN empleados emp ON emp.id_empleado = e.id_empleado`;
     const condiciones: string[] = [];
     const params: any[] = [];
     if (filtros?.id_alumno) {
@@ -47,9 +49,11 @@ export class EntregaDocumentoRepositoryMySQL implements EntregaDocumentoReposito
     const query = `SELECT e.id_entrega, e.id_alumno, e.id_tipo_documento, e.id_ciclo, e.id_empleado, e.id_encargado,
       e.fecha_entrega, e.estado,
       CASE WHEN e.activo = 1 THEN 'activo' ELSE 'inactivo' END AS estadoRegistro,
-      a.nombre, a.apellido
+      a.nombre, a.apellido,
+      emp.nombre AS nombre_empleado, emp.apellido AS apellido_empleado
       FROM entrega_documentos e
       JOIN alumnos a ON a.id_alumno = e.id_alumno
+      JOIN empleados emp ON emp.id_empleado = e.id_empleado
       WHERE e.id_entrega = ?`;
     const [rows]: any = await connector.query(query, [id]);
     if (rows.length === 0) {

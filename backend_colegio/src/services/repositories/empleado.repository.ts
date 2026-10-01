@@ -1,5 +1,15 @@
 import { Empleado } from './domain/empleado';
 
+// Fila para el selector de empleados (/empleados/selector): solo lo mínimo que necesitan
+// los buscadores de adelantos, entrega-documentos y usuarios, sin el resto de datos
+// sensibles del empleado (dpi, nit, direccion, telefono, salario_base). Ya viene
+// filtrado solo a empleados activos, por eso no trae el campo estado.
+export interface EmpleadoSelector {
+  id_empleado: number;
+  nombre: string;
+  apellido: string;
+}
+
 // Fila para el reporte "Personal por Cargo o Tipo de Empleado": trae id_cargo/id_tipo
 // (no solo el nombre) porque el modo "todos" agrupa varias tablas por esos ids, mismo
 // criterio que FilaMateriaGradoReporte.
@@ -26,6 +36,7 @@ export interface FiltroEmpleadosReporte {
 export interface EmpleadoRepository {
   crearEmpleado(empleado: Empleado): Promise<number>;
   obtenerEmpleados(): Promise<Empleado[]>;
+  obtenerEmpleadosSelector(): Promise<EmpleadoSelector[]>;
   obtenerEmpleadoPorId(id: number): Promise<Empleado | null>;
   desactivarEmpleado(id: number): Promise<void>;
   activarEmpleado(id: number): Promise<void>;

@@ -1,6 +1,8 @@
-/** Forma que expone GET /entrega-documentos. El backend solo hace JOIN con alumnos
- *  (nombre/apellido); el nombre del tipo de documento, del encargado y del empleado se
- *  resuelven en el frontend contra sus catálogos ya cargados, no viajan en esta respuesta. */
+/** Forma que expone GET /entrega-documentos. El backend hace JOIN con alumnos
+ *  (nombre/apellido) y con empleados (nombre_empleado/apellido_empleado), para que el
+ *  historial muestre el nombre de quien entregó aunque ese empleado ya esté inactivo.
+ *  El nombre del tipo de documento y del encargado sí se resuelven en el frontend
+ *  contra sus catálogos ya cargados, no viajan en esta respuesta. */
 export interface EntregaDocumento {
   id_entrega: number;
   id_alumno: string;
@@ -13,6 +15,8 @@ export interface EntregaDocumento {
   estadoRegistro: 'activo' | 'inactivo';
   nombre: string;
   apellido: string;
+  nombre_empleado: string;
+  apellido_empleado: string;
 }
 
 /** Alumno tal como lo expone GET /alumnos (solo lo que necesita el buscador de este módulo). */
@@ -30,13 +34,13 @@ export interface CicloEscolarActivo {
   anio: number;
 }
 
-/** Empleado tal como lo expone GET /empleados (solo lo que necesita esta pantalla para
- *  resolver el nombre del empleado de la sesión, que es quien entrega el documento). */
+/** Empleado tal como lo expone GET /empleados/selector (solo lo que necesita el modal de
+ *  creación para resolver el nombre del empleado de la sesión, que es quien entrega el
+ *  documento; el listado ya trae nombre_empleado/apellido_empleado directamente). */
 export interface EmpleadoDisponible {
   id_empleado: number;
   nombre: string;
   apellido: string;
-  estado: 'activo' | 'inactivo';
 }
 
 /** Encargado tal como lo expone GET /encargados (solo lo que necesita el listado para

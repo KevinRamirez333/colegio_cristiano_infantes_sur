@@ -14,7 +14,49 @@ function normalizar(valor: string): string {
 // del request, igual que el frontend decide con un ternario cuál permiso revisar.
 type AccionRequerida = string | ((req: any) => string);
 
-export function requierePermiso(modulo: string, accion: AccionRequerida) {
+// Un permiso a exigir es un par [modulo, accion]. Ejemplo: ['adelantos', 'ver'].
+type PermisoRequerido = [modulo: string, accion: AccionRequerida];
+
+// Revisa si, entre los permisos efectivos del usuario, hay uno que haga match exacto
+// (normalizado) con el módulo/acción pedidos.
+function listaDePermisosIncluye(
+  permisosEfectivos: { modulo: string; accion: string }[],
+  modulo: string,
+  accionRequerida: string,
+): boolean {
+  const moduloNormalizado = normalizar(modulo);
+  const accionNormalizada = normalizar(accionRequerida);
+  return permisosEfectivos.some(
+    (permiso) =>
+      normalizar(permiso.modulo) === moduloNormalizado && normalizar(permiso.accion) === accionNormalizada,
+  );
+}
+
+// Esta función se puede llamar de dos formas distintas:
+//
+// 1) requierePermiso('empleados', 'ver')
+//    Caso normal: un solo módulo y una sola acción.
+//
+// 2) requierePermiso(['adelantos', 'ver'], ['entrega-documentos', 'ver'])
+//    Para rutas que comparten varias pantallas (p. ej. el selector de empleados que
+//    usan adelantos, entrega-documentos y usuarios): basta con que el usuario tenga
+//    CUALQUIERA de los permisos listados, no hace falta que tenga todos.
+export function requierePermiso(...argumentos: any[]) {
+  // Primero se arma, en todos los casos, la misma lista de permisos a revisar:
+  // un arreglo de pares [modulo, accion]. Así el resto de la función no necesita
+  // saber con cuál de las dos formas la llamaron.
+  let permisosAceptados: PermisoRequerido[];
+
+  if (Array.isArray(argumentos[0])) {
+    // Forma 2: ya nos pasaron varios pares, p. ej. [['adelantos','ver'], ['entrega-documentos','ver']]
+    permisosAceptados = argumentos;
+  } else {
+    // Forma 1: nos pasaron un solo módulo y una sola acción sueltos.
+    const modulo = argumentos[0];
+    const accion = argumentos[1];
+    permisosAceptados = [[modulo, accion]];
+  }
+
   return async (req: any, res: any, next: any) => {
     try {
       const idUsuario = req.usuario?.id_usuario;
@@ -26,17 +68,12 @@ export function requierePermiso(modulo: string, accion: AccionRequerida) {
       const usuarioService = req.container.resolve('usuarioService') as UsuarioServiceInterface;
       const permisosEfectivos = await usuarioService.obtenerPermisosEfectivos(idUsuario);
 
-      const accionRequerida = typeof accion === 'function' ? accion(req) : accion;
-      const moduloNormalizado = normalizar(modulo);
-      const accionNormalizada = normalizar(accionRequerida);
+      const tieneAlgunPermisoAceptado = permisosAceptados.some(([modulo, accion]) => {
+        const accionRequerida = typeof accion === 'function' ? accion(req) : accion;
+        return listaDePermisosIncluye(permisosEfectivos, modulo, accionRequerida);
+      });
 
-      const tienePermiso = permisosEfectivos.some(
-        (permiso) =>
-          normalizar(permiso.modulo) === moduloNormalizado &&
-          normalizar(permiso.accion) === accionNormalizada,
-      );
-
-      if (!tienePermiso) {
+      if (!tieneAlgunPermisoAceptado) {
         res.status(403).send({ message: 'No tiene permisos para realizar esta acción' });
         return;
       }

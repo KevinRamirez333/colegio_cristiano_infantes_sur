@@ -1,5 +1,5 @@
 import { EmpleadoServiceInterface } from './interfaces/empleado.service.interface';
-import { EmpleadoRepository, FilaEmpleadoParaReporte } from './repositories/empleado.repository';
+import { EmpleadoRepository, EmpleadoSelector, FilaEmpleadoParaReporte } from './repositories/empleado.repository';
 import { CargoRepository } from './repositories/cargo.repository';
 import { TipoEmpleadoRepository } from './repositories/tipoEmpleado.repository';
 import { Empleado } from './repositories/domain/empleado';
@@ -57,6 +57,9 @@ export class EmpleadoService implements EmpleadoServiceInterface {
   }
   async obtenerEmpleados(): Promise<Empleado[]> {
     return await this.empleadoRepository.obtenerEmpleados();
+  }
+  async obtenerEmpleadosSelector(): Promise<EmpleadoSelector[]> {
+    return await this.empleadoRepository.obtenerEmpleadosSelector();
   }
   async obtenerEmpleadoPorId(id: number): Promise<Empleado | null> {
     if (!id) {

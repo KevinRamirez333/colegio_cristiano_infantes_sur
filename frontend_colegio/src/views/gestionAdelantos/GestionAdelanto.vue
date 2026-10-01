@@ -48,12 +48,11 @@ async function cargarAdelantos() {
 
 // Catálogo para el buscador de empleado de los modales de crear/editar. Si falla,
 // esos selectores quedan vacíos; el resto de la pantalla sigue funcionando.
+// /empleados/selector ya devuelve solo empleados activos.
 async function cargarEmpleadosDisponibles() {
   try {
-    const response = await api.get('/empleados');
-    empleadosDisponibles.value = (response.data as EmpleadoDisponible[]).filter(
-      (empleado) => empleado.estado === 'activo',
-    );
+    const response = await api.get('/empleados/selector');
+    empleadosDisponibles.value = response.data as EmpleadoDisponible[];
   } catch (err) {
     empleadosDisponibles.value = [];
   }

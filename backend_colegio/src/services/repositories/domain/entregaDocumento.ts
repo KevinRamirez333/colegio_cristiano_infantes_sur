@@ -10,4 +10,6 @@ export interface EntregaDocumento {
   estadoRegistro?: 'activo' | 'inactivo';
   nombre?: string;
   apellido?: string;
+  nombre_empleado?: string;
+  apellido_empleado?: string;
 }

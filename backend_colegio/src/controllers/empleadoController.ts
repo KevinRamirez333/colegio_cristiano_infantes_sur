@@ -10,9 +10,8 @@ export class EmpleadoController {
     private empleadoService: EmpleadoServiceInterface,
     private personalReporte: PersonalReporte,
   ) {}
-  // Sin permiso de módulo: adelantos, entrega-documentos y usuarios también consultan
-  // este listado como referencia para sus combos de empleados.
   @GET()
+  @before(requierePermiso('empleados', 'ver'))
   public async obtenerEmpleados(req: any, res: any) {
     try {
       const empleados = await this.empleadoService.obtenerEmpleados();
@@ -21,8 +20,23 @@ export class EmpleadoController {
       res.status(500).send('Error al obtener los empleados');
     }
   }
+  // Ruta literal antes de "/:id" para que Express no la confunda con un id.
+  // La usan los combos de empleado de adelantos, entrega-documentos y usuarios: basta con
+  // tener permiso de "ver" en cualquiera de esas pantallas, no hace falta el de empleados.
+  @route('/selector')
+  @GET()
+  @before(requierePermiso(['adelantos', 'ver'], ['entrega-documentos', 'ver'], ['usuarios', 'ver']))
+  public async obtenerEmpleadosSelector(req: any, res: any) {
+    try {
+      const empleados = await this.empleadoService.obtenerEmpleadosSelector();
+      res.status(200).send(empleados);
+    } catch (error) {
+      res.status(500).send('Error al obtener los empleados');
+    }
+  }
   @route('/:id')
   @GET()
+  @before(requierePermiso('empleados', 'ver'))
   public async obtenerEmpleadoPorId(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
