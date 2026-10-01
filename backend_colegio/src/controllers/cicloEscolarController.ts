@@ -19,6 +19,7 @@ export class CicloEscolarController {
   }
   @route('/:id')
   @GET()
+  @before(requierePermiso('Ciclo-Escolar', 'ver'))
   public async obtenerCicloPorId(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

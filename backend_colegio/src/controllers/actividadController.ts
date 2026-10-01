@@ -23,6 +23,7 @@ export class ActividadController {
   }
   @route('/:id')
   @GET()
+  @before(requierePermiso('actividades', 'ver'))
   public async obtenerActividadPorId(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

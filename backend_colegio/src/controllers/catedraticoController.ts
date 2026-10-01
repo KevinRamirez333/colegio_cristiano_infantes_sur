@@ -17,6 +17,7 @@ export class CatedraticoController {
   }
   @route('/:idEmpleado')
   @GET()
+  @before(requierePermiso('catedraticos', 'ver'))
   public async obtenerCatedraticoPorEmpleado(req: any, res: any) {
     try {
       const idEmpleado = parseInt(req.params.idEmpleado);
