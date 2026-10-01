@@ -26,8 +26,8 @@ async function cargarCiclos() {
 
 async function cargarAlumnos() {
   try {
-    const response = await api.get('/alumnos');
-    alumnos.value = response.data.filter((a: AlumnoOpcion) => a.estado === 'activo');
+    const response = await api.get('/alumnos/selector');
+    alumnos.value = response.data;
   } catch {
     alumnos.value = [];
   }

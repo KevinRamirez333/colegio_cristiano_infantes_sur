@@ -13,12 +13,11 @@ export interface RecepcionDocumento {
   apellido: string;
 }
 
-/** Alumno tal como lo expone GET /alumnos (solo lo que necesita el buscador de este módulo). */
+/** Alumno tal como lo expone GET /alumnos/selector (ya viene filtrado a alumnos activos). */
 export interface AlumnoDisponible {
   id_alumno: string;
   nombre: string;
   apellido: string;
-  estado: 'activo' | 'inactivo';
 }
 
 /** Ciclo escolar activo (viene de GET /ciclo-escolar): el id_ciclo de una recepción

@@ -36,7 +36,7 @@ async function cargarSuspensiones() {
 
 async function cargarCatalogoAlumnos() {
   try {
-    const response = await api.get('/alumnos');
+    const response = await api.get('/alumnos/selector');
     catalogoAlumnos.value = response.data;
   } catch (err) {
     // El catálogo solo alimenta el buscador de CrearSuspension; si falla, el

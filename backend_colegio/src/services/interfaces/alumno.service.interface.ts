@@ -1,9 +1,11 @@
 import { Alumno } from '../repositories/domain/alumno';
 import { EncargadoDeAlumno } from '../repositories/domain/encargadoDeAlumno';
+import { AlumnoSelector } from '../repositories/alumno.repository';
 
 export interface AlumnoServiceInterface {
   crearAlumno(alumno: Alumno): Promise<string>;
   obtenerAlumnos(): Promise<Alumno[]>;
+  obtenerAlumnosSelector(): Promise<AlumnoSelector[]>;
   obtenerAlumnoPorId(id: string): Promise<Alumno | null>;
   desactivarAlumno(id: string): Promise<void>;
   activarAlumno(id: string): Promise<void>;

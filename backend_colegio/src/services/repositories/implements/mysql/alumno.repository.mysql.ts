@@ -1,4 +1,4 @@
-import { AlumnoRepository } from '../../alumno.repository';
+import { AlumnoRepository, AlumnoSelector } from '../../alumno.repository';
 import { Alumno } from '../../domain/alumno';
 import { EncargadoDeAlumno } from '../../domain/encargadoDeAlumno';
 import connector from '../../../../common/persistence/persistence.mysql';
@@ -28,6 +28,14 @@ export class AlumnoRepositoryMySQL implements AlumnoRepository {
        FROM alumno_encargado ae JOIN encargados e ON e.id_encargado = ae.id_encargado
        WHERE ae.id_alumno = a.id_alumno AND ae.estado = 1) AS encargados
       FROM alumnos a`;
+    const [rows]: any = await connector.query(query);
+    return rows;
+  }
+  async obtenerAlumnosSelector(): Promise<AlumnoSelector[]> {
+    const query = `SELECT id_alumno, nombre, apellido
+      FROM alumnos
+      WHERE estado = 1
+      ORDER BY nombre, apellido`;
     const [rows]: any = await connector.query(query);
     return rows;
   }

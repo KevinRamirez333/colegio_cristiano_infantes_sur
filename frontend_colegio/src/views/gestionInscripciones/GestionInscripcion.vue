@@ -53,7 +53,7 @@ async function cargarInscripciones() {
 // cargarAsignacionesDisponibles en GestionHorario.vue).
 async function cargarAlumnosDisponibles() {
   try {
-    const response = await api.get('/alumnos');
+    const response = await api.get('/alumnos/selector');
     alumnos.value = response.data;
   } catch (err) {
     // Si falla, el buscador de CrearInscripcion simplemente queda sin opciones.
@@ -183,13 +183,11 @@ const tarjetasEstadisticas = computed(() => [
   { etiqueta: 'Total de Inscripciones', valor: inscripciones.value.length, icono: 'bi-clipboard-check', clase: 'bg-warning-subtle text-warning-emphasis' },
 ]);
 
-// Solo se ofrecen en el buscador de creación alumnos activos que no tengan ya una
-// inscripción activa este ciclo (el backend igual lo bloquea; esto es solo para no
-// confundir al usuario mostrando a alguien que ya está inscrito).
+// El catálogo ya viene filtrado a alumnos activos (GET /alumnos/selector). Solo se excluye
+// en el buscador de creación a quien ya tenga una inscripción activa este ciclo (el backend
+// igual lo bloquea; esto es solo para no confundir al usuario mostrando a alguien ya inscrito).
 const alumnosDisponiblesParaCrear = computed(() =>
-  alumnos.value.filter(
-    (a) => a.estado === 'activo' && !inscripciones.value.some((i) => i.id_alumno === a.id_alumno && i.estado === 'activo'),
-  ),
+  alumnos.value.filter((a) => !inscripciones.value.some((i) => i.id_alumno === a.id_alumno && i.estado === 'activo')),
 );
 
 const seccionesActivas = computed(() => secciones.value.filter((s) => s.estado === 'activo'));

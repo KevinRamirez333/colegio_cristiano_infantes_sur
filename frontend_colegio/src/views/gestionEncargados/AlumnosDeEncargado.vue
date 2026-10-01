@@ -34,13 +34,12 @@ function textoOpcion(alumno: AlumnoDisponible | AlumnoDeEncargado) {
   return `${alumno.id_alumno} — ${alumno.nombre} ${alumno.apellido}`;
 }
 
-// Solo se puede elegir del catálogo un alumno activo que el encargado no tenga ya vinculado. Si
-// tuvo un vínculo y quedó inactivo, sigue apareciendo aquí: volver a elegirlo es lo que lo reactiva.
+// El catálogo ya viene filtrado a alumnos activos (GET /alumnos/selector). Solo se puede
+// elegir uno que el encargado no tenga ya vinculado. Si tuvo un vínculo y quedó inactivo,
+// sigue apareciendo aquí: volver a elegirlo es lo que lo reactiva.
 const catalogoDisponible = computed(() =>
   props.catalogo.filter(
-    (alumno) =>
-      alumno.estado === 'activo' &&
-      !props.vinculados.some((v) => v.id_alumno === alumno.id_alumno && v.estado === 'activo'),
+    (alumno) => !props.vinculados.some((v) => v.id_alumno === alumno.id_alumno && v.estado === 'activo'),
   ),
 );
 

@@ -6,12 +6,39 @@ import { requierePermiso } from '../services/middlewares/autorizacion.middleware
 @route('/alumnos')
 export class AlumnoController {
   constructor(private alumnoService: AlumnoServiceInterface) {}
-  // Sin permiso de módulo: encargados, inscripciones, pagos, suspensiones, entrega/
-  // recepción de documentos, etc. también consultan este listado como referencia.
   @GET()
+  @before(requierePermiso('alumnos', 'ver'))
   public async obtenerAlumnos(req: any, res: any) {
     try {
       const alumnos = await this.alumnoService.obtenerAlumnos();
+      res.status(200).send(alumnos);
+    } catch (error) {
+      res.status(500).send('Error al obtener los alumnos');
+    }
+  }
+  // Ruta literal antes de "/:id" para que Express no la confunda con un id.
+  // La usan los buscadores de inscripciones, pagos (inscripciones/mensualidades/libros),
+  // suspensiones, encargados y entrega/recepción de documentos: basta con tener permiso
+  // de "ver" en cualquiera de esas pantallas, no hace falta el de alumnos.
+  @route('/selector')
+  @GET()
+  @before(
+    requierePermiso(
+      ['inscripciones', 'ver'],
+      ['Pago-Inscripciones', 'ver'],
+      ['Pago-Mensualidades', 'ver'],
+      ['Pago-Mensualidades', 'Reporte-Solvencia'],
+      ['Control-Mensualidades', 'ver'],
+      ['Pago-Libros', 'ver'],
+      ['suspensiones', 'ver'],
+      ['encargados', 'ver'],
+      ['entrega-documentos', 'ver'],
+      ['recepcion-de-documentos', 'ver'],
+    ),
+  )
+  public async obtenerAlumnosSelector(req: any, res: any) {
+    try {
+      const alumnos = await this.alumnoService.obtenerAlumnosSelector();
       res.status(200).send(alumnos);
     } catch (error) {
       res.status(500).send('Error al obtener los alumnos');

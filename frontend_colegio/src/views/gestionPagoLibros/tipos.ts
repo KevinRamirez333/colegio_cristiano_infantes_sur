@@ -49,13 +49,13 @@ export interface AlumnoDeEncargado {
   estado?: 'activo' | 'inactivo';
 }
 
-/** Catálogo completo de alumnos activos (GET /alumnos), para el modo "buscar por
- *  alumno" del modal de creación (cuando no se tiene a mano el nombre del encargado). */
+/** Catálogo de alumnos (GET /alumnos/selector, ya filtrado a activos), para el modo
+ *  "buscar por alumno" del modal de creación (cuando no se tiene a mano el nombre del
+ *  encargado). */
 export interface AlumnoOpcion {
   id_alumno: string;
   nombre: string;
   apellido: string;
-  estado: 'activo' | 'inactivo';
 }
 
 /** Encargado vinculado a un alumno (GET /alumnos/:id/encargados). Un alumno puede

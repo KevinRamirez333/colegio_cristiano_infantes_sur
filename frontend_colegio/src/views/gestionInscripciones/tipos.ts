@@ -13,12 +13,12 @@ export interface Inscripcion {
   estado: 'activo' | 'inactivo';
 }
 
-/** Catálogo de alumnos activos para el buscador de CrearInscripcion (viene de GET /alumnos). */
+/** Catálogo de alumnos para el buscador de CrearInscripcion (viene de GET /alumnos/selector,
+ *  ya filtrado a alumnos activos). */
 export interface AlumnoParaInscripcion {
   id_alumno: string;
   nombre: string;
   apellido: string;
-  estado: 'activo' | 'inactivo';
 }
 
 /** Catálogo de combinaciones grado+sección del ciclo activo para los buscadores (viene

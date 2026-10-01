@@ -15,12 +15,11 @@ export interface Suspension {
   estado: 'activa' | 'anulada' | 'finalizada';
 }
 
-/** Alumno tal como lo expone GET /alumnos (solo lo que necesita el buscador de este módulo). */
+/** Alumno tal como lo expone GET /alumnos/selector (ya viene filtrado a alumnos activos). */
 export interface AlumnoDisponible {
   id_alumno: string;
   nombre: string;
   apellido: string;
-  estado: 'activo' | 'inactivo';
 }
 
 /** Datos que emite el modal de creación (CrearSuspension.vue). */

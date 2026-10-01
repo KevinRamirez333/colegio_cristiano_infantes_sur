@@ -35,12 +35,11 @@ export interface AlumnoDeEncargado {
   estado: 'activo' | 'inactivo';
 }
 
-/** Forma que expone GET /alumnos (solo lo que necesita el buscador de este módulo). */
+/** Forma que expone GET /alumnos/selector (ya viene filtrado a alumnos activos). */
 export interface AlumnoDisponible {
   id_alumno: string;
   nombre: string;
   apellido: string;
-  estado: 'activo' | 'inactivo';
 }
 
 /** Datos que emite AlumnosDeEncargado.vue al vincular un alumno. */

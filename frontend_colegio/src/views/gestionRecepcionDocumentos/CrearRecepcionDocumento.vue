@@ -37,7 +37,6 @@ function textoOpcionTipoDocumento(tipoDocumento: TipoDocumento) {
   return capitalizarTexto(tipoDocumento.nombre);
 }
 
-const alumnosActivos = computed(() => props.catalogoAlumnos.filter((alumno) => alumno.estado === 'activo'));
 // Solo se ofrecen tipos de documento activos: si el que se busca no aparece, hay que darlo
 // de alta primero en el catálogo de Tipos de Documento (este modal no crea tipos de documento).
 const tiposDocumentoActivos = computed(() => props.catalogoTiposDocumento.filter((tipoDocumento) => tipoDocumento.estado === 'activo'));
@@ -47,7 +46,11 @@ const {
   idElegido: idAlumnoElegido,
   opcionesFiltradas: alumnosFiltrados,
   limpiar: limpiarBusquedaAlumno,
-} = crearBuscadorListado(alumnosActivos, (a) => a.id_alumno, textoOpcionAlumno);
+} = crearBuscadorListado(
+  computed(() => props.catalogoAlumnos),
+  (a) => a.id_alumno,
+  textoOpcionAlumno,
+);
 
 const {
   textoBuscado: textoTipoDocumentoBuscado,

@@ -32,14 +32,16 @@ function textoOpcion(alumno: AlumnoDisponible) {
   return `${alumno.id_alumno} — ${alumno.nombre} ${alumno.apellido}`;
 }
 
-const alumnosActivos = computed(() => props.catalogoAlumnos.filter((alumno) => alumno.estado === 'activo'));
-
 const {
   textoBuscado: textoAlumnoBuscado,
   idElegido: idAlumnoElegido,
   opcionesFiltradas,
   limpiar: limpiarBusquedaAlumno,
-} = crearBuscadorListado(alumnosActivos, (a) => a.id_alumno, textoOpcion);
+} = crearBuscadorListado(
+  computed(() => props.catalogoAlumnos),
+  (a) => a.id_alumno,
+  textoOpcion,
+);
 
 function limpiarFormulario() {
   form.motivo = '';

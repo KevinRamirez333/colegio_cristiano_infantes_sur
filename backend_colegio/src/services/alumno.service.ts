@@ -1,5 +1,5 @@
 import { AlumnoServiceInterface } from './interfaces/alumno.service.interface';
-import { AlumnoRepository } from './repositories/alumno.repository';
+import { AlumnoRepository, AlumnoSelector } from './repositories/alumno.repository';
 import { Alumno } from './repositories/domain/alumno';
 import { EncargadoDeAlumno } from './repositories/domain/encargadoDeAlumno';
 
@@ -29,6 +29,9 @@ export class AlumnoService implements AlumnoServiceInterface {
   }
   async obtenerAlumnos(): Promise<Alumno[]> {
     return await this.alumnoRepository.obtenerAlumnos();
+  }
+  async obtenerAlumnosSelector(): Promise<AlumnoSelector[]> {
+    return await this.alumnoRepository.obtenerAlumnosSelector();
   }
   async obtenerAlumnoPorId(id: string): Promise<Alumno | null> {
     if (!id) {
