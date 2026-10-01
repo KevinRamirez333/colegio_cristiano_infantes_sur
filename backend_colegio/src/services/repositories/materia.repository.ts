@@ -11,9 +11,18 @@ export interface FilaMateriaGradoReporte {
   materia: string;
 }
 
+// Fila para el selector de materias (/materias/selector): solo lo mínimo que necesitan
+// los buscadores de asignaciones-docente y la vinculación materia-grado. Ya viene
+// filtrado solo a materias activas, por eso no trae el campo estado.
+export interface MateriaSelector {
+  id_materia: number;
+  nombre: string;
+}
+
 export interface MateriaRepository {
   crearMateria(materia: Materia): Promise<number>;
   obtenerMaterias(): Promise<Materia[]>;
+  obtenerMateriasSelector(): Promise<MateriaSelector[]>;
   obtenerMateriaPorId(id: number): Promise<Materia | null>;
   obtenerMateriaPorNombre(nombre: string): Promise<Materia | null>;
   actualizarMateria(id: number, materia: Materia): Promise<void>;

@@ -5,11 +5,25 @@ import { requierePermiso } from '../services/middlewares/autorizacion.middleware
 @route('/roles')
 export class RolController {
   constructor(private rolService: RolService) {}
-  // Sin permiso de módulo: usuarios también consulta este listado para su combo de roles.
   @GET()
+  @before(requierePermiso('roles', 'ver'))
   public async obtenerTodosRoles(req: any, res: any) {
     try {
       const roles = await this.rolService.obtenerTodosRoles();
+      res.status(200).send(roles);
+    } catch (error) {
+      res.status(500).send('Error al obtener los roles');
+    }
+  }
+  // Ruta literal antes de "/:id" para que Express no la confunda con un id.
+  // La usa el combo de rol de Gestión de Usuarios: basta con tener permiso de "ver" en
+  // esa pantalla, no hace falta el de roles.
+  @route('/selector')
+  @GET()
+  @before(requierePermiso(['roles', 'ver'], ['usuarios', 'ver']))
+  public async obtenerRolesSelector(req: any, res: any) {
+    try {
+      const roles = await this.rolService.obtenerRolesSelector();
       res.status(200).send(roles);
     } catch (error) {
       res.status(500).send('Error al obtener los roles');

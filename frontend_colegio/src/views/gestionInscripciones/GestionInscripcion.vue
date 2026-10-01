@@ -104,10 +104,8 @@ async function cargarSeccionesDisponibles() {
 const gradosCatalogoReporte = ref<GradoOpcionReporte[]>([]);
 async function cargarGradosCatalogoReporte() {
   try {
-    const response = await api.get('/grados');
-    gradosCatalogoReporte.value = response.data
-      .filter((g: any) => g.estado === 'activo')
-      .map((g: any) => ({ id_grado: g.id_grado, grado: g.nombre, nivel: g.nivel }));
+    const response = await api.get('/grados/selector');
+    gradosCatalogoReporte.value = response.data.map((g: any) => ({ id_grado: g.id_grado, grado: g.nombre, nivel: g.nivel }));
   } catch {
     gradosCatalogoReporte.value = [];
   }

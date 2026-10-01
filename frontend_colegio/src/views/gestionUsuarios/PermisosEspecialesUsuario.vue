@@ -34,14 +34,13 @@ const emit = defineEmits<{
   desactivar: [datos: DatosDesactivarPermisoEspecial];
 }>();
 
-// Solo se puede elegir del catálogo un permiso que el usuario no tenga ya como excepción
-// activa. Si tuvo una excepción y quedó inactiva, sigue apareciendo aquí: volver a
-// asignarla desde este selector es lo que la reactiva.
+// El catálogo ya viene filtrado a permisos activos (GET /permisos/selector). Solo se
+// excluye uno que el usuario ya tenga como excepción activa. Si tuvo una excepción y
+// quedó inactiva, sigue apareciendo aquí: volver a asignarla desde este selector es lo
+// que la reactiva.
 const catalogoDisponible = computed(() =>
   props.catalogo.filter(
-    (permiso) =>
-      permiso.estado === 'activo' &&
-      !props.especiales.some((e) => e.id_permiso === permiso.id_permiso && e.estado === 'activo'),
+    (permiso) => !props.especiales.some((e) => e.id_permiso === permiso.id_permiso && e.estado === 'activo'),
   ),
 );
 

@@ -50,8 +50,8 @@ async function cargarUsuarios() {
 
 async function cargarRolesDisponibles() {
   try {
-    const response = await api.get('/roles');
-    rolesDisponibles.value = (response.data as RolDisponible[]).filter((rol) => rol.estado === 'activo');
+    const response = await api.get('/roles/selector');
+    rolesDisponibles.value = response.data as RolDisponible[];
   } catch (err) {
     // Los selectores de rol simplemente quedan vacíos; no bloquea el resto de la pantalla.
   }
@@ -157,7 +157,7 @@ async function cargarPermisosEspeciales(idUsuario: number) {
 
   try {
     const [resCatalogo, resEspeciales] = await Promise.all([
-      api.get('/permisos'),
+      api.get('/permisos/selector'),
       api.get(`/usuarios/${idUsuario}/permisos`),
     ]);
     catalogoPermisos.value = resCatalogo.data;

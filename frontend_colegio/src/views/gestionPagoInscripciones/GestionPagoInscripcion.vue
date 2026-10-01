@@ -55,8 +55,8 @@ const alumnos = ref<AlumnoOpcion[]>([]);
 
 async function cargarEncargados() {
   try {
-    const response = await api.get('/encargados');
-    encargados.value = response.data.filter((e: any) => e.estado === 'activo');
+    const response = await api.get('/encargados/selector');
+    encargados.value = response.data;
   } catch {
     encargados.value = [];
   }
@@ -87,8 +87,8 @@ async function cargarCiclos() {
 
 async function cargarGrados() {
   try {
-    const response = await api.get('/grados');
-    grados.value = response.data.filter((g: GradoCatalogo) => g.estado === 'activo');
+    const response = await api.get('/grados/selector');
+    grados.value = response.data;
   } catch {
     grados.value = [];
   }

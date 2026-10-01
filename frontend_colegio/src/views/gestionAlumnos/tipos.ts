@@ -43,13 +43,12 @@ export interface EncargadoDeAlumno {
   estado: 'activo' | 'inactivo';
 }
 
-/** Forma que expone GET /encargados (solo lo que necesita el buscador de este módulo). */
+/** Forma que expone GET /encargados/selector (ya viene filtrado a encargados activos). */
 export interface EncargadoDisponible {
   id_encargado: number;
   nombre: string;
   apellido: string;
   telefono: string | null;
-  estado: 'activo' | 'inactivo';
 }
 
 /** Datos que emite EncargadosDeAlumno.vue al vincular un encargado. */

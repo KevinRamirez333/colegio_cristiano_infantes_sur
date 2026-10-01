@@ -70,12 +70,12 @@ export interface EncargadoDeAlumno {
   estado: 'activo' | 'inactivo';
 }
 
-/** Catálogo de grados activos disponible para elegir en cada línea (GET /grados). */
+/** Catálogo de grados disponible para elegir en cada línea (GET /grados/selector, ya
+ *  filtrado a activos). */
 export interface GradoCatalogo {
   id_grado: number;
   id_nivel: number;
   nombre: string;
-  estado: 'activo' | 'inactivo';
   nivel: string;
 }
 

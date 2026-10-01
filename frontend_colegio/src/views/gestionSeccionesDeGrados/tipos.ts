@@ -13,22 +13,22 @@ export interface AsignacionSeccion {
   estado: 'activo' | 'inactivo';
 }
 
-/** Catálogo de grados activos (GET /grados), para el <select> del modal de creación.
- *  Trae id_nivel/nivel (JOIN del backend contra nivel_educativo) para distinguir
- *  grados homónimos entre niveles, igual que el resto de selectores de grado. */
+/** Catálogo de grados (GET /grados/selector, ya filtrado a activos), para el <select>
+ *  del modal de creación. Trae id_nivel/nivel (JOIN del backend contra nivel_educativo)
+ *  para distinguir grados homónimos entre niveles, igual que el resto de selectores de
+ *  grado. */
 export interface GradoDisponible {
   id_grado: number;
   id_nivel: number;
   nombre: string;
-  estado: 'activo' | 'inactivo';
   nivel: string;
 }
 
-/** Catálogo de secciones activas (GET /secciones), para el <select> del modal de creación. */
+/** Catálogo de secciones (GET /secciones/selector, ya filtrado a activas), para el
+ *  <select> del modal de creación. */
 export interface SeccionDisponible {
   id_seccion: number;
   nombre: string;
-  estado: 'activo' | 'inactivo';
 }
 
 /** Ciclo escolar disponible para el selector (GET /ciclo-escolar). */

@@ -59,8 +59,8 @@ const paquetes = ref<PaqueteOpcion[]>([]);
 
 async function cargarEncargados() {
   try {
-    const response = await api.get('/encargados');
-    encargados.value = response.data.filter((e: any) => e.estado === 'activo');
+    const response = await api.get('/encargados/selector');
+    encargados.value = response.data;
   } catch {
     encargados.value = [];
   }

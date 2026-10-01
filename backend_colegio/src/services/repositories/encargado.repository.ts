@@ -18,9 +18,22 @@ export interface EncargadoGradoFila {
   direccion: string | null;
 }
 
+// Fila para el selector de encargados (/encargados/selector): solo lo que necesitan los
+// buscadores de pagos, entrega-documentos y el modal de encargados de un alumno, sin
+// dirección ni el resto de datos del encargado. Se incluye teléfono porque
+// EncargadosDeAlumno.vue lo necesita para distinguir encargados homónimos. Ya viene
+// filtrado solo a encargados activos, por eso no trae el campo estado.
+export interface EncargadoSelector {
+  id_encargado: number;
+  nombre: string;
+  apellido: string;
+  telefono: string | null;
+}
+
 export interface EncargadoRepository {
   crearEncargado(encargado: Encargado): Promise<number>;
   obtenerEncargados(): Promise<Encargado[]>;
+  obtenerEncargadosSelector(): Promise<EncargadoSelector[]>;
   obtenerEncargadoPorId(id: number): Promise<Encargado | null>;
   actualizarEncargado(id: number, encargado: Encargado): Promise<void>;
   activarEncargado(id: number): Promise<void>;

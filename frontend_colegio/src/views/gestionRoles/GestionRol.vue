@@ -152,7 +152,7 @@ async function cargarPermisosRol(idRol: number) {
 
   try {
     const [resCatalogo, resAsignados] = await Promise.all([
-      api.get('/permisos'),
+      api.get('/permisos/selector'),
       api.get(`/roles/${idRol}/permisos`),
     ]);
     catalogoPermisos.value = resCatalogo.data;

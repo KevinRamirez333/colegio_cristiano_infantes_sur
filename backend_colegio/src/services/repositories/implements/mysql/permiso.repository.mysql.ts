@@ -1,5 +1,5 @@
 import { Permiso } from '../../domain/permiso';
-import { PermisoRepository } from '../../permiso.repository';
+import { PermisoRepository, PermisoSelector } from '../../permiso.repository';
 import connector from '../../../../common/persistence/persistence.mysql';
 
 export class PermisoRepositoryMySQL implements PermisoRepository {
@@ -7,6 +7,14 @@ export class PermisoRepositoryMySQL implements PermisoRepository {
     const query = `SELECT id_permiso, codigo, modulo, accion, nombre, descripcion,
       CASE WHEN estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
       FROM permisos`;
+    const [rows]: any = await connector.query(query);
+    return rows;
+  }
+  async obtenerPermisosSelector(): Promise<PermisoSelector[]> {
+    const query = `SELECT id_permiso, codigo, modulo, accion, nombre, descripcion
+      FROM permisos
+      WHERE estado = 1
+      ORDER BY modulo, accion`;
     const [rows]: any = await connector.query(query);
     return rows;
   }

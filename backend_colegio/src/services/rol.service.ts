@@ -1,7 +1,7 @@
 import { RolServiceInterface } from './interfaces/rol.service.interface';
 import { Rol } from './repositories/domain/rol';
 import { Permiso } from './repositories/domain/permiso';
-import { RolRepository } from './repositories/rol.repository';
+import { RolRepository, RolSelector } from './repositories/rol.repository';
 
 export class RolService implements RolServiceInterface {
   constructor(private rolRepository: RolRepository) {}
@@ -12,6 +12,9 @@ export class RolService implements RolServiceInterface {
       throw new Error('No se encontraron roles');
     }
     return roles;
+  }
+  async obtenerRolesSelector(): Promise<RolSelector[]> {
+    return await this.rolRepository.obtenerRolesSelector();
   }
   async obtenerRolPorId(id: number): Promise<Rol | null> {
     if (!id) {

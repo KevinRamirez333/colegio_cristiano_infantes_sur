@@ -10,12 +10,25 @@ export class MateriaController {
     private materiaService: MateriaServiceInterface,
     private materiasDisponiblesReporte: MateriasDisponiblesReporte,
   ) {}
-  // Sin permiso de módulo: grados y asignaciones-docente también consultan este
-  // listado como referencia para sus combos de materias.
   @GET()
+  @before(requierePermiso('materias', 'ver'))
   public async obtenerMaterias(req: any, res: any) {
     try {
       const materias = await this.materiaService.obtenerMaterias();
+      res.status(200).send(materias);
+    } catch (error) {
+      res.status(500).send('Error al obtener las materias');
+    }
+  }
+  // Ruta literal antes de "/:id" para que Express no la confunda con un id.
+  // La usan el modal de vinculación materia-grado y el de asignación a catedráticos:
+  // basta con tener cualquiera de esas dos acciones, no hace falta el permiso de materias.
+  @route('/selector')
+  @GET()
+  @before(requierePermiso(['materias', 'ver'], ['grados', 'gestionar-materias'], ['asignaciones-docente', 'crear']))
+  public async obtenerMateriasSelector(req: any, res: any) {
+    try {
+      const materias = await this.materiaService.obtenerMateriasSelector();
       res.status(200).send(materias);
     } catch (error) {
       res.status(500).send('Error al obtener las materias');

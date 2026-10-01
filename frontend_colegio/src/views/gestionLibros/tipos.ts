@@ -42,11 +42,11 @@ export interface GradoDeLibro {
   estado?: 'activo' | 'inactivo';
 }
 
-/** Catálogo de grados activos que se ofrece en el datalist de "Vincular grado". */
+/** Catálogo de grados (GET /grados/selector, ya filtrado a activos) que se ofrece en el
+ *  datalist de "Vincular grado". */
 export interface GradoDisponible {
   id_grado: number;
   nombre: string;
-  estado: 'activo' | 'inactivo';
 }
 
 /** Datos que emite GradosDeLibro.vue al vincular un grado. */

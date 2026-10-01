@@ -5,12 +5,26 @@ import { requierePermiso } from '../services/middlewares/autorizacion.middleware
 @route('/permisos')
 export class PermisoController {
   constructor(private permisoService: PermisoService) {}
-  // Sin permiso de módulo: roles y usuarios también consultan este catálogo completo
-  // para armar la matriz de permisos y las excepciones por usuario.
   @GET()
+  @before(requierePermiso('permisos', 'ver'))
   public async obtenerTodosPermisos(req: any, res: any) {
     try {
       const permisos = await this.permisoService.obtenerTodosPermisos();
+      res.status(200).send(permisos);
+    } catch (error) {
+      res.status(500).send('Error al obtener los permisos');
+    }
+  }
+  // Ruta literal antes de "/:id" para que Express no la confunda con un id.
+  // La usan la matriz Rol-Permiso y las excepciones por Usuario: basta con tener permiso
+  // de gestionar esos permisos en cualquiera de esas pantallas, no hace falta el de
+  // permisos.
+  @route('/selector')
+  @GET()
+  @before(requierePermiso(['permisos', 'ver'], ['roles', 'gestionar-permisos'], ['usuarios', 'gestionar-permisos']))
+  public async obtenerPermisosSelector(req: any, res: any) {
+    try {
+      const permisos = await this.permisoService.obtenerPermisosSelector();
       res.status(200).send(permisos);
     } catch (error) {
       res.status(500).send('Error al obtener los permisos');

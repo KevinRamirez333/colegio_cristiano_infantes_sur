@@ -31,11 +31,11 @@ export interface AsignacionDocente {
   estado: 'activo' | 'inactivo';
 }
 
-/** Catálogo de materias activas (modo "materia individual" y "materia en todos los grados"). */
+/** Catálogo de materias (GET /materias/selector, ya filtrado a activas; modo "materia
+ *  individual" y "materia en todos los grados"). */
 export interface MateriaDisponible {
   id_materia: number;
   nombre: string;
-  estado: 'activo' | 'inactivo';
 }
 
 /** Catálogo de grados activos, ya mapeado desde GET /grados (que expone `nombre`) al campo

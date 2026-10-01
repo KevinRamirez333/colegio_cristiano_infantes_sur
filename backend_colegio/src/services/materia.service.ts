@@ -1,5 +1,5 @@
 import { MateriaServiceInterface } from './interfaces/materia.service.interface';
-import { MateriaRepository } from './repositories/materia.repository';
+import { MateriaRepository, MateriaSelector } from './repositories/materia.repository';
 import { GradoRepository } from './repositories/grado.repository';
 import { Materia } from './repositories/domain/materia';
 import { DatosReporteMateriasDisponibles, TablaGradoReporteMaterias } from './interfaces/reportes/reportesAcademicos/reportesMateriasDisponibles/materiasDisponibles/datosReporteMateriasDisponibles';
@@ -27,6 +27,9 @@ export class MateriaService implements MateriaServiceInterface {
   }
   async obtenerMaterias(): Promise<Materia[]> {
     return await this.materiaRepository.obtenerMaterias();
+  }
+  async obtenerMateriasSelector(): Promise<MateriaSelector[]> {
+    return await this.materiaRepository.obtenerMateriasSelector();
   }
   async obtenerMateriaPorId(id: number): Promise<Materia | null> {
     if (!id) {

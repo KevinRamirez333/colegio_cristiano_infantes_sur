@@ -44,8 +44,8 @@ async function cargarCiclos() {
 const gradosDisponibles = ref<GradoDisponible[]>([]);
 async function cargarGradosDisponibles() {
   try {
-    const response = await api.get('/grados');
-    gradosDisponibles.value = (response.data as GradoDisponible[]).filter((grado) => grado.estado === 'activo');
+    const response = await api.get('/grados/selector');
+    gradosDisponibles.value = response.data as GradoDisponible[];
   } catch {
     gradosDisponibles.value = [];
   }
@@ -61,8 +61,8 @@ const gradosOrdenados = computed(() =>
 const seccionesDisponibles = ref<SeccionDisponible[]>([]);
 async function cargarSeccionesDisponibles() {
   try {
-    const response = await api.get('/secciones');
-    seccionesDisponibles.value = (response.data as SeccionDisponible[]).filter((seccion) => seccion.estado === 'activo');
+    const response = await api.get('/secciones/selector');
+    seccionesDisponibles.value = response.data as SeccionDisponible[];
   } catch {
     seccionesDisponibles.value = [];
   }

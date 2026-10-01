@@ -28,14 +28,12 @@ const emit = defineEmits<{
   desactivar: [datos: DatosDesactivarGrado];
 }>();
 
-// Solo se puede elegir del catálogo un grado activo que el libro no tenga ya
-// vinculado. Si tuvo un vínculo y quedó inactivo, sigue apareciendo aquí:
-// volver a elegirlo desde este selector es lo que lo reactiva.
+// El catálogo ya viene filtrado a grados activos (GET /grados/selector). Solo se excluye
+// uno que el libro ya tenga vinculado. Si tuvo un vínculo y quedó inactivo, sigue
+// apareciendo aquí: volver a elegirlo desde este selector es lo que lo reactiva.
 const catalogoDisponible = computed(() =>
   props.catalogo.filter(
-    (grado) =>
-      grado.estado === 'activo' &&
-      !props.vinculados.some((v) => v.id_grado === grado.id_grado && v.estado === 'activo'),
+    (grado) => !props.vinculados.some((v) => v.id_grado === grado.id_grado && v.estado === 'activo'),
   ),
 );
 

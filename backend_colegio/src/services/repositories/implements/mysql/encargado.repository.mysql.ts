@@ -1,4 +1,4 @@
-import { EncargadoGradoFila, EncargadoRepository } from '../../encargado.repository';
+import { EncargadoGradoFila, EncargadoRepository, EncargadoSelector } from '../../encargado.repository';
 import { Encargado } from '../../domain/encargado';
 import { AlumnoDeEncargado } from '../../domain/alumnoDeEncargado';
 import connector from '../../../../common/persistence/persistence.mysql';
@@ -21,6 +21,14 @@ export class EncargadoRepositoryMySQL implements EncargadoRepository {
        FROM alumno_encargado ae JOIN alumnos al ON al.id_alumno = ae.id_alumno
        WHERE ae.id_encargado = e.id_encargado AND ae.estado = 1) AS alumnos
       FROM encargados e`;
+    const [rows]: any = await connector.query(query);
+    return rows;
+  }
+  async obtenerEncargadosSelector(): Promise<EncargadoSelector[]> {
+    const query = `SELECT id_encargado, nombre, apellido, telefono
+      FROM encargados
+      WHERE estado = 1
+      ORDER BY nombre, apellido`;
     const [rows]: any = await connector.query(query);
     return rows;
   }

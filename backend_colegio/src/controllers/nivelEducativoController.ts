@@ -6,8 +6,11 @@ import { requierePermiso } from '../services/middlewares/autorizacion.middleware
 @route('/niveles-educativos')
 export class NivelEducativoController {
   constructor(private nivelEducativoService: NivelEducativoServiceInterface) {}
+  // Grados y Pago-Mensualidades también consultan este listado como referencia: basta
+  // con tener permiso de "ver" en cualquiera de esas pantallas, no hace falta el de
+  // nivel-educativo.
   @GET()
-  @before(requierePermiso('nivel-educativo', 'ver'))
+  @before(requierePermiso(['nivel-educativo', 'ver'], ['grados', 'ver'], ['Pago-Mensualidades', 'ver']))
   public async obtenerNiveles(req: any, res: any) {
     try {
       const niveles = await this.nivelEducativoService.obtenerNiveles();

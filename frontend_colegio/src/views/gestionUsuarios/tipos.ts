@@ -10,11 +10,10 @@ export interface Usuario {
   estado: 'activo' | 'inactivo';
 }
 
-/** Forma que expone GET /roles (solo lo que necesitan los selectores de este módulo). */
+/** Forma que expone GET /roles/selector (ya viene filtrado a roles activos). */
 export interface RolDisponible {
   id_rol: number;
   nombre: string;
-  estado: 'activo' | 'inactivo';
 }
 
 /** Forma que expone GET /empleados/selector (ya viene filtrado a empleados activos). */
@@ -53,7 +52,8 @@ export interface DatosCambiarPassword {
   passwordNueva: string;
 }
 
-/** Forma que expone GET /permisos (catálogo completo). */
+/** Forma que expone GET /permisos/selector (catálogo, ya filtrado a activos) y
+ *  GET /usuarios/:id/permisos (excepciones, con estado). */
 export interface Permiso {
   id_permiso: number;
   codigo: string;

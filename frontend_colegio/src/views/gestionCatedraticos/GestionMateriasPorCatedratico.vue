@@ -29,8 +29,8 @@ const seccionesDisponibles = ref<SeccionDisponible[]>([]);
 
 async function cargarMateriasDisponibles() {
   try {
-    const response = await api.get('/materias');
-    materiasDisponibles.value = (response.data as MateriaDisponible[]).filter((m) => m.estado === 'activo');
+    const response = await api.get('/materias/selector');
+    materiasDisponibles.value = response.data as MateriaDisponible[];
   } catch (err) {
     // ver comentario de arriba
   }
@@ -38,10 +38,12 @@ async function cargarMateriasDisponibles() {
 
 async function cargarGradosDisponibles() {
   try {
-    const response = await api.get('/grados');
-    gradosDisponibles.value = (response.data as any[])
-      .filter((g) => g.estado === 'activo')
-      .map((g) => ({ id_grado: g.id_grado, grado: g.nombre, nivel: g.nivel }));
+    const response = await api.get('/grados/selector');
+    gradosDisponibles.value = (response.data as any[]).map((g) => ({
+      id_grado: g.id_grado,
+      grado: g.nombre,
+      nivel: g.nivel,
+    }));
   } catch (err) {
     // ver comentario de arriba
   }

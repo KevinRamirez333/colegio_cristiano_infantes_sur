@@ -1,6 +1,6 @@
 import { PermisoServiceInterface } from './interfaces/permiso.service.interface';
 import { Permiso } from './repositories/domain/permiso';
-import { PermisoRepository } from './repositories/permiso.repository';
+import { PermisoRepository, PermisoSelector } from './repositories/permiso.repository';
 
 export class PermisoService implements PermisoServiceInterface {
   constructor(private permisoRepository: PermisoRepository) {}
@@ -11,6 +11,9 @@ export class PermisoService implements PermisoServiceInterface {
       throw new Error('No se encontraron permisos');
     }
     return permisos;
+  }
+  async obtenerPermisosSelector(): Promise<PermisoSelector[]> {
+    return await this.permisoRepository.obtenerPermisosSelector();
   }
   async obtenerPermisoPorId(id: number): Promise<Permiso | null> {
     if (!id) {

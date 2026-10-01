@@ -1,6 +1,6 @@
 import { Rol } from '../../domain/rol';
 import { Permiso } from '../../domain/permiso';
-import { RolRepository } from '../../rol.repository';
+import { RolRepository, RolSelector } from '../../rol.repository';
 import connector from '../../../../common/persistence/persistence.mysql';
 
 export class RolRepositoryMySQL implements RolRepository {
@@ -8,6 +8,14 @@ export class RolRepositoryMySQL implements RolRepository {
     const query = `SELECT id_rol, nombre, descripcion,
       CASE WHEN estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
       FROM roles`;
+    const [rows]: any = await connector.query(query);
+    return rows;
+  }
+  async obtenerRolesSelector(): Promise<RolSelector[]> {
+    const query = `SELECT id_rol, nombre
+      FROM roles
+      WHERE estado = 1
+      ORDER BY nombre`;
     const [rows]: any = await connector.query(query);
     return rows;
   }

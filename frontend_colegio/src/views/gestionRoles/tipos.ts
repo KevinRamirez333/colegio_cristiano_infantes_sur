@@ -19,7 +19,8 @@ export interface DatosEdicionRol {
   descripcion: string;
 }
 
-/** Forma que expone GET /permisos y GET /roles/:id/permisos. */
+/** Forma que expone GET /permisos/selector (catálogo, ya filtrado a activos, sin el
+ *  campo estado) y GET /roles/:id/permisos (asignados, con estado). */
 export interface Permiso {
   id_permiso: number;
   codigo: string;

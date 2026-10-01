@@ -1,5 +1,5 @@
 import { EncargadoServiceInterface } from './interfaces/encargado.service.interface';
-import { EncargadoRepository } from './repositories/encargado.repository';
+import { EncargadoRepository, EncargadoSelector } from './repositories/encargado.repository';
 import { Encargado } from './repositories/domain/encargado';
 import { AlumnoDeEncargado } from './repositories/domain/alumnoDeEncargado';
 import { GradoRepository } from './repositories/grado.repository';
@@ -43,6 +43,9 @@ export class EncargadoService implements EncargadoServiceInterface {
   }
   async obtenerEncargados(): Promise<Encargado[]> {
     return await this.encargadoRepository.obtenerEncargados();
+  }
+  async obtenerEncargadosSelector(): Promise<EncargadoSelector[]> {
+    return await this.encargadoRepository.obtenerEncargadosSelector();
   }
   async obtenerEncargadoPorId(id: number): Promise<Encargado | null> {
     if (!id) {

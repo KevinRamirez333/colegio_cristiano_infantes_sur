@@ -81,13 +81,12 @@ export interface InscripcionActivaOpcion {
   seccion: string;
 }
 
-/** Catálogo de grados activos (GET /grados), para resolver el nivel educativo de cada
- *  alumno (id_grado -> id_nivel -> nivel_educativo.monto_mensual). */
+/** Catálogo de grados (GET /grados/selector, ya filtrado a activos), para resolver el
+ *  nivel educativo de cada alumno (id_grado -> id_nivel -> nivel_educativo.monto_mensual). */
 export interface GradoCatalogo {
   id_grado: number;
   id_nivel: number;
   nombre: string;
-  estado: 'activo' | 'inactivo';
   nivel: string;
 }
 

@@ -59,8 +59,8 @@ async function cargarCiclos() {
 const gradosConNivel = ref<GradoConNivel[]>([]);
 async function cargarGrados() {
   try {
-    const response = await api.get('/grados');
-    gradosConNivel.value = response.data.filter((g: GradoConNivel) => g.estado === 'activo');
+    const response = await api.get('/grados/selector');
+    gradosConNivel.value = response.data;
   } catch {
     gradosConNivel.value = [];
   }

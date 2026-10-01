@@ -7,9 +7,23 @@ import { requierePermiso } from '../services/middlewares/autorizacion.middleware
 export class GradoSeccionController {
   constructor(private gradoSeccionService: GradoSeccionServiceInterface) {}
 
-  // Sin permiso de módulo: inscripciones, asignaciones-docente, calificaciones,
-  // horarios y sus reportes también consultan este listado como referencia.
+  // Cada par es la acción concreta que ya gatea este catálogo en el frontend (no siempre
+  // "ver": varias pantallas solo lo cargan para su modal de creación o de reporte); basta
+  // con tener cualquiera de ellas, no hace falta el permiso de Asignacion-Secciones.
   @GET()
+  @before(
+    requierePermiso(
+      ['Asignacion-Secciones', 'ver'],
+      ['inscripciones', 'ver'],
+      ['inscripciones', 'reporte-alumnos'],
+      ['asignaciones-docente', 'crear'],
+      ['encargados', 'reporte-contactos'],
+      ['Control-Mensualidades', 'ver'],
+      ['horarios', 'reporte-horarios'],
+      ['calificaciones', 'ver'],
+      ['calificaciones', 'reporte-grado'],
+    ),
+  )
   public async obtenerPorCiclo(req: any, res: any) {
     try {
       const idCiclo = parseInt(req.query.id_ciclo);

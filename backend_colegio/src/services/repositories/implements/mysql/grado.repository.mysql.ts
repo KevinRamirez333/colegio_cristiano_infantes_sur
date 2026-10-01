@@ -1,4 +1,4 @@
-import { GradoRepository } from '../../grado.repository';
+import { GradoRepository, GradoSelector } from '../../grado.repository';
 import { Grado } from '../../domain/grado';
 import { LibroDeGrado } from '../../domain/libroDeGrado';
 import { MateriaDeGrado } from '../../domain/materiaDeGrado';
@@ -17,6 +17,17 @@ export class GradoRepositoryMySQL implements GradoRepository {
       n.nombre AS nivel
       FROM grados g
       INNER JOIN nivel_educativo n ON g.id_nivel = n.id_nivel`;
+    const [rows]: any = await connector.query(query);
+    return rows;
+  }
+  async obtenerGradosSelector(): Promise<GradoSelector[]> {
+    const query = `SELECT
+      g.id_grado, g.id_nivel, g.nombre,
+      n.nombre AS nivel
+      FROM grados g
+      INNER JOIN nivel_educativo n ON g.id_nivel = n.id_nivel
+      WHERE g.estado = 1
+      ORDER BY g.nombre`;
     const [rows]: any = await connector.query(query);
     return rows;
   }

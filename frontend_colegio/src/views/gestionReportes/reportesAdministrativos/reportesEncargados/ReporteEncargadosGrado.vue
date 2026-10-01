@@ -15,10 +15,8 @@ const MODULO = 'encargados';
 const gradosCatalogo = ref<GradoOpcionReporte[]>([]);
 async function cargarGrados() {
   try {
-    const response = await api.get('/grados');
-    gradosCatalogo.value = response.data
-      .filter((g: any) => g.estado === 'activo')
-      .map((g: any) => ({ id_grado: g.id_grado, grado: g.nombre, nivel: g.nivel }));
+    const response = await api.get('/grados/selector');
+    gradosCatalogo.value = response.data.map((g: any) => ({ id_grado: g.id_grado, grado: g.nombre, nivel: g.nivel }));
   } catch {
     gradosCatalogo.value = [];
   }

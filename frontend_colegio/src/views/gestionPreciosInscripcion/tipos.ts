@@ -12,13 +12,13 @@ export interface PrecioInscripcionPorGrado {
   estado: 'activo' | 'inactivo' | null;
 }
 
-/** Catálogo de grados activos (GET /grados). Trae id_nivel/nivel, que el endpoint de
- *  precios no expone, para poder agrupar/filtrar por nivel en el modal de creación. */
+/** Catálogo de grados (GET /grados/selector, ya filtrado a activos). Trae id_nivel/nivel,
+ *  que el endpoint de precios no expone, para poder agrupar/filtrar por nivel en el modal
+ *  de creación. */
 export interface GradoConNivel {
   id_grado: number;
   id_nivel: number;
   nombre: string;
-  estado: 'activo' | 'inactivo';
   nivel: string;
 }
 

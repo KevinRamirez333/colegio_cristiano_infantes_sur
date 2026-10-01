@@ -36,10 +36,10 @@ watch(
   },
 );
 
+// El catálogo ya viene filtrado a permisos activos (GET /permisos/selector).
 const grupos = computed(() => {
   const mapa = new Map<string, Permiso[]>();
   for (const permiso of props.catalogo) {
-    if (permiso.estado === 'inactivo') continue;
     if (!mapa.has(permiso.modulo)) mapa.set(permiso.modulo, []);
     mapa.get(permiso.modulo)!.push(permiso);
   }

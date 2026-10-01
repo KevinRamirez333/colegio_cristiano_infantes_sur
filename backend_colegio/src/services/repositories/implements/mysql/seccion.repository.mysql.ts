@@ -1,4 +1,4 @@
-import { SeccionRepository } from '../../seccion.repository';
+import { SeccionRepository, SeccionSelector } from '../../seccion.repository';
 import { Seccion } from '../../domain/seccion';
 import connector from '../../../../common/persistence/persistence.mysql';
 
@@ -12,6 +12,14 @@ export class SeccionRepositoryMySQL implements SeccionRepository {
     const query = `SELECT id_seccion, nombre,
       CASE WHEN estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
       FROM secciones`;
+    const [rows]: any = await connector.query(query);
+    return rows;
+  }
+  async obtenerSeccionesSelector(): Promise<SeccionSelector[]> {
+    const query = `SELECT id_seccion, nombre
+      FROM secciones
+      WHERE estado = 1
+      ORDER BY nombre`;
     const [rows]: any = await connector.query(query);
     return rows;
   }

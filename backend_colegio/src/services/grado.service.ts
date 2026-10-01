@@ -1,5 +1,5 @@
 import { GradoServiceInterface } from './interfaces/grado.service.interface';
-import { GradoRepository } from './repositories/grado.repository';
+import { GradoRepository, GradoSelector } from './repositories/grado.repository';
 import { Grado } from './repositories/domain/grado';
 import { LibroDeGrado } from './repositories/domain/libroDeGrado';
 import { MateriaDeGrado } from './repositories/domain/materiaDeGrado';
@@ -26,6 +26,9 @@ export class GradoService implements GradoServiceInterface {
   }
   async obtenerGrados(): Promise<Grado[]> {
     return await this.gradoRepository.obtenerGrados();
+  }
+  async obtenerGradosSelector(): Promise<GradoSelector[]> {
+    return await this.gradoRepository.obtenerGradosSelector();
   }
   async obtenerGradoPorId(id: number): Promise<Grado | null> {
     if (!id) {

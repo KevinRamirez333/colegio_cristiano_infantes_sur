@@ -1,5 +1,5 @@
 import { SeccionServiceInterface } from './interfaces/seccion.service.interface';
-import { SeccionRepository } from './repositories/seccion.repository';
+import { SeccionRepository, SeccionSelector } from './repositories/seccion.repository';
 import { Seccion } from './repositories/domain/seccion';
 
 export class SeccionService implements SeccionServiceInterface {
@@ -21,6 +21,9 @@ export class SeccionService implements SeccionServiceInterface {
   }
   async obtenerSecciones(): Promise<Seccion[]> {
     return await this.seccionRepository.obtenerSecciones();
+  }
+  async obtenerSeccionesSelector(): Promise<SeccionSelector[]> {
+    return await this.seccionRepository.obtenerSeccionesSelector();
   }
   async obtenerSeccionPorId(id: number): Promise<Seccion | null> {
     if (!id) {

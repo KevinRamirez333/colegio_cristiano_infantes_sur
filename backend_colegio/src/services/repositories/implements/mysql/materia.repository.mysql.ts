@@ -1,4 +1,4 @@
-import { FilaMateriaGradoReporte, MateriaRepository } from '../../materia.repository';
+import { FilaMateriaGradoReporte, MateriaRepository, MateriaSelector } from '../../materia.repository';
 import { Materia } from '../../domain/materia';
 import { GradoDeMateria } from '../../domain/gradoDeMateria';
 import connector from '../../../../common/persistence/persistence.mysql';
@@ -13,6 +13,14 @@ export class MateriaRepositoryMySQL implements MateriaRepository {
     const query = `SELECT id_materia, nombre,
       CASE WHEN estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
       FROM materias`;
+    const [rows]: any = await connector.query(query);
+    return rows;
+  }
+  async obtenerMateriasSelector(): Promise<MateriaSelector[]> {
+    const query = `SELECT id_materia, nombre
+      FROM materias
+      WHERE estado = 1
+      ORDER BY nombre`;
     const [rows]: any = await connector.query(query);
     return rows;
   }

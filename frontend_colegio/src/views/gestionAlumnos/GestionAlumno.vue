@@ -171,7 +171,7 @@ async function cargarEncargadosVinculados(idAlumno: string) {
 
   try {
     const [resCatalogo, resVinculados] = await Promise.all([
-      api.get('/encargados'),
+      api.get('/encargados/selector'),
       api.get(`/alumnos/${idAlumno}/encargados`),
     ]);
     catalogoEncargados.value = resCatalogo.data;

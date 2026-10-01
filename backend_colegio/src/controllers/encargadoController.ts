@@ -10,9 +10,11 @@ export class EncargadoController {
     private encargadoService: EncargadoServiceInterface,
     private encargadosGradoReporte: EncargadosGradoReporte,
   ) {}
-  // Sin permiso de módulo: alumnos y varias pantallas de pagos también consultan este
-  // listado como referencia para sus combos de encargados.
+  // Entrega-Documentos necesita el listado completo (no el selector reducido) porque
+  // resuelve el nombre de encargados en entregas históricas, incluyendo encargados que
+  // ya estén inactivos; el selector de abajo solo trae activos.
   @GET()
+  @before(requierePermiso(['encargados', 'ver'], ['entrega-documentos', 'ver']))
   public async obtenerEncargados(req: any, res: any) {
     try {
       const encargados = await this.encargadoService.obtenerEncargados();
@@ -21,8 +23,36 @@ export class EncargadoController {
       res.status(500).send('Error al obtener los encargados');
     }
   }
+  // Ruta literal antes de "/:id" para que Express no la confunda con un id.
+  // La usan los buscadores de pagos (actividades/uniformes/mensualidades/libros/
+  // inscripciones) y el modal de encargados de un alumno: cada par es la acción concreta
+  // que ya gatea ese catálogo en el frontend (normalmente "crear", porque el catálogo
+  // solo alimenta el modal de creación), basta con tener cualquiera de ellos, no hace
+  // falta el de encargados.
+  @route('/selector')
+  @GET()
+  @before(
+    requierePermiso(
+      ['encargados', 'ver'],
+      ['Pago-Actividades', 'crear'],
+      ['Pago-Uniformes', 'crear'],
+      ['Pago-Mensualidades', 'crear'],
+      ['Pago-Libros', 'crear'],
+      ['Pago-Inscripciones', 'crear'],
+      ['alumnos', 'gestionar-encargados'],
+    ),
+  )
+  public async obtenerEncargadosSelector(req: any, res: any) {
+    try {
+      const encargados = await this.encargadoService.obtenerEncargadosSelector();
+      res.status(200).send(encargados);
+    } catch (error) {
+      res.status(500).send('Error al obtener los encargados');
+    }
+  }
   @route('/:id')
   @GET()
+  @before(requierePermiso('encargados', 'ver'))
   public async obtenerEncargadoPorId(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

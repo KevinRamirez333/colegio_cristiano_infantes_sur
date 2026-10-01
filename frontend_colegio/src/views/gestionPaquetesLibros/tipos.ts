@@ -11,11 +11,11 @@ export interface Paquete {
   monto: number;
 }
 
-/** Catálogo de grados activos que se ofrece en el <select> de Grado. */
+/** Catálogo de grados (GET /grados/selector, ya filtrado a activos) que se ofrece en el
+ *  <select> de Grado. */
 export interface GradoDisponible {
   id_grado: number;
   nombre: string;
-  estado: 'activo' | 'inactivo';
 }
 
 /** Datos que emite el modal de creación (CrearPaquete.vue). */

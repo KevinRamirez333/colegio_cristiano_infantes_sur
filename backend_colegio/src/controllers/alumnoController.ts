@@ -18,22 +18,23 @@ export class AlumnoController {
   }
   // Ruta literal antes de "/:id" para que Express no la confunda con un id.
   // La usan los buscadores de inscripciones, pagos (inscripciones/mensualidades/libros),
-  // suspensiones, encargados y entrega/recepción de documentos: basta con tener permiso
-  // de "ver" en cualquiera de esas pantallas, no hace falta el de alumnos.
+  // suspensiones, encargados y entrega/recepción de documentos: cada par es la acción
+  // concreta que ya gatea ese catálogo en el frontend (normalmente "crear", porque el
+  // catálogo solo alimenta el modal de creación, no el listado principal), basta con
+  // tener cualquiera de ellos, no hace falta el de alumnos.
   @route('/selector')
   @GET()
   @before(
     requierePermiso(
       ['inscripciones', 'ver'],
-      ['Pago-Inscripciones', 'ver'],
-      ['Pago-Mensualidades', 'ver'],
+      ['Pago-Inscripciones', 'crear'],
+      ['Pago-Mensualidades', 'crear'],
       ['Pago-Mensualidades', 'Reporte-Solvencia'],
-      ['Control-Mensualidades', 'ver'],
-      ['Pago-Libros', 'ver'],
-      ['suspensiones', 'ver'],
-      ['encargados', 'ver'],
-      ['entrega-documentos', 'ver'],
-      ['recepcion-de-documentos', 'ver'],
+      ['Pago-Libros', 'crear'],
+      ['suspensiones', 'crear'],
+      ['encargados', 'gestionar-alumnos'],
+      ['entrega-documentos', 'crear'],
+      ['recepcion-de-documentos', 'crear'],
     ),
   )
   public async obtenerAlumnosSelector(req: any, res: any) {

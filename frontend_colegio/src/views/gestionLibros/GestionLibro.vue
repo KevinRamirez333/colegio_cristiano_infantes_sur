@@ -47,8 +47,8 @@ const gradosDisponibles = ref<GradoDisponible[]>([]);
 
 async function cargarGradosDisponibles() {
   try {
-    const response = await api.get('/grados');
-    gradosDisponibles.value = (response.data as GradoDisponible[]).filter((grado) => grado.estado === 'activo');
+    const response = await api.get('/grados/selector');
+    gradosDisponibles.value = response.data as GradoDisponible[];
   } catch (err) {
     // El catálogo de grados es solo para poblar el datalist del modal de vinculación; si
     // falla, el datalist simplemente queda vacío y no bloquea el resto de la pantalla.

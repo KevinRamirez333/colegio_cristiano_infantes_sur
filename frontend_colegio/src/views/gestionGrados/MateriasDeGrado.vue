@@ -31,14 +31,12 @@ const emit = defineEmits<{
   desactivar: [datos: DatosDesactivarMateria];
 }>();
 
-// Solo se puede elegir del catálogo una materia activa que el grado no tenga ya
-// vinculada. Si tuvo un vínculo y quedó inactivo, sigue apareciendo acá: volver
-// a elegirla desde este selector es lo que lo reactiva.
+// El catálogo ya viene filtrado a materias activas (GET /materias/selector). Solo se
+// excluye una que el grado ya tenga vinculada. Si tuvo un vínculo y quedó inactivo, sigue
+// apareciendo acá: volver a elegirla desde este selector es lo que lo reactiva.
 const catalogoDisponible = computed(() =>
   props.catalogo.filter(
-    (materia) =>
-      materia.estado === 'activo' &&
-      !props.vinculados.some((v) => v.id_materia === materia.id_materia && v.estado === 'activo'),
+    (materia) => !props.vinculados.some((v) => v.id_materia === materia.id_materia && v.estado === 'activo'),
   ),
 );
 

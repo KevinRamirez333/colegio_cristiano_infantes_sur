@@ -7,6 +7,7 @@ import { requierePermiso } from '../services/middlewares/autorizacion.middleware
 export class GradoController {
   constructor(private gradoService: GradoServiceInterface) {}
   @GET()
+  @before(requierePermiso('grados', 'ver'))
   public async obtenerGrados(req: any, res: any) {
     try {
       const grados = await this.gradoService.obtenerGrados();
@@ -15,8 +16,42 @@ export class GradoController {
       res.status(500).send('Error al obtener los grados');
     }
   }
+  // Ruta literal antes de "/:id" para que Express no la confunda con un id. La usan los
+  // buscadores de libros, paquetes de libros, precios de inscripción, pagos (mensualidad/
+  // inscripciones), inscripciones, catedráticos, secciones-de-grados, encargados,
+  // horarios y materias: cada par es la acción concreta que ya gatea esa pantalla o modal
+  // en el frontend (no siempre "ver": varias solo cargan este catálogo para su modal de
+  // creación o de reporte), basta con tener cualquiera de ellos, no hace falta el de grados.
+  @route('/selector')
+  @GET()
+  @before(
+    requierePermiso(
+      ['grados', 'ver'],
+      ['libros', 'gestionar-grados'],
+      ['paquetes', 'ver'],
+      ['Precios-Inscripcion', 'ver'],
+      ['Pago-Mensualidades', 'crear'],
+      ['Control-Mensualidades', 'ver'],
+      ['Pago-Inscripciones', 'crear'],
+      ['inscripciones', 'reporte-alumnos'],
+      ['asignaciones-docente', 'crear'],
+      ['Asignacion-Secciones', 'ver'],
+      ['encargados', 'reporte-contactos'],
+      ['horarios', 'reporte-horarios'],
+      ['materias', 'reporte-disponibles'],
+    ),
+  )
+  public async obtenerGradosSelector(req: any, res: any) {
+    try {
+      const grados = await this.gradoService.obtenerGradosSelector();
+      res.status(200).send(grados);
+    } catch (error) {
+      res.status(500).send('Error al obtener los grados');
+    }
+  }
   @route('/:id')
   @GET()
+  @before(requierePermiso('grados', 'ver'))
   public async obtenerGradoPorId(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

@@ -50,8 +50,8 @@ const cicloActivoTexto = computed(() =>
 const grados = ref<GradoCatalogo[]>([]);
 async function cargarGrados() {
   try {
-    const response = await api.get('/grados');
-    grados.value = response.data.filter((g: GradoCatalogo) => g.estado === 'activo');
+    const response = await api.get('/grados/selector');
+    grados.value = response.data;
   } catch {
     grados.value = [];
   }

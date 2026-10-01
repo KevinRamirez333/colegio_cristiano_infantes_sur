@@ -6,12 +6,25 @@ import { requierePermiso } from '../services/middlewares/autorizacion.middleware
 @route('/secciones')
 export class SeccionController {
   constructor(private seccionService: SeccionServiceInterface) {}
-  // Sin permiso de módulo: calificaciones, inscripciones, asignaciones-docente y
-  // control-mensualidades también consultan este listado como referencia.
   @GET()
+  @before(requierePermiso('secciones', 'ver'))
   public async obtenerSecciones(req: any, res: any) {
     try {
       const secciones = await this.seccionService.obtenerSecciones();
+      res.status(200).send(secciones);
+    } catch (error) {
+      res.status(500).send('Error al obtener las secciones');
+    }
+  }
+  // Ruta literal antes de "/:id" para que Express no la confunda con un id.
+  // La usa el modal de asignación de secciones a un grado: basta con tener permiso de
+  // "ver" en esa pantalla, no hace falta el de secciones.
+  @route('/selector')
+  @GET()
+  @before(requierePermiso(['secciones', 'ver'], ['Asignacion-Secciones', 'ver']))
+  public async obtenerSeccionesSelector(req: any, res: any) {
+    try {
+      const secciones = await this.seccionService.obtenerSeccionesSelector();
       res.status(200).send(secciones);
     } catch (error) {
       res.status(500).send('Error al obtener las secciones');

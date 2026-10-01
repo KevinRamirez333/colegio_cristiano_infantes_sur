@@ -34,13 +34,12 @@ function textoOpcion(encargado: EncargadoDisponible | EncargadoDeAlumno) {
   return `${encargado.nombre} ${encargado.apellido} (#${encargado.id_encargado})`;
 }
 
-// Solo se puede elegir del catálogo un encargado activo que el alumno no tenga ya vinculado. Si
-// tuvo un vínculo y quedó inactivo, sigue apareciendo aquí: volver a elegirlo es lo que lo reactiva.
+// El catálogo ya viene filtrado a encargados activos (GET /encargados/selector). Solo se
+// excluye uno que el alumno ya tenga vinculado. Si tuvo un vínculo y quedó inactivo, sigue
+// apareciendo aquí: volver a elegirlo es lo que lo reactiva.
 const catalogoDisponible = computed(() =>
   props.catalogo.filter(
-    (encargado) =>
-      encargado.estado === 'activo' &&
-      !props.vinculados.some((v) => v.id_encargado === encargado.id_encargado && v.estado === 'activo'),
+    (encargado) => !props.vinculados.some((v) => v.id_encargado === encargado.id_encargado && v.estado === 'activo'),
   ),
 );
 

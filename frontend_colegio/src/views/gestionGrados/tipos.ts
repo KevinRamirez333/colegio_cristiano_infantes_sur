@@ -34,11 +34,11 @@ export interface MateriaDeGrado {
   estado?: 'activo' | 'inactivo';
 }
 
-/** Catálogo de materias activas que se ofrece en el datalist de "Vincular materia". */
+/** Catálogo de materias (GET /materias/selector, ya filtrado a activas) que se ofrece en
+ *  el datalist de "Vincular materia". */
 export interface MateriaDisponible {
   id_materia: number;
   nombre: string;
-  estado: 'activo' | 'inactivo';
 }
 
 /** Datos que emite MateriasDeGrado.vue al vincular una materia. */
