@@ -7,6 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearTipoDocumento from './CrearTipoDocumento.vue';
 import EditarTipoDocumento from './EditarTipoDocumento.vue';
 import type { TipoDocumento, DatosEdicionTipoDocumento, DatosNuevoTipoDocumento } from './tipos';
@@ -46,6 +47,9 @@ const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
+const tipoDocumentoParaDesactivar = ref<TipoDocumento | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const confirmandoDesactivacion = ref(false);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -125,6 +129,27 @@ async function alternarEstadoTipoDocumento(tipoDocumento: TipoDocumento) {
   } finally {
     idCambiandoEstado.value = null;
   }
+}
+
+// Reactivar un tipo de documento no pide confirmación (acción de bajo riesgo); desactivarlo
+// sí, mismo criterio que gestionUsuarios.vue.
+function solicitarCambioEstadoTipoDocumento(tipoDocumento: TipoDocumento) {
+  if (tipoDocumento.estado === 'activo') {
+    tipoDocumentoParaDesactivar.value = tipoDocumento;
+    abrirModal('modalConfirmarDesactivarTipoDocumento');
+    return;
+  }
+  alternarEstadoTipoDocumento(tipoDocumento);
+}
+
+async function confirmarDesactivacionTipoDocumento() {
+  if (!tipoDocumentoParaDesactivar.value) {
+    return;
+  }
+  confirmandoDesactivacion.value = true;
+  await alternarEstadoTipoDocumento(tipoDocumentoParaDesactivar.value);
+  confirmandoDesactivacion.value = false;
+  refConfirmarDesactivacion.value?.cerrar();
 }
 </script>
 
@@ -212,7 +237,7 @@ async function alternarEstadoTipoDocumento(tipoDocumento: TipoDocumento) {
                   class="btn btn-sm btn-outline-secondary"
                   :title="tipoDocumento.estado === 'activo' ? 'Desactivar' : 'Activar'"
                   :disabled="idCambiandoEstado === tipoDocumento.id_tipo_documento"
-                  @click="alternarEstadoTipoDocumento(tipoDocumento)"
+                  @click="solicitarCambioEstadoTipoDocumento(tipoDocumento)"
                 >
                   <i class="bi" :class="tipoDocumento.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
@@ -237,6 +262,19 @@ async function alternarEstadoTipoDocumento(tipoDocumento: TipoDocumento) {
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarTipoDocumento"
+    />
+
+    <ModalConfirmacion
+      id="modalConfirmarDesactivarTipoDocumento"
+      ref="refConfirmarDesactivacion"
+      icono="bi-slash-circle"
+      titulo="Desactivar Tipo de Documento"
+      :mensaje="`¿Deseas desactivar el tipo de documento &quot;${tipoDocumentoParaDesactivar?.nombre ?? ''}&quot;? Podrás reactivarlo más adelante.`"
+      texto-confirmar="Desactivar"
+      texto-confirmando="Desactivando…"
+      variante="peligro"
+      :confirmando="confirmandoDesactivacion"
+      @confirmar="confirmarDesactivacionTipoDocumento"
     />
   </div>
 </template>

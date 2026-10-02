@@ -7,6 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearCicloEscolar from './CrearCicloEscolar.vue';
 import EditarCicloEscolar from './EditarCicloEscolar.vue';
 import type { CicloEscolar, DatosEdicionCicloEscolar, DatosNuevoCicloEscolar } from './tipos';
@@ -46,6 +47,9 @@ const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
+const cicloParaCerrar = ref<CicloEscolar | null>(null);
+const refConfirmarCierre = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const confirmandoCierre = ref(false);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -142,6 +146,27 @@ async function alternarEstadoCiclo(ciclo: CicloEscolar) {
     idCambiandoEstado.value = null;
   }
 }
+
+// Reabrir un ciclo no pide confirmación (acción de bajo riesgo); cerrarlo
+// sí, mismo criterio que gestionUsuarios.vue.
+function solicitarCambioEstadoCiclo(ciclo: CicloEscolar) {
+  if (ciclo.estado === 'activo') {
+    cicloParaCerrar.value = ciclo;
+    abrirModal('modalConfirmarCerrarCiclo');
+    return;
+  }
+  alternarEstadoCiclo(ciclo);
+}
+
+async function confirmarCierreCiclo() {
+  if (!cicloParaCerrar.value) {
+    return;
+  }
+  confirmandoCierre.value = true;
+  await alternarEstadoCiclo(cicloParaCerrar.value);
+  confirmandoCierre.value = false;
+  refConfirmarCierre.value?.cerrar();
+}
 </script>
 
 <template>
@@ -231,7 +256,7 @@ async function alternarEstadoCiclo(ciclo: CicloEscolar) {
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   :disabled="idCambiandoEstado === ciclo.id_ciclo"
-                  @click="alternarEstadoCiclo(ciclo)"
+                  @click="solicitarCambioEstadoCiclo(ciclo)"
                 >
                   <i class="bi" :class="ciclo.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                   {{ ciclo.estado === 'activo' ? 'Cerrar ciclo' : 'Reabrir ciclo' }}
@@ -257,6 +282,19 @@ async function alternarEstadoCiclo(ciclo: CicloEscolar) {
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarCicloEscolar"
+    />
+
+    <ModalConfirmacion
+      id="modalConfirmarCerrarCiclo"
+      ref="refConfirmarCierre"
+      icono="bi-slash-circle"
+      titulo="Cerrar Ciclo Escolar"
+      :mensaje="`¿Deseas cerrar el ciclo escolar &quot;${cicloParaCerrar?.anio ?? ''}&quot;? Podrás reabrirlo más adelante.`"
+      texto-confirmar="Cerrar ciclo"
+      texto-confirmando="Cerrando…"
+      variante="peligro"
+      :confirmando="confirmandoCierre"
+      @confirmar="confirmarCierreCiclo"
     />
   </div>
 </template>

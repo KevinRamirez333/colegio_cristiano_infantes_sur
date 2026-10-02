@@ -7,6 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearSalario from './CrearSalario.vue';
 import DetalleSalario from './DetalleSalario.vue';
 import ModalReporteSalario from './ModalReporteSalario.vue';
@@ -88,6 +89,9 @@ const refCrearSalario = ref<InstanceType<typeof CrearSalario> | null>(null);
 const guardandoCreacion = ref(false);
 const errorCreacion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
+const planillaParaAnular = ref<Planilla | null>(null);
+const refConfirmarAnulacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const confirmandoAnulacion = ref(false);
 
 const refModalReporteSalario = ref<InstanceType<typeof ModalReporteSalario> | null>(null);
 const generandoReporte = ref(false);
@@ -187,6 +191,27 @@ async function alternarEstadoPlanilla(planilla: Planilla) {
   } finally {
     idCambiandoEstado.value = null;
   }
+}
+
+// Reactivar una planilla no pide confirmación (acción de bajo riesgo); anularla
+// sí, mismo criterio que gestionUsuarios.vue.
+function solicitarCambioEstadoPlanilla(planilla: Planilla) {
+  if (planilla.estado === 'activo') {
+    planillaParaAnular.value = planilla;
+    abrirModal('modalConfirmarAnularPlanilla');
+    return;
+  }
+  alternarEstadoPlanilla(planilla);
+}
+
+async function confirmarAnulacionPlanilla() {
+  if (!planillaParaAnular.value) {
+    return;
+  }
+  confirmandoAnulacion.value = true;
+  await alternarEstadoPlanilla(planillaParaAnular.value);
+  confirmandoAnulacion.value = false;
+  refConfirmarAnulacion.value?.cerrar();
 }
 
 async function verDetalle(planilla: Planilla) {
@@ -302,7 +327,7 @@ async function verDetalle(planilla: Planilla) {
                   class="btn btn-sm btn-outline-secondary"
                   :title="planilla.estado === 'activo' ? 'Anular' : 'Reactivar'"
                   :disabled="idCambiandoEstado === planilla.id_planilla"
-                  @click="alternarEstadoPlanilla(planilla)"
+                  @click="solicitarCambioEstadoPlanilla(planilla)"
                 >
                   <i class="bi" :class="planilla.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
@@ -323,6 +348,19 @@ async function verDetalle(planilla: Planilla) {
     />
 
     <DetalleSalario :planilla="planillaDetalle" :cargando="cargandoDetalle" :error="errorDetalle" />
+
+    <ModalConfirmacion
+      id="modalConfirmarAnularPlanilla"
+      ref="refConfirmarAnulacion"
+      icono="bi-slash-circle"
+      titulo="Anular Planilla"
+      :mensaje="`¿Deseas anular la planilla de &quot;${planillaParaAnular ? NOMBRES_MESES[planillaParaAnular.mes - 1] : ''} ${planillaParaAnular?.ciclo_anio ?? ''}&quot;? Podrás reactivarla más adelante.`"
+      texto-confirmar="Anular"
+      texto-confirmando="Anulando…"
+      variante="peligro"
+      :confirmando="confirmandoAnulacion"
+      @confirmar="confirmarAnulacionPlanilla"
+    />
 
     <ModalReporteSalario
       ref="refModalReporteSalario"

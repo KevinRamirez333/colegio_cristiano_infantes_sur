@@ -7,6 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearInscripcion from './CrearInscripcion.vue';
 import EditarTrasladoInscripcion from './EditarTrasladoInscripcion.vue';
 import ObservacionesInscripcion from './ObservacionesInscripcion.vue';
@@ -155,6 +156,9 @@ const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
+const inscripcionParaDesactivar = ref<Inscripcion | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const confirmandoDesactivacion = ref(false);
 const inscripcionParaObservaciones = ref<Inscripcion | null>(null);
 const trasladosInscripcion = ref<TrasladoInscripcion[]>([]);
 const cargandoTraslados = ref(false);
@@ -306,6 +310,27 @@ async function alternarEstadoInscripcion(inscripcion: Inscripcion) {
     idCambiandoEstado.value = null;
   }
 }
+
+// Reactivar una inscripción no pide confirmación (acción de bajo riesgo); desactivarla
+// sí, mismo criterio que gestionUsuarios.vue.
+function solicitarCambioEstadoInscripcion(inscripcion: Inscripcion) {
+  if (inscripcion.estado === 'activo') {
+    inscripcionParaDesactivar.value = inscripcion;
+    abrirModal('modalConfirmarDesactivarInscripcion');
+    return;
+  }
+  alternarEstadoInscripcion(inscripcion);
+}
+
+async function confirmarDesactivacionInscripcion() {
+  if (!inscripcionParaDesactivar.value) {
+    return;
+  }
+  confirmandoDesactivacion.value = true;
+  await alternarEstadoInscripcion(inscripcionParaDesactivar.value);
+  confirmandoDesactivacion.value = false;
+  refConfirmarDesactivacion.value?.cerrar();
+}
 </script>
 
 <template>
@@ -415,7 +440,7 @@ async function alternarEstadoInscripcion(inscripcion: Inscripcion) {
                   class="btn btn-sm btn-outline-secondary"
                   :title="inscripcion.estado === 'activo' ? 'Desactivar' : 'Activar'"
                   :disabled="idCambiandoEstado === inscripcion.id_inscripcion"
-                  @click="alternarEstadoInscripcion(inscripcion)"
+                  @click="solicitarCambioEstadoInscripcion(inscripcion)"
                 >
                   <i class="bi" :class="inscripcion.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
@@ -451,6 +476,19 @@ async function alternarEstadoInscripcion(inscripcion: Inscripcion) {
       :traslados="trasladosInscripcion"
       :cargando="cargandoTraslados"
       :error="errorTraslados"
+    />
+
+    <ModalConfirmacion
+      id="modalConfirmarDesactivarInscripcion"
+      ref="refConfirmarDesactivacion"
+      icono="bi-slash-circle"
+      titulo="Desactivar Inscripción"
+      :mensaje="`¿Deseas desactivar la inscripción de &quot;${inscripcionParaDesactivar?.alumno ?? ''}&quot;? Podrás reactivarla más adelante.`"
+      texto-confirmar="Desactivar"
+      texto-confirmando="Desactivando…"
+      variante="peligro"
+      :confirmando="confirmandoDesactivacion"
+      @confirmar="confirmarDesactivacionInscripcion"
     />
 
     <ModalReporteAlumnosInscritos

@@ -7,6 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearAsignacionSeccion from './CrearAsignacionSeccion.vue';
 import EditarCapacidadAsignacionSeccion from './EditarCapacidadAsignacionSeccion.vue';
 import type {
@@ -176,6 +177,9 @@ async function onEditarCapacidad(datos: DatosEdicionCapacidad) {
 }
 
 const idCambiandoEstado = ref<number | null>(null);
+const asignacionParaDesactivar = ref<AsignacionSeccion | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const confirmandoDesactivacion = ref(false);
 
 async function alternarEstado(asignacion: AsignacionSeccion) {
   idCambiandoEstado.value = asignacion.id_grado_seccion;
@@ -190,6 +194,27 @@ async function alternarEstado(asignacion: AsignacionSeccion) {
   } finally {
     idCambiandoEstado.value = null;
   }
+}
+
+// Reactivar un vínculo no pide confirmación (acción de bajo riesgo); desactivarlo
+// sí, mismo criterio que gestionUsuarios.vue.
+function solicitarCambioEstado(asignacion: AsignacionSeccion) {
+  if (asignacion.estado === 'activo') {
+    asignacionParaDesactivar.value = asignacion;
+    abrirModal('modalConfirmarDesactivarAsignacionSeccion');
+    return;
+  }
+  alternarEstado(asignacion);
+}
+
+async function confirmarDesactivacion() {
+  if (!asignacionParaDesactivar.value) {
+    return;
+  }
+  confirmandoDesactivacion.value = true;
+  await alternarEstado(asignacionParaDesactivar.value);
+  confirmandoDesactivacion.value = false;
+  refConfirmarDesactivacion.value?.cerrar();
 }
 </script>
 
@@ -289,7 +314,7 @@ async function alternarEstado(asignacion: AsignacionSeccion) {
                     class="btn btn-sm btn-outline-secondary"
                     :title="asignacion.estado === 'activo' ? 'Desactivar' : 'Activar'"
                     :disabled="idCambiandoEstado === asignacion.id_grado_seccion"
-                    @click="alternarEstado(asignacion)"
+                    @click="solicitarCambioEstado(asignacion)"
                   >
                     <i class="bi" :class="asignacion.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                   </button>
@@ -317,6 +342,19 @@ async function alternarEstado(asignacion: AsignacionSeccion) {
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarCapacidad"
+    />
+
+    <ModalConfirmacion
+      id="modalConfirmarDesactivarAsignacionSeccion"
+      ref="refConfirmarDesactivacion"
+      icono="bi-slash-circle"
+      titulo="Desactivar Vínculo"
+      :mensaje="`¿Deseas desactivar la sección &quot;${asignacionParaDesactivar?.seccion ?? ''}&quot; del grado &quot;${asignacionParaDesactivar?.grado ?? ''}&quot;? Podrás reactivarla más adelante.`"
+      texto-confirmar="Desactivar"
+      texto-confirmando="Desactivando…"
+      variante="peligro"
+      :confirmando="confirmandoDesactivacion"
+      @confirmar="confirmarDesactivacion"
     />
   </div>
 </template>

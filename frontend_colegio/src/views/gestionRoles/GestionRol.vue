@@ -7,6 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearRol from './CrearRol.vue';
 import EditarRol from './EditarRol.vue';
 import PermisosRol from './PermisosRol.vue';
@@ -47,6 +48,9 @@ const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
+const rolParaDesactivar = ref<Rol | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const confirmandoDesactivacion = ref(false);
 const rolParaPermisos = ref<Rol | null>(null);
 const refPermisosRol = ref<InstanceType<typeof PermisosRol> | null>(null);
 const catalogoPermisos = ref<Permiso[]>([]);
@@ -137,6 +141,27 @@ async function alternarEstadoRol(rol: Rol) {
   } finally {
     idCambiandoEstado.value = null;
   }
+}
+
+// Reactivar un rol no pide confirmación (acción de bajo riesgo); desactivarlo
+// sí, mismo criterio que gestionUsuarios.vue.
+function solicitarCambioEstadoRol(rol: Rol) {
+  if (rol.estado === 'activo') {
+    rolParaDesactivar.value = rol;
+    abrirModal('modalConfirmarDesactivarRol');
+    return;
+  }
+  alternarEstadoRol(rol);
+}
+
+async function confirmarDesactivacionRol() {
+  if (!rolParaDesactivar.value) {
+    return;
+  }
+  confirmandoDesactivacion.value = true;
+  await alternarEstadoRol(rolParaDesactivar.value);
+  confirmandoDesactivacion.value = false;
+  refConfirmarDesactivacion.value?.cerrar();
 }
 
 function abrirPermisosRol(rol: Rol) {
@@ -264,7 +289,7 @@ async function onGuardarPermisosRol(datos: DatosPermisosRol) {
                   class="btn btn-sm btn-outline-secondary"
                   :title="rol.estado === 'activo' ? 'Desactivar' : 'Activar'"
                   :disabled="idCambiandoEstado === rol.id_rol"
-                  @click="alternarEstadoRol(rol)"
+                  @click="solicitarCambioEstadoRol(rol)"
                 >
                   <i class="bi" :class="rol.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
@@ -309,6 +334,19 @@ async function onGuardarPermisosRol(datos: DatosPermisosRol) {
       :guardando="guardandoPermisosRol"
       :error="errorPermisosRol"
       @guardar="onGuardarPermisosRol"
+    />
+
+    <ModalConfirmacion
+      id="modalConfirmarDesactivarRol"
+      ref="refConfirmarDesactivacion"
+      icono="bi-slash-circle"
+      titulo="Desactivar Rol"
+      :mensaje="`¿Deseas desactivar el rol &quot;${rolParaDesactivar?.nombre ?? ''}&quot;? Podrás reactivarlo más adelante.`"
+      texto-confirmar="Desactivar"
+      texto-confirmando="Desactivando…"
+      variante="peligro"
+      :confirmando="confirmandoDesactivacion"
+      @confirmar="confirmarDesactivacionRol"
     />
   </div>
 </template>

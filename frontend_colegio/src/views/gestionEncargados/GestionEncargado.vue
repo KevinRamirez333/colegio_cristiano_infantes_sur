@@ -7,6 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearEncargado from './CrearEncargado.vue';
 import EditarEncargado from './EditarEncargado.vue';
 import AlumnosDeEncargado from './AlumnosDeEncargado.vue';
@@ -109,6 +110,9 @@ const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
+const encargadoParaDesactivar = ref<Encargado | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const confirmandoDesactivacion = ref(false);
 const encargadoParaAlumnos = ref<Encargado | null>(null);
 const refAlumnosDeEncargado = ref<InstanceType<typeof AlumnosDeEncargado> | null>(null);
 const catalogoAlumnos = ref<AlumnoDisponible[]>([]);
@@ -204,6 +208,27 @@ async function alternarEstadoEncargado(encargado: Encargado) {
   } finally {
     idCambiandoEstado.value = null;
   }
+}
+
+// Reactivar un encargado no pide confirmación (acción de bajo riesgo); desactivarlo
+// sí, mismo criterio que gestionUsuarios.vue.
+function solicitarCambioEstadoEncargado(encargado: Encargado) {
+  if (encargado.estado === 'activo') {
+    encargadoParaDesactivar.value = encargado;
+    abrirModal('modalConfirmarDesactivarEncargado');
+    return;
+  }
+  alternarEstadoEncargado(encargado);
+}
+
+async function confirmarDesactivacionEncargado() {
+  if (!encargadoParaDesactivar.value) {
+    return;
+  }
+  confirmandoDesactivacion.value = true;
+  await alternarEstadoEncargado(encargadoParaDesactivar.value);
+  confirmandoDesactivacion.value = false;
+  refConfirmarDesactivacion.value?.cerrar();
 }
 
 function abrirAlumnosDeEncargado(encargado: Encargado) {
@@ -394,7 +419,7 @@ async function generarReporteEncargadosGrado(filtros: FiltrosReporteEncargadosGr
                   class="btn btn-sm btn-outline-secondary"
                   :title="encargado.estado === 'activo' ? 'Desactivar' : 'Activar'"
                   :disabled="idCambiandoEstado === encargado.id_encargado"
-                  @click="alternarEstadoEncargado(encargado)"
+                  @click="solicitarCambioEstadoEncargado(encargado)"
                 >
                   <i class="bi" :class="encargado.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
@@ -441,6 +466,19 @@ async function generarReporteEncargadosGrado(filtros: FiltrosReporteEncargadosGr
       :error="errorAlumnosVinculados"
       @vincular="onVincularAlumno"
       @desvincular="onDesvincularAlumno"
+    />
+
+    <ModalConfirmacion
+      id="modalConfirmarDesactivarEncargado"
+      ref="refConfirmarDesactivacion"
+      icono="bi-slash-circle"
+      titulo="Desactivar Encargado"
+      :mensaje="`¿Deseas desactivar al encargado &quot;${encargadoParaDesactivar?.nombre ?? ''} ${encargadoParaDesactivar?.apellido ?? ''}&quot;? Podrás reactivarlo más adelante.`"
+      texto-confirmar="Desactivar"
+      texto-confirmando="Desactivando…"
+      variante="peligro"
+      :confirmando="confirmandoDesactivacion"
+      @confirmar="confirmarDesactivacionEncargado"
     />
 
     <ModalReporteEncargadosGrado

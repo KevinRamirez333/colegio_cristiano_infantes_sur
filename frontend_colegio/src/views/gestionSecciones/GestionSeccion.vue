@@ -7,6 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearSeccion from './CrearSeccion.vue';
 import EditarSeccion from './EditarSeccion.vue';
 import type { Seccion, DatosEdicionSeccion, DatosNuevaSeccion } from './tipos';
@@ -46,6 +47,9 @@ const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
+const seccionParaDesactivar = ref<Seccion | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const confirmandoDesactivacion = ref(false);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -126,6 +130,27 @@ async function alternarEstadoSeccion(seccion: Seccion) {
   } finally {
     idCambiandoEstado.value = null;
   }
+}
+
+// Reactivar una sección no pide confirmación (acción de bajo riesgo); desactivarla
+// sí, mismo criterio que gestionUsuarios.vue.
+function solicitarCambioEstadoSeccion(seccion: Seccion) {
+  if (seccion.estado === 'activo') {
+    seccionParaDesactivar.value = seccion;
+    abrirModal('modalConfirmarDesactivarSeccion');
+    return;
+  }
+  alternarEstadoSeccion(seccion);
+}
+
+async function confirmarDesactivacionSeccion() {
+  if (!seccionParaDesactivar.value) {
+    return;
+  }
+  confirmandoDesactivacion.value = true;
+  await alternarEstadoSeccion(seccionParaDesactivar.value);
+  confirmandoDesactivacion.value = false;
+  refConfirmarDesactivacion.value?.cerrar();
 }
 </script>
 
@@ -211,7 +236,7 @@ async function alternarEstadoSeccion(seccion: Seccion) {
                   class="btn btn-sm btn-outline-secondary"
                   :title="seccion.estado === 'activo' ? 'Desactivar' : 'Activar'"
                   :disabled="idCambiandoEstado === seccion.id_seccion"
-                  @click="alternarEstadoSeccion(seccion)"
+                  @click="solicitarCambioEstadoSeccion(seccion)"
                 >
                   <i class="bi" :class="seccion.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
@@ -236,6 +261,19 @@ async function alternarEstadoSeccion(seccion: Seccion) {
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarSeccion"
+    />
+
+    <ModalConfirmacion
+      id="modalConfirmarDesactivarSeccion"
+      ref="refConfirmarDesactivacion"
+      icono="bi-slash-circle"
+      titulo="Desactivar Sección"
+      :mensaje="`¿Deseas desactivar la sección &quot;${seccionParaDesactivar?.nombre ?? ''}&quot;? Podrás reactivarla más adelante.`"
+      texto-confirmar="Desactivar"
+      texto-confirmando="Desactivando…"
+      variante="peligro"
+      :confirmando="confirmandoDesactivacion"
+      @confirmar="confirmarDesactivacionSeccion"
     />
   </div>
 </template>

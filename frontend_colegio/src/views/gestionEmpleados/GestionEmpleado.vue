@@ -7,6 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearEmpleado from './CrearEmpleado.vue';
 import EditarEmpleado from './EditarEmpleado.vue';
 import DetalleEmpleado from './DetalleEmpleado.vue';
@@ -80,6 +81,9 @@ const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
+const empleadoParaDesactivar = ref<Empleado | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const confirmandoDesactivacion = ref(false);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -234,6 +238,27 @@ async function alternarEstadoEmpleado(empleado: Empleado) {
   }
 }
 
+// Reactivar un empleado no pide confirmación (acción de bajo riesgo); desactivarlo
+// sí, mismo criterio que gestionUsuarios.vue.
+function solicitarCambioEstadoEmpleado(empleado: Empleado) {
+  if (empleado.estado === 'activo') {
+    empleadoParaDesactivar.value = empleado;
+    abrirModal('modalConfirmarDesactivarEmpleado');
+    return;
+  }
+  alternarEstadoEmpleado(empleado);
+}
+
+async function confirmarDesactivacionEmpleado() {
+  if (!empleadoParaDesactivar.value) {
+    return;
+  }
+  confirmandoDesactivacion.value = true;
+  await alternarEstadoEmpleado(empleadoParaDesactivar.value);
+  confirmandoDesactivacion.value = false;
+  refConfirmarDesactivacion.value?.cerrar();
+}
+
 </script>
 
 <template>
@@ -350,7 +375,7 @@ async function alternarEstadoEmpleado(empleado: Empleado) {
                   class="btn btn-sm btn-outline-secondary"
                   :title="empleado.estado === 'activo' ? 'Desactivar' : 'Activar'"
                   :disabled="idCambiandoEstado === empleado.id_empleado"
-                  @click="alternarEstadoEmpleado(empleado)"
+                  @click="solicitarCambioEstadoEmpleado(empleado)"
                 >
                   <i class="bi" :class="empleado.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
@@ -380,6 +405,19 @@ async function alternarEstadoEmpleado(empleado: Empleado) {
     />
 
     <DetalleEmpleado :empleado="empleadoSeleccionado" />
+
+    <ModalConfirmacion
+      id="modalConfirmarDesactivarEmpleado"
+      ref="refConfirmarDesactivacion"
+      icono="bi-slash-circle"
+      titulo="Desactivar Empleado"
+      :mensaje="`¿Deseas desactivar al empleado &quot;${empleadoParaDesactivar?.nombre ?? ''} ${empleadoParaDesactivar?.apellido ?? ''}&quot;? Podrás reactivarlo más adelante.`"
+      texto-confirmar="Desactivar"
+      texto-confirmando="Desactivando…"
+      variante="peligro"
+      :confirmando="confirmandoDesactivacion"
+      @confirmar="confirmarDesactivacionEmpleado"
+    />
 
     <ModalReporteColaboradores
       ref="refModalReporteColaboradores"

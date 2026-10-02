@@ -7,6 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearSuspension from './CrearSuspension.vue';
 import EditarSuspension from './EditarSuspension.vue';
 import ModalReporteSuspension from './ModalReporteSuspension.vue';
@@ -63,6 +64,9 @@ const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
+const suspensionParaAnular = ref<Suspension | null>(null);
+const refConfirmarAnulacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const confirmandoAnulacion = ref(false);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -185,6 +189,27 @@ async function alternarEstadoSuspension(suspension: Suspension) {
     idCambiandoEstado.value = null;
   }
 }
+
+// Reactivar una suspensión no pide confirmación (acción de bajo riesgo); anularla
+// sí, mismo criterio que gestionUsuarios.vue.
+function solicitarCambioEstadoSuspension(suspension: Suspension) {
+  if (suspension.estado === 'activa') {
+    suspensionParaAnular.value = suspension;
+    abrirModal('modalConfirmarAnularSuspension');
+    return;
+  }
+  alternarEstadoSuspension(suspension);
+}
+
+async function confirmarAnulacionSuspension() {
+  if (!suspensionParaAnular.value) {
+    return;
+  }
+  confirmandoAnulacion.value = true;
+  await alternarEstadoSuspension(suspensionParaAnular.value);
+  confirmandoAnulacion.value = false;
+  refConfirmarAnulacion.value?.cerrar();
+}
 </script>
 
 <template>
@@ -295,7 +320,7 @@ async function alternarEstadoSuspension(suspension: Suspension) {
                   class="btn btn-sm btn-outline-secondary"
                   :title="suspension.estado === 'activa' ? 'Anular' : 'Activar'"
                   :disabled="idCambiandoEstado === suspension.id_suspension"
-                  @click="alternarEstadoSuspension(suspension)"
+                  @click="solicitarCambioEstadoSuspension(suspension)"
                 >
                   <i class="bi" :class="suspension.estado === 'activa' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
@@ -322,6 +347,19 @@ async function alternarEstadoSuspension(suspension: Suspension) {
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarSuspension"
+    />
+
+    <ModalConfirmacion
+      id="modalConfirmarAnularSuspension"
+      ref="refConfirmarAnulacion"
+      icono="bi-slash-circle"
+      titulo="Anular Suspensión"
+      :mensaje="`¿Deseas anular la suspensión de &quot;${suspensionParaAnular?.nombre ?? ''} ${suspensionParaAnular?.apellido ?? ''}&quot;? Podrás reactivarla más adelante.`"
+      texto-confirmar="Anular"
+      texto-confirmando="Anulando…"
+      variante="peligro"
+      :confirmando="confirmandoAnulacion"
+      @confirmar="confirmarAnulacionSuspension"
     />
 
     <ModalReporteSuspension

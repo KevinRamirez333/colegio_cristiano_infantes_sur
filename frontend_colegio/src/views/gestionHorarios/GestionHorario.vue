@@ -7,6 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearHorario from './CrearHorario.vue';
 import EditarHorario from './EditarHorario.vue';
 import ModalReporteHorario from './ModalReporteHorario.vue';
@@ -133,6 +134,9 @@ const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
+const horarioParaDesactivar = ref<Horario | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const confirmandoDesactivacion = ref(false);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -269,6 +273,27 @@ async function alternarEstadoHorario(horario: Horario) {
     idCambiandoEstado.value = null;
   }
 }
+
+// Reactivar un horario no pide confirmación (acción de bajo riesgo); desactivarlo
+// sí, mismo criterio que gestionUsuarios.vue.
+function solicitarCambioEstadoHorario(horario: Horario) {
+  if (horario.estado === 'activo') {
+    horarioParaDesactivar.value = horario;
+    abrirModal('modalConfirmarDesactivarHorario');
+    return;
+  }
+  alternarEstadoHorario(horario);
+}
+
+async function confirmarDesactivacionHorario() {
+  if (!horarioParaDesactivar.value) {
+    return;
+  }
+  confirmandoDesactivacion.value = true;
+  await alternarEstadoHorario(horarioParaDesactivar.value);
+  confirmandoDesactivacion.value = false;
+  refConfirmarDesactivacion.value?.cerrar();
+}
 </script>
 
 <template>
@@ -372,7 +397,7 @@ async function alternarEstadoHorario(horario: Horario) {
                   class="btn btn-sm btn-outline-secondary"
                   :title="horario.estado === 'activo' ? 'Desactivar' : 'Activar'"
                   :disabled="idCambiandoEstado === horario.id_horario"
-                  @click="alternarEstadoHorario(horario)"
+                  @click="solicitarCambioEstadoHorario(horario)"
                 >
                   <i class="bi" :class="horario.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
@@ -398,6 +423,19 @@ async function alternarEstadoHorario(horario: Horario) {
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarHorario"
+    />
+
+    <ModalConfirmacion
+      id="modalConfirmarDesactivarHorario"
+      ref="refConfirmarDesactivacion"
+      icono="bi-slash-circle"
+      titulo="Desactivar Horario"
+      :mensaje="`¿Deseas desactivar el horario de &quot;${horarioParaDesactivar?.catedratico ?? ''}&quot; (${horarioParaDesactivar?.dia ?? ''})? Podrás reactivarlo más adelante.`"
+      texto-confirmar="Desactivar"
+      texto-confirmando="Desactivando…"
+      variante="peligro"
+      :confirmando="confirmandoDesactivacion"
+      @confirmar="confirmarDesactivacionHorario"
     />
 
     <ModalReporteHorario

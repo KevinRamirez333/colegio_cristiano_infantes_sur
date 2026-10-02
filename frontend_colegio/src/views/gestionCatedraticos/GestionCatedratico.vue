@@ -7,8 +7,10 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import GestionMateriasPorCatedratico from './GestionMateriasPorCatedratico.vue';
 import type { Catedratico } from './tipos';
+import { abrirModal } from '@/utils/modal';
 
 const catedraticos = ref<Catedratico[]>([]);
 const cargando = ref(false);
@@ -37,6 +39,9 @@ onMounted(() => {
 const busqueda = ref('');
 const filtroEstado = ref('');
 const idCambiandoEstado = ref<number | null>(null);
+const catedraticoParaDesactivar = ref<Catedratico | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const confirmandoDesactivacion = ref(false);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 const refGestionMaterias = ref<InstanceType<typeof GestionMateriasPorCatedratico> | null>(null);
@@ -77,6 +82,27 @@ async function alternarEstadoCatedratico(catedratico: Catedratico) {
   } finally {
     idCambiandoEstado.value = null;
   }
+}
+
+// Reactivar un catedrático no pide confirmación (acción de bajo riesgo); desactivarlo
+// sí, mismo criterio que gestionUsuarios.vue.
+function solicitarCambioEstadoCatedratico(catedratico: Catedratico) {
+  if (catedratico.estado === 'activo') {
+    catedraticoParaDesactivar.value = catedratico;
+    abrirModal('modalConfirmarDesactivarCatedratico');
+    return;
+  }
+  alternarEstadoCatedratico(catedratico);
+}
+
+async function confirmarDesactivacionCatedratico() {
+  if (!catedraticoParaDesactivar.value) {
+    return;
+  }
+  confirmandoDesactivacion.value = true;
+  await alternarEstadoCatedratico(catedraticoParaDesactivar.value);
+  confirmandoDesactivacion.value = false;
+  refConfirmarDesactivacion.value?.cerrar();
 }
 </script>
 
@@ -166,7 +192,7 @@ async function alternarEstadoCatedratico(catedratico: Catedratico) {
                   class="btn btn-sm btn-outline-secondary"
                   :title="catedratico.estado === 'activo' ? 'Desactivar catedrático' : 'Activar catedrático'"
                   :disabled="idCambiandoEstado === catedratico.id_empleado"
-                  @click="alternarEstadoCatedratico(catedratico)"
+                  @click="solicitarCambioEstadoCatedratico(catedratico)"
                 >
                   <i class="bi" :class="catedratico.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
@@ -181,6 +207,19 @@ async function alternarEstadoCatedratico(catedratico: Catedratico) {
     <GestionMateriasPorCatedratico
       ref="refGestionMaterias"
       @exito="(mensaje) => refAvisoExito?.mostrar(mensaje)"
+    />
+
+    <ModalConfirmacion
+      id="modalConfirmarDesactivarCatedratico"
+      ref="refConfirmarDesactivacion"
+      icono="bi-slash-circle"
+      titulo="Desactivar Catedrático"
+      :mensaje="`¿Deseas desactivar al catedrático &quot;${catedraticoParaDesactivar?.nombre ?? ''} ${catedraticoParaDesactivar?.apellido ?? ''}&quot;? Podrás reactivarlo más adelante.`"
+      texto-confirmar="Desactivar"
+      texto-confirmando="Desactivando…"
+      variante="peligro"
+      :confirmando="confirmandoDesactivacion"
+      @confirmar="confirmarDesactivacionCatedratico"
     />
   </div>
 </template>

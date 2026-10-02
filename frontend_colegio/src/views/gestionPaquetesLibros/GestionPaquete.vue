@@ -7,6 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearPaquete from './CrearPaquete.vue';
 import EditarPaquete from './EditarPaquete.vue';
 import LibrosDelPaquete from './LibrosDelPaquete.vue';
@@ -70,6 +71,9 @@ const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
+const paqueteParaDesactivar = ref<Paquete | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const confirmandoDesactivacion = ref(false);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -179,6 +183,27 @@ async function alternarEstadoPaquete(paquete: Paquete) {
   } finally {
     idCambiandoEstado.value = null;
   }
+}
+
+// Reactivar un paquete no pide confirmación (acción de bajo riesgo); desactivarlo
+// sí, mismo criterio que gestionUsuarios.vue.
+function solicitarCambioEstadoPaquete(paquete: Paquete) {
+  if (paquete.estado === 'activo') {
+    paqueteParaDesactivar.value = paquete;
+    abrirModal('modalConfirmarDesactivarPaquete');
+    return;
+  }
+  alternarEstadoPaquete(paquete);
+}
+
+async function confirmarDesactivacionPaquete() {
+  if (!paqueteParaDesactivar.value) {
+    return;
+  }
+  confirmandoDesactivacion.value = true;
+  await alternarEstadoPaquete(paqueteParaDesactivar.value);
+  confirmandoDesactivacion.value = false;
+  refConfirmarDesactivacion.value?.cerrar();
 }
 
 // --- Libros del paquete (vinculación paquete_libros, con cascada por grado) ---
@@ -360,7 +385,7 @@ async function onDesactivarLibro(datos: DatosDesactivarLibro) {
                   class="btn btn-sm btn-outline-secondary"
                   :title="paquete.estado === 'activo' ? 'Desactivar' : 'Activar'"
                   :disabled="idCambiandoEstado === paquete.id_paquete"
-                  @click="alternarEstadoPaquete(paquete)"
+                  @click="solicitarCambioEstadoPaquete(paquete)"
                 >
                   <i class="bi" :class="paquete.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
@@ -409,6 +434,19 @@ async function onDesactivarLibro(datos: DatosDesactivarLibro) {
       :error="errorLibrosDelPaquete"
       @asignar="onAsignarLibro"
       @desactivar="onDesactivarLibro"
+    />
+
+    <ModalConfirmacion
+      id="modalConfirmarDesactivarPaquete"
+      ref="refConfirmarDesactivacion"
+      icono="bi-slash-circle"
+      titulo="Desactivar Paquete"
+      :mensaje="`¿Deseas desactivar el paquete &quot;${paqueteParaDesactivar?.nombre ?? ''}&quot;? Podrás reactivarlo más adelante.`"
+      texto-confirmar="Desactivar"
+      texto-confirmando="Desactivando…"
+      variante="peligro"
+      :confirmando="confirmandoDesactivacion"
+      @confirmar="confirmarDesactivacionPaquete"
     />
   </div>
 </template>

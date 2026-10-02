@@ -7,6 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearCargo from './CrearCargo.vue';
 import EditarCargo from './EditarCargo.vue';
 import type { Cargo, DatosEdicionCargo, DatosNuevoCargo } from './tipos';
@@ -46,6 +47,9 @@ const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
+const cargoParaDesactivar = ref<Cargo | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const confirmandoDesactivacion = ref(false);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -126,6 +130,27 @@ async function alternarEstadoCargo(cargo: Cargo) {
   } finally {
     idCambiandoEstado.value = null;
   }
+}
+
+// Reactivar un cargo no pide confirmación (acción de bajo riesgo); desactivarlo
+// sí, mismo criterio que gestionUsuarios.vue.
+function solicitarCambioEstadoCargo(cargo: Cargo) {
+  if (cargo.estado === 'activo') {
+    cargoParaDesactivar.value = cargo;
+    abrirModal('modalConfirmarDesactivarCargo');
+    return;
+  }
+  alternarEstadoCargo(cargo);
+}
+
+async function confirmarDesactivacionCargo() {
+  if (!cargoParaDesactivar.value) {
+    return;
+  }
+  confirmandoDesactivacion.value = true;
+  await alternarEstadoCargo(cargoParaDesactivar.value);
+  confirmandoDesactivacion.value = false;
+  refConfirmarDesactivacion.value?.cerrar();
 }
 </script>
 
@@ -211,7 +236,7 @@ async function alternarEstadoCargo(cargo: Cargo) {
                   class="btn btn-sm btn-outline-secondary"
                   :title="cargo.estado === 'activo' ? 'Desactivar' : 'Activar'"
                   :disabled="idCambiandoEstado === cargo.id_cargo"
-                  @click="alternarEstadoCargo(cargo)"
+                  @click="solicitarCambioEstadoCargo(cargo)"
                 >
                   <i class="bi" :class="cargo.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
@@ -236,6 +261,19 @@ async function alternarEstadoCargo(cargo: Cargo) {
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarCargo"
+    />
+
+    <ModalConfirmacion
+      id="modalConfirmarDesactivarCargo"
+      ref="refConfirmarDesactivacion"
+      icono="bi-slash-circle"
+      titulo="Desactivar Cargo"
+      :mensaje="`¿Deseas desactivar el cargo &quot;${cargoParaDesactivar?.nombre ?? ''}&quot;? Podrás reactivarlo más adelante.`"
+      texto-confirmar="Desactivar"
+      texto-confirmando="Desactivando…"
+      variante="peligro"
+      :confirmando="confirmandoDesactivacion"
+      @confirmar="confirmarDesactivacionCargo"
     />
   </div>
 </template>

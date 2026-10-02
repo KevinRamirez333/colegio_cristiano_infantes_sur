@@ -7,6 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearActividad from './CrearActividad.vue';
 import EditarActividad from './EditarActividad.vue';
 import HistorialPrecioActividad from './HistorialPrecioActividad.vue';
@@ -72,6 +73,9 @@ const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
+const actividadParaAnular = ref<Actividad | null>(null);
+const refConfirmarAnulacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const confirmandoAnulacion = ref(false);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -227,6 +231,27 @@ async function alternarEstadoActividad(actividad: Actividad) {
     idCambiandoEstado.value = null;
   }
 }
+
+// Reactivar una actividad no pide confirmación (acción de bajo riesgo); anularla
+// sí, mismo criterio que gestionUsuarios.vue.
+function solicitarCambioEstadoActividad(actividad: Actividad) {
+  if (actividad.estado === 'activa') {
+    actividadParaAnular.value = actividad;
+    abrirModal('modalConfirmarAnularActividad');
+    return;
+  }
+  alternarEstadoActividad(actividad);
+}
+
+async function confirmarAnulacionActividad() {
+  if (!actividadParaAnular.value) {
+    return;
+  }
+  confirmandoAnulacion.value = true;
+  await alternarEstadoActividad(actividadParaAnular.value);
+  confirmandoAnulacion.value = false;
+  refConfirmarAnulacion.value?.cerrar();
+}
 </script>
 
 <template>
@@ -347,7 +372,7 @@ async function alternarEstadoActividad(actividad: Actividad) {
                   class="btn btn-sm btn-outline-secondary"
                   :title="actividad.estado === 'activa' ? 'Anular' : 'Activar'"
                   :disabled="idCambiandoEstado === actividad.id_actividad"
-                  @click="alternarEstadoActividad(actividad)"
+                  @click="solicitarCambioEstadoActividad(actividad)"
                 >
                   <i class="bi" :class="actividad.estado === 'activa' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
@@ -388,6 +413,19 @@ async function alternarEstadoActividad(actividad: Actividad) {
       :historial="historialPrecio"
       :cargando="cargandoHistorialPrecio"
       :error="errorHistorialPrecio"
+    />
+
+    <ModalConfirmacion
+      id="modalConfirmarAnularActividad"
+      ref="refConfirmarAnulacion"
+      icono="bi-slash-circle"
+      titulo="Anular Actividad"
+      :mensaje="`¿Deseas anular la actividad &quot;${actividadParaAnular?.nombre ?? ''}&quot;? Podrás reactivarla más adelante.`"
+      texto-confirmar="Anular"
+      texto-confirmando="Anulando…"
+      variante="peligro"
+      :confirmando="confirmandoAnulacion"
+      @confirmar="confirmarAnulacionActividad"
     />
 
     <ModalReporteActividades

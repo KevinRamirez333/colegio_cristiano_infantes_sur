@@ -7,6 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearLibro from './CrearLibro.vue';
 import EditarLibro from './EditarLibro.vue';
 import GradosDeLibro from './GradosDeLibro.vue';
@@ -74,6 +75,9 @@ const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
+const libroParaDesactivar = ref<Libro | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const confirmandoDesactivacion = ref(false);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -197,6 +201,27 @@ async function alternarEstadoLibro(libro: Libro) {
   } finally {
     idCambiandoEstado.value = null;
   }
+}
+
+// Reactivar un libro no pide confirmación (acción de bajo riesgo); desactivarlo
+// sí, mismo criterio que gestionUsuarios.vue.
+function solicitarCambioEstadoLibro(libro: Libro) {
+  if (libro.estado === 'activo') {
+    libroParaDesactivar.value = libro;
+    abrirModal('modalConfirmarDesactivarLibro');
+    return;
+  }
+  alternarEstadoLibro(libro);
+}
+
+async function confirmarDesactivacionLibro() {
+  if (!libroParaDesactivar.value) {
+    return;
+  }
+  confirmandoDesactivacion.value = true;
+  await alternarEstadoLibro(libroParaDesactivar.value);
+  confirmandoDesactivacion.value = false;
+  refConfirmarDesactivacion.value?.cerrar();
 }
 
 async function cargarGradosDelLibro(idLibro: number) {
@@ -380,7 +405,7 @@ async function abrirHistorialPrecio(libro: Libro) {
                   class="btn btn-sm btn-outline-secondary"
                   :title="libro.estado === 'activo' ? 'Desactivar' : 'Activar'"
                   :disabled="idCambiandoEstado === libro.id_libro"
-                  @click="alternarEstadoLibro(libro)"
+                  @click="solicitarCambioEstadoLibro(libro)"
                 >
                   <i class="bi" :class="libro.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
@@ -436,6 +461,19 @@ async function abrirHistorialPrecio(libro: Libro) {
       :error="errorGradosDelLibro"
       @asignar="onAsignarGrado"
       @desactivar="onDesactivarGrado"
+    />
+
+    <ModalConfirmacion
+      id="modalConfirmarDesactivarLibro"
+      ref="refConfirmarDesactivacion"
+      icono="bi-slash-circle"
+      titulo="Desactivar Libro"
+      :mensaje="`¿Deseas desactivar el libro &quot;${libroParaDesactivar?.nombre ?? ''}&quot;? Podrás reactivarlo más adelante.`"
+      texto-confirmar="Desactivar"
+      texto-confirmando="Desactivando…"
+      variante="peligro"
+      :confirmando="confirmandoDesactivacion"
+      @confirmar="confirmarDesactivacionLibro"
     />
 
     <HistorialPrecioLibro

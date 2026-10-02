@@ -7,6 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearMateria from './CrearMateria.vue';
 import EditarMateria from './EditarMateria.vue';
 import ModalReporteMaterias from './ModalReporteMaterias.vue';
@@ -61,6 +62,9 @@ const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
+const materiaParaDesactivar = ref<Materia | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const confirmandoDesactivacion = ref(false);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -173,6 +177,27 @@ async function alternarEstadoMateria(materia: Materia) {
     idCambiandoEstado.value = null;
   }
 }
+
+// Reactivar una materia no pide confirmación (acción de bajo riesgo); desactivarla
+// sí, mismo criterio que gestionUsuarios.vue.
+function solicitarCambioEstadoMateria(materia: Materia) {
+  if (materia.estado === 'activo') {
+    materiaParaDesactivar.value = materia;
+    abrirModal('modalConfirmarDesactivarMateria');
+    return;
+  }
+  alternarEstadoMateria(materia);
+}
+
+async function confirmarDesactivacionMateria() {
+  if (!materiaParaDesactivar.value) {
+    return;
+  }
+  confirmandoDesactivacion.value = true;
+  await alternarEstadoMateria(materiaParaDesactivar.value);
+  confirmandoDesactivacion.value = false;
+  refConfirmarDesactivacion.value?.cerrar();
+}
 </script>
 
 <template>
@@ -267,7 +292,7 @@ async function alternarEstadoMateria(materia: Materia) {
                   class="btn btn-sm btn-outline-secondary"
                   :title="materia.estado === 'activo' ? 'Desactivar' : 'Activar'"
                   :disabled="idCambiandoEstado === materia.id_materia"
-                  @click="alternarEstadoMateria(materia)"
+                  @click="solicitarCambioEstadoMateria(materia)"
                 >
                   <i class="bi" :class="materia.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                 </button>
@@ -292,6 +317,19 @@ async function alternarEstadoMateria(materia: Materia) {
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarMateria"
+    />
+
+    <ModalConfirmacion
+      id="modalConfirmarDesactivarMateria"
+      ref="refConfirmarDesactivacion"
+      icono="bi-slash-circle"
+      titulo="Desactivar Materia"
+      :mensaje="`¿Deseas desactivar la materia &quot;${materiaParaDesactivar?.nombre ?? ''}&quot;? Podrás reactivarla más adelante.`"
+      texto-confirmar="Desactivar"
+      texto-confirmando="Desactivando…"
+      variante="peligro"
+      :confirmando="confirmandoDesactivacion"
+      @confirmar="confirmarDesactivacionMateria"
     />
 
     <ModalReporteMaterias
