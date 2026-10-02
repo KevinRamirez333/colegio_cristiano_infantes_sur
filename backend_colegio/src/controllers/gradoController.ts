@@ -125,9 +125,12 @@ export class GradoController {
       res.status(500).send('Error al obtener los libros del grado');
     }
   }
-  // Sin permiso de módulo: GestionMateriasPorCatedratico también consulta este listado.
+  // La usan la gestión de grados (botón "gestionar materias") y la asignación de
+  // materias por catedrático: basta con cualquiera de esos permisos, no hace falta
+  // el de grados/ver.
   @route('/:id/materias')
   @GET()
+  @before(requierePermiso(['grados', 'gestionar-materias'], ['asignaciones-docente', 'crear']))
   public async obtenerMateriasDeGrado(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);

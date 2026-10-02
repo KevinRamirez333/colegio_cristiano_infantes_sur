@@ -6,9 +6,19 @@ import { requierePermiso } from '../services/middlewares/autorizacion.middleware
 @route('/tipos-documento')
 export class TipoDocumentoController {
   constructor(private tipoDocumentoService: TipoDocumentoServiceInterface) {}
-  // Sin permiso de módulo: entrega-documentos y recepcion-de-documentos también
-  // consultan este listado como referencia.
+  // La usan la gestión de tipos de documento y las pantallas de entrega-documentos
+  // (listado y modal de creación) y recepcion-de-documentos (idem): basta con
+  // cualquiera de esos permisos.
   @GET()
+  @before(
+    requierePermiso(
+      ['tipos-de-documento', 'ver'],
+      ['entrega-documentos', 'ver'],
+      ['entrega-documentos', 'crear'],
+      ['recepcion-de-documentos', 'ver'],
+      ['recepcion-de-documentos', 'crear'],
+    ),
+  )
   public async obtenerTiposDocumento(req: any, res: any) {
     try {
       const tiposDocumento = await this.tipoDocumentoService.obtenerTiposDocumento();

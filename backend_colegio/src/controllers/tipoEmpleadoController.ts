@@ -6,8 +6,18 @@ import { requierePermiso } from '../services/middlewares/autorizacion.middleware
 @route('/tipos-empleado')
 export class TipoEmpleadoController {
   constructor(private tipoEmpleadoService: TipoEmpleadoServiceInterface) {}
-  // Sin permiso de módulo: empleados también consulta este listado como referencia.
+  // La usan la gestión de tipos de empleado y la gestión de empleados (modales de
+  // crear/editar y el reporte de colaboradores): basta con cualquiera de esos
+  // permisos.
   @GET()
+  @before(
+    requierePermiso(
+      ['tipos-de-empleado', 'ver'],
+      ['empleados', 'crear'],
+      ['empleados', 'editar'],
+      ['empleados', 'reporte-colaboradores'],
+    ),
+  )
   public async obtenerTiposEmpleado(req: any, res: any) {
     try {
       const tipos = await this.tipoEmpleadoService.obtenerTiposEmpleado();

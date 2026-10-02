@@ -6,8 +6,13 @@ import { requierePermiso } from '../services/middlewares/autorizacion.middleware
 @route('/ciclo-escolar')
 export class CicloEscolarController {
   constructor(private cicloEscolarService: CicloEscolarServiceInterface) {}
-  // Sin permiso de módulo: casi todos los módulos financieros y académicos consultan
-  // este listado como referencia (para elegir el ciclo escolar vigente).
+  // Decisión deliberada, no pendiente: sin permiso de módulo. Lo consultan ~25
+  // módulos distintos (financieros, académicos y sus reportes) como catálogo de
+  // referencia, casi siempre sin un gate de acción puntual específico. Enumerar cada
+  // par [modulo, accion] real volvería esto una lista enorme y frágil de mantener
+  // (se rompería cada vez que un módulo nuevo empiece a consultar este listado), y el
+  // dato en sí no es sensible (año, descripción, fechas, estado). Solo exige estar
+  // autenticado, igual que el resto de rutas.
   @GET()
   public async obtenerCiclos(req: any, res: any) {
     try {

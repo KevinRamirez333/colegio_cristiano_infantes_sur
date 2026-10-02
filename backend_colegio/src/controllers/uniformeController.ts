@@ -6,8 +6,10 @@ import { requierePermiso } from '../services/middlewares/autorizacion.middleware
 @route('/uniformes')
 export class UniformeController {
   constructor(private uniformeService: UniformeServiceInterface) {}
-  // Sin permiso de módulo: pago-uniformes también consulta este listado.
+  // La usa la gestión de uniformes y el registro de pago de uniformes: basta con
+  // cualquiera de esos dos permisos.
   @GET()
+  @before(requierePermiso(['uniformes', 'ver'], ['Pago-Uniformes', 'crear']))
   public async obtenerUniformes(req: any, res: any) {
     try {
       const uniformes = await this.uniformeService.obtenerUniformes();

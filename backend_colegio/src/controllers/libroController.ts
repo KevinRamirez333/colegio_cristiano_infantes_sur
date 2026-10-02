@@ -10,8 +10,10 @@ export class LibroController {
     private libroService: LibroServiceInterface,
     private inventarioLibrosReporte: InventarioLibrosReporte,
   ) {}
-  // Sin permiso de módulo: grados y pago-libros también consultan este listado.
+  // La usa la gestión de libros y el registro de pago de libros: basta con cualquiera
+  // de esos dos permisos.
   @GET()
+  @before(requierePermiso(['libros', 'ver'], ['Pago-Libros', 'crear']))
   public async obtenerLibros(req: any, res: any) {
     try {
       const libros = await this.libroService.obtenerLibros();

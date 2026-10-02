@@ -10,8 +10,10 @@ export class PaqueteController {
     private paqueteService: PaqueteServiceInterface,
     private catalogoPaquetesReporte: CatalogoPaquetesReporte,
   ) {}
-  // Sin permiso de módulo: pago-libros también consulta este listado.
+  // La usa la gestión de paquetes y el registro de pago de libros: basta con
+  // cualquiera de esos dos permisos.
   @GET()
+  @before(requierePermiso(['paquetes', 'ver'], ['Pago-Libros', 'crear']))
   public async obtenerPaquetes(req: any, res: any) {
     try {
       const paquetes = await this.paqueteService.obtenerPaquetes();
