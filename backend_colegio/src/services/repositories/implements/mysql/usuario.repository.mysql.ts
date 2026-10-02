@@ -106,10 +106,11 @@ export class UsuarioRepositoryMySQL implements UsuarioRepository {
   async obtenerUsuarioPorNombre(nombre_usuario: string): Promise<Usuario | null> {
     const query = `SELECT
       u.id_usuario, u.id_empleado, u.nombre_usuario, u.email, u.password_hash, u.estado,
-      r.nombre AS rol
+      r.nombre AS rol, e.nombre AS nombre_empleado, e.apellido AS apellido_empleado
       FROM usuarios u
       LEFT JOIN usuario_rol ur ON u.id_usuario = ur.id_usuario
       LEFT JOIN roles r ON ur.id_rol = r.id_rol
+      INNER JOIN empleados e ON u.id_empleado = e.id_empleado
       WHERE u.nombre_usuario = ?
       LIMIT 1`;
     const [rows]: any = await connector.query(query, [nombre_usuario]);

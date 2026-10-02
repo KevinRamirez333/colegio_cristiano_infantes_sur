@@ -14,10 +14,31 @@ const router = useRouter();
 const route = useRoute();
 
 // Datos del usuario autenticado: se decodifican una sola vez del token (no cambian
-// durante la sesión). Solo trae lo que el JWT incluye (usuario y rol), no el nombre
-// completo del empleado, que no viaja en el token.
+// durante la sesión, hasta el próximo login).
 const datosSesion = sesionService.obtenerDatosSesion();
-const inicialesUsuario = computed(() => (datosSesion?.usuario ?? '??').slice(0, 2).toUpperCase());
+
+// nombre_usuario es el que se usa para iniciar sesión (ej. "k_ramirez"), no el nombre
+// real de la persona. Para mostrar algo legible en el menú se arma a partir del
+// nombre/apellido del empleado (solo la primera palabra de cada uno, por si llevan
+// nombre/apellido compuesto): "Kevin Daniel" + "Ramirez Marín" -> "Kevin Ramirez". Si
+// por lo que sea el token no trae esos datos, cae de vuelta al nombre de usuario.
+const nombreMostrar = computed(() => {
+  const nombre = datosSesion?.nombre_empleado?.trim().split(/\s+/)[0];
+  const apellido = datosSesion?.apellido_empleado?.trim().split(/\s+/)[0];
+  if (nombre && apellido) {
+    return `${nombre} ${apellido}`;
+  }
+  return datosSesion?.usuario ?? 'Usuario';
+});
+
+const inicialesUsuario = computed(() => {
+  const nombre = datosSesion?.nombre_empleado?.trim()[0];
+  const apellido = datosSesion?.apellido_empleado?.trim()[0];
+  if (nombre && apellido) {
+    return `${nombre}${apellido}`.toUpperCase();
+  }
+  return (datosSesion?.usuario ?? '??').slice(0, 2).toUpperCase();
+});
 
 const menuAbierto = ref(true);
 
@@ -434,7 +455,7 @@ const seccionesMenu: SeccionMenu[] = [
             {{ inicialesUsuario }}
           </div>
           <div class="min-w-0">
-            <div class="text-truncate fw-bold small">{{ datosSesion?.usuario ?? 'Usuario' }}</div>
+            <div class="text-truncate fw-bold small">{{ nombreMostrar }}</div>
             <div class="text-white-50 small text-capitalize">{{ datosSesion?.rol ?? 'Sin rol' }}</div>
           </div>
         </div>

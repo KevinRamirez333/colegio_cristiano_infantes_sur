@@ -5,6 +5,8 @@ export interface DatosSesion {
   id_empleado: number | null;
   usuario: string;
   rol: string | null;
+  nombre_empleado: string | null;
+  apellido_empleado: string | null;
 }
 
 // Un JWT tiene 3 partes separadas por puntos: encabezado.datos.firma

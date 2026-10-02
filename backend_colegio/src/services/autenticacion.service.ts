@@ -30,6 +30,8 @@ export class AutenticacionService implements AutenticacionServiceInterface {
         id_empleado: user.id_empleado,
         usuario: user.nombre_usuario,
         rol: user.rol ?? null,
+        nombre_empleado: user.nombre_empleado ?? null,
+        apellido_empleado: user.apellido_empleado ?? null,
       },
       process.env.JWT_SECRET as string,
       { expiresIn: Number(process.env.JWT_EXPIRES) },

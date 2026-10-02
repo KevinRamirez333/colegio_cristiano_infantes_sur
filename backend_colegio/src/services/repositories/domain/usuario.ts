@@ -7,4 +7,6 @@ export interface Usuario {
   estado?: 'activo' | 'inactivo';
   rol?: string | null;
   id_rol?: number | null;
+  nombre_empleado?: string;
+  apellido_empleado?: string;
 }
