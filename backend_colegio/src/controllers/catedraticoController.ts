@@ -5,11 +5,25 @@ import { requierePermiso } from '../services/middlewares/autorizacion.middleware
 @route('/catedraticos')
 export class CatedraticoController {
   constructor(private catedraticoService: CatedraticoServiceInterface) {}
-  // Sin permiso de módulo: recepción también consulta este listado como referencia.
   @GET()
+  @before(requierePermiso('catedraticos', 'ver'))
   public async obtenerCatedraticos(req: any, res: any) {
     try {
       const catedraticos = await this.catedraticoService.obtenerCatedraticos();
+      res.status(200).send(catedraticos);
+    } catch (error) {
+      res.status(500).send('Error al obtener los catedráticos');
+    }
+  }
+  // Ruta literal antes de "/:idEmpleado" para que Express no la confunda con un id.
+  // La usan los buscadores de horarios, reporte de horarios y recepción: basta con tener
+  // permiso en cualquiera de esas pantallas, no hace falta el de catedráticos.
+  @route('/selector')
+  @GET()
+  @before(requierePermiso(['horarios', 'reporte-horarios'], ['recepcion', 'gestionar-catedraticos']))
+  public async obtenerCatedraticosSelector(req: any, res: any) {
+    try {
+      const catedraticos = await this.catedraticoService.obtenerCatedraticosSelector();
       res.status(200).send(catedraticos);
     } catch (error) {
       res.status(500).send('Error al obtener los catedráticos');

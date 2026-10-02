@@ -6,9 +6,11 @@ import { requierePermiso } from '../services/middlewares/autorizacion.middleware
 @route('/asignaciones-docente')
 export class AsignacionDocenteController {
   constructor(private asignacionDocenteService: AsignacionDocenteServiceInterface) {}
-  // Sin permiso de módulo: horarios también consulta este listado para su combo de
-  // asignaciones, y no exige el permiso "asignaciones-docente.ver" para hacerlo.
+  // No tiene pantalla propia que la liste: la usa exclusivamente horarios, para su
+  // combo de asignaciones al armar un horario. Por eso el permiso es el de esa
+  // pantalla ('horarios', 'ver'), no uno propio de este módulo.
   @GET()
+  @before(requierePermiso('horarios', 'ver'))
   public async obtenerAsignaciones(req: any, res: any) {
     try {
       const asignaciones = await this.asignacionDocenteService.obtenerAsignaciones();

@@ -194,7 +194,7 @@ async function cargarCatedraticosVinculados(idRecepcion: number) {
 
   try {
     const [resCatalogo, resVinculados] = await Promise.all([
-      api.get('/catedraticos'),
+      api.get('/catedraticos/selector'),
       api.get(`/recepciones/${idRecepcion}/catedraticos`),
     ]);
     catalogoCatedraticos.value = resCatalogo.data;

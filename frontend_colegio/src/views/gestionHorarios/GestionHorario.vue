@@ -103,8 +103,8 @@ async function cargarSecciones() {
 const docentesCatalogo = ref<DocenteOpcionReporte[]>([]);
 async function cargarDocentes() {
   try {
-    const response = await api.get('/catedraticos');
-    docentesCatalogo.value = response.data.filter((d: DocenteOpcionReporte) => d.estado === 'activo');
+    const response = await api.get('/catedraticos/selector');
+    docentesCatalogo.value = response.data;
   } catch {
     docentesCatalogo.value = [];
   }

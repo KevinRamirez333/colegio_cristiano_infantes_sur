@@ -9,6 +9,7 @@ import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { Catedratico } from './repositories/domain/catedratico';
 import { AsignacionDocente } from './repositories/domain/asignacionDocente';
 import { ResultadoAsignacionMasiva } from './repositories/domain/resultadoAsignacionMasiva';
+import { CatedraticoSelector } from './repositories/catedratico.repository';
 
 export class CatedraticoService implements CatedraticoServiceInterface {
   constructor(
@@ -145,6 +146,9 @@ export class CatedraticoService implements CatedraticoServiceInterface {
 
   async obtenerCatedraticos(): Promise<Catedratico[]> {
     return await this.catedraticoRepository.obtenerCatedraticos();
+  }
+  async obtenerCatedraticosSelector(): Promise<CatedraticoSelector[]> {
+    return await this.catedraticoRepository.obtenerCatedraticosSelector();
   }
   async obtenerCatedraticoPorEmpleado(idEmpleado: number): Promise<Catedratico | null> {
     if (!idEmpleado) {

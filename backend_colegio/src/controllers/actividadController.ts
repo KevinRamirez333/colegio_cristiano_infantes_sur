@@ -10,9 +10,12 @@ export class ActividadController {
     private actividadService: ActividadServiceInterface,
     private actividadesProgramadasReporte: ActividadesProgramadasReporte,
   ) {}
-  // Sin permiso de módulo: pago-actividades también consulta este listado para su
-  // combo de actividades, y no exige el permiso "actividades.ver" para hacerlo.
+  // Lo consulta, además de la propia pantalla de actividades, pago-actividades (para
+  // su combo de actividades al crear un pago). Los campos de más que no usa
+  // (descripción, tipo, fecha, hora) no son datos sensibles, así que no amerita un
+  // endpoint aparte tipo selector. Basta con cualquiera de esos permisos.
   @GET()
+  @before(requierePermiso(['actividades', 'ver'], ['Pago-Actividades', 'crear']))
   public async obtenerActividades(req: any, res: any) {
     try {
       const actividades = await this.actividadService.obtenerActividades();

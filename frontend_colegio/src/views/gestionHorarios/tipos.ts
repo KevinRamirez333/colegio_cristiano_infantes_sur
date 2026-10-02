@@ -58,12 +58,11 @@ export interface SeccionCatalogoReporte {
   estado: 'activo' | 'inactivo';
 }
 
-/** Catálogo de docentes activos (GET /catedraticos), para el modo "por docente" del reporte. */
+/** Catálogo de docentes activos (GET /catedraticos/selector), para el modo "por docente" del reporte. */
 export interface DocenteOpcionReporte {
   id_empleado: number;
   nombre: string;
   apellido: string;
-  estado: 'activo' | 'inactivo';
 }
 
 /** Filtros que arma el modal de reporte para GET /horarios/reportes/horario.

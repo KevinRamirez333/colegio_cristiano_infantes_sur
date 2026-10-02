@@ -41,12 +41,11 @@ export interface DetalleRecepcion {
   apellidoCatedratico: string;
 }
 
-/** Forma que expone GET /catedraticos (solo lo que necesita el buscador de este módulo). */
+/** Forma que expone GET /catedraticos/selector (ya filtrado a catedráticos activos). */
 export interface CatedraticoDisponible {
   id_empleado: number;
   nombre: string;
   apellido: string;
-  estado: 'activo' | 'inactivo';
 }
 
 /** Datos que emite CatedraticosDeRecepcion.vue al asignar (o reasignar turno a) un catedrático. */

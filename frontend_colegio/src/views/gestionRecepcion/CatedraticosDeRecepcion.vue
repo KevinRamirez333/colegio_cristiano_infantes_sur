@@ -36,13 +36,13 @@ const emit = defineEmits<{
 
 const turnoNuevo = ref<'entrada' | 'salida' | 'ambos'>('ambos');
 
-// Solo se puede elegir del catálogo un catedrático activo que la semana no tenga ya
-// vinculado. Si tuvo un vínculo y quedó inactivo, sigue apareciendo aquí: volver a
-// elegirlo desde este selector es lo que lo reactiva (con el turno que se elija).
+// El catálogo (/catedraticos/selector) ya viene filtrado a catedráticos activos. Solo
+// falta excluir los que la semana ya tenga vinculados. Si tuvo un vínculo y quedó
+// inactivo, sigue apareciendo aquí: volver a elegirlo desde este selector es lo que lo
+// reactiva (con el turno que se elija).
 const catalogoDisponible = computed(() =>
   props.catalogo.filter(
     (catedratico) =>
-      catedratico.estado === 'activo' &&
       !props.vinculados.some((v) => v.id_empleado === catedratico.id_empleado && v.estado === 'activo'),
   ),
 );

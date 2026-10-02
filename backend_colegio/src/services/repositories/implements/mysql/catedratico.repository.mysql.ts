@@ -1,4 +1,4 @@
-import { CatedraticoRepository } from '../../catedratico.repository';
+import { CatedraticoRepository, CatedraticoSelector } from '../../catedratico.repository';
 import { Catedratico } from '../../domain/catedratico';
 import connector from '../../../../common/persistence/persistence.mysql';
 
@@ -13,6 +13,16 @@ export class CatedraticoRepositoryMySQL implements CatedraticoRepository {
       INNER JOIN tipos_empleado t ON e.id_tipo = t.id_tipo
       LEFT JOIN catedraticos cat ON cat.id_empleado = e.id_empleado
       WHERE LOWER(c.nombre) LIKE '%catedr%'`;
+    const [rows]: any = await connector.query(query);
+    return rows;
+  }
+  async obtenerCatedraticosSelector(): Promise<CatedraticoSelector[]> {
+    const query = `SELECT e.id_empleado, e.nombre, e.apellido
+      FROM empleados e
+      INNER JOIN cargos c ON e.id_cargo = c.id_cargo
+      INNER JOIN catedraticos cat ON cat.id_empleado = e.id_empleado
+      WHERE LOWER(c.nombre) LIKE '%catedr%' AND cat.estado = 1
+      ORDER BY e.nombre, e.apellido`;
     const [rows]: any = await connector.query(query);
     return rows;
   }

@@ -6,9 +6,14 @@ import { requierePermiso } from '../services/middlewares/autorizacion.middleware
 @route('/cargos')
 export class CargoController {
   constructor(private cargoService: CargoServiceInterface) {}
-  // Sin permiso de módulo: tipos-de-empleado también consulta este listado como
-  // referencia para su combo de cargos.
+  // Lo consultan, además de la propia pantalla de cargos, tipos-de-empleado (para
+  // vincular cargos a un tipo) y el reporte de colaboradores (para su selector de
+  // filtro, expuesto tanto en Gestión de Empleados como en Reportería): basta con
+  // cualquiera de esos permisos, no hace falta tener los tres.
   @GET()
+  @before(
+    requierePermiso(['cargos', 'ver'], ['tipos-de-empleado', 'gestionar-cargos'], ['empleados', 'reporte-colaboradores']),
+  )
   public async obtenerCargos(req: any, res: any) {
     try {
       const cargos = await this.cargoService.obtenerCargos();
