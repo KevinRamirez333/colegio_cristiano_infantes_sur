@@ -24,6 +24,7 @@ import type {
   RecepcionSemanal,
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
+import { formatearFecha } from '@/utils/formatearFecha';
 import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 
 const recepciones = ref<RecepcionSemanal[]>([]);
@@ -91,7 +92,7 @@ const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
 const recepcionesFiltradas = computed(() =>
   recepciones.value.filter((r) => {
-    const texto = `${r.ciclo}`.toLowerCase();
+    const texto = `${formatearFecha(r.semana_inicio)} ${formatearFecha(r.semana_fin)}`.toLowerCase();
     const coincideTexto = texto.includes(busqueda.value.toLowerCase());
     const coincideEstado = !filtroEstado.value || r.estado === filtroEstado.value;
     return coincideTexto && coincideEstado;
@@ -311,7 +312,7 @@ async function generarReporteTurnos(filtros: FiltrosReporteRecepcion) {
 
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div v-if="permisosService.puede('recepcion', 'ver')" class="d-flex flex-wrap gap-2">
-          <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por ciclo…" />
+          <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por semana…" />
           <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
             <option value="">Todos los estados</option>
             <option value="activo">Activas</option>
@@ -350,7 +351,7 @@ async function generarReporteTurnos(filtros: FiltrosReporteRecepcion) {
       <TablaListado
         :items="recepcionesFiltradas"
         :cargando="cargando"
-        :cantidad-columnas="4"
+        :cantidad-columnas="3"
         nombre-entidad-plural="semanas de recepción"
         :total-sin-filtrar="recepciones.length"
         :total-activos="totalActivas"
@@ -359,7 +360,6 @@ async function generarReporteTurnos(filtros: FiltrosReporteRecepcion) {
       >
         <template #encabezado>
           <tr>
-            <th>Ciclo</th>
             <th>Semana</th>
             <th>Estado</th>
             <th class="text-center">Acciones</th>
@@ -367,8 +367,7 @@ async function generarReporteTurnos(filtros: FiltrosReporteRecepcion) {
         </template>
         <template #fila="{ item: recepcion }">
           <tr>
-            <td class="fw-semibold text-dark">{{ recepcion.ciclo }}</td>
-            <td>{{ String(recepcion.semana_inicio).slice(0, 10) }} – {{ String(recepcion.semana_fin).slice(0, 10) }}</td>
+            <td class="fw-semibold text-dark">{{ formatearFecha(recepcion.semana_inicio) }} - {{ formatearFecha(recepcion.semana_fin) }}</td>
             <td>
               <span
                 class="badge rounded-pill"
