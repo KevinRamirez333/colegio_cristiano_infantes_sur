@@ -10,6 +10,7 @@ import type {
 } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
+import { formatearFecha } from '@/utils/formatearFecha';
 
 const props = withDefaults(
   defineProps<{
@@ -116,10 +117,9 @@ defineExpose({ cerrar });
     ocultar-accion-guardar
   >
     <div class="mb-3">
-      <label class="etiqueta-campo form-label">Semana</label>
+      <label class="etiqueta-campo form-label">Fecha</label>
       <p class="form-control-plaintext fw-semibold text-dark mb-0">
-        {{ recepcion?.ciclo }} · {{ String(recepcion?.semana_inicio).slice(0, 10) }} –
-        {{ String(recepcion?.semana_fin).slice(0, 10) }}
+        {{ formatearFecha(recepcion?.semana_inicio ?? '') }} - {{ formatearFecha(recepcion?.semana_fin ?? '') }}
       </p>
     </div>
 

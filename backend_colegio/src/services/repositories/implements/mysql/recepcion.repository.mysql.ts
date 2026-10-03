@@ -27,7 +27,8 @@ export class RecepcionRepositoryMySQL implements RecepcionRepository {
       CAST(ce.anio AS CHAR) AS ciclo
       FROM recepcion_semanal rs
       INNER JOIN ciclo_escolar ce ON rs.id_ciclo = ce.id_ciclo
-      WHERE rs.id_ciclo = ?`;
+      WHERE rs.id_ciclo = ?
+      ORDER BY rs.semana_inicio DESC`;
     const [rows]: any = await connector.query(query, [idCiclo]);
     return rows;
   }

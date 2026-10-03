@@ -107,11 +107,13 @@ const totalActivas = computed(() => recepciones.value.filter((r) => r.estado ===
 const totalFinalizadas = computed(() => recepciones.value.filter((r) => r.estado === 'finalizado').length);
 const totalAnuladas = computed(() => recepciones.value.filter((r) => r.estado === 'anulado').length);
 
+// Sin tarjeta de "Activas": a diferencia de otros catálogos, casi siempre hay
+// como mucho una (o pocas) recepción vigente a la vez, así que ese conteo no
+// aporta información útil (decisión del usuario).
 const tarjetasEstadisticas = computed(() => [
-  { etiqueta: 'Semanas Activas', valor: totalActivas.value, icono: 'bi-check-circle', clase: 'bg-success-subtle text-success' },
-  { etiqueta: 'Semanas Finalizadas', valor: totalFinalizadas.value, icono: 'bi-check2-circle', clase: 'bg-info-subtle text-info-emphasis' },
-  { etiqueta: 'Semanas Anuladas', valor: totalAnuladas.value, icono: 'bi-slash-circle', clase: 'bg-danger-subtle text-danger' },
-  { etiqueta: 'Total de Semanas', valor: recepciones.value.length, icono: 'bi-door-open', clase: 'bg-warning-subtle text-warning-emphasis' },
+  { etiqueta: 'Recepciones Finalizadas', valor: totalFinalizadas.value, icono: 'bi-check2-circle', clase: 'bg-info-subtle text-info-emphasis' },
+  { etiqueta: 'Recepciones Anuladas', valor: totalAnuladas.value, icono: 'bi-slash-circle', clase: 'bg-danger-subtle text-danger' },
+  { etiqueta: 'Total de Recepciones', valor: recepciones.value.length, icono: 'bi-door-open', clase: 'bg-warning-subtle text-warning-emphasis' },
 ]);
 
 function abrirCreacion() {
@@ -408,7 +410,7 @@ async function generarReporteTurnos(filtros: FiltrosReporteRecepcion) {
       >
         <template #encabezado>
           <tr>
-            <th>Semana</th>
+            <th>Fecha</th>
             <th>Estado</th>
             <th class="text-center">Acciones</th>
           </tr>

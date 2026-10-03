@@ -49,10 +49,9 @@ const mensajeSinVinculados = computed(() =>
     ocultar-accion-guardar
   >
     <div class="mb-3">
-      <label class="etiqueta-campo form-label">Semana</label>
+      <label class="etiqueta-campo form-label">Fecha</label>
       <p class="form-control-plaintext fw-semibold text-dark mb-0">
-        {{ recepcion?.ciclo }} · {{ formatearFecha(recepcion?.semana_inicio ?? '') }} –
-        {{ formatearFecha(recepcion?.semana_fin ?? '') }}
+        {{ formatearFecha(recepcion?.semana_inicio ?? '') }} - {{ formatearFecha(recepcion?.semana_fin ?? '') }}
       </p>
     </div>
 
