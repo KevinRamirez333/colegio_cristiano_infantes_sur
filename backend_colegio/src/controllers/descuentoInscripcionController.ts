@@ -1,24 +1,21 @@
 import { GET, PUT, before, route } from 'awilix-express';
-import { DescuentoInscripcionRepository } from '../services/repositories/descuentoInscripcion.repository';
+import { DescuentoInscripcionServiceInterface } from '../services/interfaces/descuentoInscripcion.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/descuento-inscripcion')
 export class DescuentoInscripcionController {
-  constructor(private descuentoInscripcionRepository: DescuentoInscripcionRepository) {}
+  constructor(private descuentoInscripcionService: DescuentoInscripcionServiceInterface) {}
 
   @GET()
   @before(requierePermiso('Precios-Inscripcion', 'ver'))
   public async obtenerDescuento(req: any, res: any) {
     try {
-      const idCiclo = parseInt(req.query.id_ciclo);
-      if (!idCiclo) {
-        res.status(400).send({ message: 'El id_ciclo es requerido' });
-        return;
-      }
-      const descuento = await this.descuentoInscripcionRepository.obtenerPorCiclo(idCiclo);
+      const idCiclo = req.query.id_ciclo ? parseInt(req.query.id_ciclo) : null;
+      const descuento = await this.descuentoInscripcionService.obtenerDescuento(idCiclo);
       res.status(200).send(descuento);
     } catch (error) {
-      res.status(500).send({ message: 'Error al obtener el descuento de inscripción' });
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
     }
   }
 
@@ -27,18 +24,10 @@ export class DescuentoInscripcionController {
   public async guardarDescuento(req: any, res: any) {
     try {
       const { id_ciclo, fecha_limite, monto_descuento, motivo, fecha_modificacion } = req.body;
-      if (!id_ciclo) {
-        res.status(400).send({ message: 'El id_ciclo es requerido' });
-        return;
-      }
-      if (monto_descuento === undefined || monto_descuento === null || Number(monto_descuento) < 0) {
-        res.status(400).send({ message: 'El monto del descuento debe ser mayor o igual a 0' });
-        return;
-      }
-      await this.descuentoInscripcionRepository.guardar(
+      await this.descuentoInscripcionService.guardarDescuento(
         id_ciclo,
         fecha_limite ?? null,
-        Number(monto_descuento),
+        monto_descuento,
         req.usuario.id_usuario,
         motivo ?? null,
         fecha_modificacion,
@@ -55,15 +44,12 @@ export class DescuentoInscripcionController {
   @before(requierePermiso('Precios-Inscripcion', 'ver'))
   public async obtenerHistorial(req: any, res: any) {
     try {
-      const idCiclo = parseInt(req.query.id_ciclo);
-      if (!idCiclo) {
-        res.status(400).send({ message: 'El id_ciclo es requerido' });
-        return;
-      }
-      const historial = await this.descuentoInscripcionRepository.obtenerHistorial(idCiclo);
+      const idCiclo = req.query.id_ciclo ? parseInt(req.query.id_ciclo) : null;
+      const historial = await this.descuentoInscripcionService.obtenerHistorial(idCiclo);
       res.status(200).send(historial);
     } catch (error) {
-      res.status(500).send({ message: 'Error al obtener el historial del descuento' });
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
     }
   }
 }

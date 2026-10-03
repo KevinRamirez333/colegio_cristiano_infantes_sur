@@ -89,7 +89,9 @@ import { PagoInscripcionRepositoryMySQL } from './services/repositories/implemen
 import { PagoInscripcionService } from './services/pagoInscripcion.service';
 import { IngresoInscripcionReporte } from './services/reportes/reportesFinancieros/reportesPagoInscripcion/ingresoInscripcion/ingresoInscripcion.reporte';
 import { PrecioInscripcionRepositoryMySQL } from './services/repositories/implements/mysql/precioInscripcion.repository.mysql';
+import { PrecioInscripcionService } from './services/precioInscripcion.service';
 import { DescuentoInscripcionRepositoryMySQL } from './services/repositories/implements/mysql/descuentoInscripcion.repository.mysql';
+import { DescuentoInscripcionService } from './services/descuentoInscripcion.service';
 import { PagoLibroRepositoryMySQL } from './services/repositories/implements/mysql/pagoLibro.repository.mysql';
 import { PagoLibroService } from './services/pagoLibro.service';
 import { IngresoVentaLibroReporte } from './services/reportes/reportesFinancieros/reportesPagoLibro/ingresoVentaLibro/ingresoVentaLibro.reporte';
@@ -208,6 +210,8 @@ export default (app: express.Application) => {
     ingresoActividadReporte: asClass(IngresoActividadReporte).scoped(),
     pagoInscripcionService: asClass(PagoInscripcionService).scoped(),
     ingresoInscripcionReporte: asClass(IngresoInscripcionReporte).scoped(),
+    precioInscripcionService: asClass(PrecioInscripcionService).scoped(),
+    descuentoInscripcionService: asClass(DescuentoInscripcionService).scoped(),
     pagoLibroService: asClass(PagoLibroService).scoped(),
     ingresoVentaLibroReporte: asClass(IngresoVentaLibroReporte).scoped(),
     pagoMensualidadService: asClass(PagoMensualidadService).scoped(),
