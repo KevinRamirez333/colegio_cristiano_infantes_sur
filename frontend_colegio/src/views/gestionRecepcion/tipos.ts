@@ -4,7 +4,7 @@ export interface RecepcionSemanal {
   id_ciclo: number;
   semana_inicio: string;
   semana_fin: string;
-  estado: 'activo' | 'inactivo';
+  estado: 'activo' | 'anulado' | 'finalizado';
   ciclo: string;
 }
 

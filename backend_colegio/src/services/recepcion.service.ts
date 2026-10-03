@@ -50,6 +50,9 @@ export class RecepcionService implements RecepcionServiceInterface {
     if (!recepcionExistente) {
       throw new Error('Semana de recepcion no encontrada');
     }
+    if (recepcionExistente.estado === 'finalizado') {
+      throw new Error('No se puede editar una semana de recepción finalizada');
+    }
     await this.recepcionRepository.actualizarRecepcion(id, recepcion);
   }
   async activarRecepcion(id: number): Promise<void> {
@@ -60,6 +63,9 @@ export class RecepcionService implements RecepcionServiceInterface {
     if (!recepcionExistente) {
       throw new Error('Semana de recepcion no encontrada');
     }
+    if (recepcionExistente.estado === 'finalizado') {
+      throw new Error('No se puede reactivar una semana de recepción finalizada');
+    }
     await this.recepcionRepository.activarRecepcion(id);
   }
   async anularRecepcion(id: number): Promise<void> {
@@ -69,6 +75,9 @@ export class RecepcionService implements RecepcionServiceInterface {
     const recepcionExistente = await this.recepcionRepository.obtenerRecepcionPorId(id);
     if (!recepcionExistente) {
       throw new Error('Semana de recepcion no encontrada');
+    }
+    if (recepcionExistente.estado === 'finalizado') {
+      throw new Error('No se puede anular una semana de recepción finalizada');
     }
     await this.recepcionRepository.anularRecepcion(id);
   }

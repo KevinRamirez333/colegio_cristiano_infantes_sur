@@ -2908,3 +2908,42 @@ INSERT INTO rol_permiso (id_rol, id_permiso)
 SELECT r.id_rol, p.id_permiso FROM roles r
 JOIN permisos p ON p.codigo = 'CARGOS.GESTIONAR.CATEDRATICOS'
 WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Migración (2026-10-03): recepcion_semanal.estado pasa de boolean a un
+-- tercer estado 'finalizado', mismo criterio que suspensiones.estado (línea
+-- ~2030)
+-- ================================================
+-- Motivo: al llegar semana_fin, la semana de recepción debía finalizar sola,
+-- sin que nadie la anule a mano. Mismo razonamiento que en suspensiones: no
+-- se decide en el frontend ni con un cron (backend/frontend corren en la
+-- nube, reloj de cada máquina puede variar) -- el backend sincroniza
+-- `estado` a 'finalizado' con un UPDATE (comparando semana_fin contra
+-- CURDATE(), la fecha del propio servidor de BD) justo antes de cada SELECT
+-- de recepciones (`obtenerRecepcionesPorCiclo`/`obtenerRecepcionPorId`/
+-- `obtenerTurnosParaReporte` en recepcion.repository.mysql.ts). Una semana
+-- 'finalizada' queda de solo lectura en el frontend (sin editar/anular/
+-- activar), igual que una suspensión 'finalizada'.
+-- Un boolean no alcanza para 3 valores: la columna deja de ser `TINYINT(1)` y
+-- pasa a `ENUM('activo','anulado','finalizado')`, guardando el string
+-- directamente (ya no hace falta el CASE WHEN 1/0 -> texto que usaban las
+-- queries). Se mantiene 'activo' (no 'activa') porque ya era el valor que
+-- exponía la API para este módulo (`CASE WHEN rs.estado = 1 THEN 'activo'`);
+-- 'inactivo' pasa a llamarse 'anulado' para que sea igual de explícito que
+-- en suspensiones (el badge del frontend ya decía "ANULADA").
+ALTER TABLE recepcion_semanal ADD COLUMN estado_nuevo ENUM('activo','anulado','finalizado') NOT NULL DEFAULT 'activo';
+
+UPDATE recepcion_semanal SET estado_nuevo = CASE
+  WHEN estado = 0 THEN 'anulado'
+  WHEN semana_fin < CURDATE() THEN 'finalizado'
+  ELSE 'activo'
+END;
+
+ALTER TABLE recepcion_semanal DROP COLUMN estado;
+ALTER TABLE recepcion_semanal CHANGE estado_nuevo estado ENUM('activo','anulado','finalizado') NOT NULL DEFAULT 'activo';
+
+-- Índice para que el UPDATE de sincronización (WHERE estado='activo' AND
+-- semana_fin < CURDATE(), que corre antes de cada SELECT de recepciones) use
+-- una búsqueda indexada en vez de escanear toda la tabla (mismo criterio que
+-- idx_susp_estado_fecha).
+CREATE INDEX idx_recep_estado_fecha ON recepcion_semanal(estado, semana_fin);

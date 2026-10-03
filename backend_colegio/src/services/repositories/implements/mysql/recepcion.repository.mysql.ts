@@ -11,9 +11,19 @@ export class RecepcionRepositoryMySQL implements RecepcionRepository {
     const [result]: any = await connector.query(query, values);
     return result.insertId;
   }
+  // Sincroniza a 'finalizado' las semanas activas cuya semana_fin ya pasó,
+  // comparando contra CURDATE() del propio servidor de BD (no la fecha del
+  // navegador de quien consulta). Se corre antes de cada SELECT en vez de con
+  // un cron, mismo criterio que suspension.repository.mysql.ts. El WHERE usa
+  // idx_recep_estado_fecha, así que si no hay nada vencido esto es una
+  // búsqueda indexada, no un recorrido de toda la tabla.
+  private async sincronizarFinalizadas(): Promise<void> {
+    const query = `UPDATE recepcion_semanal SET estado = 'finalizado' WHERE estado = 'activo' AND semana_fin < CURDATE()`;
+    await connector.query(query);
+  }
   async obtenerRecepcionesPorCiclo(idCiclo: number): Promise<RecepcionSemanal[]> {
-    const query = `SELECT rs.id_recepcion, rs.id_ciclo, rs.semana_inicio, rs.semana_fin,
-      CASE WHEN rs.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
+    await this.sincronizarFinalizadas();
+    const query = `SELECT rs.id_recepcion, rs.id_ciclo, rs.semana_inicio, rs.semana_fin, rs.estado,
       CAST(ce.anio AS CHAR) AS ciclo
       FROM recepcion_semanal rs
       INNER JOIN ciclo_escolar ce ON rs.id_ciclo = ce.id_ciclo
@@ -22,8 +32,8 @@ export class RecepcionRepositoryMySQL implements RecepcionRepository {
     return rows;
   }
   async obtenerRecepcionPorId(id: number): Promise<RecepcionSemanal | null> {
-    const query = `SELECT rs.id_recepcion, rs.id_ciclo, rs.semana_inicio, rs.semana_fin,
-      CASE WHEN rs.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
+    await this.sincronizarFinalizadas();
+    const query = `SELECT rs.id_recepcion, rs.id_ciclo, rs.semana_inicio, rs.semana_fin, rs.estado,
       CAST(ce.anio AS CHAR) AS ciclo
       FROM recepcion_semanal rs
       INNER JOIN ciclo_escolar ce ON rs.id_ciclo = ce.id_ciclo
@@ -41,11 +51,11 @@ export class RecepcionRepositoryMySQL implements RecepcionRepository {
     await connector.query(query, values);
   }
   async activarRecepcion(id: number): Promise<void> {
-    const query = 'update recepcion_semanal set estado = 1 where id_recepcion = ?';
+    const query = `update recepcion_semanal set estado = 'activo' where id_recepcion = ?`;
     await connector.query(query, [id]);
   }
   async anularRecepcion(id: number): Promise<void> {
-    const query = 'update recepcion_semanal set estado = 0 where id_recepcion = ?';
+    const query = `update recepcion_semanal set estado = 'anulado' where id_recepcion = ?`;
     await connector.query(query, [id]);
   }
   async obtenerCatedraticosDeRecepcion(idRecepcion: number): Promise<DetalleRecepcion[]> {
@@ -74,12 +84,13 @@ export class RecepcionRepositoryMySQL implements RecepcionRepository {
     await connector.query(query, [idRecepcion, idEmpleado]);
   }
   async obtenerTurnosParaReporte(fechaInicio: string, fechaFin: string): Promise<FilaTurnoRecepcionReporte[]> {
+    await this.sincronizarFinalizadas();
     const query = `SELECT rs.id_recepcion, rs.semana_inicio, rs.semana_fin, e.nombre, e.apellido, dr.turno
       FROM recepcion_semanal rs
       INNER JOIN detalle_recepcion dr ON dr.id_recepcion = rs.id_recepcion AND dr.estado = 1
       INNER JOIN catedraticos c ON dr.id_empleado = c.id_empleado
       INNER JOIN empleados e ON c.id_empleado = e.id_empleado
-      WHERE rs.estado = 1 AND rs.semana_inicio <= ? AND rs.semana_fin >= ?
+      WHERE rs.estado IN ('activo', 'finalizado') AND rs.semana_inicio <= ? AND rs.semana_fin >= ?
       ORDER BY rs.semana_inicio, e.apellido, e.nombre`;
     const [rows]: any = await connector.query(query, [fechaFin, fechaInicio]);
     return rows;

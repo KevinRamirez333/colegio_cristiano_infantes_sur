@@ -100,10 +100,12 @@ const recepcionesFiltradas = computed(() =>
 );
 
 const totalActivas = computed(() => recepciones.value.filter((r) => r.estado === 'activo').length);
-const totalAnuladas = computed(() => recepciones.value.filter((r) => r.estado === 'inactivo').length);
+const totalFinalizadas = computed(() => recepciones.value.filter((r) => r.estado === 'finalizado').length);
+const totalAnuladas = computed(() => recepciones.value.filter((r) => r.estado === 'anulado').length);
 
 const tarjetasEstadisticas = computed(() => [
   { etiqueta: 'Semanas Activas', valor: totalActivas.value, icono: 'bi-check-circle', clase: 'bg-success-subtle text-success' },
+  { etiqueta: 'Semanas Finalizadas', valor: totalFinalizadas.value, icono: 'bi-check2-circle', clase: 'bg-info-subtle text-info-emphasis' },
   { etiqueta: 'Semanas Anuladas', valor: totalAnuladas.value, icono: 'bi-slash-circle', clase: 'bg-danger-subtle text-danger' },
   { etiqueta: 'Total de Semanas', valor: recepciones.value.length, icono: 'bi-door-open', clase: 'bg-warning-subtle text-warning-emphasis' },
 ]);
@@ -316,7 +318,8 @@ async function generarReporteTurnos(filtros: FiltrosReporteRecepcion) {
           <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
             <option value="">Todos los estados</option>
             <option value="activo">Activas</option>
-            <option value="inactivo">Anuladas</option>
+            <option value="finalizado">Finalizadas</option>
+            <option value="anulado">Anuladas</option>
           </select>
         </div>
         <div class="d-flex gap-2">
@@ -355,8 +358,9 @@ async function generarReporteTurnos(filtros: FiltrosReporteRecepcion) {
         nombre-entidad-plural="semanas de recepción"
         :total-sin-filtrar="recepciones.length"
         :total-activos="totalActivas"
-        :total-inactivos="totalAnuladas"
-        etiqueta-inactivos="Anuladas"
+        :total-inactivos="totalAnuladas + totalFinalizadas"
+        etiqueta-activos="Activas"
+        etiqueta-inactivos="No vigentes"
       >
         <template #encabezado>
           <tr>
@@ -371,32 +375,38 @@ async function generarReporteTurnos(filtros: FiltrosReporteRecepcion) {
             <td>
               <span
                 class="badge rounded-pill"
-                :class="recepcion.estado === 'activo' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
+                :class="{
+                  'bg-success-subtle text-success': recepcion.estado === 'activo',
+                  'bg-info-subtle text-info-emphasis': recepcion.estado === 'finalizado',
+                  'bg-danger-subtle text-danger': recepcion.estado === 'anulado',
+                }"
               >
-                {{ recepcion.estado === 'activo' ? 'ACTIVA' : 'ANULADA' }}
+                {{ recepcion.estado === 'activo' ? 'ACTIVA' : recepcion.estado === 'finalizado' ? 'FINALIZADA' : 'ANULADA' }}
               </span>
             </td>
             <td class="text-center">
               <div class="btn-group" role="group">
-                <button
-                  v-if="permisosService.puede('recepcion', 'editar')"
-                  type="button"
-                  class="btn btn-sm btn-outline-secondary"
-                  title="Editar"
-                  @click="abrirEdicion(recepcion)"
-                >
-                  <i class="bi bi-pencil"></i>
-                </button>
-                <button
-                  v-if="permisosService.puede('recepcion', recepcion.estado === 'activo' ? 'anular' : 'activar')"
-                  type="button"
-                  class="btn btn-sm btn-outline-secondary"
-                  :title="recepcion.estado === 'activo' ? 'Anular' : 'Activar'"
-                  :disabled="idCambiandoEstado === recepcion.id_recepcion"
-                  @click="solicitarCambioEstadoRecepcion(recepcion)"
-                >
-                  <i class="bi" :class="recepcion.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
-                </button>
+                <template v-if="recepcion.estado !== 'finalizado'">
+                  <button
+                    v-if="permisosService.puede('recepcion', 'editar')"
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    title="Editar"
+                    @click="abrirEdicion(recepcion)"
+                  >
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <button
+                    v-if="permisosService.puede('recepcion', recepcion.estado === 'activo' ? 'anular' : 'activar')"
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    :title="recepcion.estado === 'activo' ? 'Anular' : 'Activar'"
+                    :disabled="idCambiandoEstado === recepcion.id_recepcion"
+                    @click="solicitarCambioEstadoRecepcion(recepcion)"
+                  >
+                    <i class="bi" :class="recepcion.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
+                  </button>
+                </template>
                 <button
                   v-if="permisosService.puede('recepcion', 'gestionar-catedraticos')"
                   type="button"

@@ -65,7 +65,8 @@ export class RecepcionController {
       } as RecepcionSemanal);
       res.status(200).send({ message: 'Semana de recepcion actualizada exitosamente' });
     } catch (error) {
-      res.status(500).send('Error al actualizar la semana de recepcion');
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
     }
   }
   @route('/:id/estado')
