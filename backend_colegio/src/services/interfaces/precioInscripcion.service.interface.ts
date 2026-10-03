@@ -1,10 +1,10 @@
 import { HistorialPrecioInscripcion, PrecioInscripcionGrado } from '../repositories/domain/precioInscripcion';
 
 export interface PrecioInscripcionServiceInterface {
-  obtenerPrecios(idCiclo?: number | null): Promise<PrecioInscripcionGrado[]>;
+  obtenerPrecios(idCiclo: number): Promise<PrecioInscripcionGrado[]>;
   guardarPrecios(
     idGrados: number[],
-    idCiclo: number | null | undefined,
+    idCiclo: number,
     monto: number,
     idUsuario: number,
     motivo: string | null,

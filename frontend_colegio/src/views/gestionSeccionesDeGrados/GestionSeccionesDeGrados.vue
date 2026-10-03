@@ -240,10 +240,6 @@ async function confirmarDesactivacion() {
 
         <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
           <div class="d-flex flex-wrap gap-2 align-items-end">
-            <div style="min-width: 260px">
-              <label class="etiqueta-campo form-label">Ciclo Escolar</label>
-              <input type="text" class="form-control" :value="cicloActivo?.anio ?? ''" disabled />
-            </div>
             <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por grado o sección…" />
             <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
               <option value="">Todos los estados</option>

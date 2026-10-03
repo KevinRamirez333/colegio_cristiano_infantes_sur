@@ -282,7 +282,7 @@ async function verDetalle(planilla: Planilla) {
       <TablaListado
         :items="planillasFiltradas"
         :cargando="cargando"
-        :cantidad-columnas="5"
+        :cantidad-columnas="4"
         nombre-entidad-plural="planillas"
         :total-sin-filtrar="planillas.length"
         :total-activos="totalActivas"
@@ -291,7 +291,6 @@ async function verDetalle(planilla: Planilla) {
         <template #encabezado>
           <tr>
             <th>Mes</th>
-            <th>Año</th>
             <th>Fecha de Pago</th>
             <th>Estado</th>
             <th class="text-center">Acciones</th>
@@ -300,7 +299,6 @@ async function verDetalle(planilla: Planilla) {
         <template #fila="{ item: planilla }">
           <tr>
             <td class="fw-semibold text-dark">{{ NOMBRES_MESES[planilla.mes - 1] }}</td>
-            <td>{{ planilla.ciclo_anio }}</td>
             <td>{{ formatearFecha(String(planilla.fecha_pago)) }}</td>
             <td>
               <span

@@ -43,9 +43,6 @@ async function cargarCiclos() {
   }
 }
 const cicloActivo = computed(() => ciclos.value.find((c) => c.estado === 'activo') ?? null);
-const cicloActivoTexto = computed(() =>
-  cicloActivo.value ? String(cicloActivo.value.anio) : 'No hay un ciclo activo',
-);
 
 const grados = ref<GradoCatalogo[]>([]);
 async function cargarGrados() {
@@ -231,10 +228,6 @@ const tarjetasEstadisticas = computed(() => [
 
         <div class="card shadow-sm mb-3">
           <div class="card-body d-flex flex-wrap gap-3 align-items-end">
-            <div>
-              <label class="etiqueta-campo form-label">Ciclo Escolar</label>
-              <input type="text" class="form-control" :value="cicloActivoTexto" disabled style="min-width: 200px" />
-            </div>
             <div>
               <label class="etiqueta-campo form-label">Mes</label>
               <select v-model.number="mesElegido" class="form-select">

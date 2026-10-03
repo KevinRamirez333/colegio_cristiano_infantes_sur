@@ -27,16 +27,6 @@ export class CicloEscolarRepositoryMySQL implements CicloEscolarRepository {
     }
     return rows[0] as CicloEscolar;
   }
-  async obtenerCicloActivo(): Promise<CicloEscolar | null> {
-    const query = `SELECT id_ciclo, anio, descripcion, fecha_inicio, fecha_fin,
-      CASE WHEN estado = 1 THEN 'activo' ELSE 'cerrado' END AS estado
-      FROM ciclo_escolar WHERE estado = 1 LIMIT 1`;
-    const [rows]: any = await connector.query(query);
-    if (rows.length === 0) {
-      return null;
-    }
-    return rows[0] as CicloEscolar;
-  }
   async actualizarCiclo(id: number, ciclo: CicloEscolar): Promise<void> {
     const query =
       'update ciclo_escolar set anio = ?, descripcion = ?, fecha_inicio = ?, fecha_fin = ? where id_ciclo = ?';

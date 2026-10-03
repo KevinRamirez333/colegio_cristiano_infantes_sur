@@ -1,41 +1,34 @@
 import { PrecioInscripcionServiceInterface } from './interfaces/precioInscripcion.service.interface';
 import { PrecioInscripcionRepository } from './repositories/precioInscripcion.repository';
-import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { HistorialPrecioInscripcion, PrecioInscripcionGrado } from './repositories/domain/precioInscripcion';
-import { resolverIdCicloActivo } from '../common/utils/resolverCicloActivo';
 
 export class PrecioInscripcionService implements PrecioInscripcionServiceInterface {
-  constructor(
-    private precioInscripcionRepository: PrecioInscripcionRepository,
-    private cicloEscolarRepository: CicloEscolarRepository,
-  ) {}
+  constructor(private precioInscripcionRepository: PrecioInscripcionRepository) {}
 
-  // Los precios de inscripción siempre se consultan/editan sobre el ciclo activo: el
-  // frontend ya no pide ni muestra el ciclo (solo puede haber uno activo a la vez), así
-  // que si no llega un id_ciclo explícito se resuelve con resolverIdCicloActivo().
-  async obtenerPrecios(idCiclo?: number | null): Promise<PrecioInscripcionGrado[]> {
-    const id = await resolverIdCicloActivo(this.cicloEscolarRepository, idCiclo);
-    return await this.precioInscripcionRepository.obtenerPreciosPorCiclo(id);
+  async obtenerPrecios(idCiclo: number): Promise<PrecioInscripcionGrado[]> {
+    if (!idCiclo) {
+      throw new Error('El id_ciclo es requerido');
+    }
+    return await this.precioInscripcionRepository.obtenerPreciosPorCiclo(idCiclo);
   }
 
   async guardarPrecios(
     idGrados: number[],
-    idCiclo: number | null | undefined,
+    idCiclo: number,
     monto: number,
     idUsuario: number,
     motivo: string | null,
     fechaModificacion: string,
   ): Promise<void> {
-    if (!Array.isArray(idGrados) || idGrados.length === 0) {
-      throw new Error('El grado (o grados) son requeridos');
+    if (!Array.isArray(idGrados) || idGrados.length === 0 || !idCiclo) {
+      throw new Error('El grado (o grados) y el ciclo son requeridos');
     }
     if (monto === undefined || monto === null || Number(monto) < 0) {
       throw new Error('El monto debe ser mayor o igual a 0');
     }
-    const id = await resolverIdCicloActivo(this.cicloEscolarRepository, idCiclo);
     await this.precioInscripcionRepository.guardarPrecios(
       idGrados,
-      id,
+      idCiclo,
       Number(monto),
       idUsuario,
       motivo,

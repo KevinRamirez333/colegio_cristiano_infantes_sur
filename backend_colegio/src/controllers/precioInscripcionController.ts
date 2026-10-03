@@ -10,7 +10,7 @@ export class PrecioInscripcionController {
   @before(requierePermiso('Precios-Inscripcion', 'ver'))
   public async obtenerPrecios(req: any, res: any) {
     try {
-      const idCiclo = req.query.id_ciclo ? parseInt(req.query.id_ciclo) : null;
+      const idCiclo = parseInt(req.query.id_ciclo);
       const precios = await this.precioInscripcionService.obtenerPrecios(idCiclo);
       res.status(200).send(precios);
     } catch (error) {

@@ -10,7 +10,7 @@ export class DescuentoInscripcionController {
   @before(requierePermiso('Precios-Inscripcion', 'ver'))
   public async obtenerDescuento(req: any, res: any) {
     try {
-      const idCiclo = req.query.id_ciclo ? parseInt(req.query.id_ciclo) : null;
+      const idCiclo = parseInt(req.query.id_ciclo);
       const descuento = await this.descuentoInscripcionService.obtenerDescuento(idCiclo);
       res.status(200).send(descuento);
     } catch (error) {
@@ -44,7 +44,7 @@ export class DescuentoInscripcionController {
   @before(requierePermiso('Precios-Inscripcion', 'ver'))
   public async obtenerHistorial(req: any, res: any) {
     try {
-      const idCiclo = req.query.id_ciclo ? parseInt(req.query.id_ciclo) : null;
+      const idCiclo = parseInt(req.query.id_ciclo);
       const historial = await this.descuentoInscripcionService.obtenerHistorial(idCiclo);
       res.status(200).send(historial);
     } catch (error) {
