@@ -461,13 +461,16 @@ async function generarReporteTurnos(filtros: FiltrosReporteRecepcion) {
                   </button>
                 </template>
                 <button
-                  v-else-if="recepcion.estado === 'finalizado' && permisosService.puede('recepcion', 'gestionar-catedraticos')"
+                  v-else-if="
+                    (recepcion.estado === 'finalizado' || recepcion.estado === 'anulado') &&
+                    permisosService.puede('recepcion', 'gestionar-catedraticos')
+                  "
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
-                  title="Ver catedráticos asignados"
+                  :title="recepcion.estado === 'anulado' ? 'Detalle histórico' : 'Ver catedráticos asignados'"
                   @click="abrirDetalleCatedraticos(recepcion)"
                 >
-                  <i class="bi bi-eye"></i>
+                  <i class="bi" :class="recepcion.estado === 'anulado' ? 'bi-clock-history' : 'bi-eye'"></i>
                 </button>
                 <span v-else class="text-secondary small">—</span>
               </div>

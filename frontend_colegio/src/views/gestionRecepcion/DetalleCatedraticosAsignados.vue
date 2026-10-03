@@ -23,16 +23,27 @@ const etiquetasTurno: Record<DetalleRecepcion['turno'], string> = {
   ambos: 'Ambos',
 };
 
-// Solo interesan los vínculos que seguían activos cuando la semana se finalizó:
-// uno desvinculado antes de ese momento ya no formaba parte de la asignación real.
+// Solo interesan los vínculos que seguían activos cuando la semana se finalizó (o se
+// anuló): uno desvinculado antes de ese momento ya no formaba parte de la asignación real.
 const vinculadosActivos = computed(() => props.vinculados.filter((v) => v.estado === 'activo'));
+
+// Este modal es de solo lectura y lo reutilizan dos casos distintos (ver
+// GestionRecepcion.vue): una semana finalizada (ya transcurrió) y una anulada (se
+// canceló antes de tiempo). El contenido es el mismo formato; solo cambian el
+// título/ícono/mensaje para que quede claro de cuál de los dos se trata.
+const esAnulada = computed(() => props.recepcion?.estado === 'anulado');
+const titulo = computed(() => (esAnulada.value ? 'Detalle Histórico' : 'Catedráticos Asignados'));
+const icono = computed(() => (esAnulada.value ? 'bi-clock-history' : 'bi-eye'));
+const mensajeSinVinculados = computed(() =>
+  esAnulada.value ? 'Esta semana fue anulada.' : 'Esta semana no tuvo catedráticos asignados.',
+);
 </script>
 
 <template>
   <ModalBase
     id="modalDetalleCatedraticosAsignados"
-    icono="bi-eye"
-    titulo="Catedráticos Asignados"
+    :icono="icono"
+    :titulo="titulo"
     tamano="grande"
     :error="error"
     ocultar-accion-guardar
@@ -57,7 +68,7 @@ const vinculadosActivos = computed(() => props.vinculados.filter((v) => v.estado
         <tbody v-if="vinculadosActivos.length === 0">
           <tr>
             <td colspan="2" class="text-center text-secondary py-3">
-              Esta semana no tuvo catedráticos asignados.
+              {{ mensajeSinVinculados }}
             </td>
           </tr>
         </tbody>
