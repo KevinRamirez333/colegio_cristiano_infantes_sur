@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import logoColegio from '@/assets/logo_colegio.jpeg';
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { RouterView, useRoute, useRouter } from 'vue-router';
 import api from '@/services/api';
 import sesionService from '@/services/sesion.service';
@@ -8,6 +8,7 @@ import permisosService from '@/services/permisos.service';
 import AvisoExito from '@/components/alertas/AvisoExito.vue';
 import CambiarContraseñaUsuario from '../gestionUsuarios/CambiarContraseñaUsuario.vue';
 import type { DatosCambiarPassword } from '../gestionUsuarios/tipos';
+import type { CicloEscolar } from '../gestionCicloEscolar/tipos';
 import { abrirModal } from '@/utils/modal';
 
 const router = useRouter();
@@ -41,6 +42,28 @@ const inicialesUsuario = computed(() => {
 });
 
 const menuAbierto = ref(true);
+
+// Solo para mostrarlo en la barra superior: se consulta una sola vez al entrar al
+// sistema (este componente es el layout de todo lo autenticado, RouterView cambia
+// adentro sin volver a montarlo, así que no se repite la consulta al navegar entre
+// módulos). A propósito NO se guarda en un servicio compartido para que otros módulos
+// lo lean de ahí: cada uno que de verdad necesite el ciclo activo para su propia
+// lógica (crear algo, filtrar algo) debe seguir consultándolo fresco, para no arrastrar
+// un ciclo desactualizado si alguien activa uno distinto durante la sesión.
+const cicloActivo = ref<CicloEscolar | null>(null);
+
+async function cargarCicloActivo() {
+  try {
+    const response = await api.get('/ciclo-escolar');
+    cicloActivo.value = (response.data as CicloEscolar[]).find((c) => c.estado === 'activo') ?? null;
+  } catch {
+    cicloActivo.value = null;
+  }
+}
+
+onMounted(() => {
+  cargarCicloActivo();
+});
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 const refCambiarContrasena = ref<InstanceType<typeof CambiarContraseñaUsuario> | null>(null);
@@ -481,7 +504,7 @@ const seccionesMenu: SeccionMenu[] = [
     </aside>
 
     <main class="contenido-panel" :class="{ 'contenido-panel-expandido': !menuAbierto }">
-      <div class="barra-superior d-flex align-items-center">
+      <div class="barra-superior d-flex align-items-center justify-content-between">
         <button
           type="button"
           class="btn boton-menu d-flex align-items-center justify-content-center flex-shrink-0"
@@ -491,6 +514,14 @@ const seccionesMenu: SeccionMenu[] = [
         >
           <i class="bi bi-list" aria-hidden="true"></i>
         </button>
+
+        <div
+          class="ciclo-activo d-flex align-items-center gap-2 small fw-semibold"
+          :class="{ 'text-danger': !cicloActivo }"
+        >
+          <i class="bi" :class="cicloActivo ? 'bi-calendar-range' : 'bi-exclamation-triangle'" aria-hidden="true"></i>
+          <span>{{ cicloActivo ? `Ciclo Escolar ${cicloActivo.anio}` : 'Sin ciclo escolar activo' }}</span>
+        </div>
       </div>
       <RouterView />
     </main>
@@ -630,6 +661,19 @@ const seccionesMenu: SeccionMenu[] = [
 
 .boton-menu:hover {
   background: var(--fondo);
+}
+
+.ciclo-activo {
+  color: var(--azul);
+  margin-right: 0.5rem;
+}
+
+.ciclo-activo i {
+  color: var(--dorado);
+}
+
+.ciclo-activo.text-danger i {
+  color: inherit;
 }
 
 /* Pantallas de laptop (ej. 1366x768): el menú se ve desproporcionado con el
