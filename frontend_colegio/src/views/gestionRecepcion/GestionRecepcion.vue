@@ -11,6 +11,7 @@ import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearRecepcion from './CrearRecepcion.vue';
 import EditarRecepcion from './EditarRecepcion.vue';
 import CatedraticosDeRecepcion from './CatedraticosDeRecepcion.vue';
+import DetalleCatedraticosAsignados from './DetalleCatedraticosAsignados.vue';
 import ModalReporteRecepcion from './ModalReporteRecepcion.vue';
 import type {
   CatedraticoDisponible,
@@ -216,6 +217,32 @@ function abrirCatedraticosDeRecepcion(recepcion: RecepcionSemanal) {
   cargarCatedraticosVinculados(recepcion.id_recepcion);
 }
 
+const recepcionParaDetalleCatedraticos = ref<RecepcionSemanal | null>(null);
+const catedraticosDetalle = ref<DetalleRecepcion[]>([]);
+const cargandoDetalleCatedraticos = ref(false);
+const errorDetalleCatedraticos = ref<string | null>(null);
+
+function abrirDetalleCatedraticos(recepcion: RecepcionSemanal) {
+  errorDetalleCatedraticos.value = null;
+  recepcionParaDetalleCatedraticos.value = recepcion;
+  abrirModal('modalDetalleCatedraticosAsignados');
+  cargarDetalleCatedraticos(recepcion.id_recepcion);
+}
+
+async function cargarDetalleCatedraticos(idRecepcion: number) {
+  cargandoDetalleCatedraticos.value = true;
+  errorDetalleCatedraticos.value = null;
+
+  try {
+    const response = await api.get(`/recepciones/${idRecepcion}/catedraticos`);
+    catedraticosDetalle.value = response.data;
+  } catch (err) {
+    errorDetalleCatedraticos.value = 'No se pudieron cargar los catedráticos asignados';
+  } finally {
+    cargandoDetalleCatedraticos.value = false;
+  }
+}
+
 async function cargarCatedraticosVinculados(idRecepcion: number) {
   cargandoCatedraticosVinculados.value = true;
   errorCatedraticosVinculados.value = null;
@@ -411,10 +438,14 @@ async function generarReporteTurnos(filtros: FiltrosReporteRecepcion) {
                   v-if="permisosService.puede('recepcion', 'gestionar-catedraticos')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
-                  title="Catedráticos asignados"
-                  @click="abrirCatedraticosDeRecepcion(recepcion)"
+                  :title="recepcion.estado === 'finalizado' ? 'Ver catedráticos asignados' : 'Catedráticos asignados'"
+                  @click="
+                    recepcion.estado === 'finalizado'
+                      ? abrirDetalleCatedraticos(recepcion)
+                      : abrirCatedraticosDeRecepcion(recepcion)
+                  "
                 >
-                  <i class="bi bi-people"></i>
+                  <i class="bi" :class="recepcion.estado === 'finalizado' ? 'bi-eye' : 'bi-people'"></i>
                 </button>
               </div>
             </td>
@@ -451,6 +482,13 @@ async function generarReporteTurnos(filtros: FiltrosReporteRecepcion) {
       :error="errorCatedraticosVinculados"
       @asignar="onAsignarCatedratico"
       @desactivar="onDesvincularCatedratico"
+    />
+
+    <DetalleCatedraticosAsignados
+      :recepcion="recepcionParaDetalleCatedraticos"
+      :vinculados="catedraticosDetalle"
+      :cargando="cargandoDetalleCatedraticos"
+      :error="errorDetalleCatedraticos"
     />
 
     <ModalConfirmacion

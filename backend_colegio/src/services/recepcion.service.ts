@@ -103,6 +103,9 @@ export class RecepcionService implements RecepcionServiceInterface {
     if (!recepcionExistente) {
       throw new Error('Semana de recepcion no encontrada');
     }
+    if (recepcionExistente.estado === 'finalizado') {
+      throw new Error('No se pueden asignar catedráticos a una semana de recepción finalizada');
+    }
     await this.recepcionRepository.asignarCatedraticoARecepcion(idRecepcion, idEmpleado, turno || 'ambos');
   }
   async desvincularCatedraticoDeRecepcion(idRecepcion: number, idEmpleado: number): Promise<void> {
@@ -112,6 +115,9 @@ export class RecepcionService implements RecepcionServiceInterface {
     const recepcionExistente = await this.recepcionRepository.obtenerRecepcionPorId(idRecepcion);
     if (!recepcionExistente) {
       throw new Error('Semana de recepcion no encontrada');
+    }
+    if (recepcionExistente.estado === 'finalizado') {
+      throw new Error('No se pueden desvincular catedráticos de una semana de recepción finalizada');
     }
     await this.recepcionRepository.desvincularCatedraticoDeRecepcion(idRecepcion, idEmpleado);
   }

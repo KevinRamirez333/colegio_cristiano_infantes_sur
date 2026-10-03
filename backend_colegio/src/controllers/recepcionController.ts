@@ -110,7 +110,8 @@ export class RecepcionController {
       await this.recepcionService.asignarCatedraticoARecepcion(id, idEmpleado, turno);
       res.status(200).send({ message: 'Catedratico asignado correctamente a la semana de recepcion' });
     } catch (error) {
-      res.status(500).send('Error al asignar el catedratico a la semana de recepcion');
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
     }
   }
   @route('/:id/catedraticos/:idEmpleado/estado')
@@ -123,7 +124,8 @@ export class RecepcionController {
       await this.recepcionService.desvincularCatedraticoDeRecepcion(id, idEmpleado);
       res.status(200).send({ message: 'Catedratico desvinculado correctamente de la semana de recepcion' });
     } catch (error) {
-      res.status(500).send('Error al desvincular el catedratico de la semana de recepcion');
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
     }
   }
   @route('/reportes/turnos')
