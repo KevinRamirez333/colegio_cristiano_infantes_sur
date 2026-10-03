@@ -1,0 +1,35 @@
+import { CargoCatedraticoServiceInterface } from './interfaces/cargoCatedratico.service.interface';
+import { CargoCatedraticoRepository } from './repositories/cargoCatedratico.repository';
+import { CargoRepository } from './repositories/cargo.repository';
+import { CargoCatedratico } from './repositories/domain/cargoCatedratico';
+
+export class CargoCatedraticoService implements CargoCatedraticoServiceInterface {
+  constructor(
+    private cargoCatedraticoRepository: CargoCatedraticoRepository,
+    private cargoRepository: CargoRepository,
+  ) {}
+
+  async obtenerCargosCatedratico(): Promise<CargoCatedratico[]> {
+    return await this.cargoCatedraticoRepository.obtenerCargosCatedratico();
+  }
+  async vincularCargo(idCargo: number): Promise<void> {
+    if (!idCargo) {
+      throw new Error('El id del cargo es requerido');
+    }
+    const cargo = await this.cargoRepository.obtenerCargoPorId(idCargo);
+    if (!cargo) {
+      throw new Error('Cargo no encontrado');
+    }
+    await this.cargoCatedraticoRepository.vincularCargo(idCargo);
+  }
+  async desvincularCargo(idCargo: number): Promise<void> {
+    if (!idCargo) {
+      throw new Error('El id del cargo es requerido');
+    }
+    const cargo = await this.cargoRepository.obtenerCargoPorId(idCargo);
+    if (!cargo) {
+      throw new Error('Cargo no encontrado');
+    }
+    await this.cargoCatedraticoRepository.desvincularCargo(idCargo);
+  }
+}

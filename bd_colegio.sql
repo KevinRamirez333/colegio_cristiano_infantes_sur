@@ -2870,3 +2870,41 @@ INSERT INTO rol_permiso (id_rol, id_permiso)
 SELECT r.id_rol, p.id_permiso FROM roles r
 JOIN permisos p ON p.codigo = 'DASHBOARD.VER'
 WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- cargo_catedratico (2026-10-02): qué cargos cuentan como catedrático
+-- ================================================
+-- Antes, catedraticoController/catedratico.repository.mysql.ts descubrían quién podía
+-- ser catedrático con `WHERE LOWER(cargos.nombre) LIKE '%catedr%'`: si el administrador
+-- renombraba el cargo (p.ej. "Catedrático" -> "Docente"), dejaba de aparecer en Gestión
+-- de Catedráticos sin ningún aviso. Esta tabla saca esa decisión del texto del cargo:
+-- es un vínculo por id_cargo (como tipo_empleado_cargo), así que renombrar el cargo ya
+-- no afecta nada. Se gestiona desde Gestión de Cargos (botón "Cargos de Catedrático",
+-- rutas literales /cargos/catedraticos* en CargoController, antes de /:id) y la usa
+-- EmpleadoService para marcar/desmarcar automáticamente en catedraticos al crear un
+-- empleado o al cambiarle el cargo (ver sincronizarCatedraticoPorCambioDeCargo).
+CREATE TABLE cargo_catedratico (
+    id_cargo INT NOT NULL,
+    estado   BOOLEAN NOT NULL DEFAULT TRUE,
+    CONSTRAINT pk_cargo_catedratico PRIMARY KEY (id_cargo),
+    CONSTRAINT fk_cc_cargo FOREIGN KEY (id_cargo) REFERENCES cargos(id_cargo)
+);
+
+-- Migración de datos: preserva el comportamiento actual vinculando de una vez los
+-- cargos que hoy coinciden con el LIKE que se está reemplazando. Después de esto, el
+-- LIKE no se vuelve a usar en ningún lado; cualquier cargo nuevo de docencia se vincula
+-- a mano desde Gestión de Cargos.
+INSERT INTO cargo_catedratico (id_cargo)
+SELECT id_cargo FROM cargos WHERE LOWER(nombre) LIKE '%catedr%';
+
+-- No se crea un permiso nuevo: vincular/desvincular un cargo de catedrático se gestiona
+-- con el mismo criterio que GRADOS.GESTIONAR.MATERIAS y TIPOS_EMPLEADO.GESTIONAR.CARGOS
+-- (una sola acción "gestionar" cubre ver + vincular + desvincular del sub-recurso).
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('CARGOS.GESTIONAR.CATEDRATICOS', 'Cargos', 'Gestionar-catedraticos', 'GestionarCatedraticos_Cargos',
+ 'Permite ver, vincular y desvincular los cargos que cuentan como catedrático.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo = 'CARGOS.GESTIONAR.CATEDRATICOS'
+WHERE r.nombre = 'ADMINISTRADOR';

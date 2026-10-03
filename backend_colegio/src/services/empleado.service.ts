@@ -2,6 +2,8 @@ import { EmpleadoServiceInterface } from './interfaces/empleado.service.interfac
 import { EmpleadoRepository, EmpleadoSelector, FilaEmpleadoParaReporte } from './repositories/empleado.repository';
 import { CargoRepository } from './repositories/cargo.repository';
 import { TipoEmpleadoRepository } from './repositories/tipoEmpleado.repository';
+import { CargoCatedraticoRepository } from './repositories/cargoCatedratico.repository';
+import { CatedraticoRepository } from './repositories/catedratico.repository';
 import { Empleado } from './repositories/domain/empleado';
 import {
   DatosReportePersonal,
@@ -13,7 +15,35 @@ export class EmpleadoService implements EmpleadoServiceInterface {
     private empleadoRepository: EmpleadoRepository,
     private cargoRepository: CargoRepository,
     private tipoEmpleadoRepository: TipoEmpleadoRepository,
+    private cargoCatedraticoRepository: CargoCatedraticoRepository,
+    private catedraticoRepository: CatedraticoRepository,
   ) {}
+
+  // El cargo elegido decide, sin depender de su nombre (ver cargo_catedratico y
+  // CargoController), si el empleado debe marcarse en la tabla catedraticos.
+  // Solo actúa cuando el cargo realmente cambia de "elegible" a "no elegible" (o
+  // viceversa): si el cargo no cambió, o cambió entre dos cargos igual de elegibles,
+  // no se toca nada, para no pisar una pausa manual hecha desde Gestión de
+  // Catedráticos (ver GestionCatedratico.vue).
+  private async sincronizarCatedraticoPorCambioDeCargo(
+    idEmpleado: number,
+    idCargoAnterior: number,
+    idCargoNuevo: number,
+  ): Promise<void> {
+    if (idCargoAnterior === idCargoNuevo) {
+      return;
+    }
+    const eraCatedratico = await this.cargoCatedraticoRepository.esCargoCatedratico(idCargoAnterior);
+    const esCatedratico = await this.cargoCatedraticoRepository.esCargoCatedratico(idCargoNuevo);
+    if (eraCatedratico === esCatedratico) {
+      return;
+    }
+    if (esCatedratico) {
+      await this.catedraticoRepository.marcarCatedratico(idEmpleado);
+    } else {
+      await this.catedraticoRepository.desmarcarCatedratico(idEmpleado);
+    }
+  }
 
   async crearEmpleado(empleado: Empleado): Promise<number> {
     if (
@@ -41,8 +71,9 @@ export class EmpleadoService implements EmpleadoServiceInterface {
     } else {
       empleado.nit = null;
     }
+    let id: number;
     try {
-      return await this.empleadoRepository.crearEmpleado(empleado);
+      id = await this.empleadoRepository.crearEmpleado(empleado);
     } catch (error: any) {
       if (error.code === 'ER_DUP_ENTRY') {
         if (error.sqlMessage?.includes('dpi')) {
@@ -54,6 +85,12 @@ export class EmpleadoService implements EmpleadoServiceInterface {
       }
       throw error;
     }
+    // Es un empleado nuevo: no hay cargo anterior, así que solo corresponde
+    // marcarlo si el cargo elegido ya es de catedrático (nunca desmarcar).
+    if (await this.cargoCatedraticoRepository.esCargoCatedratico(empleado.id_cargo)) {
+      await this.catedraticoRepository.marcarCatedratico(id);
+    }
+    return id;
   }
   async obtenerEmpleados(): Promise<Empleado[]> {
     return await this.empleadoRepository.obtenerEmpleados();
@@ -76,6 +113,9 @@ export class EmpleadoService implements EmpleadoServiceInterface {
       throw new Error('Empleado no encontrado');
     }
     await this.empleadoRepository.desactivarEmpleado(id);
+    // Cascada: si era catedrático, se desmarca junto con el empleado (no-op si
+    // nunca existió el registro en catedraticos).
+    await this.catedraticoRepository.desmarcarCatedratico(id);
   }
   async activarEmpleado(id: number): Promise<void> {
     if (!id) {
@@ -120,6 +160,11 @@ export class EmpleadoService implements EmpleadoServiceInterface {
     }
     try {
       await this.empleadoRepository.actualizarEmpleado(id, empleado);
+      await this.sincronizarCatedraticoPorCambioDeCargo(
+        id,
+        empleadoExistente.id_cargo,
+        empleado.id_cargo,
+      );
     } catch (error: any) {
       if (error.code === 'ER_DUP_ENTRY') {
         if (error.sqlMessage?.includes('dpi')) {

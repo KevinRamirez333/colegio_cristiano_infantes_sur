@@ -10,7 +10,15 @@ import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearCargo from './CrearCargo.vue';
 import EditarCargo from './EditarCargo.vue';
-import type { Cargo, DatosEdicionCargo, DatosNuevoCargo } from './tipos';
+import CargosCatedratico from './CargosCatedratico.vue';
+import type {
+  Cargo,
+  CargoCatedratico,
+  DatosAsignarCargoCatedratico,
+  DatosDesactivarCargoCatedratico,
+  DatosEdicionCargo,
+  DatosNuevoCargo,
+} from './tipos';
 import { abrirModal } from '@/utils/modal';
 
 const cargos = ref<Cargo[]>([]);
@@ -32,7 +40,9 @@ async function cargarCargos() {
 }
 
 onMounted(() => {
-  if (permisosService.puede('cargos', 'ver')) {
+  // También se usa como catálogo para vincular en el modal de Cargos de
+  // Catedrático, que puede estar habilitado sin el permiso "ver" del listado.
+  if (permisosService.puede('cargos', 'ver') || permisosService.puede('cargos', 'gestionar-catedraticos')) {
     cargarCargos();
   }
 });
@@ -152,6 +162,63 @@ async function confirmarDesactivacionCargo() {
   confirmandoDesactivacion.value = false;
   refConfirmarDesactivacion.value?.cerrar();
 }
+
+// Qué cargos cuentan como catedrático (ver cargo_catedratico): global, no por fila, así
+// que el botón vive en la cabecera igual que "Nuevo Cargo", no dentro de la tabla.
+const refCargosCatedratico = ref<InstanceType<typeof CargosCatedratico> | null>(null);
+const cargosCatedratico = ref<CargoCatedratico[]>([]);
+const cargandoCargosCatedratico = ref(false);
+const guardandoCargoCatedratico = ref(false);
+const idDesactivandoCargoCatedratico = ref<number | null>(null);
+const errorCargosCatedratico = ref<string | null>(null);
+
+function abrirCargosCatedratico() {
+  errorCargosCatedratico.value = null;
+  abrirModal('modalCargosCatedratico');
+  cargarCargosCatedratico();
+}
+
+async function cargarCargosCatedratico() {
+  cargandoCargosCatedratico.value = true;
+  errorCargosCatedratico.value = null;
+
+  try {
+    const response = await api.get('/cargos/catedraticos');
+    cargosCatedratico.value = response.data;
+  } catch (err) {
+    errorCargosCatedratico.value = 'No se pudieron cargar los cargos de catedrático';
+  } finally {
+    cargandoCargosCatedratico.value = false;
+  }
+}
+
+async function onAsignarCargoCatedratico(datos: DatosAsignarCargoCatedratico) {
+  errorCargosCatedratico.value = null;
+  guardandoCargoCatedratico.value = true;
+
+  try {
+    await api.put(`/cargos/catedraticos/${datos.id_cargo}`);
+    await cargarCargosCatedratico();
+  } catch (err: any) {
+    errorCargosCatedratico.value = err.response?.data?.message ?? 'No se pudo vincular el cargo';
+  } finally {
+    guardandoCargoCatedratico.value = false;
+  }
+}
+
+async function onDesactivarCargoCatedratico(datos: DatosDesactivarCargoCatedratico) {
+  idDesactivandoCargoCatedratico.value = datos.id_cargo;
+  errorCargosCatedratico.value = null;
+
+  try {
+    await api.patch(`/cargos/catedraticos/${datos.id_cargo}/estado`);
+    await cargarCargosCatedratico();
+  } catch (err) {
+    errorCargosCatedratico.value = 'No se pudo desvincular el cargo';
+  } finally {
+    idDesactivandoCargoCatedratico.value = null;
+  }
+}
 </script>
 
 <template>
@@ -173,14 +240,24 @@ async function confirmarDesactivacionCargo() {
             <option value="inactivo">Inactivos</option>
           </select>
         </div>
-        <button
-          v-if="permisosService.puede('cargos', 'crear')"
-          type="button"
-          class="btn btn-primary"
-          @click="abrirCreacion"
-        >
-          <i class="bi bi-plus-lg me-1"></i>Nuevo Cargo
-        </button>
+        <div class="d-flex gap-2">
+          <button
+            v-if="permisosService.puede('cargos', 'gestionar-catedraticos')"
+            type="button"
+            class="btn btn-outline-primary"
+            @click="abrirCargosCatedratico"
+          >
+            <i class="bi bi-mortarboard me-1"></i>Cargos de Catedrático
+          </button>
+          <button
+            v-if="permisosService.puede('cargos', 'crear')"
+            type="button"
+            class="btn btn-primary"
+            @click="abrirCreacion"
+          >
+            <i class="bi bi-plus-lg me-1"></i>Nuevo Cargo
+          </button>
+        </div>
       </div>
 
       <AvisoError :mensaje="error" variante="pagina" />
@@ -261,6 +338,18 @@ async function confirmarDesactivacionCargo() {
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarCargo"
+    />
+
+    <CargosCatedratico
+      ref="refCargosCatedratico"
+      :catalogo="cargos"
+      :vinculados="cargosCatedratico"
+      :cargando="cargandoCargosCatedratico"
+      :guardando="guardandoCargoCatedratico"
+      :id-desactivando="idDesactivandoCargoCatedratico"
+      :error="errorCargosCatedratico"
+      @asignar="onAsignarCargoCatedratico"
+      @desactivar="onDesactivarCargoCatedratico"
     />
 
     <ModalConfirmacion

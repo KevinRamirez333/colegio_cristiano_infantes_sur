@@ -1,11 +1,15 @@
-import { GET, PATCH, POST, before, route } from 'awilix-express';
+import { GET, PATCH, POST, PUT, before, route } from 'awilix-express';
 import { CargoServiceInterface } from '../services/interfaces/cargo.service.interface';
+import { CargoCatedraticoServiceInterface } from '../services/interfaces/cargoCatedratico.service.interface';
 import { Cargo } from '../services/repositories/domain/cargo';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 
 @route('/cargos')
 export class CargoController {
-  constructor(private cargoService: CargoServiceInterface) {}
+  constructor(
+    private cargoService: CargoServiceInterface,
+    private cargoCatedraticoService: CargoCatedraticoServiceInterface,
+  ) {}
   // Lo consultan, además de la propia pantalla de cargos, tipos-de-empleado (para
   // vincular cargos a un tipo) y el reporte de colaboradores (para su selector de
   // filtro, expuesto tanto en Gestión de Empleados como en Reportería): basta con
@@ -20,6 +24,47 @@ export class CargoController {
       res.status(200).send(cargos);
     } catch (error) {
       res.status(500).send('Error al obtener los cargos');
+    }
+  }
+  // Rutas literales antes de "/:id" para que Express no las confunda con un id
+  // (mismo criterio que catedraticoController.ts y empleadoController.ts con "/selector").
+  // Determinan qué cargos cuentan como catedrático: EmpleadoService los usa para
+  // marcar/desmarcar automáticamente en la tabla catedraticos al crear/editar un
+  // empleado, sin depender del nombre del cargo (ver catedratico.repository.mysql.ts).
+  @route('/catedraticos')
+  @GET()
+  @before(requierePermiso('cargos', 'gestionar-catedraticos'))
+  public async obtenerCargosCatedratico(req: any, res: any) {
+    try {
+      const cargos = await this.cargoCatedraticoService.obtenerCargosCatedratico();
+      res.status(200).send(cargos);
+    } catch (error) {
+      res.status(500).send('Error al obtener los cargos de catedrático');
+    }
+  }
+  @route('/catedraticos/:idCargo')
+  @PUT()
+  @before(requierePermiso('cargos', 'gestionar-catedraticos'))
+  public async vincularCargoCatedratico(req: any, res: any) {
+    try {
+      const idCargo = parseInt(req.params.idCargo);
+      await this.cargoCatedraticoService.vincularCargo(idCargo);
+      res.status(200).send({ message: 'Cargo vinculado correctamente a catedrático' });
+    } catch (error) {
+      const err = error as Error;
+      res.status(500).send({ message: err.message });
+    }
+  }
+  @route('/catedraticos/:idCargo/estado')
+  @PATCH()
+  @before(requierePermiso('cargos', 'gestionar-catedraticos'))
+  public async desvincularCargoCatedratico(req: any, res: any) {
+    try {
+      const idCargo = parseInt(req.params.idCargo);
+      await this.cargoCatedraticoService.desvincularCargo(idCargo);
+      res.status(200).send({ message: 'Cargo desvinculado correctamente de catedrático' });
+    } catch (error) {
+      res.status(500).send('Error al desvincular el cargo de catedrático');
     }
   }
   @route('/:id')

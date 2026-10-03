@@ -16,6 +16,8 @@ import { TipoEmpleadoRepositoryMySQL } from './services/repositories/implements/
 import { TipoEmpleadoService } from './services/tipoEmpleado.service';
 import { CargoRepositoryMySQL } from './services/repositories/implements/mysql/cargo.repository.mysql';
 import { CargoService } from './services/cargo.service';
+import { CargoCatedraticoRepositoryMySQL } from './services/repositories/implements/mysql/cargoCatedratico.repository.mysql';
+import { CargoCatedraticoService } from './services/cargoCatedratico.service';
 import { CatedraticoRepositoryMySQL } from './services/repositories/implements/mysql/catedratico.repository.mysql';
 import { CatedraticoService } from './services/catedratico.service';
 import { PlanillaRepositoryMySQL } from './services/repositories/implements/mysql/planilla.repository.mysql';
@@ -121,6 +123,7 @@ export default (app: express.Application) => {
     empleadoRepository: asClass(EmpleadoRepositoryMySQL).scoped(),
     tipoEmpleadoRepository: asClass(TipoEmpleadoRepositoryMySQL).scoped(),
     cargoRepository: asClass(CargoRepositoryMySQL).scoped(),
+    cargoCatedraticoRepository: asClass(CargoCatedraticoRepositoryMySQL).scoped(),
     catedraticoRepository: asClass(CatedraticoRepositoryMySQL).scoped(),
     planillaRepository: asClass(PlanillaRepositoryMySQL).scoped(),
     cicloEscolarRepository: asClass(CicloEscolarRepositoryMySQL).scoped(),
@@ -165,6 +168,7 @@ export default (app: express.Application) => {
     personalReporte: asClass(PersonalReporte).scoped(),
     tipoEmpleadoService: asClass(TipoEmpleadoService).scoped(),
     cargoService: asClass(CargoService).scoped(),
+    cargoCatedraticoService: asClass(CargoCatedraticoService).scoped(),
     catedraticoService: asClass(CatedraticoService).scoped(),
     planillaService: asClass(PlanillaService).scoped(),
     salariosReporte: asClass(SalariosReporte).scoped(),

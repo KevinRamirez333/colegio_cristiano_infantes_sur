@@ -4,24 +4,25 @@ import connector from '../../../../common/persistence/persistence.mysql';
 
 export class CatedraticoRepositoryMySQL implements CatedraticoRepository {
   async obtenerCatedraticos(): Promise<Catedratico[]> {
+    // Ya no se descubre "quién podría ser catedrático" buscando el cargo por texto:
+    // la tabla catedraticos se llena sola (ver EmpleadoService.sincronizarCatedraticoPorCambioDeCargo
+    // y cargo_catedratico), así que esta tabla solo lista a quien ya tiene registro ahí.
     const query = `SELECT
       e.id_empleado, e.nombre, e.apellido, e.dpi,
       t.nombre AS tipo, c.nombre AS cargo,
       CASE WHEN cat.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
-      FROM empleados e
+      FROM catedraticos cat
+      INNER JOIN empleados e ON cat.id_empleado = e.id_empleado
       INNER JOIN cargos c ON e.id_cargo = c.id_cargo
-      INNER JOIN tipos_empleado t ON e.id_tipo = t.id_tipo
-      LEFT JOIN catedraticos cat ON cat.id_empleado = e.id_empleado
-      WHERE LOWER(c.nombre) LIKE '%catedr%'`;
+      INNER JOIN tipos_empleado t ON e.id_tipo = t.id_tipo`;
     const [rows]: any = await connector.query(query);
     return rows;
   }
   async obtenerCatedraticosSelector(): Promise<CatedraticoSelector[]> {
     const query = `SELECT e.id_empleado, e.nombre, e.apellido
-      FROM empleados e
-      INNER JOIN cargos c ON e.id_cargo = c.id_cargo
-      INNER JOIN catedraticos cat ON cat.id_empleado = e.id_empleado
-      WHERE LOWER(c.nombre) LIKE '%catedr%' AND cat.estado = 1
+      FROM catedraticos cat
+      INNER JOIN empleados e ON cat.id_empleado = e.id_empleado
+      WHERE cat.estado = 1
       ORDER BY e.nombre, e.apellido`;
     const [rows]: any = await connector.query(query);
     return rows;
