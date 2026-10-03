@@ -13,6 +13,15 @@ export interface DatosNuevaRecepcion {
   id_ciclo: number | null;
   semana_inicio: string;
   semana_fin: string;
+  catedraticos: { id_empleado: number; turno: 'entrada' | 'salida' | 'ambos' }[];
+}
+
+/** Catedrático ya agregado (en memoria, aún sin guardar) a la semana que se está creando. */
+export interface CatedraticoPorAsignar {
+  id_empleado: number;
+  nombre: string;
+  apellido: string;
+  turno: 'entrada' | 'salida' | 'ambos';
 }
 
 /** Datos que emite el modal de edición (EditarRecepcion.vue). */

@@ -65,6 +65,9 @@ onMounted(() => {
     cargarRecepciones();
   }
   cargarCiclosDisponibles();
+  if (permisosService.puede('recepcion', 'gestionar-catedraticos')) {
+    cargarCatalogoCatedraticos();
+  }
 });
 
 const busqueda = ref('');
@@ -76,7 +79,7 @@ const guardandoCreacion = ref(false);
 const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
-const idCambiandoEstado = ref<number | null>(null);
+const idAnulando = ref<number | null>(null);
 const recepcionParaAnular = ref<RecepcionSemanal | null>(null);
 const refConfirmarAnulacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
 const confirmandoAnulacion = ref(false);
@@ -133,16 +136,27 @@ async function onGuardarRecepcion(datos: DatosNuevaRecepcion) {
   guardandoCreacion.value = true;
 
   try {
-    await api.post('/recepciones', {
+    const response = await api.post('/recepciones', {
       id_ciclo: datos.id_ciclo,
       semana_inicio: datos.semana_inicio,
       semana_fin: datos.semana_fin,
     });
+
+    // La semana ya existe recién aquí (antes no tenía id_recepcion), así que los
+    // catedráticos elegidos en el modal se asignan uno por uno reutilizando el mismo
+    // PUT que usa CatedraticosDeRecepcion.vue, en vez de mandarlos en la creación.
+    const idRecepcion = response.data.id_recepcion;
+    for (const catedratico of datos.catedraticos) {
+      await api.put(`/recepciones/${idRecepcion}/catedraticos/${catedratico.id_empleado}`, {
+        turno: catedratico.turno,
+      });
+    }
+
     refCrearRecepcion.value?.cerrar();
     await cargarRecepciones();
     refAvisoExito.value?.mostrar('Semana de recepción creada correctamente');
-  } catch (err) {
-    errorCreacion.value = 'No se pudo guardar la semana de recepción';
+  } catch (err: any) {
+    errorCreacion.value = err.response?.data?.message ?? 'No se pudo guardar la semana de recepción';
   } finally {
     guardandoCreacion.value = false;
   }
@@ -167,37 +181,32 @@ async function onEditarRecepcion(datos: DatosEdicionRecepcion) {
     refEditarRecepcion.value?.cerrar();
     await cargarRecepciones();
     refAvisoExito.value?.mostrar('Semana de recepción actualizada correctamente');
-  } catch (err) {
-    errorEdicion.value = 'No se pudo actualizar la semana de recepción';
+  } catch (err: any) {
+    errorEdicion.value = err.response?.data?.message ?? 'No se pudo actualizar la semana de recepción';
   } finally {
     guardandoEdicion.value = false;
   }
 }
 
-async function alternarEstadoRecepcion(recepcion: RecepcionSemanal) {
-  idCambiandoEstado.value = recepcion.id_recepcion;
+// Anular es definitivo (no existe "activar" para esta entidad): si se anuló por
+// error, se crea otra semana con las fechas correctas en vez de reactivar esta.
+async function anularRecepcion(recepcion: RecepcionSemanal) {
+  idAnulando.value = recepcion.id_recepcion;
   error.value = '';
 
   try {
-    const activo = recepcion.estado !== 'activo';
-    await api.patch(`/recepciones/${recepcion.id_recepcion}/estado`, { activo });
+    await api.patch(`/recepciones/${recepcion.id_recepcion}/anular`);
     await cargarRecepciones();
   } catch (err) {
-    error.value = 'No se pudo cambiar el estado de la semana de recepción';
+    error.value = 'No se pudo anular la semana de recepción';
   } finally {
-    idCambiandoEstado.value = null;
+    idAnulando.value = null;
   }
 }
 
-// Reactivar una semana no pide confirmación (acción de bajo riesgo); anularla
-// sí, mismo criterio que gestionUsuarios.vue.
-function solicitarCambioEstadoRecepcion(recepcion: RecepcionSemanal) {
-  if (recepcion.estado === 'activo') {
-    recepcionParaAnular.value = recepcion;
-    abrirModal('modalConfirmarAnularRecepcion');
-    return;
-  }
-  alternarEstadoRecepcion(recepcion);
+function solicitarAnulacionRecepcion(recepcion: RecepcionSemanal) {
+  recepcionParaAnular.value = recepcion;
+  abrirModal('modalConfirmarAnularRecepcion');
 }
 
 async function confirmarAnulacionRecepcion() {
@@ -205,7 +214,7 @@ async function confirmarAnulacionRecepcion() {
     return;
   }
   confirmandoAnulacion.value = true;
-  await alternarEstadoRecepcion(recepcionParaAnular.value);
+  await anularRecepcion(recepcionParaAnular.value);
   confirmandoAnulacion.value = false;
   refConfirmarAnulacion.value?.cerrar();
 }
@@ -243,17 +252,25 @@ async function cargarDetalleCatedraticos(idRecepcion: number) {
   }
 }
 
+// Catálogo cargado una sola vez al entrar a la pantalla (ver onMounted): lo usan
+// tanto CrearRecepcion.vue como CatedraticosDeRecepcion.vue, así que no hace falta
+// repetir la petición cada vez que se abre un modal.
+async function cargarCatalogoCatedraticos() {
+  try {
+    const response = await api.get('/catedraticos/selector');
+    catalogoCatedraticos.value = response.data;
+  } catch {
+    catalogoCatedraticos.value = [];
+  }
+}
+
 async function cargarCatedraticosVinculados(idRecepcion: number) {
   cargandoCatedraticosVinculados.value = true;
   errorCatedraticosVinculados.value = null;
 
   try {
-    const [resCatalogo, resVinculados] = await Promise.all([
-      api.get('/catedraticos/selector'),
-      api.get(`/recepciones/${idRecepcion}/catedraticos`),
-    ]);
-    catalogoCatedraticos.value = resCatalogo.data;
-    catedraticosVinculados.value = resVinculados.data;
+    const response = await api.get(`/recepciones/${idRecepcion}/catedraticos`);
+    catedraticosVinculados.value = response.data;
   } catch (err) {
     errorCatedraticosVinculados.value = 'No se pudieron cargar los catedráticos asignados';
   } finally {
@@ -413,7 +430,7 @@ async function generarReporteTurnos(filtros: FiltrosReporteRecepcion) {
             </td>
             <td class="text-center">
               <div class="btn-group" role="group">
-                <template v-if="recepcion.estado !== 'finalizado'">
+                <template v-if="recepcion.estado === 'activo'">
                   <button
                     v-if="permisosService.puede('recepcion', 'editar')"
                     type="button"
@@ -424,29 +441,35 @@ async function generarReporteTurnos(filtros: FiltrosReporteRecepcion) {
                     <i class="bi bi-pencil"></i>
                   </button>
                   <button
-                    v-if="permisosService.puede('recepcion', recepcion.estado === 'activo' ? 'anular' : 'activar')"
+                    v-if="permisosService.puede('recepcion', 'anular')"
                     type="button"
                     class="btn btn-sm btn-outline-secondary"
-                    :title="recepcion.estado === 'activo' ? 'Anular' : 'Activar'"
-                    :disabled="idCambiandoEstado === recepcion.id_recepcion"
-                    @click="solicitarCambioEstadoRecepcion(recepcion)"
+                    title="Anular"
+                    :disabled="idAnulando === recepcion.id_recepcion"
+                    @click="solicitarAnulacionRecepcion(recepcion)"
                   >
-                    <i class="bi" :class="recepcion.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
+                    <i class="bi bi-slash-circle"></i>
+                  </button>
+                  <button
+                    v-if="permisosService.puede('recepcion', 'gestionar-catedraticos')"
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    title="Catedráticos asignados"
+                    @click="abrirCatedraticosDeRecepcion(recepcion)"
+                  >
+                    <i class="bi bi-people"></i>
                   </button>
                 </template>
                 <button
-                  v-if="permisosService.puede('recepcion', 'gestionar-catedraticos')"
+                  v-else-if="recepcion.estado === 'finalizado' && permisosService.puede('recepcion', 'gestionar-catedraticos')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
-                  :title="recepcion.estado === 'finalizado' ? 'Ver catedráticos asignados' : 'Catedráticos asignados'"
-                  @click="
-                    recepcion.estado === 'finalizado'
-                      ? abrirDetalleCatedraticos(recepcion)
-                      : abrirCatedraticosDeRecepcion(recepcion)
-                  "
+                  title="Ver catedráticos asignados"
+                  @click="abrirDetalleCatedraticos(recepcion)"
                 >
-                  <i class="bi" :class="recepcion.estado === 'finalizado' ? 'bi-eye' : 'bi-people'"></i>
+                  <i class="bi bi-eye"></i>
                 </button>
+                <span v-else class="text-secondary small">—</span>
               </div>
             </td>
           </tr>
@@ -458,6 +481,8 @@ async function generarReporteTurnos(filtros: FiltrosReporteRecepcion) {
     <CrearRecepcion
       ref="refCrearRecepcion"
       :ciclos="ciclosDisponibles"
+      :catalogo-catedraticos="catalogoCatedraticos"
+      :puede-asignar-catedraticos="permisosService.puede('recepcion', 'gestionar-catedraticos')"
       :guardando="guardandoCreacion"
       :error="errorCreacion"
       @guardar="onGuardarRecepcion"
@@ -496,7 +521,7 @@ async function generarReporteTurnos(filtros: FiltrosReporteRecepcion) {
       ref="refConfirmarAnulacion"
       icono="bi-slash-circle"
       titulo="Anular Semana de Recepción"
-      :mensaje="`¿Deseas anular la semana de recepción del ciclo &quot;${recepcionParaAnular?.ciclo ?? ''}&quot;? Podrás reactivarla más adelante.`"
+      :mensaje="`¿Deseas anular la semana de recepción del ${recepcionParaAnular ? formatearFecha(recepcionParaAnular.semana_inicio) + ' al ' + formatearFecha(recepcionParaAnular.semana_fin) : ''}? Esta acción no se puede revertir; si fue un error, deberás crear otra semana con las fechas correctas.`"
       texto-confirmar="Anular"
       texto-confirmando="Anulando…"
       variante="peligro"

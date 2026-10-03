@@ -50,10 +50,6 @@ export class RecepcionRepositoryMySQL implements RecepcionRepository {
     const values = [recepcion.id_ciclo, recepcion.semana_inicio, recepcion.semana_fin, id];
     await connector.query(query, values);
   }
-  async activarRecepcion(id: number): Promise<void> {
-    const query = `update recepcion_semanal set estado = 'activo' where id_recepcion = ?`;
-    await connector.query(query, [id]);
-  }
   async anularRecepcion(id: number): Promise<void> {
     const query = `update recepcion_semanal set estado = 'anulado' where id_recepcion = ?`;
     await connector.query(query, [id]);

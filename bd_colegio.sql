@@ -2947,3 +2947,26 @@ ALTER TABLE recepcion_semanal CHANGE estado_nuevo estado ENUM('activo','anulado'
 -- una búsqueda indexada en vez de escanear toda la tabla (mismo criterio que
 -- idx_susp_estado_fecha).
 CREATE INDEX idx_recep_estado_fecha ON recepcion_semanal(estado, semana_fin);
+
+-- ================================================
+-- Migración (2026-10-03): se elimina el permiso RECEPCION.ACTIVAR
+-- ================================================
+-- Motivo: a diferencia de una entidad reactivable (un empleado, un precio
+-- vigente), anular una semana de recepción es corregir un error de captura,
+-- no dar de baja algo temporal -- si se anuló por error, es igual de simple
+-- crear otra semana con las fechas correctas (y ya queda con la validación
+-- de traslape agregada en RecepcionService). Se decide que anular quede
+-- definitivo, igual que en Egresos (crear/anular, sin reactivar). El
+-- endpoint PATCH /recepciones/:id/estado (que aceptaba activo=true/false) se
+-- reemplazó por PATCH /recepciones/:id/anular, que ya no acepta reactivar.
+-- Se borran primero las filas que referencian el permiso (rol_permiso y
+-- usuario_permiso) antes de borrar la fila de permisos, por las FK.
+DELETE rp FROM rol_permiso rp
+JOIN permisos p ON p.id_permiso = rp.id_permiso
+WHERE p.codigo = 'RECEPCION.ACTIVAR';
+
+DELETE up FROM usuario_permiso up
+JOIN permisos p ON p.id_permiso = up.id_permiso
+WHERE p.codigo = 'RECEPCION.ACTIVAR';
+
+DELETE FROM permisos WHERE codigo = 'RECEPCION.ACTIVAR';

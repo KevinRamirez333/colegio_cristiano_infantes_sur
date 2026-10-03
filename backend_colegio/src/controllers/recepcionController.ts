@@ -48,7 +48,8 @@ export class RecepcionController {
       } as RecepcionSemanal);
       res.status(201).send({ id_recepcion: id, message: 'Semana de recepcion creada exitosamente' });
     } catch (error) {
-      res.status(500).send('Error al crear la semana de recepcion');
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
     }
   }
   @route('/:id')
@@ -69,22 +70,17 @@ export class RecepcionController {
       res.status(400).send({ message: err.message });
     }
   }
-  @route('/:id/estado')
+  @route('/:id/anular')
   @PATCH()
-  @before(requierePermiso('recepcion', (req: any) => (req.body.activo ? 'activar' : 'anular')))
-  public async actualizarEstadoRecepcion(req: any, res: any) {
+  @before(requierePermiso('recepcion', 'anular'))
+  public async anularRecepcion(req: any, res: any) {
     try {
       const id = parseInt(req.params.id);
-      const { activo } = req.body;
-      if (activo) {
-        await this.recepcionService.activarRecepcion(id);
-        res.status(200).send({ message: 'Semana de recepcion activada exitosamente' });
-      } else {
-        await this.recepcionService.anularRecepcion(id);
-        res.status(200).send({ message: 'Semana de recepcion anulada exitosamente' });
-      }
+      await this.recepcionService.anularRecepcion(id);
+      res.status(200).send({ message: 'Semana de recepcion anulada exitosamente' });
     } catch (error) {
-      res.status(500).send('Error al actualizar el estado de la semana de recepcion');
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
     }
   }
   @route('/:id/catedraticos')

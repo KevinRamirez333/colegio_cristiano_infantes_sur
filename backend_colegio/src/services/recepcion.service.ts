@@ -20,6 +20,36 @@ export class RecepcionService implements RecepcionServiceInterface {
     return cicloActivo;
   }
 
+  // Dos semanas con fechas que se traslapan (o idénticas) no tienen sentido dentro
+  // del mismo ciclo: duplicarían a los catedráticos de recepción de esos días. Una
+  // semana anulada no cuenta para este chequeo, ya que equivale a que nunca existió.
+  private rangosSeTraslapan(
+    inicioA: string | Date,
+    finA: string | Date,
+    inicioB: string | Date,
+    finB: string | Date,
+  ): boolean {
+    return new Date(inicioA) <= new Date(finB) && new Date(inicioB) <= new Date(finA);
+  }
+
+  private async validarSinTraslape(
+    idCiclo: number,
+    semanaInicio: string,
+    semanaFin: string,
+    idExcluir?: number,
+  ): Promise<void> {
+    const existentes = await this.recepcionRepository.obtenerRecepcionesPorCiclo(idCiclo);
+    const traslapada = existentes.find(
+      (r) =>
+        r.id_recepcion !== idExcluir &&
+        r.estado !== 'anulado' &&
+        this.rangosSeTraslapan(semanaInicio, semanaFin, r.semana_inicio, r.semana_fin),
+    );
+    if (traslapada) {
+      throw new Error('Ya existe una semana de recepcion con fechas que se traslapan con las indicadas');
+    }
+  }
+
   async crearRecepcion(recepcion: RecepcionSemanal): Promise<number> {
     if (!recepcion.id_ciclo || !recepcion.semana_inicio || !recepcion.semana_fin) {
       throw new Error('Faltan datos para crear la semana de recepcion');
@@ -27,6 +57,7 @@ export class RecepcionService implements RecepcionServiceInterface {
     if (new Date(recepcion.semana_fin) <= new Date(recepcion.semana_inicio)) {
       throw new Error('La fecha de fin debe ser posterior a la fecha de inicio');
     }
+    await this.validarSinTraslape(recepcion.id_ciclo, recepcion.semana_inicio, recepcion.semana_fin);
     return await this.recepcionRepository.crearRecepcion(recepcion);
   }
   async obtenerRecepciones(): Promise<RecepcionSemanal[]> {
@@ -53,20 +84,8 @@ export class RecepcionService implements RecepcionServiceInterface {
     if (recepcionExistente.estado === 'finalizado') {
       throw new Error('No se puede editar una semana de recepción finalizada');
     }
+    await this.validarSinTraslape(recepcion.id_ciclo, recepcion.semana_inicio, recepcion.semana_fin, id);
     await this.recepcionRepository.actualizarRecepcion(id, recepcion);
-  }
-  async activarRecepcion(id: number): Promise<void> {
-    if (!id) {
-      throw new Error('El id de la semana de recepcion es requerido');
-    }
-    const recepcionExistente = await this.recepcionRepository.obtenerRecepcionPorId(id);
-    if (!recepcionExistente) {
-      throw new Error('Semana de recepcion no encontrada');
-    }
-    if (recepcionExistente.estado === 'finalizado') {
-      throw new Error('No se puede reactivar una semana de recepción finalizada');
-    }
-    await this.recepcionRepository.activarRecepcion(id);
   }
   async anularRecepcion(id: number): Promise<void> {
     if (!id) {
