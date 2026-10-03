@@ -12,6 +12,7 @@ import CrearCicloEscolar from './CrearCicloEscolar.vue';
 import EditarCicloEscolar from './EditarCicloEscolar.vue';
 import type { CicloEscolar, DatosEdicionCicloEscolar, DatosNuevoCicloEscolar } from './tipos';
 import { abrirModal } from '@/utils/modal';
+import { notificarCambioCicloActivo } from '@/utils/cicloActivoActualizado';
 
 const ciclos = ref<CicloEscolar[]>([]);
 const cargando = ref(false);
@@ -140,6 +141,9 @@ async function alternarEstadoCiclo(ciclo: CicloEscolar) {
     const activo = ciclo.estado !== 'activo';
     await api.patch(`/ciclo-escolar/${ciclo.id_ciclo}/estado`, { activo });
     await cargarCiclos();
+    // Avisa a menu.vue para que refresque el año que muestra en la barra superior
+    // (ver utils/cicloActivoActualizado.ts): reabrir este cierra el otro automático.
+    notificarCambioCicloActivo();
   } catch (err) {
     error.value = 'No se pudo cambiar el estado del ciclo escolar';
   } finally {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import logoColegio from '@/assets/logo_colegio.jpeg';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { RouterView, useRoute, useRouter } from 'vue-router';
 import api from '@/services/api';
 import sesionService from '@/services/sesion.service';
@@ -10,6 +10,7 @@ import CambiarContraseñaUsuario from '../gestionUsuarios/CambiarContraseñaUsua
 import type { DatosCambiarPassword } from '../gestionUsuarios/tipos';
 import type { CicloEscolar } from '../gestionCicloEscolar/tipos';
 import { abrirModal } from '@/utils/modal';
+import { cicloActivoCambio } from '@/utils/cicloActivoActualizado';
 
 const router = useRouter();
 const route = useRoute();
@@ -62,6 +63,13 @@ async function cargarCicloActivo() {
 }
 
 onMounted(() => {
+  cargarCicloActivo();
+});
+
+// Se refresca también cuando Gestión de Ciclo Escolar reabre/cierra un ciclo (ver
+// utils/cicloActivoActualizado.ts), sin tener que recargar la página ni volver a
+// iniciar sesión.
+watch(cicloActivoCambio, () => {
   cargarCicloActivo();
 });
 
