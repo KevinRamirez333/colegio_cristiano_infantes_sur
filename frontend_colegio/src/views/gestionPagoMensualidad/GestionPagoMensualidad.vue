@@ -321,7 +321,7 @@ async function confirmarAnulacion() {
       <TablaListado
         :items="pagosFiltrados"
         :cargando="cargando"
-        :cantidad-columnas="6"
+        :cantidad-columnas="7"
         nombre-entidad-plural="pagos"
         :total-sin-filtrar="pagos.length"
         :total-activos="totalActivos"
@@ -330,6 +330,7 @@ async function confirmarAnulacion() {
       >
         <template #encabezado>
           <tr>
+            <th>No. Comprobante</th>
             <th>Fecha</th>
             <th>Encargado</th>
             <th>Alumnos</th>
@@ -340,6 +341,7 @@ async function confirmarAnulacion() {
         </template>
         <template #fila="{ item: pago }">
           <tr>
+            <td>{{ pago.numero_comprobante }}</td>
             <td>{{ formatearFecha(pago.fecha) }}</td>
             <td class="fw-semibold text-dark">{{ pago.encargado }}</td>
             <td>{{ pago.alumnos || '—' }}</td>

@@ -34,9 +34,17 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
     return cicloActivo;
   }
 
-  async crearPago(idEncargado: number, fecha: string, detalle: LineaPagoMensualidad[]): Promise<number> {
+  async crearPago(
+    idEncargado: number,
+    numeroComprobante: string,
+    fecha: string,
+    detalle: LineaPagoMensualidad[],
+  ): Promise<number> {
     if (!idEncargado) {
       throw new Error('El encargado es requerido');
+    }
+    if (!numeroComprobante || !/^[0-9]{1,10}$/.test(numeroComprobante)) {
+      throw new Error('El número de comprobante es requerido y debe ser numérico (máximo 10 dígitos)');
     }
     if (!fecha) {
       throw new Error('La fecha del pago es requerida');
@@ -82,6 +90,14 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
 
     const cicloActivo = await this.obtenerCicloActivo();
 
+    const comprobanteYaUsado = await this.pagoMensualidadRepository.existeComprobanteEnCiclo(
+      numeroComprobante,
+      cicloActivo.id_ciclo as number,
+    );
+    if (comprobanteYaUsado) {
+      throw new Error(`El número de comprobante ${numeroComprobante} ya fue utilizado en este ciclo escolar`);
+    }
+
     for (const linea of detalle) {
       const inscripcion = await this.inscripcionRepository.obtenerInscripcionPorId(linea.id_inscripcion);
       if (!inscripcion) {
@@ -96,7 +112,12 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
     }
 
     return await this.pagoMensualidadRepository.crearPagoConDetalle(
-      { id_encargado: idEncargado, id_ciclo: cicloActivo.id_ciclo as number, fecha } as PagoMensualidad,
+      {
+        id_encargado: idEncargado,
+        id_ciclo: cicloActivo.id_ciclo as number,
+        numero_comprobante: numeroComprobante,
+        fecha,
+      } as PagoMensualidad,
       detalle.map((linea) => ({
         id_alumno: linea.id_alumno,
         id_inscripcion: linea.id_inscripcion,

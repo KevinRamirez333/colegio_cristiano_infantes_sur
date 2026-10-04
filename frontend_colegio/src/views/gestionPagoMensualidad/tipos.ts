@@ -5,6 +5,7 @@ export interface PagoMensualidad {
   id_pago_mensualidad: number;
   id_encargado: number;
   id_ciclo: number;
+  numero_comprobante: string;
   fecha: string;
   total: number;
   estado: 'activo' | 'inactivo';
@@ -131,6 +132,7 @@ export interface LineaMensualidadFormulario {
 /** Payload que espera POST /pagos-mensualidades. */
 export interface DatosNuevoPagoMensualidad {
   id_encargado: number;
+  numero_comprobante: string;
   fecha: string;
   detalle: {
     id_alumno: string;

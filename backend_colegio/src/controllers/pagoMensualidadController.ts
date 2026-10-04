@@ -128,8 +128,8 @@ export class PagoMensualidadController {
   @before(requierePermiso('Pago-Mensualidades', 'crear'))
   public async crearPago(req: any, res: any) {
     try {
-      const { id_encargado, fecha, detalle } = req.body;
-      const id = await this.pagoMensualidadService.crearPago(id_encargado, fecha, detalle);
+      const { id_encargado, numero_comprobante, fecha, detalle } = req.body;
+      const id = await this.pagoMensualidadService.crearPago(id_encargado, numero_comprobante, fecha, detalle);
       res.status(201).send({ id_pago_mensualidad: id, message: 'Pago de mensualidad registrado exitosamente' });
     } catch (error) {
       const err = error as Error;

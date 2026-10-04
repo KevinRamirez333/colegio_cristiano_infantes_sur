@@ -29,7 +29,7 @@ withDefaults(
     <div v-if="pago" class="mb-3">
       <span class="fw-semibold text-dark">{{ pago.encargado }}</span>
       <span class="text-secondary">
-        · Fecha: {{ formatearFecha(pago.fecha) }} · Ciclo: {{ pago.ciclo_anio }}
+        · Comprobante: {{ pago.numero_comprobante }} · Fecha: {{ formatearFecha(pago.fecha) }} · Ciclo: {{ pago.ciclo_anio }}
       </span>
     </div>
 

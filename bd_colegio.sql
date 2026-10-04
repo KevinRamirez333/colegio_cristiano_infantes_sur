@@ -2970,3 +2970,26 @@ JOIN permisos p ON p.id_permiso = up.id_permiso
 WHERE p.codigo = 'RECEPCION.ACTIVAR';
 
 DELETE FROM permisos WHERE codigo = 'RECEPCION.ACTIVAR';
+
+-- ================================================
+-- Migración (2026-10-03): número de comprobante en pagos_mensualidades
+-- ================================================
+-- El colegio entrega al encargado un comprobante físico prenumerado por cada
+-- pago de mensualidad; se guarda ese número para poder conciliarlo después.
+-- Solo dígitos (se conserva como texto para no perder ceros a la izquierda,
+-- igual que dpi/nit) y no puede repetirse dentro del mismo ciclo escolar (sí
+-- puede repetirse entre ciclos distintos, por lo que el UNIQUE es compuesto
+-- con id_ciclo).
+ALTER TABLE pagos_mensualidades ADD COLUMN numero_comprobante VARCHAR(10) NULL AFTER id_ciclo;
+
+-- Pagos ya existentes no tienen comprobante capturado: se les asigna uno
+-- temporal único (a partir de su propio id) para poder dejar la columna
+-- NOT NULL sin violar la unicidad.
+UPDATE pagos_mensualidades SET numero_comprobante = LPAD(id_pago_mensualidad, 10, '0')
+WHERE numero_comprobante IS NULL;
+
+ALTER TABLE pagos_mensualidades MODIFY COLUMN numero_comprobante VARCHAR(10) NOT NULL;
+
+ALTER TABLE pagos_mensualidades
+    ADD CONSTRAINT chk_pm_comprobante CHECK (numero_comprobante REGEXP '^[0-9]{1,10}$'),
+    ADD CONSTRAINT uq_comprobante_por_ciclo UNIQUE (numero_comprobante, id_ciclo);

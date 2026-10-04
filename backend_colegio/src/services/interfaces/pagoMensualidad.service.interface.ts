@@ -11,7 +11,12 @@ export interface LineaPagoMensualidad {
 }
 
 export interface PagoMensualidadServiceInterface {
-  crearPago(idEncargado: number, fecha: string, detalle: LineaPagoMensualidad[]): Promise<number>;
+  crearPago(
+    idEncargado: number,
+    numeroComprobante: string,
+    fecha: string,
+    detalle: LineaPagoMensualidad[],
+  ): Promise<number>;
   obtenerPagos(): Promise<PagoMensualidad[]>;
   obtenerPagoConDetalle(id: number): Promise<PagoMensualidadConDetalle | null>;
   anularPago(id: number): Promise<void>;

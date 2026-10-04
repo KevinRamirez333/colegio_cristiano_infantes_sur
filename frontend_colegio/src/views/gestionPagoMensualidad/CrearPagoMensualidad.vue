@@ -125,6 +125,7 @@ watch(idEncargadoElegido, (id) => {
 const alumnosDelEncargado = ref<AlumnoDeEncargado[]>([]);
 const cargandoAlumnos = ref(false);
 const fecha = ref(fechaLocalHoy());
+const numeroComprobante = ref('');
 
 function lineaVacia(): LineaMensualidadFormulario {
   return {
@@ -258,6 +259,11 @@ function alumnoYaUsado(idAlumno: string, indiceActual: number): boolean {
 const errorValidacion = computed(() => {
   if (!idEncargadoElegido.value) return 'Selecciona un encargado';
 
+  if (!numeroComprobante.value) return 'Ingresa el número de comprobante';
+  if (!/^[0-9]{1,10}$/.test(numeroComprobante.value)) {
+    return 'El número de comprobante debe ser numérico (máximo 10 dígitos)';
+  }
+
   const lineasConAlumno = lineas.value.filter((l) => l.id_alumno);
   if (lineasConAlumno.length === 0) return 'Agrega al menos un alumno';
 
@@ -295,6 +301,7 @@ function guardar() {
 
   emit('guardar', {
     id_encargado: idEncargadoElegido.value as number,
+    numero_comprobante: numeroComprobante.value,
     fecha: fecha.value,
     detalle,
   });
@@ -314,6 +321,7 @@ function limpiarFormulario() {
   encargadosDelAlumno.value = [];
   alumnosDelEncargado.value = [];
   fecha.value = fechaLocalHoy();
+  numeroComprobante.value = '';
   lineas.value = [lineaVacia()];
   intentoGuardar.value = false;
 }
@@ -401,14 +409,25 @@ defineExpose({ cerrar });
         />
       </div>
       <div class="col-12 col-md-3 mb-3">
-        <label class="etiqueta-campo form-label">Ciclo Escolar</label>
-        <input type="text" class="form-control" :value="cicloActivoTexto" disabled />
-        <div class="form-text">Siempre es el ciclo activo, no se puede cambiar.</div>
+        <label class="etiqueta-campo form-label">Número de Comprobante <span class="text-danger">*</span></label>
+        <input
+          v-model="numeroComprobante"
+          type="text"
+          inputmode="numeric"
+          maxlength="10"
+          class="form-control"
+          placeholder="Ej. 0001234"
+        />
       </div>
       <div class="col-12 col-md-3 mb-3">
         <label class="etiqueta-campo form-label">Fecha</label>
         <input v-model="fecha" type="date" class="form-control" disabled />
         <div class="form-text">Siempre es hoy.</div>
+      </div>
+      <div class="col-12 col-md-3 mb-3">
+        <label class="etiqueta-campo form-label">Ciclo Escolar</label>
+        <input type="text" class="form-control" :value="cicloActivoTexto" disabled />
+        <div class="form-text">Siempre es el ciclo activo, no se puede cambiar.</div>
       </div>
     </div>
 

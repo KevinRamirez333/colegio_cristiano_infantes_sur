@@ -7,7 +7,7 @@ import { mesesDelCiclo } from '../../../../common/utils/mesesDelCiclo';
 
 // alumnos: mismo patrón de subconsulta GROUP_CONCAT que ya usan pago_inscripciones
 // y encargados.alumnos, para poder buscar el recibo por alumno o por encargado.
-const QUERY_CABECERA = `SELECT p.id_pago_mensualidad, p.id_encargado, p.id_ciclo, p.fecha, p.total,
+const QUERY_CABECERA = `SELECT p.id_pago_mensualidad, p.id_encargado, p.id_ciclo, p.numero_comprobante, p.fecha, p.total,
   CASE WHEN p.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
   CONCAT(e.nombre, ' ', e.apellido) AS encargado,
   c.anio AS ciclo_anio, c.descripcion AS ciclo_descripcion,
@@ -60,10 +60,12 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
         lineasCalculadas.push({ ...linea, monto_pagado: montoPagado });
       }
 
-      const queryPago = 'insert into pagos_mensualidades (id_encargado, id_ciclo, fecha, total) values (?, ?, ?, ?)';
+      const queryPago = `insert into pagos_mensualidades
+        (id_encargado, id_ciclo, numero_comprobante, fecha, total) values (?, ?, ?, ?, ?)`;
       const [resultPago]: any = await conexion.query(queryPago, [
         pago.id_encargado,
         pago.id_ciclo,
+        pago.numero_comprobante,
         pago.fecha,
         total,
       ]);
@@ -97,6 +99,14 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
     } finally {
       conexion.release();
     }
+  }
+
+  async existeComprobanteEnCiclo(numeroComprobante: string, idCiclo: number): Promise<boolean> {
+    const [rows]: any = await connector.query(
+      'SELECT id_pago_mensualidad FROM pagos_mensualidades WHERE numero_comprobante = ? AND id_ciclo = ? LIMIT 1',
+      [numeroComprobante, idCiclo],
+    );
+    return rows.length > 0;
   }
 
   async obtenerPagosPorCiclo(idCiclo: number): Promise<PagoMensualidad[]> {
