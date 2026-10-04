@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import api from '@/services/api';
 import ModalBase from '@/components/modales/ModalBase.vue';
+import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
 import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
 import { cerrarModal } from '@/utils/modal';
@@ -350,6 +351,8 @@ defineExpose({ cerrar });
     :guardando="guardando"
     @guardar="guardar"
   >
+    <EvitarAutoCompletado />
+
     <div class="form-check form-switch mb-3">
       <input
         id="switchBuscarPorAlumnoMensualidad"
@@ -409,7 +412,7 @@ defineExpose({ cerrar });
         />
       </div>
       <div class="col-12 col-md-3 mb-3">
-        <label class="etiqueta-campo form-label">Número de Comprobante <span class="text-danger">*</span></label>
+        <label class="etiqueta-campo form-label text-nowrap">No. Comprobante <span class="text-danger">*</span></label>
         <input
           v-model="numeroComprobante"
           type="text"
