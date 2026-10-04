@@ -3013,3 +3013,24 @@ ALTER TABLE detalle_pago_mensualidad
     ADD CONSTRAINT uq_detalle_pago_mensualidad_mes UNIQUE (id_inscripcion, mes),
     DROP INDEX uq_detalle_pago_mensualidad,
     DROP COLUMN anio;
+
+-- ================================================
+-- Migración (2026-10-04): número de comprobante en pago_inscripciones
+-- ================================================
+-- Igual que en pagos_mensualidades: el colegio entrega un comprobante físico
+-- prenumerado por cada pago de inscripción; se guarda ese número para poder
+-- conciliarlo. Solo dígitos (texto para no perder ceros a la izquierda) y no
+-- puede repetirse dentro del mismo ciclo escolar (UNIQUE compuesto con id_ciclo).
+-- Ejecutado el 2026-10-04 contra la base real.
+ALTER TABLE pago_inscripciones ADD COLUMN numero_comprobante VARCHAR(10) NULL AFTER id_ciclo;
+
+-- Pagos ya existentes no tienen comprobante capturado: se les asigna uno
+-- temporal único (a partir de su propio id) para poder dejar la columna NOT NULL.
+UPDATE pago_inscripciones SET numero_comprobante = LPAD(id_pago, 10, '0')
+WHERE numero_comprobante IS NULL;
+
+ALTER TABLE pago_inscripciones MODIFY COLUMN numero_comprobante VARCHAR(10) NOT NULL;
+
+ALTER TABLE pago_inscripciones
+    ADD CONSTRAINT chk_pi_comprobante CHECK (numero_comprobante REGEXP '^[0-9]{1,10}$'),
+    ADD CONSTRAINT uq_comprobante_inscripcion_por_ciclo UNIQUE (numero_comprobante, id_ciclo);

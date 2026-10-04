@@ -27,11 +27,15 @@ export class PagoInscripcionService implements PagoInscripcionServiceInterface {
   async crearPago(
     idEncargado: number,
     idCiclo: number,
+    numeroComprobante: string,
     fecha: string,
     detalle: LineaPagoInscripcion[],
   ): Promise<number> {
     if (!idEncargado) throw new Error('El encargado es requerido');
     if (!idCiclo) throw new Error('El ciclo escolar es requerido');
+    if (!numeroComprobante || !/^[0-9]{1,10}$/.test(numeroComprobante)) {
+      throw new Error('El número de comprobante es requerido y debe ser numérico (máximo 10 dígitos)');
+    }
     if (!fecha) throw new Error('La fecha del pago es requerida');
     if (!Array.isArray(detalle) || detalle.length === 0) throw new Error('Debe incluir al menos una línea de detalle');
 
@@ -67,6 +71,11 @@ export class PagoInscripcionService implements PagoInscripcionServiceInterface {
       alumnosVistos.add(linea.id_alumno);
     }
 
+    const comprobanteYaUsado = await this.pagoInscripcionRepository.existeComprobanteEnCiclo(numeroComprobante, idCiclo);
+    if (comprobanteYaUsado) {
+      throw new Error(`El número de comprobante ${numeroComprobante} ya fue utilizado en este ciclo escolar`);
+    }
+
     // Evita doble pago de inscripción: mismo alumno con un pago activo ya registrado para este ciclo
     for (const linea of detalle) {
       const yaPago = await this.pagoInscripcionRepository.existePagoActivoParaAlumnoYCiclo(linea.id_alumno, idCiclo);
@@ -76,7 +85,7 @@ export class PagoInscripcionService implements PagoInscripcionServiceInterface {
     }
 
     return await this.pagoInscripcionRepository.crearPagoConDetalle(
-      { id_encargado: idEncargado, id_ciclo: idCiclo, fecha } as PagoInscripcion,
+      { id_encargado: idEncargado, id_ciclo: idCiclo, numero_comprobante: numeroComprobante, fecha } as PagoInscripcion,
       detalle.map((linea) => ({
         id_alumno: linea.id_alumno,
         id_grado: linea.id_grado,

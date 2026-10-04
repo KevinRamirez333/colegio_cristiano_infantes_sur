@@ -11,7 +11,13 @@ export interface LineaPagoInscripcion {
 }
 
 export interface PagoInscripcionServiceInterface {
-  crearPago(idEncargado: number, idCiclo: number, fecha: string, detalle: LineaPagoInscripcion[]): Promise<number>;
+  crearPago(
+    idEncargado: number,
+    idCiclo: number,
+    numeroComprobante: string,
+    fecha: string,
+    detalle: LineaPagoInscripcion[],
+  ): Promise<number>;
   obtenerPagos(): Promise<PagoInscripcion[]>;
   obtenerPagoConDetalle(id: number): Promise<PagoInscripcionConDetalle | null>;
   anularPago(id: number): Promise<void>;

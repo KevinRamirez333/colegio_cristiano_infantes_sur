@@ -4,6 +4,7 @@ export interface PagoInscripcion {
   id_pago?: number;
   id_encargado: number;
   id_ciclo: number;
+  numero_comprobante: string;
   fecha: string;
   total?: number;
   estado?: 'activo' | 'inactivo';

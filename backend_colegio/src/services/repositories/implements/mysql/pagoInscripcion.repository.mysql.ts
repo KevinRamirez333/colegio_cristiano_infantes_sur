@@ -6,7 +6,7 @@ import connector from '../../../../common/persistence/persistence.mysql';
 // alumnos: mismo patrón de subconsulta GROUP_CONCAT que ya usan alumnos.encargados
 // y encargados.alumnos, para mostrar "a quién se le cobró" en el listado sin tener
 // que abrir el detalle de cada pago.
-const QUERY_CABECERA = `SELECT p.id_pago, p.id_encargado, p.id_ciclo, p.fecha, p.total,
+const QUERY_CABECERA = `SELECT p.id_pago, p.id_encargado, p.id_ciclo, p.numero_comprobante, p.fecha, p.total,
   CASE WHEN p.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
   CONCAT(e.nombre, ' ', e.apellido) AS encargado,
   c.anio AS ciclo_anio, c.descripcion AS ciclo_descripcion,
@@ -67,8 +67,14 @@ export class PagoInscripcionRepositoryMySQL implements PagoInscripcionRepository
         });
       }
 
-      const queryPago = 'insert into pago_inscripciones (id_encargado, id_ciclo, fecha, total) values (?, ?, ?, ?)';
-      const [resultPago]: any = await conexion.query(queryPago, [pago.id_encargado, pago.id_ciclo, pago.fecha, total]);
+      const queryPago = 'insert into pago_inscripciones (id_encargado, id_ciclo, numero_comprobante, fecha, total) values (?, ?, ?, ?, ?)';
+      const [resultPago]: any = await conexion.query(queryPago, [
+        pago.id_encargado,
+        pago.id_ciclo,
+        pago.numero_comprobante,
+        pago.fecha,
+        total,
+      ]);
       const idPago = resultPago.insertId;
 
       const queryDetalle = `insert into detalle_pago_inscripciones
@@ -138,6 +144,14 @@ export class PagoInscripcionRepositoryMySQL implements PagoInscripcionRepository
     } finally {
       conexion.release();
     }
+  }
+
+  async existeComprobanteEnCiclo(numeroComprobante: string, idCiclo: number): Promise<boolean> {
+    const [rows]: any = await connector.query(
+      'SELECT id_pago FROM pago_inscripciones WHERE numero_comprobante = ? AND id_ciclo = ? LIMIT 1',
+      [numeroComprobante, idCiclo],
+    );
+    return rows.length > 0;
   }
 
   async existePagoActivoParaAlumnoYCiclo(idAlumno: string, idCiclo: number): Promise<boolean> {

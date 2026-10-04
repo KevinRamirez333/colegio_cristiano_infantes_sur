@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import api from '@/services/api';
 import ModalBase from '@/components/modales/ModalBase.vue';
+import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
 import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
 import { cerrarModal } from '@/utils/modal';
@@ -129,6 +130,7 @@ watch(idEncargadoElegido, (id) => {
 const alumnosDelEncargado = ref<AlumnoDeEncargado[]>([]);
 const cargandoAlumnos = ref(false);
 const fecha = ref(fechaLocalHoy());
+const numeroComprobante = ref('');
 const idCicloElegido = ref<number | null>(null);
 function lineaVacia(): LineaDetalleFormulario {
   return { id_alumno: '', id_grado: null, descuentoAdicional: 0, motivoDescuento: '' };
@@ -148,14 +150,6 @@ watch(aplicarDescuentoAdicional, (activo) => {
     linea.descuentoAdicional = 0;
     linea.motivoDescuento = '';
   }
-});
-
-// No puede haber más de un ciclo activo a la vez, así que este campo no se
-// deja elegir: siempre es el ciclo activo (evita registrar por error un pago
-// contra otro ciclo).
-const cicloActivoTexto = computed(() => {
-  const activo = props.ciclos.find((c) => c.estado === 'activo');
-  return activo ? `${activo.descripcion || activo.anio} (Activo)` : 'No hay un ciclo activo';
 });
 
 // Al elegir un encargado se cargan sus alumnos y se reinicia la tabla de líneas,
@@ -275,6 +269,10 @@ const totalEstimado = computed(() => lineas.value.reduce((suma, l) => suma + sub
 const errorValidacion = computed(() => {
   if (!idEncargadoElegido.value) return 'Selecciona un encargado';
   if (!idCicloElegido.value) return 'No hay un ciclo escolar activo';
+  if (!numeroComprobante.value) return 'Ingresa el número de comprobante';
+  if (!/^[0-9]{1,10}$/.test(numeroComprobante.value)) {
+    return 'El número de comprobante debe ser numérico (máximo 10 dígitos)';
+  }
   if (!fecha.value) return 'La fecha es requerida';
 
   const lineasValidas = lineas.value.filter((l) => l.id_alumno && l.id_grado);
@@ -317,6 +315,7 @@ function guardar() {
   emit('guardar', {
     id_encargado: idEncargadoElegido.value as number,
     id_ciclo: idCicloElegido.value as number,
+    numero_comprobante: numeroComprobante.value,
     fecha: fecha.value,
     detalle,
   });
@@ -328,7 +327,7 @@ function cerrar() {
 
 // Limpia el formulario cada vez que se abre el modal, para que no arrastre datos
 // del pago registrado en la apertura anterior. El ciclo siempre es el activo
-// (no seleccionable, ver cicloActivoTexto) y la fecha siempre es la de hoy
+// (no se muestra ni se elige: se resuelve aquí y se envía al backend) y la fecha siempre es la de hoy
 // (tampoco editable, para que nadie pueda "atrasar" la fecha y forzar el
 // descuento por pronto pago).
 function limpiarFormulario() {
@@ -338,6 +337,7 @@ function limpiarFormulario() {
   encargadosDelAlumno.value = [];
   alumnosDelEncargado.value = [];
   fecha.value = fechaLocalHoy();
+  numeroComprobante.value = '';
   idCicloElegido.value = props.ciclos.find((c) => c.estado === 'activo')?.id_ciclo ?? null;
   lineas.value = [lineaVacia()];
   aplicarDescuentoAdicional.value = false;
@@ -368,6 +368,8 @@ defineExpose({ cerrar });
     :guardando="guardando"
     @guardar="guardar"
   >
+    <EvitarAutoCompletado />
+
     <div class="form-check form-switch mb-3">
       <input
         id="switchBuscarPorAlumno"
@@ -414,7 +416,7 @@ defineExpose({ cerrar });
     </div>
 
     <div class="row">
-      <div class="col-12 col-md-5 mb-3">
+      <div class="col-12 col-md-6 mb-3">
         <label class="etiqueta-campo form-label"
           >Encargado <span class="text-danger">*</span></label
         >
@@ -428,10 +430,16 @@ defineExpose({ cerrar });
           @seleccionar="seleccionarEncargado"
         />
       </div>
-      <div class="col-12 col-md-4 mb-3">
-        <label class="etiqueta-campo form-label">Ciclo Escolar</label>
-        <input type="text" class="form-control" :value="cicloActivoTexto" disabled />
-        <div class="form-text">Siempre es el ciclo activo, no se puede cambiar.</div>
+      <div class="col-12 col-md-3 mb-3">
+        <label class="etiqueta-campo form-label text-nowrap">No. Comprobante <span class="text-danger">*</span></label>
+        <input
+          v-model="numeroComprobante"
+          type="text"
+          inputmode="numeric"
+          maxlength="10"
+          class="form-control"
+          placeholder="Ej. 0001234"
+        />
       </div>
       <div class="col-12 col-md-3 mb-3">
         <label class="etiqueta-campo form-label">Fecha</label>

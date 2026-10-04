@@ -5,6 +5,7 @@ export interface PagoInscripcion {
   id_pago: number;
   id_encargado: number;
   id_ciclo: number;
+  numero_comprobante: string;
   fecha: string;
   total: number;
   estado: 'activo' | 'inactivo';
@@ -129,6 +130,7 @@ export interface FiltrosReportePagoInscripcion {
 export interface DatosNuevoPagoInscripcion {
   id_encargado: number;
   id_ciclo: number;
+  numero_comprobante: string;
   fecha: string;
   detalle: {
     id_alumno: string;

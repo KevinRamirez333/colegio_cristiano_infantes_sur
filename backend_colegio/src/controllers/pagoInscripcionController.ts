@@ -63,8 +63,14 @@ export class PagoInscripcionController {
   @before(requierePermiso('Pago-Inscripciones', 'crear'))
   public async crearPago(req: any, res: any) {
     try {
-      const { id_encargado, id_ciclo, fecha, detalle } = req.body;
-      const id = await this.pagoInscripcionService.crearPago(id_encargado, id_ciclo, fecha, detalle);
+      const { id_encargado, id_ciclo, numero_comprobante, fecha, detalle } = req.body;
+      const id = await this.pagoInscripcionService.crearPago(
+        id_encargado,
+        id_ciclo,
+        numero_comprobante,
+        fecha,
+        detalle,
+      );
       res.status(201).send({ id_pago: id, message: 'Pago de inscripción registrado exitosamente' });
     } catch (error) {
       const err = error as Error;

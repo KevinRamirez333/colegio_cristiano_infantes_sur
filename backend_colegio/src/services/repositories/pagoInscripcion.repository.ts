@@ -7,6 +7,9 @@ export interface PagoInscripcionRepository {
   obtenerPagoPorId(id: number): Promise<PagoInscripcion | null>;
   obtenerPagoConDetalle(id: number): Promise<PagoInscripcionConDetalle | null>;
   anularPago(id: number): Promise<void>;
+  // Valida, antes de crear el pago, que el número de comprobante no se haya usado
+  // ya en el mismo ciclo escolar.
+  existeComprobanteEnCiclo(numeroComprobante: string, idCiclo: number): Promise<boolean>;
   existePagoActivoParaAlumnoYCiclo(idAlumno: string, idCiclo: number): Promise<boolean>;
   // Grado pagado en el pago de inscripción activo del alumno para ese ciclo (null si no
   // tiene ninguno). Usado por Inscripciones para restringir a qué grado puede asignarse.
