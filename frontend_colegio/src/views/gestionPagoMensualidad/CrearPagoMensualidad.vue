@@ -11,7 +11,6 @@ import { NOMBRES_MESES } from '@/utils/meses';
 import type {
   AlumnoDeEncargado,
   AlumnoOpcion,
-  CicloOpcion,
   DatosNuevoPagoMensualidad,
   EncargadoDeAlumno,
   EncargadoOpcion,
@@ -28,7 +27,6 @@ const props = withDefaults(
     inscripciones: InscripcionActivaOpcion[];
     grados: GradoCatalogo[];
     niveles: NivelEducativoOpcion[];
-    ciclos: CicloOpcion[];
     guardando?: boolean;
     error?: string | null;
   }>(),
@@ -142,14 +140,6 @@ function lineaVacia(): LineaMensualidadFormulario {
 
 const lineas = ref<LineaMensualidadFormulario[]>([lineaVacia()]);
 const intentoGuardar = ref(false);
-
-// No puede haber más de un ciclo activo a la vez, así que este campo no se
-// deja elegir: siempre es el ciclo activo (el backend también lo resuelve así,
-// nunca se manda id_ciclo desde aquí).
-const cicloActivoTexto = computed(() => {
-  const activo = props.ciclos.find((c) => c.estado === 'activo');
-  return activo ? `${activo.anio}` : 'No hay un ciclo activo';
-});
 
 watch(idEncargadoElegido, async (id) => {
   alumnosDelEncargado.value = [];
@@ -426,11 +416,6 @@ defineExpose({ cerrar });
         <label class="etiqueta-campo form-label">Fecha</label>
         <input v-model="fecha" type="date" class="form-control" disabled />
         <div class="form-text">Siempre es hoy.</div>
-      </div>
-      <div class="col-12 col-md-3 mb-3">
-        <label class="etiqueta-campo form-label">Ciclo Escolar</label>
-        <input type="text" class="form-control" :value="cicloActivoTexto" disabled />
-        <div class="form-text">Siempre es el ciclo activo, no se puede cambiar.</div>
       </div>
     </div>
 

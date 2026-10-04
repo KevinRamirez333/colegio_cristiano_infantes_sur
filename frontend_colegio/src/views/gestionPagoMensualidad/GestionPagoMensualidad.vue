@@ -55,7 +55,6 @@ const alumnos = ref<AlumnoOpcion[]>([]);
 const inscripciones = ref<InscripcionActivaOpcion[]>([]);
 const grados = ref<GradoCatalogo[]>([]);
 const niveles = ref<NivelEducativoOpcion[]>([]);
-const ciclos = ref<CicloOpcion[]>([]);
 
 async function cargarEncargados() {
   try {
@@ -105,18 +104,8 @@ async function cargarNiveles() {
   }
 }
 
-async function cargarCiclos() {
-  try {
-    const response = await api.get('/ciclo-escolar');
-    ciclos.value = response.data.filter((c: CicloOpcion) => c.estado !== 'cerrado');
-  } catch {
-    ciclos.value = [];
-  }
-}
-
-// A diferencia de `ciclos` (solo el activo, para el modal de creación), aquí se
-// cargan TODOS los ciclos (activos y cerrados): el reporte de ingresos debe poder
-// consultar también ciclos anteriores.
+// Se cargan TODOS los ciclos (activos y cerrados): el reporte de ingresos debe
+// poder consultar también ciclos anteriores.
 const ciclosReporte = ref<CicloOpcion[]>([]);
 
 async function cargarCiclosReporte() {
@@ -138,7 +127,6 @@ onMounted(() => {
     cargarInscripciones();
     cargarGrados();
     cargarNiveles();
-    cargarCiclos();
   }
   if (permisosService.puede(MODULO, 'Reporte-Ingresos')) {
     cargarCiclosReporte();
@@ -389,7 +377,6 @@ async function confirmarAnulacion() {
       :inscripciones="inscripciones"
       :grados="grados"
       :niveles="niveles"
-      :ciclos="ciclos"
       :guardando="guardandoCreacion"
       :error="errorCreacion"
       @guardar="onGuardarPago"
