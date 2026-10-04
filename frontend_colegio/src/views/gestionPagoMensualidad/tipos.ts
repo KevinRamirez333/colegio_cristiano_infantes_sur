@@ -138,7 +138,6 @@ export interface DatosNuevoPagoMensualidad {
     id_alumno: string;
     id_inscripcion: number;
     mes: number;
-    anio: number;
   }[];
 }
 

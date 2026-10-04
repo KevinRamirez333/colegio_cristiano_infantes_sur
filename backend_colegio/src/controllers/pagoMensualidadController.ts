@@ -77,14 +77,13 @@ export class PagoMensualidadController {
   public async obtenerControlMensualidades(req: any, res: any) {
     try {
       const mes = parseInt(req.query.mes);
-      const anio = parseInt(req.query.anio);
-      if (!mes || !anio) {
-        res.status(400).send({ message: 'El mes y el año son requeridos' });
+      if (!mes) {
+        res.status(400).send({ message: 'El mes es requerido' });
         return;
       }
       const idGrado = req.query.id_grado ? parseInt(req.query.id_grado) : null;
       const idGradoSeccion = req.query.id_grado_seccion ? parseInt(req.query.id_grado_seccion) : null;
-      const control = await this.pagoMensualidadService.obtenerControlMensualidades(mes, anio, idGrado, idGradoSeccion);
+      const control = await this.pagoMensualidadService.obtenerControlMensualidades(mes, idGrado, idGradoSeccion);
       res.status(200).send(control);
     } catch (error) {
       const err = error as Error;

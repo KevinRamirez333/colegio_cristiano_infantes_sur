@@ -2993,3 +2993,23 @@ ALTER TABLE pagos_mensualidades MODIFY COLUMN numero_comprobante VARCHAR(10) NOT
 ALTER TABLE pagos_mensualidades
     ADD CONSTRAINT chk_pm_comprobante CHECK (numero_comprobante REGEXP '^[0-9]{1,10}$'),
     ADD CONSTRAINT uq_comprobante_por_ciclo UNIQUE (numero_comprobante, id_ciclo);
+
+-- ================================================
+-- detalle_pago_mensualidad: se elimina la columna `anio` (2026-10-04)
+-- ================================================
+-- Igual que en `planillas`, `anio` repetía el año del ciclo: el colegio trabaja
+-- cada ciclo dentro de un solo año calendario (ej. 2026-01-01 a 2026-11-30), así
+-- que el año de cada mes pagado siempre es ciclo_escolar.anio y ya se obtiene
+-- con JOIN vía pagos_mensualidades.id_ciclo. El UNIQUE pasa de
+-- (id_inscripcion, mes, anio) a (id_inscripcion, mes): una inscripción pertenece
+-- a un solo ciclo, por lo que es equivalente.
+-- Antes de ejecutarlo se verificó contra la base real: los 2 ciclos existentes
+-- tenían fecha_inicio y fecha_fin dentro de su `anio`, las 3 filas del detalle
+-- tenían anio = ciclo_escolar.anio y no había duplicados por (id_inscripcion, mes).
+-- Ejecutado el 2026-10-04 contra la base real.
+-- La validación que impide crear ciclos que crucen de año vive en el backend
+-- (cicloEscolar.service), no en la tabla.
+ALTER TABLE detalle_pago_mensualidad
+    ADD CONSTRAINT uq_detalle_pago_mensualidad_mes UNIQUE (id_inscripcion, mes),
+    DROP INDEX uq_detalle_pago_mensualidad,
+    DROP COLUMN anio;

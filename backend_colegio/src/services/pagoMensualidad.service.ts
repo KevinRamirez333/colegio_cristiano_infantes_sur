@@ -65,17 +65,14 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
       if (!Number.isInteger(linea.mes) || linea.mes < 1 || linea.mes > 12) {
         throw new Error('El mes debe estar entre 1 y 12');
       }
-      if (!linea.anio) {
-        throw new Error('El año es requerido');
-      }
     }
 
-    // Evita líneas duplicadas (mismo alumno + mismo mes/año) dentro del mismo recibo
+    // Evita líneas duplicadas (mismo alumno + mismo mes) dentro del mismo recibo
     const combinacionesVistas = new Set<string>();
     for (const linea of detalle) {
-      const clave = `${linea.id_alumno}-${linea.mes}-${linea.anio}`;
+      const clave = `${linea.id_alumno}-${linea.mes}`;
       if (combinacionesVistas.has(clave)) {
-        throw new Error(`El alumno ${linea.id_alumno} está duplicado para el mes ${linea.mes}/${linea.anio} en este pago`);
+        throw new Error(`El alumno ${linea.id_alumno} está duplicado para el mes ${linea.mes} en este pago`);
       }
       combinacionesVistas.add(clave);
     }
@@ -122,7 +119,6 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
         id_alumno: linea.id_alumno,
         id_inscripcion: linea.id_inscripcion,
         mes: linea.mes,
-        anio: linea.anio,
       })),
     );
   }
@@ -170,21 +166,16 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
 
   async obtenerControlMensualidades(
     mes: number,
-    anio: number,
     idGrado?: number | null,
     idGradoSeccion?: number | null,
   ): Promise<ControlMensualidadFila[]> {
     if (!Number.isInteger(mes) || mes < 1 || mes > 12) {
       throw new Error('El mes debe estar entre 1 y 12');
     }
-    if (!anio) {
-      throw new Error('El año es requerido');
-    }
     const cicloActivo = await this.obtenerCicloActivo();
     return await this.pagoMensualidadRepository.obtenerControlMensualidades(
       cicloActivo.id_ciclo as number,
       mes,
-      anio,
       idGrado ?? null,
       idGradoSeccion ?? null,
     );

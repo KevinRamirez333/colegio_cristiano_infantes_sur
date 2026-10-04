@@ -120,7 +120,6 @@ async function cargarControl() {
     const response = await api.get('/pagos-mensualidades/control', {
       params: {
         mes: mesElegido.value,
-        anio: cicloActivo.value.anio,
         id_grado: idGradoElegido.value ?? undefined,
         id_grado_seccion: idSeccionElegida.value ?? undefined,
       },

@@ -24,7 +24,6 @@ export interface MesPendiente {
  *  + pagos_mensualidades activo), insumo para armar el reporte de solvencia. */
 export interface PagoMensualidadDeMes {
   mes: number;
-  anio: number;
   monto_pagado: number;
   fecha: string | Date;
 }

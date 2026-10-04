@@ -70,7 +70,7 @@ export class DashboardService implements DashboardServiceInterface {
 
     const alumnosMorosos = mesPrevioDentroDelCiclo
       ? (
-          await this.pagoMensualidadRepository.obtenerControlMensualidades(idCiclo, mesPrevio, anioPrevio, null, null)
+          await this.pagoMensualidadRepository.obtenerControlMensualidades(idCiclo, mesPrevio, null, null)
         ).filter((fila) => fila.estado === 'pendiente')
       : [];
 

@@ -7,7 +7,6 @@ export interface LineaPagoMensualidad {
   id_alumno: string;
   id_inscripcion: number;
   mes: number;
-  anio: number;
 }
 
 export interface PagoMensualidadServiceInterface {
@@ -23,7 +22,6 @@ export interface PagoMensualidadServiceInterface {
   obtenerMesesPendientes(idInscripcion: number): Promise<MesPendiente[]>;
   obtenerControlMensualidades(
     mes: number,
-    anio: number,
     idGrado?: number | null,
     idGradoSeccion?: number | null,
   ): Promise<ControlMensualidadFila[]>;

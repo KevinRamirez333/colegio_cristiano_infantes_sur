@@ -32,13 +32,13 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
           `SELECT d.id_detalle
            FROM detalle_pago_mensualidad d
            INNER JOIN pagos_mensualidades p ON p.id_pago_mensualidad = d.id_pago_mensualidad
-           WHERE d.id_inscripcion = ? AND d.mes = ? AND d.anio = ? AND p.estado = 1
+           WHERE d.id_inscripcion = ? AND d.mes = ? AND p.estado = 1
            LIMIT 1`,
-          [linea.id_inscripcion, linea.mes, linea.anio],
+          [linea.id_inscripcion, linea.mes],
         );
         if (filasExistente.length > 0) {
           throw new Error(
-            `El alumno ${linea.id_alumno} ya tiene pagada la mensualidad de ${linea.mes}/${linea.anio}`,
+            `El alumno ${linea.id_alumno} ya tiene pagada la mensualidad del mes ${linea.mes}`,
           );
         }
 
@@ -72,13 +72,12 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
       const idPagoMensualidad = resultPago.insertId;
 
       const queryDetalle = `insert into detalle_pago_mensualidad
-        (id_pago_mensualidad, id_alumno, id_inscripcion, mes, anio, monto_pagado) values ?`;
+        (id_pago_mensualidad, id_alumno, id_inscripcion, mes, monto_pagado) values ?`;
       const values = lineasCalculadas.map((l) => [
         idPagoMensualidad,
         l.id_alumno,
         l.id_inscripcion,
         l.mes,
-        l.anio,
         l.monto_pagado,
       ]);
       try {
@@ -133,17 +132,19 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
       return null;
     }
     const queryDetalle = `SELECT d.id_detalle, d.id_pago_mensualidad, d.id_alumno, d.id_inscripcion,
-      d.mes, d.anio, d.monto_pagado,
+      d.mes, c.anio AS anio, d.monto_pagado,
       CONCAT(a.nombre, ' ', a.apellido) AS alumno,
       g.nombre AS grado, s.nombre AS seccion
       FROM detalle_pago_mensualidad d
+      INNER JOIN pagos_mensualidades pm ON pm.id_pago_mensualidad = d.id_pago_mensualidad
+      INNER JOIN ciclo_escolar c ON c.id_ciclo = pm.id_ciclo
       INNER JOIN alumnos a ON a.id_alumno = d.id_alumno
       INNER JOIN inscripciones i ON i.id_inscripcion = d.id_inscripcion
       INNER JOIN grado_seccion gs ON gs.id_grado_seccion = i.id_grado_seccion
       INNER JOIN secciones s ON s.id_seccion = gs.id_seccion
       INNER JOIN grados g ON g.id_grado = gs.id_grado
       WHERE d.id_pago_mensualidad = ?
-      ORDER BY d.anio, d.mes, a.nombre, a.apellido`;
+      ORDER BY d.mes, a.nombre, a.apellido`;
     const [detalle]: any = await connector.query(queryDetalle, [id]);
     return { ...(filasCabecera[0] as PagoMensualidad), detalle };
   }
@@ -175,21 +176,20 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
     const todosLosMeses = mesesDelCiclo(filasCiclo[0].fecha_inicio, filasCiclo[0].fecha_fin);
 
     const [filasPagados]: any = await connector.query(
-      `SELECT d.mes, d.anio
+      `SELECT d.mes
        FROM detalle_pago_mensualidad d
        INNER JOIN pagos_mensualidades p ON p.id_pago_mensualidad = d.id_pago_mensualidad
        WHERE d.id_inscripcion = ? AND p.id_ciclo = ? AND p.estado = 1`,
       [idInscripcion, idCiclo],
     );
-    const pagados = new Set(filasPagados.map((f: any) => `${f.mes}-${f.anio}`));
+    const pagados = new Set<number>(filasPagados.map((f: any) => f.mes));
 
-    return todosLosMeses.filter((m) => !pagados.has(`${m.mes}-${m.anio}`));
+    return todosLosMeses.filter((m) => !pagados.has(m.mes));
   }
 
   async obtenerControlMensualidades(
     idCiclo: number,
     mes: number,
-    anio: number,
     idGrado: number | null,
     idGradoSeccion: number | null,
   ): Promise<ControlMensualidadFila[]> {
@@ -220,12 +220,12 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
       INNER JOIN grado_seccion gs ON gs.id_grado_seccion = i.id_grado_seccion
       INNER JOIN grados g ON g.id_grado = gs.id_grado
       INNER JOIN secciones s ON s.id_seccion = gs.id_seccion
-      LEFT JOIN detalle_pago_mensualidad dm ON dm.id_inscripcion = i.id_inscripcion AND dm.mes = ? AND dm.anio = ?
+      LEFT JOIN detalle_pago_mensualidad dm ON dm.id_inscripcion = i.id_inscripcion AND dm.mes = ?
       LEFT JOIN pagos_mensualidades pm ON pm.id_pago_mensualidad = dm.id_pago_mensualidad AND pm.estado = 1
       WHERE ${condiciones.join(' AND ')}
       ORDER BY g.nombre, s.nombre, a.nombre, a.apellido`;
 
-    const [rows]: any = await connector.query(query, [idCiclo, mes, anio, ...parametros]);
+    const [rows]: any = await connector.query(query, [idCiclo, mes, ...parametros]);
     return rows;
   }
 
@@ -244,10 +244,12 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
 
     const idsPago = cabeceras.map((cabecera: PagoMensualidad) => cabecera.id_pago_mensualidad);
     const queryDetalle = `SELECT d.id_detalle, d.id_pago_mensualidad, d.id_alumno, d.id_inscripcion,
-      d.mes, d.anio, d.monto_pagado,
+      d.mes, c.anio AS anio, d.monto_pagado,
       CONCAT(a.nombre, ' ', a.apellido) AS alumno,
       g.nombre AS grado, s.nombre AS seccion
       FROM detalle_pago_mensualidad d
+      INNER JOIN pagos_mensualidades pm ON pm.id_pago_mensualidad = d.id_pago_mensualidad
+      INNER JOIN ciclo_escolar c ON c.id_ciclo = pm.id_ciclo
       INNER JOIN alumnos a ON a.id_alumno = d.id_alumno
       INNER JOIN inscripciones i ON i.id_inscripcion = d.id_inscripcion
       INNER JOIN grado_seccion gs ON gs.id_grado_seccion = i.id_grado_seccion
@@ -271,7 +273,7 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
   }
 
   async obtenerPagosPorInscripcionYCiclo(idInscripcion: number, idCiclo: number): Promise<PagoMensualidadDeMes[]> {
-    const query = `SELECT d.mes, d.anio, d.monto_pagado, pm.fecha
+    const query = `SELECT d.mes, d.monto_pagado, pm.fecha
       FROM detalle_pago_mensualidad d
       INNER JOIN pagos_mensualidades pm ON pm.id_pago_mensualidad = d.id_pago_mensualidad
       WHERE d.id_inscripcion = ? AND pm.id_ciclo = ? AND pm.estado = 1`;

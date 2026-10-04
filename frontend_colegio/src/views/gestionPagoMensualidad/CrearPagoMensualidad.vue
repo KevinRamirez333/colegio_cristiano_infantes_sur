@@ -280,12 +280,11 @@ function guardar() {
     .filter((l) => l.id_alumno && l.id_inscripcion && l.mesesElegidos.size > 0)
     .flatMap((l) =>
       Array.from(l.mesesElegidos).map((clave) => {
-        const [mesTexto, anioTexto] = clave.split('-');
+        const [mesTexto] = clave.split('-');
         return {
           id_alumno: l.id_alumno,
           id_inscripcion: l.id_inscripcion as number,
           mes: Number(mesTexto),
-          anio: Number(anioTexto),
         };
       }),
     );
