@@ -29,6 +29,13 @@ export interface ActividadProxima {
   hora_inicio: string | null;
 }
 
+/** Forma que expone GET /dashboard/resumen-mensual?mes=N (un mes puntual del ciclo). */
+export interface ResumenMensual {
+  mes: number;
+  ingresos: number;
+  egresos: number;
+}
+
 /** Forma que expone GET /dashboard: se recalcula como máximo cada 5 minutos en el
  *  backend (caché en memoria con TTL), así que no hay problema en pedirla de nuevo
  *  cada vez que se entra a esta pantalla. */
@@ -40,6 +47,8 @@ export interface DatosDashboard {
   };
   estudiantesActivos: number;
   docentesActivos: number;
+  /** Número del mes de hoy (según la BD): mes elegido por defecto en el selector. */
+  mesActual: number;
   ingresosMes: number;
   egresosMes: number;
   ingresosEgresosPorMes: IngresoEgresoPorMes[];

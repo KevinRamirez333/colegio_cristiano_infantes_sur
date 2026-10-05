@@ -16,4 +16,21 @@ export class DashboardController {
       res.status(400).send({ message: error?.message ?? 'No se pudieron cargar los datos del dashboard' });
     }
   }
+
+  @route('/resumen-mensual')
+  @GET()
+  @before(requierePermiso('Dashboard', 'Ver'))
+  public async obtenerResumenMensual(req: any, res: any) {
+    try {
+      const mes = parseInt(req.query.mes);
+      if (!mes) {
+        res.status(400).send({ message: 'El mes es requerido' });
+        return;
+      }
+      const resumen = await this.dashboardService.obtenerResumenMensual(mes);
+      res.status(200).send(resumen);
+    } catch (error: any) {
+      res.status(400).send({ message: error?.message ?? 'No se pudo cargar el resumen del mes' });
+    }
+  }
 }

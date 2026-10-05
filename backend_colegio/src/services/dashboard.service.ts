@@ -4,7 +4,7 @@ import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { CatedraticoRepository } from './repositories/catedratico.repository';
 import { ActividadRepository } from './repositories/actividad.repository';
 import { PagoMensualidadRepository } from './repositories/pagoMensualidad.repository';
-import { DashboardRepository } from './repositories/dashboard.repository';
+import { DashboardRepository, ResumenMes } from './repositories/dashboard.repository';
 import { mesesDelCiclo } from '../common/utils/mesesDelCiclo';
 
 // TTL del caché en memoria: el Dashboard agrega varias consultas pesadas (series
@@ -41,6 +41,24 @@ export class DashboardService implements DashboardServiceInterface {
     return datos;
   }
 
+  // Ingresos y egresos de un mes puntual del ciclo activo (selector de mes del
+  // Dashboard). No usa el caché: es una consulta liviana de un solo mes.
+  async obtenerResumenMensual(mes: number): Promise<ResumenMes> {
+    const ciclos = await this.cicloEscolarRepository.obtenerCiclos();
+    const cicloActivo = ciclos.find((ciclo) => ciclo.estado === 'activo');
+    if (!cicloActivo) {
+      throw new Error('No hay un ciclo escolar activo');
+    }
+    const idCiclo = cicloActivo.id_ciclo as number;
+
+    const rango = await this.dashboardRepository.obtenerRangoCiclo(idCiclo);
+    const mesesDelCicloActivo = rango ? mesesDelCiclo(rango.fecha_inicio, rango.fecha_fin) : [];
+    if (!mesesDelCicloActivo.some((m) => m.mes === mes)) {
+      throw new Error('El mes indicado no pertenece al ciclo escolar activo');
+    }
+    return await this.dashboardRepository.obtenerResumenDeMes(idCiclo, mes);
+  }
+
   private async construirDatos(): Promise<DatosDashboard> {
     const ciclos = await this.cicloEscolarRepository.obtenerCiclos();
     const cicloActivo = ciclos.find((ciclo) => ciclo.estado === 'activo');
@@ -60,9 +78,8 @@ export class DashboardService implements DashboardServiceInterface {
         this.dashboardRepository.obtenerFechaActual(),
       ]);
 
-    const mesEnCurso = ingresosEgresosPorMes.find(
-      (fila) => fila.mes === fechaActual.mes && fila.anio === fechaActual.anio,
-    );
+    // El ciclo cae completo dentro de un solo año, así que el mes alcanza para ubicarlo.
+    const mesEnCurso = ingresosEgresosPorMes.find((fila) => fila.mes === fechaActual.mes);
 
     const { mes: mesPrevio, anio: anioPrevio } = mesAnterior(fechaActual.mes, fechaActual.anio);
     const mesesDelCicloActivo = rangoCiclo ? mesesDelCiclo(rangoCiclo.fecha_inicio, rangoCiclo.fecha_fin) : [];
@@ -91,6 +108,7 @@ export class DashboardService implements DashboardServiceInterface {
       },
       estudiantesActivos: alumnosPorNivel.reduce((total, fila) => total + fila.cantidad, 0),
       docentesActivos: catedraticos.filter((catedratico) => catedratico.estado === 'activo').length,
+      mesActual: fechaActual.mes,
       ingresosMes: mesEnCurso?.ingresos ?? 0,
       egresosMes: mesEnCurso?.egresos ?? 0,
       ingresosEgresosPorMes,

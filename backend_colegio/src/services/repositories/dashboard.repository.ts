@@ -7,6 +7,14 @@ export interface IngresoEgresoPorMes {
   egresos: number;
 }
 
+// Totales de UN mes del ciclo activo, para las tarjetas cuando se elige otro mes en el
+// selector del Dashboard.
+export interface ResumenMes {
+  mes: number;
+  ingresos: number;
+  egresos: number;
+}
+
 // Fila del gráfico circular "Alumnos por Nivel" del Dashboard.
 export interface AlumnosPorNivel {
   nivel: string;
@@ -32,6 +40,7 @@ export interface FechaActual {
 
 export interface DashboardRepository {
   obtenerIngresosEgresosPorMes(idCiclo: number): Promise<IngresoEgresoPorMes[]>;
+  obtenerResumenDeMes(idCiclo: number, mes: number): Promise<ResumenMes>;
   obtenerAlumnosPorNivel(idCiclo: number): Promise<AlumnosPorNivel[]>;
   obtenerPagosDelDia(idCiclo: number): Promise<PagoDelDia[]>;
   obtenerRangoCiclo(idCiclo: number): Promise<RangoCiclo | null>;

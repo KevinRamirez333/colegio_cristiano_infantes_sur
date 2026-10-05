@@ -5,6 +5,7 @@ import {
   IngresoEgresoPorMes,
   PagoDelDia,
   RangoCiclo,
+  ResumenMes,
 } from '../../dashboard.repository';
 import connector from '../../../../common/persistence/persistence.mysql';
 import { mesesDelCiclo } from '../../../../common/utils/mesesDelCiclo';
@@ -85,6 +86,40 @@ export class DashboardRepositoryMySQL implements DashboardRepository {
       ingresos: totalesIngresoPorMes.get(`${m.anio}-${m.mes}`) ?? 0,
       egresos: totalesEgresoPorMes.get(`${m.anio}-${m.mes}`) ?? 0,
     }));
+  }
+
+  // Mismas tablas y filtros que obtenerIngresosEgresosPorMes, pero para un solo mes. Se
+  // filtra por id_ciclo + MONTH(fecha): el ciclo cae dentro de un solo año, así que el
+  // año no hace falta.
+  async obtenerResumenDeMes(idCiclo: number, mes: number): Promise<ResumenMes> {
+    const [filasIngreso]: any = await connector.query(
+      `SELECT COALESCE(SUM(total), 0) AS total FROM (
+         SELECT fecha, total FROM pagos_mensualidades WHERE estado = 1 AND id_ciclo = ?
+         UNION ALL
+         SELECT fecha, total FROM pago_inscripciones WHERE estado = 1 AND id_ciclo = ?
+         UNION ALL
+         SELECT fecha, total FROM pagos_uniformes WHERE estado = 1 AND id_ciclo = ?
+         UNION ALL
+         SELECT fecha, total FROM pagos_libros WHERE estado = 1 AND id_ciclo = ?
+         UNION ALL
+         SELECT fecha, total FROM pagos_actividades WHERE estado = 1 AND id_ciclo = ?
+       ) t WHERE MONTH(fecha) = ?`,
+      [idCiclo, idCiclo, idCiclo, idCiclo, idCiclo, mes],
+    );
+
+    const [filasEgreso]: any = await connector.query(
+      `SELECT COALESCE(SUM(monto), 0) AS total FROM (
+         SELECT p.fecha_pago AS fecha, dp.salario_liquido AS monto
+         FROM planillas p
+         INNER JOIN detalle_planilla dp ON dp.id_planilla = p.id_planilla
+         WHERE p.estado = 1 AND p.id_ciclo = ?
+         UNION ALL
+         SELECT fecha, monto FROM egresos WHERE estado = 1 AND id_ciclo = ?
+       ) t WHERE MONTH(fecha) = ?`,
+      [idCiclo, idCiclo, mes],
+    );
+
+    return { mes, ingresos: Number(filasIngreso[0].total), egresos: Number(filasEgreso[0].total) };
   }
 
   async obtenerAlumnosPorNivel(idCiclo: number): Promise<AlumnosPorNivel[]> {

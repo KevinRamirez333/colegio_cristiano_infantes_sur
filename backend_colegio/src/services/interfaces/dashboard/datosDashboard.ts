@@ -21,6 +21,10 @@ export interface DatosDashboard {
   };
   estudiantesActivos: number;
   docentesActivos: number;
+  // Número del mes de hoy según la BD: es el mes que el selector del frontend deja
+  // elegido por defecto. ingresosMes/egresosMes son los de ese mes; al elegir otro en el
+  // selector se piden aparte (GET /dashboard/resumen-mensual).
+  mesActual: number;
   ingresosMes: number;
   egresosMes: number;
   ingresosEgresosPorMes: IngresoEgresoPorMes[];
