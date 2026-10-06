@@ -1,5 +1,6 @@
-// Fila del gráfico "Ingresos vs Egresos" del Dashboard: un mes del ciclo activo con
-// su ingreso/egreso total (0 si ese mes todavía no tiene movimientos).
+// Fila del gráfico "Ingresos vs Egresos" del Dashboard: un mes del ciclo activo (o un mes
+// real con movimientos del ciclo, aunque caiga fuera de sus fechas) con su ingreso/egreso
+// total (0 si ese mes todavía no tiene movimientos).
 export interface IngresoEgresoPorMes {
   mes: number;
   anio: number;
@@ -11,6 +12,7 @@ export interface IngresoEgresoPorMes {
 // selector del Dashboard.
 export interface ResumenMes {
   mes: number;
+  anio: number;
   ingresos: number;
   egresos: number;
 }
@@ -40,7 +42,7 @@ export interface FechaActual {
 
 export interface DashboardRepository {
   obtenerIngresosEgresosPorMes(idCiclo: number): Promise<IngresoEgresoPorMes[]>;
-  obtenerResumenDeMes(idCiclo: number, mes: number): Promise<ResumenMes>;
+  obtenerResumenDeMes(idCiclo: number, mes: number, anio: number): Promise<ResumenMes>;
   obtenerAlumnosPorNivel(idCiclo: number): Promise<AlumnosPorNivel[]>;
   obtenerPagosDelDia(idCiclo: number): Promise<PagoDelDia[]>;
   obtenerRangoCiclo(idCiclo: number): Promise<RangoCiclo | null>;

@@ -29,9 +29,10 @@ export interface ActividadProxima {
   hora_inicio: string | null;
 }
 
-/** Forma que expone GET /dashboard/resumen-mensual?mes=N (un mes puntual del ciclo). */
+/** Forma que expone GET /dashboard/resumen-mensual?mes=N&anio=AAAA (un mes puntual del ciclo). */
 export interface ResumenMensual {
   mes: number;
+  anio: number;
   ingresos: number;
   egresos: number;
 }
@@ -47,8 +48,11 @@ export interface DatosDashboard {
   };
   estudiantesActivos: number;
   docentesActivos: number;
-  /** Número del mes de hoy (según la BD): mes elegido por defecto en el selector. */
+  /** Mes y año de hoy (según la BD): mes elegido por defecto en el selector. El año hace
+   *  falta porque la serie puede incluir meses de otro año (cobros de diciembre del año
+   *  anterior para este ciclo). */
   mesActual: number;
+  anioActual: number;
   ingresosMes: number;
   egresosMes: number;
   ingresosEgresosPorMes: IngresoEgresoPorMes[];

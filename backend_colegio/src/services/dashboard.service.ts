@@ -42,21 +42,23 @@ export class DashboardService implements DashboardServiceInterface {
   }
 
   // Ingresos y egresos de un mes puntual del ciclo activo (selector de mes del
-  // Dashboard). No usa el caché: es una consulta liviana de un solo mes.
-  async obtenerResumenMensual(mes: number): Promise<ResumenMes> {
+  // Dashboard). No usa el caché: es una consulta liviana de un solo mes. El selector
+  // ofrece los meses del ciclo más los meses reales con movimientos (ver
+  // dashboard.repository.mysql.ts -> obtenerIngresosEgresosPorMes), así que aquí solo se
+  // valida que mes y año sean válidos: la consulta ya se limita al ciclo activo por id_ciclo.
+  async obtenerResumenMensual(mes: number, anio: number): Promise<ResumenMes> {
+    if (!Number.isInteger(mes) || mes < 1 || mes > 12) {
+      throw new Error('El mes indicado no es válido');
+    }
+    if (!Number.isInteger(anio) || anio < 1000 || anio > 9999) {
+      throw new Error('El año indicado no es válido');
+    }
     const ciclos = await this.cicloEscolarRepository.obtenerCiclos();
     const cicloActivo = ciclos.find((ciclo) => ciclo.estado === 'activo');
     if (!cicloActivo) {
       throw new Error('No hay un ciclo escolar activo');
     }
-    const idCiclo = cicloActivo.id_ciclo as number;
-
-    const rango = await this.dashboardRepository.obtenerRangoCiclo(idCiclo);
-    const mesesDelCicloActivo = rango ? mesesDelCiclo(rango.fecha_inicio, rango.fecha_fin) : [];
-    if (!mesesDelCicloActivo.some((m) => m.mes === mes)) {
-      throw new Error('El mes indicado no pertenece al ciclo escolar activo');
-    }
-    return await this.dashboardRepository.obtenerResumenDeMes(idCiclo, mes);
+    return await this.dashboardRepository.obtenerResumenDeMes(cicloActivo.id_ciclo as number, mes, anio);
   }
 
   private async construirDatos(): Promise<DatosDashboard> {
@@ -78,8 +80,11 @@ export class DashboardService implements DashboardServiceInterface {
         this.dashboardRepository.obtenerFechaActual(),
       ]);
 
-    // El ciclo cae completo dentro de un solo año, así que el mes alcanza para ubicarlo.
-    const mesEnCurso = ingresosEgresosPorMes.find((fila) => fila.mes === fechaActual.mes);
+    // La serie puede incluir meses de otro año (cobros de diciembre del año anterior), así
+    // que el mes en curso se ubica por mes y año.
+    const mesEnCurso = ingresosEgresosPorMes.find(
+      (fila) => fila.mes === fechaActual.mes && fila.anio === fechaActual.anio,
+    );
 
     const { mes: mesPrevio, anio: anioPrevio } = mesAnterior(fechaActual.mes, fechaActual.anio);
     const mesesDelCicloActivo = rangoCiclo ? mesesDelCiclo(rangoCiclo.fecha_inicio, rangoCiclo.fecha_fin) : [];
@@ -109,6 +114,7 @@ export class DashboardService implements DashboardServiceInterface {
       estudiantesActivos: alumnosPorNivel.reduce((total, fila) => total + fila.cantidad, 0),
       docentesActivos: catedraticos.filter((catedratico) => catedratico.estado === 'activo').length,
       mesActual: fechaActual.mes,
+      anioActual: fechaActual.anio,
       ingresosMes: mesEnCurso?.ingresos ?? 0,
       egresosMes: mesEnCurso?.egresos ?? 0,
       ingresosEgresosPorMes,

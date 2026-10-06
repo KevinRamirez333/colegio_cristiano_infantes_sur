@@ -3034,3 +3034,71 @@ ALTER TABLE pago_inscripciones MODIFY COLUMN numero_comprobante VARCHAR(10) NOT 
 ALTER TABLE pago_inscripciones
     ADD CONSTRAINT chk_pi_comprobante CHECK (numero_comprobante REGEXP '^[0-9]{1,10}$'),
     ADD CONSTRAINT uq_comprobante_inscripcion_por_ciclo UNIQUE (numero_comprobante, id_ciclo);
+
+-- ================================================
+-- Migración (2026-10-06): anulación de ciclos escolares + año inmutable
+-- ================================================
+-- Motivo: el año de un ciclo ya no se puede editar (el backend lo rechaza) para no
+-- alterar la trazabilidad de pagos/planillas/etc. que lo muestran vía JOIN. Si un
+-- ciclo se creó con datos equivocados se ANULA (acción irreversible, solo
+-- ADMINISTRADOR) y se crea otro. Un ciclo solo se puede anular si no tiene
+-- información vigente ligada (lo valida el backend, cicloEscolar.service).
+--
+-- 1) `estado` pasa de BOOLEAN a ENUM('activo','cerrado','anulado'): 'anulado' es un
+--    tercer estado terminal (mismo criterio que adelantos/recepcion_semanal). Se
+--    pasa primero por VARCHAR para convertir 1/0 sin perder el valor.
+ALTER TABLE ciclo_escolar MODIFY COLUMN estado VARCHAR(10) NOT NULL DEFAULT '1';
+UPDATE ciclo_escolar SET estado = CASE estado WHEN '1' THEN 'activo' ELSE 'cerrado' END;
+ALTER TABLE ciclo_escolar
+    MODIFY COLUMN estado ENUM('activo','cerrado','anulado') NOT NULL DEFAULT 'activo';
+
+-- 2) Si se anula un ciclo (ej. 2028 creado por error) debe poder crearse después el
+--    2028 real, así que el año ya no es UNIQUE en la tabla: la unicidad entre ciclos
+--    NO anulados la valida el backend. Queda un índice normal para buscar por año.
+ALTER TABLE ciclo_escolar
+    DROP INDEX uq_anio,
+    ADD INDEX idx_ciclo_anio (anio);
+
+-- 3) Bitácora de anulaciones, mismo patrón que historial_anulaciones_adelantos: un
+--    ciclo anulado no se reactiva, así que hay como máximo una fila por ciclo.
+CREATE TABLE historial_anulaciones_ciclos (
+    id_historial    INT AUTO_INCREMENT,
+    id_ciclo        INT           NOT NULL,
+    id_usuario      INT           NOT NULL,
+    motivo          VARCHAR(500)  NOT NULL,
+    fecha_anulacion DATETIME      NOT NULL,
+    CONSTRAINT pk_historial_anulacion_ciclo PRIMARY KEY (id_historial),
+    CONSTRAINT fk_hac_ciclo   FOREIGN KEY (id_ciclo)   REFERENCES ciclo_escolar(id_ciclo),
+    CONSTRAINT fk_hac_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
+);
+
+-- 3b) Bitácora de cambios de la fecha de fin del ciclo (único campo de fechas editable:
+--    la de inicio se mantiene para no distorsionar los meses que cubre el ciclo,
+--    mesesDelCiclo). Cada cambio exige motivo; el backend no deja mover la fecha de fin
+--    antes de movimientos ya capturados. A diferencia de historial_precio_*, la fecha y
+--    hora del cambio (y la de historial_anulaciones_ciclos) las sella el servidor con
+--    NOW() al insertar, no el cliente, para que la bitácora no se pueda alterar desde
+--    el navegador. Aplicado el 2026-10-06 por separado del resto de esta migración.
+CREATE TABLE historial_fecha_fin_ciclos (
+    id_historial       INT AUTO_INCREMENT,
+    id_ciclo           INT           NOT NULL,
+    id_usuario         INT           NOT NULL,
+    fecha_fin_anterior DATE          NOT NULL,
+    fecha_fin_nueva    DATE          NOT NULL,
+    motivo             VARCHAR(500)  NOT NULL,
+    fecha_modificacion DATETIME      NOT NULL,
+    CONSTRAINT pk_historial_fecha_fin_ciclo PRIMARY KEY (id_historial),
+    CONSTRAINT fk_hffc_ciclo   FOREIGN KEY (id_ciclo)   REFERENCES ciclo_escolar(id_ciclo),
+    CONSTRAINT fk_hffc_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
+);
+
+-- 4) Permiso nuevo, solo para el rol ADMINISTRADOR (igual que el resto de permisos).
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('CICLO_ESCOLAR.ANULAR', 'Ciclo-Escolar', 'Anular', 'Anular_CicloEscolar',
+ 'Permite anular un ciclo escolar creado por error (solo si no tiene información vigente).');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso
+FROM roles r
+JOIN permisos p ON p.codigo = 'CICLO_ESCOLAR.ANULAR'
+WHERE r.nombre = 'ADMINISTRADOR';

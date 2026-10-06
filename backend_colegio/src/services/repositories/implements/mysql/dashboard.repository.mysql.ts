@@ -80,7 +80,20 @@ export class DashboardRepositoryMySQL implements DashboardRepository {
       totalesEgresoPorMes.set(`${fila.anio}-${fila.mes}`, Number(fila.total));
     }
 
-    return meses.map((m) => ({
+    // Además de los meses del ciclo, se incluyen los meses reales con movimientos aunque
+    // caigan fuera de él: el colegio puede cobrar en diciembre del año anterior para el
+    // ciclo siguiente (la fecha del pago es la real; el mes pagado se guarda aparte en el
+    // detalle de la mensualidad). Sin esto esos ingresos no aparecerían en la serie.
+    const mesesPorClave = new Map(meses.map((m) => [`${m.anio}-${m.mes}`, m]));
+    for (const clave of [...totalesIngresoPorMes.keys(), ...totalesEgresoPorMes.keys()]) {
+      if (!mesesPorClave.has(clave)) {
+        const [anioTexto, mesTexto] = clave.split('-');
+        mesesPorClave.set(clave, { mes: Number(mesTexto), anio: Number(anioTexto) });
+      }
+    }
+    const mesesConMovimientos = [...mesesPorClave.values()].sort((a, b) => a.anio - b.anio || a.mes - b.mes);
+
+    return mesesConMovimientos.map((m) => ({
       mes: m.mes,
       anio: m.anio,
       ingresos: totalesIngresoPorMes.get(`${m.anio}-${m.mes}`) ?? 0,
@@ -89,9 +102,9 @@ export class DashboardRepositoryMySQL implements DashboardRepository {
   }
 
   // Mismas tablas y filtros que obtenerIngresosEgresosPorMes, pero para un solo mes. Se
-  // filtra por id_ciclo + MONTH(fecha): el ciclo cae dentro de un solo año, así que el
-  // año no hace falta.
-  async obtenerResumenDeMes(idCiclo: number, mes: number): Promise<ResumenMes> {
+  // filtra por id_ciclo + año + mes: un ciclo puede tener movimientos de dos años (cobros
+  // de diciembre del año anterior), así que MONTH(fecha) solo mezclaría ambos diciembres.
+  async obtenerResumenDeMes(idCiclo: number, mes: number, anio: number): Promise<ResumenMes> {
     const [filasIngreso]: any = await connector.query(
       `SELECT COALESCE(SUM(total), 0) AS total FROM (
          SELECT fecha, total FROM pagos_mensualidades WHERE estado = 1 AND id_ciclo = ?
@@ -103,8 +116,8 @@ export class DashboardRepositoryMySQL implements DashboardRepository {
          SELECT fecha, total FROM pagos_libros WHERE estado = 1 AND id_ciclo = ?
          UNION ALL
          SELECT fecha, total FROM pagos_actividades WHERE estado = 1 AND id_ciclo = ?
-       ) t WHERE MONTH(fecha) = ?`,
-      [idCiclo, idCiclo, idCiclo, idCiclo, idCiclo, mes],
+       ) t WHERE YEAR(fecha) = ? AND MONTH(fecha) = ?`,
+      [idCiclo, idCiclo, idCiclo, idCiclo, idCiclo, anio, mes],
     );
 
     const [filasEgreso]: any = await connector.query(
@@ -115,11 +128,11 @@ export class DashboardRepositoryMySQL implements DashboardRepository {
          WHERE p.estado = 1 AND p.id_ciclo = ?
          UNION ALL
          SELECT fecha, monto FROM egresos WHERE estado = 1 AND id_ciclo = ?
-       ) t WHERE MONTH(fecha) = ?`,
-      [idCiclo, idCiclo, mes],
+       ) t WHERE YEAR(fecha) = ? AND MONTH(fecha) = ?`,
+      [idCiclo, idCiclo, anio, mes],
     );
 
-    return { mes, ingresos: Number(filasIngreso[0].total), egresos: Number(filasEgreso[0].total) };
+    return { mes, anio, ingresos: Number(filasIngreso[0].total), egresos: Number(filasEgreso[0].total) };
   }
 
   async obtenerAlumnosPorNivel(idCiclo: number): Promise<AlumnosPorNivel[]> {

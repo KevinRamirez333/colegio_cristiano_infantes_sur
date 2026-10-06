@@ -40,8 +40,15 @@ function colorInstitucional(variable: string, respaldo: string): string {
   return valor || respaldo;
 }
 
+// Si la serie abarca más de un año (cobros de diciembre del año anterior para este ciclo),
+// cada mes lleva su año abreviado ("Dic 26") para no confundir los dos diciembres.
+const abarcaVariosAnios = computed(() => new Set(props.serie.map((fila) => fila.anio)).size > 1);
+
 const datosGrafica = computed(() => ({
-  labels: props.serie.map((fila) => NOMBRES_MESES[fila.mes - 1]?.slice(0, 3) ?? ''),
+  labels: props.serie.map((fila) => {
+    const nombre = NOMBRES_MESES[fila.mes - 1]?.slice(0, 3) ?? '';
+    return abarcaVariosAnios.value ? `${nombre} ${String(fila.anio).slice(2)}` : nombre;
+  }),
   datasets: [
     {
       label: 'Ingresos',

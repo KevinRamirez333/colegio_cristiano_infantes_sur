@@ -10,7 +10,17 @@ import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearCicloEscolar from './CrearCicloEscolar.vue';
 import EditarCicloEscolar from './EditarCicloEscolar.vue';
-import type { CicloEscolar, DatosEdicionCicloEscolar, DatosNuevoCicloEscolar } from './tipos';
+import AnularCicloEscolar from './AnularCicloEscolar.vue';
+import HistorialAnulacionCicloEscolar from './HistorialAnulacionCicloEscolar.vue';
+import HistorialFechaFinCicloEscolar from './HistorialFechaFinCicloEscolar.vue';
+import type {
+  CicloEscolar,
+  DatosAnulacionCicloEscolar,
+  DatosEdicionCicloEscolar,
+  DatosNuevoCicloEscolar,
+  HistorialAnulacionCiclo,
+  HistorialFechaFinCiclo,
+} from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { notificarCambioCicloActivo } from '@/utils/cicloActivoActualizado';
 
@@ -23,7 +33,8 @@ async function cargarCiclos() {
   error.value = '';
 
   try {
-    const response = await api.get('/ciclo-escolar');
+    // /historico (no /ciclo-escolar): aquí sí se muestran los ciclos anulados.
+    const response = await api.get('/ciclo-escolar/historico');
     ciclos.value = response.data;
   } catch (err) {
     error.value = 'No se pudieron cargar los ciclos escolares';
@@ -52,6 +63,21 @@ const cicloParaCerrar = ref<CicloEscolar | null>(null);
 const refConfirmarCierre = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
 const confirmandoCierre = ref(false);
 
+const cicloAAnular = ref<CicloEscolar | null>(null);
+const refAnularCicloEscolar = ref<InstanceType<typeof AnularCicloEscolar> | null>(null);
+const anulando = ref(false);
+const errorAnular = ref<string | null>(null);
+
+const cicloHistorialAnulacion = ref<CicloEscolar | null>(null);
+const historialAnulacion = ref<HistorialAnulacionCiclo[]>([]);
+const cargandoHistorialAnulacion = ref(false);
+const errorHistorialAnulacion = ref<string | null>(null);
+
+const cicloHistorialFechaFin = ref<CicloEscolar | null>(null);
+const historialFechaFin = ref<HistorialFechaFinCiclo[]>([]);
+const cargandoHistorialFechaFin = ref(false);
+const errorHistorialFechaFin = ref<string | null>(null);
+
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
 const ciclosFiltrados = computed(() =>
@@ -65,10 +91,12 @@ const ciclosFiltrados = computed(() =>
 
 const totalActivos = computed(() => ciclos.value.filter((c) => c.estado === 'activo').length);
 const totalCerrados = computed(() => ciclos.value.filter((c) => c.estado === 'cerrado').length);
+const totalAnulados = computed(() => ciclos.value.filter((c) => c.estado === 'anulado').length);
 
 const tarjetasEstadisticas = computed(() => [
   { etiqueta: 'Ciclos Activos', valor: totalActivos.value, icono: 'bi-check-circle', clase: 'bg-success-subtle text-success' },
   { etiqueta: 'Ciclos Cerrados', valor: totalCerrados.value, icono: 'bi-slash-circle', clase: 'bg-danger-subtle text-danger' },
+  { etiqueta: 'Ciclos Anulados', valor: totalAnulados.value, icono: 'bi-x-octagon', clase: 'bg-secondary-subtle text-secondary' },
   { etiqueta: 'Total de Ciclos', valor: ciclos.value.length, icono: 'bi-calendar-range', clase: 'bg-warning-subtle text-warning-emphasis' },
 ]);
 
@@ -104,22 +132,18 @@ async function onGuardarCicloEscolar(datos: DatosNuevoCicloEscolar) {
   }
 }
 
+// El año y la fecha de inicio no se editan (ver EditarCicloEscolar.vue), así que no se
+// envían; el backend valida que la fecha de fin sea posterior a la de inicio. El motivo
+// solo va si cambió la fecha de fin: el backend lo exige y deja bitácora.
 async function onEditarCicloEscolar(datos: DatosEdicionCicloEscolar) {
   errorEdicion.value = null;
-
-  if (datos.fecha_inicio && datos.fecha_fin && datos.fecha_fin <= datos.fecha_inicio) {
-    errorEdicion.value = 'La fecha de fin debe ser posterior a la fecha de inicio';
-    return;
-  }
-
   guardandoEdicion.value = true;
 
   try {
     await api.patch(`/ciclo-escolar/${datos.id_ciclo}`, {
-      anio: datos.anio,
       descripcion: datos.descripcion || null,
-      fecha_inicio: datos.fecha_inicio,
       fecha_fin: datos.fecha_fin,
+      motivo: datos.motivo,
     });
     refEditarCicloEscolar.value?.cerrar();
     await cargarCiclos();
@@ -144,8 +168,8 @@ async function alternarEstadoCiclo(ciclo: CicloEscolar) {
     // Avisa a menu.vue para que refresque el año que muestra en la barra superior
     // (ver utils/cicloActivoActualizado.ts): reabrir este cierra el otro automático.
     notificarCambioCicloActivo();
-  } catch (err) {
-    error.value = 'No se pudo cambiar el estado del ciclo escolar';
+  } catch (err: any) {
+    error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado del ciclo escolar';
   } finally {
     idCambiandoEstado.value = null;
   }
@@ -171,6 +195,73 @@ async function confirmarCierreCiclo() {
   confirmandoCierre.value = false;
   refConfirmarCierre.value?.cerrar();
 }
+
+function abrirAnular(ciclo: CicloEscolar) {
+  errorAnular.value = null;
+  cicloAAnular.value = ciclo;
+  abrirModal('modalAnularCicloEscolar');
+}
+
+// Solo se envía el motivo: la fecha y hora de la anulación las sella el servidor. Si el
+// ciclo aún tiene información vigente, el backend responde con el detalle y se muestra
+// dentro del modal.
+async function onConfirmarAnular(datos: DatosAnulacionCicloEscolar) {
+  if (!cicloAAnular.value) {
+    return;
+  }
+  errorAnular.value = null;
+  anulando.value = true;
+
+  try {
+    await api.patch(`/ciclo-escolar/${cicloAAnular.value.id_ciclo}/anular`, { motivo: datos.motivo });
+    refAnularCicloEscolar.value?.cerrar();
+    await cargarCiclos();
+    // Si se anuló el ciclo activo, el menú debe dejar de mostrar su año (ver
+    // utils/cicloActivoActualizado.ts).
+    notificarCambioCicloActivo();
+    refAvisoExito.value?.mostrar('Ciclo escolar anulado correctamente');
+  } catch (err: any) {
+    errorAnular.value = err.response?.data?.message ?? 'No se pudo anular el ciclo escolar';
+  } finally {
+    anulando.value = false;
+  }
+}
+
+async function abrirHistorialAnulacion(ciclo: CicloEscolar) {
+  cicloHistorialAnulacion.value = ciclo;
+  historialAnulacion.value = [];
+  errorHistorialAnulacion.value = null;
+  cargandoHistorialAnulacion.value = true;
+  abrirModal('modalHistorialAnulacionCicloEscolar');
+
+  try {
+    const response = await api.get(`/ciclo-escolar/${ciclo.id_ciclo}/historial-anulacion`);
+    historialAnulacion.value = response.data;
+  } catch (err: any) {
+    errorHistorialAnulacion.value =
+      err.response?.data?.message ?? 'No se pudo cargar el motivo de anulación de este ciclo escolar';
+  } finally {
+    cargandoHistorialAnulacion.value = false;
+  }
+}
+
+async function abrirHistorialFechaFin(ciclo: CicloEscolar) {
+  cicloHistorialFechaFin.value = ciclo;
+  historialFechaFin.value = [];
+  errorHistorialFechaFin.value = null;
+  cargandoHistorialFechaFin.value = true;
+  abrirModal('modalHistorialFechaFinCicloEscolar');
+
+  try {
+    const response = await api.get(`/ciclo-escolar/${ciclo.id_ciclo}/historial-fecha-fin`);
+    historialFechaFin.value = response.data;
+  } catch (err: any) {
+    errorHistorialFechaFin.value =
+      err.response?.data?.message ?? 'No se pudo cargar el historial de la fecha de fin de este ciclo escolar';
+  } finally {
+    cargandoHistorialFechaFin.value = false;
+  }
+}
 </script>
 
 <template>
@@ -180,7 +271,7 @@ async function confirmarCierreCiclo() {
     <div class="container-fluid p-4">
       <div class="mb-4">
         <h1 class="fuente-marca fs-4 text-dark mb-1">Gestión de Ciclo Escolar</h1>
-        <p class="text-secondary mb-0">Crear, modificar, cerrar y reabrir los ciclos escolares del colegio.</p>
+        <p class="text-secondary mb-0">Crear, modificar, cerrar, reabrir y anular los ciclos escolares del colegio.</p>
       </div>
 
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -190,6 +281,7 @@ async function confirmarCierreCiclo() {
             <option value="">Todos los estados</option>
             <option value="activo">Activos</option>
             <option value="cerrado">Cerrados</option>
+            <option value="anulado">Anulados</option>
           </select>
         </div>
         <button
@@ -209,7 +301,7 @@ async function confirmarCierreCiclo() {
       </div>
 
       <template v-else>
-      <TarjetasEstadisticas :tarjetas="tarjetasEstadisticas" />
+      <TarjetasEstadisticas :tarjetas="tarjetasEstadisticas" :columnas-md="4" />
 
       <TablaListado
         :items="ciclosFiltrados"
@@ -239,13 +331,18 @@ async function confirmarCierreCiclo() {
             <td>
               <span
                 class="badge rounded-pill"
-                :class="ciclo.estado === 'activo' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
+                :class="{
+                  'bg-success-subtle text-success': ciclo.estado === 'activo',
+                  'bg-danger-subtle text-danger': ciclo.estado === 'cerrado',
+                  'bg-secondary-subtle text-secondary': ciclo.estado === 'anulado',
+                }"
               >
-                {{ ciclo.estado === 'activo' ? 'ACTIVO' : 'CERRADO' }}
+                {{ ciclo.estado.toUpperCase() }}
               </span>
             </td>
             <td class="text-center">
-              <div class="btn-group" role="group">
+              <!-- Un ciclo anulado es terminal: solo se puede consultar el motivo. -->
+              <div v-if="ciclo.estado !== 'anulado'" class="btn-group" role="group">
                 <button
                   v-if="permisosService.puede('Ciclo-Escolar', 'editar')"
                   type="button"
@@ -254,6 +351,15 @@ async function confirmarCierreCiclo() {
                   @click="abrirEdicion(ciclo)"
                 >
                   <i class="bi bi-pencil"></i>
+                </button>
+                <button
+                  v-if="permisosService.puede('Ciclo-Escolar', 'ver')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Historial de la fecha de fin"
+                  @click="abrirHistorialFechaFin(ciclo)"
+                >
+                  <i class="bi bi-clock-history"></i>
                 </button>
                 <button
                   v-if="permisosService.puede('Ciclo-Escolar', ciclo.estado === 'activo' ? 'cerrar' : 'reabrir')"
@@ -265,7 +371,25 @@ async function confirmarCierreCiclo() {
                   <i class="bi" :class="ciclo.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
                   {{ ciclo.estado === 'activo' ? 'Cerrar ciclo' : 'Reabrir ciclo' }}
                 </button>
+                <button
+                  v-if="permisosService.puede('Ciclo-Escolar', 'anular')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Anular"
+                  @click="abrirAnular(ciclo)"
+                >
+                  <i class="bi bi-x-octagon"></i>
+                </button>
               </div>
+              <button
+                v-else-if="permisosService.puede('Ciclo-Escolar', 'ver')"
+                type="button"
+                class="btn btn-sm btn-outline-secondary"
+                title="Ver motivo de anulación"
+                @click="abrirHistorialAnulacion(ciclo)"
+              >
+                <i class="bi bi-info-circle"></i> Ver motivo
+              </button>
             </td>
           </tr>
         </template>
@@ -286,6 +410,28 @@ async function confirmarCierreCiclo() {
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarCicloEscolar"
+    />
+
+    <AnularCicloEscolar
+      ref="refAnularCicloEscolar"
+      :ciclo="cicloAAnular"
+      :guardando="anulando"
+      :error="errorAnular"
+      @confirmar="onConfirmarAnular"
+    />
+
+    <HistorialAnulacionCicloEscolar
+      :ciclo="cicloHistorialAnulacion ? `Ciclo escolar ${cicloHistorialAnulacion.anio}` : null"
+      :historial="historialAnulacion"
+      :cargando="cargandoHistorialAnulacion"
+      :error="errorHistorialAnulacion"
+    />
+
+    <HistorialFechaFinCicloEscolar
+      :ciclo="cicloHistorialFechaFin ? `Ciclo escolar ${cicloHistorialFechaFin.anio}` : null"
+      :historial="historialFechaFin"
+      :cargando="cargandoHistorialFechaFin"
+      :error="errorHistorialFechaFin"
     />
 
     <ModalConfirmacion

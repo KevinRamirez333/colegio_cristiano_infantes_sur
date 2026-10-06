@@ -19,42 +19,63 @@ const cargando = ref(false);
 const error = ref('');
 
 // Selector de mes de las tarjetas financieras. Por defecto es el mes actual, cuyos
-// totales ya vienen en GET /dashboard; solo al elegir otro mes se piden aparte.
-const mesElegido = ref<number | null>(null);
+// totales ya vienen en GET /dashboard; solo al elegir otro mes se piden aparte. Cada
+// opción se identifica por año y mes ("2026-12"): la serie incluye los meses reales con
+// movimientos del ciclo, que pueden caer en el año anterior (cobros de diciembre).
+const mesElegido = ref<string | null>(null);
 const resumenOtroMes = ref<ResumenMensual | null>(null);
 const cargandoResumen = ref(false);
 
-// Meses que cubre el ciclo activo (los mismos de la gráfica), en orden.
+function claveMes(anio: number, mes: number): string {
+  return `${anio}-${mes}`;
+}
+
+// Meses del ciclo activo y meses con movimientos (los mismos de la gráfica), en orden. Si
+// el mes es de un año distinto al del ciclo se muestra con su año (ej. "Diciembre 2026").
 const opcionesMes = computed(() =>
   (datos.value?.ingresosEgresosPorMes ?? []).map((fila) => ({
+    clave: claveMes(fila.anio, fila.mes),
     mes: fila.mes,
-    nombre: NOMBRES_MESES[fila.mes - 1],
+    anio: fila.anio,
+    nombre:
+      fila.anio === datos.value?.ciclo.anio
+        ? NOMBRES_MESES[fila.mes - 1]
+        : `${NOMBRES_MESES[fila.mes - 1]} ${fila.anio}`,
   })),
+);
+
+const claveMesActual = computed(() =>
+  datos.value ? claveMes(datos.value.anioActual, datos.value.mesActual) : null,
 );
 
 const ingresosElegido = computed(() => {
   if (!datos.value) return 0;
-  if (mesElegido.value === datos.value.mesActual) return datos.value.ingresosMes;
+  if (mesElegido.value === claveMesActual.value) return datos.value.ingresosMes;
   return resumenOtroMes.value?.ingresos ?? 0;
 });
 
 const egresosElegido = computed(() => {
   if (!datos.value) return 0;
-  if (mesElegido.value === datos.value.mesActual) return datos.value.egresosMes;
+  if (mesElegido.value === claveMesActual.value) return datos.value.egresosMes;
   return resumenOtroMes.value?.egresos ?? 0;
 });
 
 async function cambiarMes() {
-  const mes = mesElegido.value;
+  const clave = mesElegido.value;
   resumenOtroMes.value = null;
-  if (!mes || !datos.value || mes === datos.value.mesActual) return;
+  if (!clave || !datos.value || clave === claveMesActual.value) return;
+
+  const opcion = opcionesMes.value.find((o) => o.clave === clave);
+  if (!opcion) return;
 
   cargandoResumen.value = true;
   error.value = '';
   try {
-    const response = await api.get('/dashboard/resumen-mensual', { params: { mes } });
+    const response = await api.get('/dashboard/resumen-mensual', {
+      params: { mes: opcion.mes, anio: opcion.anio },
+    });
     // Si mientras tanto se eligió otro mes, esta respuesta ya no corresponde.
-    if (mesElegido.value === mes) {
+    if (mesElegido.value === clave) {
       resumenOtroMes.value = response.data;
     }
   } catch (err: any) {
@@ -70,9 +91,9 @@ async function cargarDatos() {
   try {
     const response = await api.get('/dashboard');
     datos.value = response.data;
-    // Mes de hoy si el ciclo lo cubre; si no (ciclo terminado o por empezar), el último del ciclo.
-    const meses = (datos.value?.ingresosEgresosPorMes ?? []).map((fila) => fila.mes);
-    mesElegido.value = meses.includes(datos.value!.mesActual) ? datos.value!.mesActual : (meses.at(-1) ?? null);
+    // Mes de hoy si está entre las opciones; si no (ciclo terminado o por empezar), el último.
+    const claves = (datos.value?.ingresosEgresosPorMes ?? []).map((fila) => claveMes(fila.anio, fila.mes));
+    mesElegido.value = claves.includes(claveMesActual.value ?? '') ? claveMesActual.value : (claves.at(-1) ?? null);
     await cambiarMes();
   } catch (err: any) {
     error.value = err.response?.data?.message ?? 'No se pudo cargar la información del dashboard';
@@ -149,12 +170,12 @@ const tarjetas = computed<TarjetaEstadistica[]>(() => {
             <label for="selectorMesDashboard" class="etiqueta-campo form-label mb-0">Mes</label>
             <select
               id="selectorMesDashboard"
-              v-model.number="mesElegido"
+              v-model="mesElegido"
               class="form-select form-select-sm w-auto"
               :disabled="cargandoResumen"
               @change="cambiarMes"
             >
-              <option v-for="opcion in opcionesMes" :key="opcion.mes" :value="opcion.mes">
+              <option v-for="opcion in opcionesMes" :key="opcion.clave" :value="opcion.clave">
                 {{ opcion.nombre }}
               </option>
             </select>

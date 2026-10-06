@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, reactive, watch } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { CicloEscolar, DatosEdicionCicloEscolar } from './tipos';
 import { cerrarModal } from '@/utils/modal';
@@ -20,11 +20,15 @@ const emit = defineEmits<{
   guardar: [datos: DatosEdicionCicloEscolar];
 }>();
 
+// El año y la fecha de inicio se muestran pero no se editan: el año lo usan pagos,
+// planillas y reportes (cambiarlo alteraría la trazabilidad) y la fecha de inicio define
+// los meses que cubre el ciclo. Si se equivocaron al crearlo, se anula y se crea otro.
 const form = reactive({
   anio: null as number | null,
   descripcion: '',
   fechaInicio: '',
   fechaFin: '',
+  motivo: '',
 });
 
 // fecha_inicio/fecha_fin llegan como fecha/hora completa (el driver de MySQL serializa
@@ -35,6 +39,7 @@ function cargarFormulario(ciclo: CicloEscolar | null) {
   form.descripcion = ciclo?.descripcion ?? '';
   form.fechaInicio = ciclo?.fecha_inicio ? String(ciclo.fecha_inicio).slice(0, 10) : '';
   form.fechaFin = ciclo?.fecha_fin ? String(ciclo.fecha_fin).slice(0, 10) : '';
+  form.motivo = '';
 }
 
 // Precarga el formulario cada vez que se selecciona un ciclo distinto para editar.
@@ -55,16 +60,20 @@ onUnmounted(() => {
   elementoModal?.removeEventListener('show.bs.modal', recargarAlAbrir);
 });
 
+// Cambiar la fecha de fin exige un motivo (queda en la bitácora del ciclo).
+const fechaFinCambio = computed(
+  () => !!props.ciclo && form.fechaFin !== String(props.ciclo.fecha_fin).slice(0, 10),
+);
+
 function guardar() {
   if (!props.ciclo) {
     return;
   }
   emit('guardar', {
     id_ciclo: props.ciclo.id_ciclo,
-    anio: form.anio,
     descripcion: form.descripcion,
-    fecha_inicio: form.fechaInicio,
     fecha_fin: form.fechaFin,
+    motivo: fechaFinCambio.value ? form.motivo.trim() : null,
   });
 }
 
@@ -83,25 +92,46 @@ defineExpose({ cerrar });
     texto-guardar="Guardar Cambios"
     :error="error"
     :guardando="guardando"
+    :deshabilitar-guardar="fechaFinCambio && !form.motivo.trim()"
     @guardar="guardar"
   >
     <div class="row g-3">
       <div class="col-md-4">
-        <label class="etiqueta-campo form-label">Año <span class="text-danger">*</span></label>
-        <input v-model.number="form.anio" type="number" class="form-control" placeholder="ej: 2026" />
+        <label class="etiqueta-campo form-label">Año</label>
+        <input v-model.number="form.anio" type="number" class="form-control" disabled />
       </div>
       <div class="col-md-8">
         <label class="etiqueta-campo form-label">Descripción</label>
         <input v-model="form.descripcion" type="text" class="form-control" placeholder="ej: Ciclo lectivo 2026" />
       </div>
+      <div class="col-12">
+        <div class="form-text mt-0">
+          El año y la fecha de inicio no se pueden modificar. Si se registraron por error, anula el ciclo y crea uno nuevo.
+        </div>
+      </div>
 
       <div class="col-md-6">
-        <label class="etiqueta-campo form-label">Fecha de Inicio <span class="text-danger">*</span></label>
-        <input v-model="form.fechaInicio" type="date" class="form-control" />
+        <label class="etiqueta-campo form-label">Fecha de Inicio</label>
+        <input v-model="form.fechaInicio" type="date" class="form-control" disabled />
       </div>
       <div class="col-md-6">
         <label class="etiqueta-campo form-label">Fecha de Fin <span class="text-danger">*</span></label>
         <input v-model="form.fechaFin" type="date" class="form-control" />
+      </div>
+
+      <div v-if="fechaFinCambio" class="col-12">
+        <label class="etiqueta-campo form-label">Motivo del cambio de la fecha de fin <span class="text-danger">*</span></label>
+        <textarea
+          v-model="form.motivo"
+          class="form-control"
+          rows="2"
+          maxlength="500"
+          placeholder="Ej. se extiende el ciclo por reposición de clases"
+          autocomplete="off"
+        ></textarea>
+        <div class="form-text">
+          Queda registro de la fecha anterior, el motivo y quién hizo el cambio. No puede dejar fuera del ciclo pagos o meses ya registrados.
+        </div>
       </div>
     </div>
   </ModalBase>
