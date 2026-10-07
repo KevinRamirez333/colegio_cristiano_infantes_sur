@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { PagoLibroServiceInterface } from '../services/interfaces/pagoLibro.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
@@ -11,7 +12,7 @@ export class PagoLibroController {
   ) {}
   @GET()
   @before(requierePermiso('Pago-Libros', 'ver'))
-  public async obtenerPagos(req: any, res: any) {
+  public async obtenerPagos(req: Request, res: Response) {
     try {
       const pagos = await this.pagoLibroService.obtenerPagos();
       res.status(200).send(pagos);
@@ -22,7 +23,7 @@ export class PagoLibroController {
   @route('/reportes/ingresos')
   @GET()
   @before(requierePermiso('Pago-Libros', 'Reporte-Ingresos'))
-  public async generarReporte(req: any, res: any) {
+  public async generarReporte(req: Request, res: Response) {
     try {
       const { fechaInicio, fechaFin, idCiclo, fechaGeneracion } = req.query;
       const { doc, nombreArchivo } = await this.ingresoVentaLibroReporte.generarReporte(
@@ -45,9 +46,9 @@ export class PagoLibroController {
   @route('/:id')
   @GET()
   @before(requierePermiso('Pago-Libros', 'ver'))
-  public async obtenerPagoPorId(req: any, res: any) {
+  public async obtenerPagoPorId(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const pago = await this.pagoLibroService.obtenerPagoConDetalle(id);
       if (pago) {
         res.status(200).send(pago);
@@ -61,7 +62,7 @@ export class PagoLibroController {
   }
   @POST()
   @before(requierePermiso('Pago-Libros', 'crear'))
-  public async crearPago(req: any, res: any) {
+  public async crearPago(req: Request, res: Response) {
     try {
       const { id_encargado, id_ciclo, fecha, detalle } = req.body;
       const id = await this.pagoLibroService.crearPago(id_encargado, id_ciclo, fecha, detalle);
@@ -74,9 +75,9 @@ export class PagoLibroController {
   @route('/:id/anular')
   @PATCH()
   @before(requierePermiso('Pago-Libros', 'anular'))
-  public async anularPago(req: any, res: any) {
+  public async anularPago(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       await this.pagoLibroService.anularPago(id);
       res.status(200).send({ message: 'Pago anulado exitosamente' });
     } catch (error) {

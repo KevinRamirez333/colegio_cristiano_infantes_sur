@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PUT, before, route } from 'awilix-express';
 import { DescuentoInscripcionServiceInterface } from '../services/interfaces/descuentoInscripcion.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
@@ -8,9 +9,9 @@ export class DescuentoInscripcionController {
 
   @GET()
   @before(requierePermiso('Precios-Inscripcion', 'ver'))
-  public async obtenerDescuento(req: any, res: any) {
+  public async obtenerDescuento(req: Request, res: Response) {
     try {
-      const idCiclo = parseInt(req.query.id_ciclo);
+      const idCiclo = parseInt(String(req.query.id_ciclo));
       const descuento = await this.descuentoInscripcionService.obtenerDescuento(idCiclo);
       res.status(200).send(descuento);
     } catch (error) {
@@ -21,14 +22,14 @@ export class DescuentoInscripcionController {
 
   @PUT()
   @before(requierePermiso('Precios-Inscripcion', 'editar'))
-  public async guardarDescuento(req: any, res: any) {
+  public async guardarDescuento(req: Request, res: Response) {
     try {
       const { id_ciclo, fecha_limite, monto_descuento, motivo, fecha_modificacion } = req.body;
       await this.descuentoInscripcionService.guardarDescuento(
         id_ciclo,
         fecha_limite ?? null,
         monto_descuento,
-        req.usuario.id_usuario,
+        req.usuario!.id_usuario,
         motivo ?? null,
         fecha_modificacion,
       );
@@ -42,9 +43,9 @@ export class DescuentoInscripcionController {
   @route('/historial')
   @GET()
   @before(requierePermiso('Precios-Inscripcion', 'ver'))
-  public async obtenerHistorial(req: any, res: any) {
+  public async obtenerHistorial(req: Request, res: Response) {
     try {
-      const idCiclo = parseInt(req.query.id_ciclo);
+      const idCiclo = parseInt(String(req.query.id_ciclo));
       const historial = await this.descuentoInscripcionService.obtenerHistorial(idCiclo);
       res.status(200).send(historial);
     } catch (error) {

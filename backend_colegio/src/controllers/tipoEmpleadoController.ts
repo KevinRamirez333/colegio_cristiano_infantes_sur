@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, PUT, before, route } from 'awilix-express';
 import { TipoEmpleadoServiceInterface } from '../services/interfaces/tipoEmpleado.service.interface';
 import { TipoEmpleado } from '../services/repositories/domain/tipoEmpleado';
@@ -18,7 +19,7 @@ export class TipoEmpleadoController {
       ['empleados', 'reporte-colaboradores'],
     ),
   )
-  public async obtenerTiposEmpleado(req: any, res: any) {
+  public async obtenerTiposEmpleado(req: Request, res: Response) {
     try {
       const tipos = await this.tipoEmpleadoService.obtenerTiposEmpleado();
       res.status(200).send(tipos);
@@ -29,9 +30,9 @@ export class TipoEmpleadoController {
   @route('/:id')
   @GET()
   @before(requierePermiso('tipos-de-empleado', 'ver'))
-  public async obtenerTipoEmpleadoPorId(req: any, res: any) {
+  public async obtenerTipoEmpleadoPorId(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const tipo = await this.tipoEmpleadoService.obtenerTipoEmpleadoPorId(id);
       if (tipo) {
         res.status(200).send(tipo);
@@ -44,7 +45,7 @@ export class TipoEmpleadoController {
   }
   @POST()
   @before(requierePermiso('tipos-de-empleado', 'crear'))
-  public async crearTipoEmpleado(req: any, res: any) {
+  public async crearTipoEmpleado(req: Request, res: Response) {
     try {
       const { nombre } = req.body;
       const id = await this.tipoEmpleadoService.crearTipoEmpleado({ nombre } as TipoEmpleado);
@@ -56,9 +57,9 @@ export class TipoEmpleadoController {
   @route('/:id')
   @PATCH()
   @before(requierePermiso('tipos-de-empleado', 'editar'))
-  public async actualizarTipoEmpleado(req: any, res: any) {
+  public async actualizarTipoEmpleado(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { nombre } = req.body;
       await this.tipoEmpleadoService.actualizarTipoEmpleado(id, { nombre } as TipoEmpleado);
       res.status(200).send({ message: 'Tipo de empleado actualizado exitosamente' });
@@ -68,10 +69,10 @@ export class TipoEmpleadoController {
   }
   @route('/:id/estado')
   @PATCH()
-  @before(requierePermiso('tipos-de-empleado', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
-  public async actualizarEstadoTipoEmpleado(req: any, res: any) {
+  @before(requierePermiso('tipos-de-empleado', (req: Request) => (req.body.activo ? 'activar' : 'desactivar')))
+  public async actualizarEstadoTipoEmpleado(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       if (activo) {
         await this.tipoEmpleadoService.activarTipoEmpleado(id);
@@ -87,9 +88,9 @@ export class TipoEmpleadoController {
   @route('/:id/cargos')
   @GET()
   @before(requierePermiso('tipos-de-empleado', 'gestionar-cargos'))
-  public async obtenerCargosDeTipo(req: any, res: any) {
+  public async obtenerCargosDeTipo(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const cargos = await this.tipoEmpleadoService.obtenerCargosDeTipo(id);
       res.status(200).send(cargos);
     } catch (error) {
@@ -99,10 +100,10 @@ export class TipoEmpleadoController {
   @route('/:id/cargos/:idCargo')
   @PUT()
   @before(requierePermiso('tipos-de-empleado', 'gestionar-cargos'))
-  public async asignarCargoATipo(req: any, res: any) {
+  public async asignarCargoATipo(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
-      const idCargo = parseInt(req.params.idCargo);
+      const id = parseInt(String(req.params.id));
+      const idCargo = parseInt(String(req.params.idCargo));
       await this.tipoEmpleadoService.asignarCargoATipo(id, idCargo);
       res.status(200).send({ message: 'Cargo asignado correctamente al tipo de empleado' });
     } catch (error) {
@@ -117,10 +118,10 @@ export class TipoEmpleadoController {
   @route('/:id/cargos/:idCargo/estado')
   @PATCH()
   @before(requierePermiso('tipos-de-empleado', 'gestionar-cargos'))
-  public async desactivarCargoDeTipo(req: any, res: any) {
+  public async desactivarCargoDeTipo(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
-      const idCargo = parseInt(req.params.idCargo);
+      const id = parseInt(String(req.params.id));
+      const idCargo = parseInt(String(req.params.idCargo));
       await this.tipoEmpleadoService.desactivarCargoDeTipo(id, idCargo);
       res.status(200).send({ message: 'Cargo desactivado correctamente del tipo de empleado' });
     } catch (error) {

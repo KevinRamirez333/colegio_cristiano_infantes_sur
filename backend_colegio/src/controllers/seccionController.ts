@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { SeccionServiceInterface } from '../services/interfaces/seccion.service.interface';
 import { Seccion } from '../services/repositories/domain/seccion';
@@ -8,7 +9,7 @@ export class SeccionController {
   constructor(private seccionService: SeccionServiceInterface) {}
   @GET()
   @before(requierePermiso('secciones', 'ver'))
-  public async obtenerSecciones(req: any, res: any) {
+  public async obtenerSecciones(req: Request, res: Response) {
     try {
       const secciones = await this.seccionService.obtenerSecciones();
       res.status(200).send(secciones);
@@ -22,7 +23,7 @@ export class SeccionController {
   @route('/selector')
   @GET()
   @before(requierePermiso(['secciones', 'ver'], ['Asignacion-Secciones', 'ver']))
-  public async obtenerSeccionesSelector(req: any, res: any) {
+  public async obtenerSeccionesSelector(req: Request, res: Response) {
     try {
       const secciones = await this.seccionService.obtenerSeccionesSelector();
       res.status(200).send(secciones);
@@ -33,9 +34,9 @@ export class SeccionController {
   @route('/:id')
   @GET()
   @before(requierePermiso('secciones', 'ver'))
-  public async obtenerSeccionPorId(req: any, res: any) {
+  public async obtenerSeccionPorId(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const seccion = await this.seccionService.obtenerSeccionPorId(id);
       if (seccion) {
         res.status(200).send(seccion);
@@ -48,7 +49,7 @@ export class SeccionController {
   }
   @POST()
   @before(requierePermiso('secciones', 'crear'))
-  public async crearSeccion(req: any, res: any) {
+  public async crearSeccion(req: Request, res: Response) {
     try {
       const { nombre } = req.body;
       const id = await this.seccionService.crearSeccion({ nombre } as Seccion);
@@ -61,9 +62,9 @@ export class SeccionController {
   @route('/:id')
   @PATCH()
   @before(requierePermiso('secciones', 'editar'))
-  public async actualizarSeccion(req: any, res: any) {
+  public async actualizarSeccion(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { nombre } = req.body;
       await this.seccionService.actualizarSeccion(id, { nombre } as Seccion);
       res.status(200).send({ message: 'Sección actualizada exitosamente' });
@@ -74,10 +75,10 @@ export class SeccionController {
   }
   @route('/:id/estado')
   @PATCH()
-  @before(requierePermiso('secciones', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
-  public async actualizarEstadoSeccion(req: any, res: any) {
+  @before(requierePermiso('secciones', (req: Request) => (req.body.activo ? 'activar' : 'desactivar')))
+  public async actualizarEstadoSeccion(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       if (activo) {
         await this.seccionService.activarSeccion(id);

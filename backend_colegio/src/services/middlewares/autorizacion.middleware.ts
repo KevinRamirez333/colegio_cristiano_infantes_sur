@@ -1,3 +1,4 @@
+import { NextFunction, Request, Response } from 'express';
 import { UsuarioServiceInterface } from '../interfaces/usuario.service.interface';
 
 // Igual que en el frontend (permisos.service.ts): modulo/accion los escribe un
@@ -12,7 +13,7 @@ function normalizar(valor: string): string {
 // endpoint para dos acciones opuestas según el estado actual o lo que llega en el body
 // (p. ej. activar/desactivar). Por eso la acción puede resolverse dinámicamente a partir
 // del request, igual que el frontend decide con un ternario cuál permiso revisar.
-type AccionRequerida = string | ((req: any) => string);
+type AccionRequerida = string | ((req: Request) => string);
 
 // Un permiso a exigir es un par [modulo, accion]. Ejemplo: ['adelantos', 'ver'].
 type PermisoRequerido = [modulo: string, accion: AccionRequerida];
@@ -57,7 +58,7 @@ export function requierePermiso(...argumentos: any[]) {
     permisosAceptados = [[modulo, accion]];
   }
 
-  return async (req: any, res: any, next: any) => {
+  return async (req: Request, res: Response, next: NextFunction) => {
     try {
       const idUsuario = req.usuario?.id_usuario;
       if (!idUsuario) {
@@ -90,7 +91,7 @@ export function requierePermiso(...argumentos: any[]) {
 // tiene y por lo tanto no se le puede exigir ninguno). No valida permisos de módulo,
 // solo que el :id de la ruta sea el mismo usuario autenticado por el token.
 export function requierePropioUsuario() {
-  return (req: any, res: any, next: any) => {
+  return (req: Request, res: Response, next: NextFunction) => {
     const idUsuario = req.usuario?.id_usuario;
     if (!idUsuario) {
       res.status(401).send({ message: 'Token no proporcionado' });

@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { EgresoServiceInterface } from '../services/interfaces/egreso.service.interface';
 import { Egreso } from '../services/repositories/domain/egreso';
@@ -12,7 +13,7 @@ export class EgresoController {
   ) {}
   @GET()
   @before(requierePermiso('Egresos', 'ver'))
-  public async obtenerEgresos(req: any, res: any) {
+  public async obtenerEgresos(req: Request, res: Response) {
     try {
       const egresos = await this.egresoService.obtenerEgresos();
       res.status(200).send(egresos);
@@ -23,7 +24,7 @@ export class EgresoController {
   @route('/reportes/periodo')
   @GET()
   @before(requierePermiso('Egresos', 'Reporte-Egresos'))
-  public async generarReporte(req: any, res: any) {
+  public async generarReporte(req: Request, res: Response) {
     try {
       const { fechaInicio, fechaFin, idCiclo, fechaGeneracion } = req.query;
       const { doc, nombreArchivo } = await this.egresosReporte.generarReporte(
@@ -46,9 +47,9 @@ export class EgresoController {
   @route('/:id')
   @GET()
   @before(requierePermiso('Egresos', 'ver'))
-  public async obtenerEgresoPorId(req: any, res: any) {
+  public async obtenerEgresoPorId(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const egreso = await this.egresoService.obtenerEgresoPorId(id);
       if (egreso) {
         res.status(200).send(egreso);
@@ -62,7 +63,7 @@ export class EgresoController {
   }
   @POST()
   @before(requierePermiso('Egresos', 'crear'))
-  public async crearEgreso(req: any, res: any) {
+  public async crearEgreso(req: Request, res: Response) {
     try {
       const { id_tipo_egreso, fecha, descripcion, monto } = req.body;
       const id = await this.egresoService.crearEgreso({
@@ -80,9 +81,9 @@ export class EgresoController {
   @route('/:id/anular')
   @PATCH()
   @before(requierePermiso('Egresos', 'anular'))
-  public async anularEgreso(req: any, res: any) {
+  public async anularEgreso(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       await this.egresoService.anularEgreso(id);
       res.status(200).send({ message: 'Egreso anulado exitosamente' });
     } catch (error) {

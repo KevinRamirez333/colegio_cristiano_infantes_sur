@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { EntregaDocumentoServiceInterface } from '../services/interfaces/entregaDocumento.service.interface';
 import { EntregaDocumento } from '../services/repositories/domain/entregaDocumento';
@@ -12,12 +13,12 @@ export class EntregaDocumentoController {
   ) {}
   @GET()
   @before(requierePermiso('entrega-documentos', 'ver'))
-  public async obtenerEntregas(req: any, res: any) {
+  public async obtenerEntregas(req: Request, res: Response) {
     try {
       const { id_alumno, id_ciclo } = req.query;
       const entregas = await this.entregaDocumentoService.obtenerEntregas({
         id_alumno: id_alumno ? String(id_alumno) : undefined,
-        id_ciclo: id_ciclo ? parseInt(id_ciclo) : undefined,
+        id_ciclo: id_ciclo ? parseInt(String(id_ciclo)) : undefined,
       });
       res.status(200).send(entregas);
     } catch (error) {
@@ -27,9 +28,9 @@ export class EntregaDocumentoController {
   @route('/:id')
   @GET()
   @before(requierePermiso('entrega-documentos', 'ver'))
-  public async obtenerEntregaPorId(req: any, res: any) {
+  public async obtenerEntregaPorId(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const entrega = await this.entregaDocumentoService.obtenerEntregaPorId(id);
       if (entrega) {
         res.status(200).send(entrega);
@@ -42,7 +43,7 @@ export class EntregaDocumentoController {
   }
   @POST()
   @before(requierePermiso('entrega-documentos', 'crear'))
-  public async crearEntrega(req: any, res: any) {
+  public async crearEntrega(req: Request, res: Response) {
     try {
       const { id_alumno, id_tipo_documento, id_ciclo, id_empleado, id_encargado, fecha_entrega } = req.body;
       const id = await this.entregaDocumentoService.crearEntrega({
@@ -62,9 +63,9 @@ export class EntregaDocumentoController {
   @route('/:id')
   @PATCH()
   @before(requierePermiso('entrega-documentos', 'editar'))
-  public async editarEntrega(req: any, res: any) {
+  public async editarEntrega(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { estado, fecha_entrega } = req.body;
       await this.entregaDocumentoService.editarEntrega(id, { estado, fecha_entrega } as EntregaDocumento);
       res.status(200).send({ message: 'Entrega de documento actualizada exitosamente' });
@@ -75,10 +76,10 @@ export class EntregaDocumentoController {
   }
   @route('/:id/estado')
   @PATCH()
-  @before(requierePermiso('entrega-documentos', (req: any) => (req.body.activo ? 'activar' : 'anular')))
-  public async actualizarEstadoEntrega(req: any, res: any) {
+  @before(requierePermiso('entrega-documentos', (req: Request) => (req.body.activo ? 'activar' : 'anular')))
+  public async actualizarEstadoEntrega(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       if (activo) {
         await this.entregaDocumentoService.activarEntrega(id);
@@ -96,7 +97,7 @@ export class EntregaDocumentoController {
   @route('/reportes/periodo')
   @GET()
   @before(requierePermiso('entrega-documentos', 'reporte-entrega'))
-  public async generarReporteEntrega(req: any, res: any) {
+  public async generarReporteEntrega(req: Request, res: Response) {
     try {
       const { fechaInicio, fechaFin, idCiclo, fechaGeneracion } = req.query;
       const { doc, nombreArchivo } = await this.entregaAlumnosReporte.generarReporte(

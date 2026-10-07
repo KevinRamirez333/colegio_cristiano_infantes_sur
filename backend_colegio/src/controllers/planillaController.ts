@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { PlanillaServiceInterface } from '../services/interfaces/planilla.service.interface';
 import { Planilla } from '../services/repositories/domain/planilla';
@@ -12,7 +13,7 @@ export class PlanillaController {
   ) {}
   @GET()
   @before(requierePermiso('salarios', 'ver'))
-  public async obtenerPlanillas(req: any, res: any) {
+  public async obtenerPlanillas(req: Request, res: Response) {
     try {
       const planillas = await this.planillaService.obtenerPlanillas();
       res.status(200).send(planillas);
@@ -24,7 +25,7 @@ export class PlanillaController {
   @route('/reportes/periodo')
   @GET()
   @before(requierePermiso('salarios', 'Reporte-Salarios'))
-  public async generarReporte(req: any, res: any) {
+  public async generarReporte(req: Request, res: Response) {
     try {
       const { meses, idCiclo, fechaGeneracion } = req.query;
       const mesesSeleccionados = String(meses)
@@ -50,9 +51,9 @@ export class PlanillaController {
   @route('/:id')
   @GET()
   @before(requierePermiso('salarios', 'ver'))
-  public async obtenerPlanillaPorId(req: any, res: any) {
+  public async obtenerPlanillaPorId(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const planilla = await this.planillaService.obtenerPlanillaConDetalle(id);
       if (planilla) {
         res.status(200).send(planilla);
@@ -65,7 +66,7 @@ export class PlanillaController {
   }
   @POST()
   @before(requierePermiso('salarios', 'crear'))
-  public async crearPlanilla(req: any, res: any) {
+  public async crearPlanilla(req: Request, res: Response) {
     try {
       const { id_ciclo, mes, fecha_pago } = req.body;
       const id = await this.planillaService.crearPlanilla({
@@ -80,10 +81,10 @@ export class PlanillaController {
   }
   @route('/:id/estado')
   @PATCH()
-  @before(requierePermiso('salarios', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
-  public async actualizarEstadoPlanilla(req: any, res: any) {
+  @before(requierePermiso('salarios', (req: Request) => (req.body.activo ? 'activar' : 'desactivar')))
+  public async actualizarEstadoPlanilla(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       if (activo) {
         await this.planillaService.activarPlanilla(id);

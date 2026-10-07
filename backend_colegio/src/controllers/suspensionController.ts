@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { SuspensionServiceInterface } from '../services/interfaces/suspension.service.interface';
 import { Suspension } from '../services/repositories/domain/suspension';
@@ -12,7 +13,7 @@ export class SuspensionController {
   ) {}
   @GET()
   @before(requierePermiso('suspensiones', 'ver'))
-  public async obtenerSuspensiones(req: any, res: any) {
+  public async obtenerSuspensiones(req: Request, res: Response) {
     try {
       const suspensiones = await this.suspensionService.obtenerSuspensiones();
       res.status(200).send(suspensiones);
@@ -23,9 +24,9 @@ export class SuspensionController {
   @route('/:id')
   @GET()
   @before(requierePermiso('suspensiones', 'ver'))
-  public async obtenerSuspensionPorId(req: any, res: any) {
+  public async obtenerSuspensionPorId(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const suspension = await this.suspensionService.obtenerSuspensionPorId(id);
       if (suspension) {
         res.status(200).send(suspension);
@@ -38,7 +39,7 @@ export class SuspensionController {
   }
   @POST()
   @before(requierePermiso('suspensiones', 'crear'))
-  public async crearSuspension(req: any, res: any) {
+  public async crearSuspension(req: Request, res: Response) {
     try {
       const { id_alumno, motivo, fecha_inicio, fecha_fin, observaciones } = req.body;
       const id = await this.suspensionService.crearSuspension({
@@ -57,9 +58,9 @@ export class SuspensionController {
   @route('/:id')
   @PATCH()
   @before(requierePermiso('suspensiones', 'editar'))
-  public async editarSuspension(req: any, res: any) {
+  public async editarSuspension(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { motivo, fecha_inicio, fecha_fin, observaciones } = req.body;
       await this.suspensionService.editarSuspension(id, { motivo, fecha_inicio, fecha_fin, observaciones } as Suspension);
       res.status(200).send({ message: 'Suspensión actualizada exitosamente' });
@@ -70,10 +71,10 @@ export class SuspensionController {
   }
   @route('/:id/estado')
   @PATCH()
-  @before(requierePermiso('suspensiones', (req: any) => (req.body.activo ? 'activar' : 'anular')))
-  public async actualizarEstadoSuspension(req: any, res: any) {
+  @before(requierePermiso('suspensiones', (req: Request) => (req.body.activo ? 'activar' : 'anular')))
+  public async actualizarEstadoSuspension(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       if (activo) {
         await this.suspensionService.activarSuspension(id);
@@ -90,7 +91,7 @@ export class SuspensionController {
   @route('/reportes/periodo')
   @GET()
   @before(requierePermiso('suspensiones', 'reporte-suspensiones'))
-  public async generarReporteSuspensiones(req: any, res: any) {
+  public async generarReporteSuspensiones(req: Request, res: Response) {
     try {
       const { fechaInicio, fechaFin, fechaGeneracion } = req.query;
       const { doc, nombreArchivo } = await this.suspensionesPeriodoReporte.generarReporte(

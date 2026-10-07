@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { UniformeServiceInterface } from '../services/interfaces/uniforme.service.interface';
 import { Uniforme } from '../services/repositories/domain/uniforme';
@@ -10,7 +11,7 @@ export class UniformeController {
   // cualquiera de esos dos permisos.
   @GET()
   @before(requierePermiso(['uniformes', 'ver'], ['Pago-Uniformes', 'crear']))
-  public async obtenerUniformes(req: any, res: any) {
+  public async obtenerUniformes(req: Request, res: Response) {
     try {
       const uniformes = await this.uniformeService.obtenerUniformes();
       res.status(200).send(uniformes);
@@ -21,9 +22,9 @@ export class UniformeController {
   @route('/:id')
   @GET()
   @before(requierePermiso('uniformes', 'ver'))
-  public async obtenerUniformePorId(req: any, res: any) {
+  public async obtenerUniformePorId(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const uniforme = await this.uniformeService.obtenerUniformePorId(id);
       if (uniforme) {
         res.status(200).send(uniforme);
@@ -36,7 +37,7 @@ export class UniformeController {
   }
   @POST()
   @before(requierePermiso('uniformes', 'crear'))
-  public async crearUniforme(req: any, res: any) {
+  public async crearUniforme(req: Request, res: Response) {
     try {
       const { nombre, descripcion, monto, existencias } = req.body;
       const id = await this.uniformeService.crearUniforme({ nombre, descripcion, monto, existencias } as Uniforme);
@@ -49,14 +50,14 @@ export class UniformeController {
   @route('/:id')
   @PATCH()
   @before(requierePermiso('uniformes', 'editar'))
-  public async actualizarUniforme(req: any, res: any) {
+  public async actualizarUniforme(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { nombre, descripcion, monto, existencias, motivo, fecha_modificacion } = req.body;
       await this.uniformeService.actualizarUniforme(
         id,
         { nombre, descripcion, monto, existencias } as Uniforme,
-        req.usuario.id_usuario,
+        req.usuario!.id_usuario,
         motivo ?? null,
         fecha_modificacion,
       );
@@ -68,10 +69,10 @@ export class UniformeController {
   }
   @route('/:id/estado')
   @PATCH()
-  @before(requierePermiso('uniformes', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
-  public async actualizarEstadoUniforme(req: any, res: any) {
+  @before(requierePermiso('uniformes', (req: Request) => (req.body.activo ? 'activar' : 'desactivar')))
+  public async actualizarEstadoUniforme(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       if (activo) {
         await this.uniformeService.activarUniforme(id);
@@ -87,9 +88,9 @@ export class UniformeController {
   @route('/:id/historial')
   @GET()
   @before(requierePermiso('uniformes', 'ver'))
-  public async obtenerHistorialPrecio(req: any, res: any) {
+  public async obtenerHistorialPrecio(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const historial = await this.uniformeService.obtenerHistorialPrecio(id);
       res.status(200).send(historial);
     } catch (error) {

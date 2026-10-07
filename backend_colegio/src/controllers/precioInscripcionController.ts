@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, PUT, before, route } from 'awilix-express';
 import { PrecioInscripcionServiceInterface } from '../services/interfaces/precioInscripcion.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
@@ -8,9 +9,9 @@ export class PrecioInscripcionController {
 
   @GET()
   @before(requierePermiso('Precios-Inscripcion', 'ver'))
-  public async obtenerPrecios(req: any, res: any) {
+  public async obtenerPrecios(req: Request, res: Response) {
     try {
-      const idCiclo = parseInt(req.query.id_ciclo);
+      const idCiclo = parseInt(String(req.query.id_ciclo));
       const precios = await this.precioInscripcionService.obtenerPrecios(idCiclo);
       res.status(200).send(precios);
     } catch (error) {
@@ -24,14 +25,14 @@ export class PrecioInscripcionController {
   // nivel"). Ver guardarPrecios() en el repositorio para el porqué de unificarlos.
   @PUT()
   @before(requierePermiso('Precios-Inscripcion', 'editar'))
-  public async guardarPrecio(req: any, res: any) {
+  public async guardarPrecio(req: Request, res: Response) {
     try {
       const { id_grados, id_ciclo, monto, motivo, fecha_modificacion } = req.body;
       await this.precioInscripcionService.guardarPrecios(
         id_grados,
         id_ciclo,
         monto,
-        req.usuario.id_usuario,
+        req.usuario!.id_usuario,
         motivo ?? null,
         fecha_modificacion,
       );
@@ -45,9 +46,9 @@ export class PrecioInscripcionController {
   @route('/:id/historial')
   @GET()
   @before(requierePermiso('Precios-Inscripcion', 'ver'))
-  public async obtenerHistorial(req: any, res: any) {
+  public async obtenerHistorial(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const historial = await this.precioInscripcionService.obtenerHistorialPrecio(id);
       res.status(200).send(historial);
     } catch (error) {
@@ -58,10 +59,10 @@ export class PrecioInscripcionController {
 
   @route('/:id/estado')
   @PATCH()
-  @before(requierePermiso('Precios-Inscripcion', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
-  public async cambiarEstado(req: any, res: any) {
+  @before(requierePermiso('Precios-Inscripcion', (req: Request) => (req.body.activo ? 'activar' : 'desactivar')))
+  public async cambiarEstado(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       await this.precioInscripcionService.cambiarEstado(id, activo);
       res.status(200).send({ message: activo ? 'Precio activado exitosamente' : 'Precio desactivado exitosamente' });

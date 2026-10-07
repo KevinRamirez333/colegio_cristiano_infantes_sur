@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { AsignacionDocenteServiceInterface } from '../services/interfaces/asignacionDocente.service.interface';
 import { AsignacionDocente } from '../services/repositories/domain/asignacionDocente';
@@ -11,7 +12,7 @@ export class AsignacionDocenteController {
   // pantalla ('horarios', 'ver'), no uno propio de este módulo.
   @GET()
   @before(requierePermiso('horarios', 'ver'))
-  public async obtenerAsignaciones(req: any, res: any) {
+  public async obtenerAsignaciones(req: Request, res: Response) {
     try {
       const asignaciones = await this.asignacionDocenteService.obtenerAsignaciones();
       res.status(200).send(asignaciones);
@@ -22,7 +23,7 @@ export class AsignacionDocenteController {
   }
   @POST()
   @before(requierePermiso('asignaciones-docente', 'crear'))
-  public async crearAsignacion(req: any, res: any) {
+  public async crearAsignacion(req: Request, res: Response) {
     try {
       const { id_empleado, id_materia, id_grado_seccion } = req.body;
       const id = await this.asignacionDocenteService.crearAsignacion({
@@ -39,9 +40,9 @@ export class AsignacionDocenteController {
   @route('/:id')
   @PATCH()
   @before(requierePermiso('asignaciones-docente', 'editar'))
-  public async editarAsignacion(req: any, res: any) {
+  public async editarAsignacion(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { id_empleado, id_materia, id_grado_seccion } = req.body;
       await this.asignacionDocenteService.editarAsignacion(id, {
         id_empleado,
@@ -56,10 +57,10 @@ export class AsignacionDocenteController {
   }
   @route('/:id/estado')
   @PATCH()
-  @before(requierePermiso('asignaciones-docente', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
-  public async actualizarEstadoAsignacion(req: any, res: any) {
+  @before(requierePermiso('asignaciones-docente', (req: Request) => (req.body.activo ? 'activar' : 'desactivar')))
+  public async actualizarEstadoAsignacion(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       if (activo) {
         await this.asignacionDocenteService.activarAsignacion(id);

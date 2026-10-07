@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { POST, before, route } from 'awilix-express';
 import { AutenticacionServiceInterface } from '../services/interfaces/autenticacion.service.interface';
 import { limitadorInicioSesion } from '../services/middlewares/limitadorInicioSesion.middleware';
@@ -7,7 +8,7 @@ export class AutenticacionController {
   @route('/login')
   @POST()
   @before(limitadorInicioSesion)
-  public async login(req: any, res: any) {
+  public async login(req: Request, res: Response) {
     try {
       const { nombre_usuario, password } = req.body;
       if (!nombre_usuario || !password) {

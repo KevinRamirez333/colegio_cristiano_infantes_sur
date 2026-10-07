@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { ActividadServiceInterface } from '../services/interfaces/actividad.service.interface';
 import { Actividad } from '../services/repositories/domain/actividad';
@@ -16,7 +17,7 @@ export class ActividadController {
   // endpoint aparte tipo selector. Basta con cualquiera de esos permisos.
   @GET()
   @before(requierePermiso(['actividades', 'ver'], ['Pago-Actividades', 'crear']))
-  public async obtenerActividades(req: any, res: any) {
+  public async obtenerActividades(req: Request, res: Response) {
     try {
       const actividades = await this.actividadService.obtenerActividades();
       res.status(200).send(actividades);
@@ -27,9 +28,9 @@ export class ActividadController {
   @route('/:id')
   @GET()
   @before(requierePermiso('actividades', 'ver'))
-  public async obtenerActividadPorId(req: any, res: any) {
+  public async obtenerActividadPorId(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const actividad = await this.actividadService.obtenerActividadPorId(id);
       if (actividad) {
         res.status(200).send(actividad);
@@ -42,7 +43,7 @@ export class ActividadController {
   }
   @POST()
   @before(requierePermiso('actividades', 'crear'))
-  public async crearActividad(req: any, res: any) {
+  public async crearActividad(req: Request, res: Response) {
     try {
       const { nombre, descripcion, tipo, monto, fecha_actividad, hora_inicio } = req.body;
       const id = await this.actividadService.crearActividad({
@@ -62,9 +63,9 @@ export class ActividadController {
   @route('/:id')
   @PATCH()
   @before(requierePermiso('actividades', 'editar'))
-  public async actualizarActividad(req: any, res: any) {
+  public async actualizarActividad(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { nombre, descripcion, tipo, monto, fecha_actividad, hora_inicio, motivo, fecha_modificacion } = req.body;
       await this.actividadService.actualizarActividad(
         id,
@@ -76,7 +77,7 @@ export class ActividadController {
           fecha_actividad,
           hora_inicio,
         } as Actividad,
-        req.usuario.id_usuario,
+        req.usuario!.id_usuario,
         motivo ?? null,
         fecha_modificacion,
       );
@@ -88,10 +89,10 @@ export class ActividadController {
   }
   @route('/:id/estado')
   @PATCH()
-  @before(requierePermiso('actividades', (req: any) => (req.body.activo ? 'activar' : 'anular')))
-  public async actualizarEstadoActividad(req: any, res: any) {
+  @before(requierePermiso('actividades', (req: Request) => (req.body.activo ? 'activar' : 'anular')))
+  public async actualizarEstadoActividad(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       if (activo) {
         await this.actividadService.activarActividad(id);
@@ -107,9 +108,9 @@ export class ActividadController {
   @route('/:id/historial')
   @GET()
   @before(requierePermiso('actividades', 'ver'))
-  public async obtenerHistorialPrecio(req: any, res: any) {
+  public async obtenerHistorialPrecio(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const historial = await this.actividadService.obtenerHistorialPrecio(id);
       res.status(200).send(historial);
     } catch (error) {
@@ -120,7 +121,7 @@ export class ActividadController {
   @route('/reportes/periodo')
   @GET()
   @before(requierePermiso('actividades', 'reporte-programadas'))
-  public async generarReporteActividades(req: any, res: any) {
+  public async generarReporteActividades(req: Request, res: Response) {
     try {
       const { fechaInicio, fechaFin, idCiclo, fechaGeneracion } = req.query;
       const { doc, nombreArchivo } = await this.actividadesProgramadasReporte.generarReporte(

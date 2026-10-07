@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { PermisoService } from '../services/permiso.service';
 import { Permiso } from '../services/repositories/domain/permiso';
@@ -7,7 +8,7 @@ export class PermisoController {
   constructor(private permisoService: PermisoService) {}
   @GET()
   @before(requierePermiso('permisos', 'ver'))
-  public async obtenerTodosPermisos(req: any, res: any) {
+  public async obtenerTodosPermisos(req: Request, res: Response) {
     try {
       const permisos = await this.permisoService.obtenerTodosPermisos();
       res.status(200).send(permisos);
@@ -22,7 +23,7 @@ export class PermisoController {
   @route('/selector')
   @GET()
   @before(requierePermiso(['permisos', 'ver'], ['roles', 'gestionar-permisos'], ['usuarios', 'gestionar-permisos']))
-  public async obtenerPermisosSelector(req: any, res: any) {
+  public async obtenerPermisosSelector(req: Request, res: Response) {
     try {
       const permisos = await this.permisoService.obtenerPermisosSelector();
       res.status(200).send(permisos);
@@ -33,9 +34,9 @@ export class PermisoController {
   @route('/:id')
   @GET()
   @before(requierePermiso('permisos', 'ver'))
-  public async obtenerPermisoPorId(req: any, res: any) {
+  public async obtenerPermisoPorId(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const permiso = await this.permisoService.obtenerPermisoPorId(id);
       res.status(200).send(permiso);
     } catch (error) {
@@ -44,7 +45,7 @@ export class PermisoController {
   }
   @POST()
   @before(requierePermiso('permisos', 'crear'))
-  public async crearPermiso(req: any, res: any) {
+  public async crearPermiso(req: Request, res: Response) {
     try {
       const { codigo, modulo, accion, nombre, descripcion } = req.body;
       const id = await this.permisoService.crearPermiso({
@@ -62,9 +63,9 @@ export class PermisoController {
   @route('/:id')
   @PATCH()
   @before(requierePermiso('permisos', 'editar'))
-  public async actualizarPermiso(req: any, res: any) {
+  public async actualizarPermiso(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { modulo, accion, nombre, descripcion } = req.body;
       await this.permisoService.actualizarPermiso(id, {
         modulo,
@@ -79,10 +80,10 @@ export class PermisoController {
   }
   @route('/:id/estado')
   @PATCH()
-  @before(requierePermiso('permisos', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
-  public async actualizarEstadoPermiso(req: any, res: any) {
+  @before(requierePermiso('permisos', (req: Request) => (req.body.activo ? 'activar' : 'desactivar')))
+  public async actualizarEstadoPermiso(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       if (activo) {
         await this.permisoService.activarPermiso(id);

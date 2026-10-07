@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { MateriaServiceInterface } from '../services/interfaces/materia.service.interface';
 import { Materia } from '../services/repositories/domain/materia';
@@ -12,7 +13,7 @@ export class MateriaController {
   ) {}
   @GET()
   @before(requierePermiso('materias', 'ver'))
-  public async obtenerMaterias(req: any, res: any) {
+  public async obtenerMaterias(req: Request, res: Response) {
     try {
       const materias = await this.materiaService.obtenerMaterias();
       res.status(200).send(materias);
@@ -26,7 +27,7 @@ export class MateriaController {
   @route('/selector')
   @GET()
   @before(requierePermiso(['materias', 'ver'], ['grados', 'gestionar-materias'], ['asignaciones-docente', 'crear']))
-  public async obtenerMateriasSelector(req: any, res: any) {
+  public async obtenerMateriasSelector(req: Request, res: Response) {
     try {
       const materias = await this.materiaService.obtenerMateriasSelector();
       res.status(200).send(materias);
@@ -37,9 +38,9 @@ export class MateriaController {
   @route('/:id')
   @GET()
   @before(requierePermiso('materias', 'ver'))
-  public async obtenerMateriaPorId(req: any, res: any) {
+  public async obtenerMateriaPorId(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const materia = await this.materiaService.obtenerMateriaPorId(id);
       if (materia) {
         res.status(200).send(materia);
@@ -52,7 +53,7 @@ export class MateriaController {
   }
   @POST()
   @before(requierePermiso('materias', 'crear'))
-  public async crearMateria(req: any, res: any) {
+  public async crearMateria(req: Request, res: Response) {
     try {
       const { nombre } = req.body;
       const id = await this.materiaService.crearMateria({ nombre } as Materia);
@@ -65,9 +66,9 @@ export class MateriaController {
   @route('/:id')
   @PATCH()
   @before(requierePermiso('materias', 'editar'))
-  public async actualizarMateria(req: any, res: any) {
+  public async actualizarMateria(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { nombre } = req.body;
       await this.materiaService.actualizarMateria(id, { nombre } as Materia);
       res.status(200).send({ message: 'Materia actualizada exitosamente' });
@@ -78,10 +79,10 @@ export class MateriaController {
   }
   @route('/:id/estado')
   @PATCH()
-  @before(requierePermiso('materias', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
-  public async actualizarEstadoMateria(req: any, res: any) {
+  @before(requierePermiso('materias', (req: Request) => (req.body.activo ? 'activar' : 'desactivar')))
+  public async actualizarEstadoMateria(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       if (activo) {
         await this.materiaService.activarMateria(id);
@@ -98,9 +99,9 @@ export class MateriaController {
   @route('/reportes/disponibles')
   @GET()
   @before(requierePermiso('materias', 'reporte-disponibles'))
-  public async generarReporteMateriasDisponibles(req: any, res: any) {
+  public async generarReporteMateriasDisponibles(req: Request, res: Response) {
     try {
-      const idGrado = req.query.idGrado ? parseInt(req.query.idGrado) : null;
+      const idGrado = req.query.idGrado ? parseInt(String(req.query.idGrado)) : null;
       const { fechaGeneracion } = req.query;
       const { doc, nombreArchivo } = await this.materiasDisponiblesReporte.generarReporte(
         idGrado,

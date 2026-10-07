@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { GradoSeccionServiceInterface } from '../services/interfaces/gradoSeccion.service.interface';
 import { GradoSeccion } from '../services/repositories/domain/gradoSeccion';
@@ -24,9 +25,9 @@ export class GradoSeccionController {
       ['calificaciones', 'reporte-grado'],
     ),
   )
-  public async obtenerPorCiclo(req: any, res: any) {
+  public async obtenerPorCiclo(req: Request, res: Response) {
     try {
-      const idCiclo = parseInt(req.query.id_ciclo);
+      const idCiclo = parseInt(String(req.query.id_ciclo));
       if (!idCiclo) {
         res.status(400).send({ message: 'El id_ciclo es requerido' });
         return;
@@ -41,7 +42,7 @@ export class GradoSeccionController {
 
   @POST()
   @before(requierePermiso('Asignacion-Secciones', 'crear'))
-  public async crear(req: any, res: any) {
+  public async crear(req: Request, res: Response) {
     try {
       const { id_grado, id_seccion, id_ciclo, capacidad } = req.body;
       const id = await this.gradoSeccionService.crear({
@@ -60,9 +61,9 @@ export class GradoSeccionController {
   @route('/:id/capacidad')
   @PATCH()
   @before(requierePermiso('Asignacion-Secciones', 'editar'))
-  public async actualizarCapacidad(req: any, res: any) {
+  public async actualizarCapacidad(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { capacidad } = req.body;
       await this.gradoSeccionService.actualizarCapacidad(id, Number(capacidad));
       res.status(200).send({ message: 'Capacidad actualizada exitosamente' });
@@ -74,10 +75,10 @@ export class GradoSeccionController {
 
   @route('/:id/estado')
   @PATCH()
-  @before(requierePermiso('Asignacion-Secciones', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
-  public async actualizarEstado(req: any, res: any) {
+  @before(requierePermiso('Asignacion-Secciones', (req: Request) => (req.body.activo ? 'activar' : 'desactivar')))
+  public async actualizarEstado(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       if (activo) {
         await this.gradoSeccionService.activar(id);

@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { EncargadoServiceInterface } from '../services/interfaces/encargado.service.interface';
 import { Encargado } from '../services/repositories/domain/encargado';
@@ -15,7 +16,7 @@ export class EncargadoController {
   // ya estén inactivos; el selector de abajo solo trae activos.
   @GET()
   @before(requierePermiso(['encargados', 'ver'], ['entrega-documentos', 'ver']))
-  public async obtenerEncargados(req: any, res: any) {
+  public async obtenerEncargados(req: Request, res: Response) {
     try {
       const encargados = await this.encargadoService.obtenerEncargados();
       res.status(200).send(encargados);
@@ -42,7 +43,7 @@ export class EncargadoController {
       ['alumnos', 'gestionar-encargados'],
     ),
   )
-  public async obtenerEncargadosSelector(req: any, res: any) {
+  public async obtenerEncargadosSelector(req: Request, res: Response) {
     try {
       const encargados = await this.encargadoService.obtenerEncargadosSelector();
       res.status(200).send(encargados);
@@ -53,9 +54,9 @@ export class EncargadoController {
   @route('/:id')
   @GET()
   @before(requierePermiso('encargados', 'ver'))
-  public async obtenerEncargadoPorId(req: any, res: any) {
+  public async obtenerEncargadoPorId(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const encargado = await this.encargadoService.obtenerEncargadoPorId(id);
       if (encargado) {
         res.status(200).send(encargado);
@@ -68,7 +69,7 @@ export class EncargadoController {
   }
   @POST()
   @before(requierePermiso('encargados', 'crear'))
-  public async crearEncargado(req: any, res: any) {
+  public async crearEncargado(req: Request, res: Response) {
     try {
       const { nombre, apellido, telefono, direccion } = req.body;
       const id = await this.encargadoService.crearEncargado({
@@ -86,9 +87,9 @@ export class EncargadoController {
   @route('/:id')
   @PATCH()
   @before(requierePermiso('encargados', 'editar'))
-  public async actualizarEncargado(req: any, res: any) {
+  public async actualizarEncargado(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { nombre, apellido, telefono, direccion } = req.body;
       await this.encargadoService.actualizarEncargado(id, {
         nombre,
@@ -104,10 +105,10 @@ export class EncargadoController {
   }
   @route('/:id/estado')
   @PATCH()
-  @before(requierePermiso('encargados', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
-  public async actualizarEstadoEncargado(req: any, res: any) {
+  @before(requierePermiso('encargados', (req: Request) => (req.body.activo ? 'activar' : 'desactivar')))
+  public async actualizarEstadoEncargado(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       if (activo) {
         await this.encargadoService.activarEncargado(id);
@@ -123,9 +124,9 @@ export class EncargadoController {
   @route('/:id/alumnos')
   @GET()
   @before(requierePermiso('encargados', 'gestionar-alumnos'))
-  public async obtenerAlumnosDeEncargado(req: any, res: any) {
+  public async obtenerAlumnosDeEncargado(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const alumnos = await this.encargadoService.obtenerAlumnosDeEncargado(id);
       res.status(200).send(alumnos);
     } catch (error) {
@@ -135,10 +136,10 @@ export class EncargadoController {
   @route('/reportes/contactos')
   @GET()
   @before(requierePermiso('encargados', 'reporte-contactos'))
-  public async generarReporteEncargadosGrado(req: any, res: any) {
+  public async generarReporteEncargadosGrado(req: Request, res: Response) {
     try {
-      const idGrado = parseInt(req.query.idGrado);
-      const idGradoSeccion = req.query.idGradoSeccion ? parseInt(req.query.idGradoSeccion) : null;
+      const idGrado = parseInt(String(req.query.idGrado));
+      const idGradoSeccion = req.query.idGradoSeccion ? parseInt(String(req.query.idGradoSeccion)) : null;
       const { fechaGeneracion } = req.query;
       const { doc, nombreArchivo } = await this.encargadosGradoReporte.generarReporte(
         idGrado,

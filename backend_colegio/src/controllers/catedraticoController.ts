@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { CatedraticoServiceInterface } from '../services/interfaces/catedratico.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
@@ -7,7 +8,7 @@ export class CatedraticoController {
   constructor(private catedraticoService: CatedraticoServiceInterface) {}
   @GET()
   @before(requierePermiso('catedraticos', 'ver'))
-  public async obtenerCatedraticos(req: any, res: any) {
+  public async obtenerCatedraticos(req: Request, res: Response) {
     try {
       const catedraticos = await this.catedraticoService.obtenerCatedraticos();
       res.status(200).send(catedraticos);
@@ -21,7 +22,7 @@ export class CatedraticoController {
   @route('/selector')
   @GET()
   @before(requierePermiso(['horarios', 'reporte-horarios'], ['recepcion', 'gestionar-catedraticos']))
-  public async obtenerCatedraticosSelector(req: any, res: any) {
+  public async obtenerCatedraticosSelector(req: Request, res: Response) {
     try {
       const catedraticos = await this.catedraticoService.obtenerCatedraticosSelector();
       res.status(200).send(catedraticos);
@@ -32,9 +33,9 @@ export class CatedraticoController {
   @route('/:idEmpleado')
   @GET()
   @before(requierePermiso('catedraticos', 'ver'))
-  public async obtenerCatedraticoPorEmpleado(req: any, res: any) {
+  public async obtenerCatedraticoPorEmpleado(req: Request, res: Response) {
     try {
-      const idEmpleado = parseInt(req.params.idEmpleado);
+      const idEmpleado = parseInt(String(req.params.idEmpleado));
       const catedratico = await this.catedraticoService.obtenerCatedraticoPorEmpleado(idEmpleado);
       if (catedratico) {
         res.status(200).send(catedratico);
@@ -47,10 +48,10 @@ export class CatedraticoController {
   }
   @route('/:idEmpleado/estado')
   @PATCH()
-  @before(requierePermiso('catedraticos', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
-  public async actualizarEstadoCatedratico(req: any, res: any) {
+  @before(requierePermiso('catedraticos', (req: Request) => (req.body.activo ? 'activar' : 'desactivar')))
+  public async actualizarEstadoCatedratico(req: Request, res: Response) {
     try {
-      const idEmpleado = parseInt(req.params.idEmpleado);
+      const idEmpleado = parseInt(String(req.params.idEmpleado));
       const { activo } = req.body;
       if (activo) {
         await this.catedraticoService.marcarCatedratico(idEmpleado);
@@ -66,9 +67,9 @@ export class CatedraticoController {
   @route('/:idEmpleado/asignaciones')
   @GET()
   @before(requierePermiso('asignaciones-docente', 'ver'))
-  public async obtenerAsignaciones(req: any, res: any) {
+  public async obtenerAsignaciones(req: Request, res: Response) {
     try {
-      const idEmpleado = parseInt(req.params.idEmpleado);
+      const idEmpleado = parseInt(String(req.params.idEmpleado));
       const asignaciones = await this.catedraticoService.obtenerAsignacionesDelCatedratico(idEmpleado);
       res.status(200).send(asignaciones);
     } catch (error) {
@@ -79,9 +80,9 @@ export class CatedraticoController {
   @route('/:idEmpleado/asignaciones/grado')
   @POST()
   @before(requierePermiso('asignaciones-docente', 'crear'))
-  public async asignarGradoCompleto(req: any, res: any) {
+  public async asignarGradoCompleto(req: Request, res: Response) {
     try {
-      const idEmpleado = parseInt(req.params.idEmpleado);
+      const idEmpleado = parseInt(String(req.params.idEmpleado));
       const { id_grado_seccion } = req.body;
       const resultado = await this.catedraticoService.asignarGradoCompletoACatedratico(
         idEmpleado,
@@ -96,9 +97,9 @@ export class CatedraticoController {
   @route('/:idEmpleado/asignaciones/materia')
   @POST()
   @before(requierePermiso('asignaciones-docente', 'crear'))
-  public async asignarMateriaATodosLosGrados(req: any, res: any) {
+  public async asignarMateriaATodosLosGrados(req: Request, res: Response) {
     try {
-      const idEmpleado = parseInt(req.params.idEmpleado);
+      const idEmpleado = parseInt(String(req.params.idEmpleado));
       const { id_materia } = req.body;
       const resultado = await this.catedraticoService.asignarMateriaATodosLosGradosACatedratico(
         idEmpleado,

@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { EmpleadoServiceInterface } from '../services/interfaces/empleado.service.interface';
 import { Empleado } from '../services/repositories/domain/empleado';
@@ -12,7 +13,7 @@ export class EmpleadoController {
   ) {}
   @GET()
   @before(requierePermiso('empleados', 'ver'))
-  public async obtenerEmpleados(req: any, res: any) {
+  public async obtenerEmpleados(req: Request, res: Response) {
     try {
       const empleados = await this.empleadoService.obtenerEmpleados();
       res.status(200).send(empleados);
@@ -26,7 +27,7 @@ export class EmpleadoController {
   @route('/selector')
   @GET()
   @before(requierePermiso(['adelantos', 'ver'], ['entrega-documentos', 'ver'], ['usuarios', 'ver']))
-  public async obtenerEmpleadosSelector(req: any, res: any) {
+  public async obtenerEmpleadosSelector(req: Request, res: Response) {
     try {
       const empleados = await this.empleadoService.obtenerEmpleadosSelector();
       res.status(200).send(empleados);
@@ -37,9 +38,9 @@ export class EmpleadoController {
   @route('/:id')
   @GET()
   @before(requierePermiso('empleados', 'ver'))
-  public async obtenerEmpleadoPorId(req: any, res: any) {
+  public async obtenerEmpleadoPorId(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const empleado = await this.empleadoService.obtenerEmpleadoPorId(id);
       if (empleado) {
         res.status(200).send(empleado);
@@ -52,7 +53,7 @@ export class EmpleadoController {
   }
   @POST()
   @before(requierePermiso('empleados', 'crear'))
-  public async crearEmpleado(req: any, res: any) {
+  public async crearEmpleado(req: Request, res: Response) {
     try {
       const {
         id_tipo,
@@ -87,9 +88,9 @@ export class EmpleadoController {
   @route('/:id')
   @PATCH()
   @before(requierePermiso('empleados', 'editar'))
-  public async actualizarEmpleado(req: any, res: any) {
+  public async actualizarEmpleado(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const {
         id_tipo,
         id_cargo,
@@ -122,10 +123,10 @@ export class EmpleadoController {
   }
   @route('/:id/estado')
   @PATCH()
-  @before(requierePermiso('empleados', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
-  public async actualizarEstadoEmpleado(req: any, res: any) {
+  @before(requierePermiso('empleados', (req: Request) => (req.body.activo ? 'activar' : 'desactivar')))
+  public async actualizarEstadoEmpleado(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       if (activo) {
         await this.empleadoService.activarEmpleado(id);
@@ -142,11 +143,11 @@ export class EmpleadoController {
   @route('/reportes/colaboradores')
   @GET()
   @before(requierePermiso('empleados', 'reporte-colaboradores'))
-  public async generarReportePersonal(req: any, res: any) {
+  public async generarReportePersonal(req: Request, res: Response) {
     try {
       const criterio = req.query.criterio === 'tipo_empleado' ? 'tipo_empleado' : 'cargo';
-      const idCargo = req.query.idCargo ? parseInt(req.query.idCargo) : null;
-      const idTipo = req.query.idTipo ? parseInt(req.query.idTipo) : null;
+      const idCargo = req.query.idCargo ? parseInt(String(req.query.idCargo)) : null;
+      const idTipo = req.query.idTipo ? parseInt(String(req.query.idTipo)) : null;
       const { fechaGeneracion } = req.query;
       const { doc, nombreArchivo } = await this.personalReporte.generarReporte(
         { criterio, idCargo, idTipo },

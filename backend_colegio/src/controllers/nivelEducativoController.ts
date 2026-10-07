@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { NivelEducativoServiceInterface } from '../services/interfaces/nivelEducativo.service.interface';
 import { NivelEducativo } from '../services/repositories/domain/nivelEducativo';
@@ -11,7 +12,7 @@ export class NivelEducativoController {
   // nivel-educativo.
   @GET()
   @before(requierePermiso(['nivel-educativo', 'ver'], ['grados', 'ver'], ['Pago-Mensualidades', 'ver']))
-  public async obtenerNiveles(req: any, res: any) {
+  public async obtenerNiveles(req: Request, res: Response) {
     try {
       const niveles = await this.nivelEducativoService.obtenerNiveles();
       res.status(200).send(niveles);
@@ -22,9 +23,9 @@ export class NivelEducativoController {
   @route('/:id')
   @GET()
   @before(requierePermiso('nivel-educativo', 'ver'))
-  public async obtenerNivelPorId(req: any, res: any) {
+  public async obtenerNivelPorId(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const nivel = await this.nivelEducativoService.obtenerNivelPorId(id);
       if (nivel) {
         res.status(200).send(nivel);
@@ -37,7 +38,7 @@ export class NivelEducativoController {
   }
   @POST()
   @before(requierePermiso('nivel-educativo', 'crear'))
-  public async crearNivel(req: any, res: any) {
+  public async crearNivel(req: Request, res: Response) {
     try {
       const { nombre, monto_mensual } = req.body;
       const id = await this.nivelEducativoService.crearNivel({
@@ -53,14 +54,14 @@ export class NivelEducativoController {
   @route('/:id')
   @PATCH()
   @before(requierePermiso('nivel-educativo', 'editar'))
-  public async actualizarNivel(req: any, res: any) {
+  public async actualizarNivel(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { nombre, monto_mensual, motivo, fecha_modificacion } = req.body;
       await this.nivelEducativoService.actualizarNivel(
         id,
         { nombre, monto_mensual } as NivelEducativo,
-        req.usuario.id_usuario,
+        req.usuario!.id_usuario,
         motivo ?? null,
         fecha_modificacion ?? null,
       );
@@ -74,9 +75,9 @@ export class NivelEducativoController {
   @route('/:id/historial-precio')
   @GET()
   @before(requierePermiso('nivel-educativo', 'ver'))
-  public async obtenerHistorialPrecio(req: any, res: any) {
+  public async obtenerHistorialPrecio(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const historial = await this.nivelEducativoService.obtenerHistorialPrecio(id);
       res.status(200).send(historial);
     } catch (error) {
@@ -86,10 +87,10 @@ export class NivelEducativoController {
   }
   @route('/:id/estado')
   @PATCH()
-  @before(requierePermiso('nivel-educativo', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
-  public async actualizarEstadoNivel(req: any, res: any) {
+  @before(requierePermiso('nivel-educativo', (req: Request) => (req.body.activo ? 'activar' : 'desactivar')))
+  public async actualizarEstadoNivel(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       if (activo) {
         await this.nivelEducativoService.activarNivel(id);

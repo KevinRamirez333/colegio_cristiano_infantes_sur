@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, PUT, before, route } from 'awilix-express';
 import { RecepcionServiceInterface } from '../services/interfaces/recepcion.service.interface';
 import { RecepcionSemanal } from '../services/repositories/domain/recepcionSemanal';
@@ -12,7 +13,7 @@ export class RecepcionController {
   ) {}
   @GET()
   @before(requierePermiso('recepcion', 'ver'))
-  public async obtenerRecepciones(req: any, res: any) {
+  public async obtenerRecepciones(req: Request, res: Response) {
     try {
       const recepciones = await this.recepcionService.obtenerRecepciones();
       res.status(200).send(recepciones);
@@ -23,9 +24,9 @@ export class RecepcionController {
   @route('/:id')
   @GET()
   @before(requierePermiso('recepcion', 'ver'))
-  public async obtenerRecepcionPorId(req: any, res: any) {
+  public async obtenerRecepcionPorId(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const recepcion = await this.recepcionService.obtenerRecepcionPorId(id);
       if (recepcion) {
         res.status(200).send(recepcion);
@@ -38,7 +39,7 @@ export class RecepcionController {
   }
   @POST()
   @before(requierePermiso('recepcion', 'crear'))
-  public async crearRecepcion(req: any, res: any) {
+  public async crearRecepcion(req: Request, res: Response) {
     try {
       const { id_ciclo, semana_inicio, semana_fin } = req.body;
       const id = await this.recepcionService.crearRecepcion({
@@ -55,9 +56,9 @@ export class RecepcionController {
   @route('/:id')
   @PATCH()
   @before(requierePermiso('recepcion', 'editar'))
-  public async actualizarRecepcion(req: any, res: any) {
+  public async actualizarRecepcion(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { id_ciclo, semana_inicio, semana_fin } = req.body;
       await this.recepcionService.actualizarRecepcion(id, {
         id_ciclo,
@@ -73,9 +74,9 @@ export class RecepcionController {
   @route('/:id/anular')
   @PATCH()
   @before(requierePermiso('recepcion', 'anular'))
-  public async anularRecepcion(req: any, res: any) {
+  public async anularRecepcion(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       await this.recepcionService.anularRecepcion(id);
       res.status(200).send({ message: 'Semana de recepcion anulada exitosamente' });
     } catch (error) {
@@ -86,9 +87,9 @@ export class RecepcionController {
   @route('/:id/catedraticos')
   @GET()
   @before(requierePermiso('recepcion', 'gestionar-catedraticos'))
-  public async obtenerCatedraticosDeRecepcion(req: any, res: any) {
+  public async obtenerCatedraticosDeRecepcion(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const catedraticos = await this.recepcionService.obtenerCatedraticosDeRecepcion(id);
       res.status(200).send(catedraticos);
     } catch (error) {
@@ -98,10 +99,10 @@ export class RecepcionController {
   @route('/:id/catedraticos/:idEmpleado')
   @PUT()
   @before(requierePermiso('recepcion', 'gestionar-catedraticos'))
-  public async asignarCatedraticoARecepcion(req: any, res: any) {
+  public async asignarCatedraticoARecepcion(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
-      const idEmpleado = parseInt(req.params.idEmpleado);
+      const id = parseInt(String(req.params.id));
+      const idEmpleado = parseInt(String(req.params.idEmpleado));
       const { turno } = req.body;
       await this.recepcionService.asignarCatedraticoARecepcion(id, idEmpleado, turno);
       res.status(200).send({ message: 'Catedratico asignado correctamente a la semana de recepcion' });
@@ -113,10 +114,10 @@ export class RecepcionController {
   @route('/:id/catedraticos/:idEmpleado/estado')
   @PATCH()
   @before(requierePermiso('recepcion', 'gestionar-catedraticos'))
-  public async desvincularCatedraticoDeRecepcion(req: any, res: any) {
+  public async desvincularCatedraticoDeRecepcion(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
-      const idEmpleado = parseInt(req.params.idEmpleado);
+      const id = parseInt(String(req.params.id));
+      const idEmpleado = parseInt(String(req.params.idEmpleado));
       await this.recepcionService.desvincularCatedraticoDeRecepcion(id, idEmpleado);
       res.status(200).send({ message: 'Catedratico desvinculado correctamente de la semana de recepcion' });
     } catch (error) {
@@ -127,7 +128,7 @@ export class RecepcionController {
   @route('/reportes/turnos')
   @GET()
   @before(requierePermiso('recepcion', 'reporte-turnos'))
-  public async generarReporteTurnos(req: any, res: any) {
+  public async generarReporteTurnos(req: Request, res: Response) {
     try {
       const { fechaInicio, fechaFin, fechaGeneracion } = req.query;
       const { doc, nombreArchivo } = await this.turnosRecepcionReporte.generarReporte(

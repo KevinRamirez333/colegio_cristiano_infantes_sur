@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, before, route } from 'awilix-express';
 import { DashboardServiceInterface } from '../services/interfaces/dashboard.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
@@ -8,7 +9,7 @@ export class DashboardController {
 
   @GET()
   @before(requierePermiso('Dashboard', 'Ver'))
-  public async obtenerDatos(req: any, res: any) {
+  public async obtenerDatos(req: Request, res: Response) {
     try {
       const datos = await this.dashboardService.obtenerDatos();
       res.status(200).send(datos);
@@ -20,10 +21,10 @@ export class DashboardController {
   @route('/resumen-mensual')
   @GET()
   @before(requierePermiso('Dashboard', 'Ver'))
-  public async obtenerResumenMensual(req: any, res: any) {
+  public async obtenerResumenMensual(req: Request, res: Response) {
     try {
-      const mes = parseInt(req.query.mes);
-      const anio = parseInt(req.query.anio);
+      const mes = parseInt(String(req.query.mes));
+      const anio = parseInt(String(req.query.anio));
       if (!mes || !anio) {
         res.status(400).json({ message: 'El mes y el año son requeridos' });
         return;

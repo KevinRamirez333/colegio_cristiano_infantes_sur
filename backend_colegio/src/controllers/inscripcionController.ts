@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { InscripcionServiceInterface } from '../services/interfaces/inscripcion.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
@@ -11,7 +12,7 @@ export class InscripcionController {
   ) {}
   @GET()
   @before(requierePermiso('inscripciones', 'ver'))
-  public async obtenerInscripciones(req: any, res: any) {
+  public async obtenerInscripciones(req: Request, res: Response) {
     try {
       const inscripciones = await this.inscripcionService.obtenerInscripciones();
       res.status(200).send(inscripciones);
@@ -25,9 +26,9 @@ export class InscripcionController {
   @route('/validar-pago/:idAlumno')
   @GET()
   @before(requierePermiso('inscripciones', 'crear'))
-  public async obtenerGradoPagado(req: any, res: any) {
+  public async obtenerGradoPagado(req: Request, res: Response) {
     try {
-      const gradoPagado = await this.inscripcionService.obtenerGradoPagadoDeAlumno(req.params.idAlumno);
+      const gradoPagado = await this.inscripcionService.obtenerGradoPagadoDeAlumno(String(req.params.idAlumno));
       res.status(200).send(gradoPagado);
     } catch (error) {
       const err = error as Error;
@@ -36,7 +37,7 @@ export class InscripcionController {
   }
   @POST()
   @before(requierePermiso('inscripciones', 'crear'))
-  public async crearInscripcion(req: any, res: any) {
+  public async crearInscripcion(req: Request, res: Response) {
     try {
       const { id_alumno, id_grado_seccion, fecha_inscripcion } = req.body;
       const id = await this.inscripcionService.crearInscripcion(id_alumno, id_grado_seccion, fecha_inscripcion);
@@ -49,9 +50,9 @@ export class InscripcionController {
   @route('/:id')
   @PATCH()
   @before(requierePermiso('inscripciones', 'editar'))
-  public async cambiarSeccion(req: any, res: any) {
+  public async cambiarSeccion(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { id_grado_seccion, observacion, fecha_traslado } = req.body;
       await this.inscripcionService.cambiarSeccion(id, id_grado_seccion, observacion ?? null, fecha_traslado);
       res.status(200).send({ message: 'Sección actualizada exitosamente' });
@@ -63,9 +64,9 @@ export class InscripcionController {
   @route('/:id/traslados')
   @GET()
   @before(requierePermiso('inscripciones', 'ver'))
-  public async obtenerHistorialTraslados(req: any, res: any) {
+  public async obtenerHistorialTraslados(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const traslados = await this.inscripcionService.obtenerHistorialTraslados(id);
       res.status(200).send(traslados);
     } catch (error) {
@@ -75,10 +76,10 @@ export class InscripcionController {
   }
   @route('/:id/estado')
   @PATCH()
-  @before(requierePermiso('inscripciones', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
-  public async actualizarEstadoInscripcion(req: any, res: any) {
+  @before(requierePermiso('inscripciones', (req: Request) => (req.body.activo ? 'activar' : 'desactivar')))
+  public async actualizarEstadoInscripcion(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       if (activo) {
         await this.inscripcionService.activarInscripcion(id);
@@ -96,10 +97,10 @@ export class InscripcionController {
   @route('/reportes/alumnos')
   @GET()
   @before(requierePermiso('inscripciones', 'reporte-alumnos'))
-  public async generarReporteAlumnosInscritos(req: any, res: any) {
+  public async generarReporteAlumnosInscritos(req: Request, res: Response) {
     try {
-      const idGrado = parseInt(req.query.idGrado);
-      const idGradoSeccion = req.query.idGradoSeccion ? parseInt(req.query.idGradoSeccion) : null;
+      const idGrado = parseInt(String(req.query.idGrado));
+      const idGradoSeccion = req.query.idGradoSeccion ? parseInt(String(req.query.idGradoSeccion)) : null;
       const { fechaGeneracion } = req.query;
       const { doc, nombreArchivo } = await this.alumnosInscritosReporte.generarReporte(
         idGrado,

@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { AdelantoServiceInterface } from '../services/interfaces/adelanto.service.interface';
 import { Adelanto } from '../services/repositories/domain/adelanto';
@@ -12,7 +13,7 @@ export class AdelantoController {
   ) {}
   @GET()
   @before(requierePermiso('adelantos', 'ver'))
-  public async obtenerAdelantos(req: any, res: any) {
+  public async obtenerAdelantos(req: Request, res: Response) {
     try {
       const adelantos = await this.adelantoService.obtenerAdelantos();
       res.status(200).send(adelantos);
@@ -24,7 +25,7 @@ export class AdelantoController {
   @route('/reportes/periodo')
   @GET()
   @before(requierePermiso('adelantos', 'Reporte-Adelantos'))
-  public async generarReporte(req: any, res: any) {
+  public async generarReporte(req: Request, res: Response) {
     try {
       const { fechaInicio, fechaFin, idCiclo, fechaGeneracion } = req.query;
       const { doc, nombreArchivo } = await this.adelantosReporte.generarReporte(
@@ -47,9 +48,9 @@ export class AdelantoController {
   @route('/:id')
   @GET()
   @before(requierePermiso('adelantos', 'ver'))
-  public async obtenerAdelantoPorId(req: any, res: any) {
+  public async obtenerAdelantoPorId(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const adelanto = await this.adelantoService.obtenerAdelantoPorId(id);
       if (adelanto) {
         res.status(200).send(adelanto);
@@ -62,7 +63,7 @@ export class AdelantoController {
   }
   @POST()
   @before(requierePermiso('adelantos', 'crear'))
-  public async crearAdelanto(req: any, res: any) {
+  public async crearAdelanto(req: Request, res: Response) {
     try {
       const { id_empleado, monto_total, fecha, motivo } = req.body;
       const id = await this.adelantoService.crearAdelanto({
@@ -79,9 +80,9 @@ export class AdelantoController {
   @route('/:id')
   @PATCH()
   @before(requierePermiso('adelantos', 'editar'))
-  public async actualizarAdelanto(req: any, res: any) {
+  public async actualizarAdelanto(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { id_empleado, monto_total, fecha, motivo } = req.body;
       await this.adelantoService.actualizarAdelanto(id, {
         id_empleado,
@@ -97,15 +98,15 @@ export class AdelantoController {
   @route('/:id/estado')
   @PATCH()
   @before(requierePermiso('adelantos', 'anular'))
-  public async actualizarEstadoAdelanto(req: any, res: any) {
+  public async actualizarEstadoAdelanto(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { activo, motivo, fecha_anulacion } = req.body;
       if (activo) {
         res.status(400).send({ message: 'Un adelanto anulado no se puede reactivar' });
         return;
       }
-      await this.adelantoService.anularAdelanto(id, req.usuario.id_usuario, motivo, fecha_anulacion);
+      await this.adelantoService.anularAdelanto(id, req.usuario!.id_usuario, motivo, fecha_anulacion);
       res.status(200).send({ message: 'Adelanto anulado exitosamente' });
     } catch (error: any) {
       res.status(400).send({ message: error?.message ?? 'Error al anular el adelanto' });
@@ -114,9 +115,9 @@ export class AdelantoController {
   @route('/:id/historial-anulacion')
   @GET()
   @before(requierePermiso('adelantos', 'ver'))
-  public async obtenerHistorialAnulacion(req: any, res: any) {
+  public async obtenerHistorialAnulacion(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const historial = await this.adelantoService.obtenerHistorialAnulacion(id);
       res.status(200).send(historial);
     } catch (error: any) {

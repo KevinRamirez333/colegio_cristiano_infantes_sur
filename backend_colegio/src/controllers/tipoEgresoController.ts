@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { TipoEgresoServiceInterface } from '../services/interfaces/tipoEgreso.service.interface';
 import { TipoEgreso } from '../services/repositories/domain/tipoEgreso';
@@ -8,7 +9,7 @@ export class TipoEgresoController {
   constructor(private tipoEgresoService: TipoEgresoServiceInterface) {}
   @GET()
   @before(requierePermiso('Tipos-Egreso', 'ver'))
-  public async obtenerTiposEgreso(req: any, res: any) {
+  public async obtenerTiposEgreso(req: Request, res: Response) {
     try {
       const tipos = await this.tipoEgresoService.obtenerTiposEgreso();
       res.status(200).send(tipos);
@@ -19,9 +20,9 @@ export class TipoEgresoController {
   @route('/:id')
   @GET()
   @before(requierePermiso('Tipos-Egreso', 'ver'))
-  public async obtenerTipoEgresoPorId(req: any, res: any) {
+  public async obtenerTipoEgresoPorId(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const tipo = await this.tipoEgresoService.obtenerTipoEgresoPorId(id);
       if (tipo) {
         res.status(200).send(tipo);
@@ -34,7 +35,7 @@ export class TipoEgresoController {
   }
   @POST()
   @before(requierePermiso('Tipos-Egreso', 'crear'))
-  public async crearTipoEgreso(req: any, res: any) {
+  public async crearTipoEgreso(req: Request, res: Response) {
     try {
       const { nombre } = req.body;
       const id = await this.tipoEgresoService.crearTipoEgreso({ nombre } as TipoEgreso);
@@ -47,9 +48,9 @@ export class TipoEgresoController {
   @route('/:id')
   @PATCH()
   @before(requierePermiso('Tipos-Egreso', 'editar'))
-  public async actualizarTipoEgreso(req: any, res: any) {
+  public async actualizarTipoEgreso(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { nombre } = req.body;
       await this.tipoEgresoService.actualizarTipoEgreso(id, { nombre } as TipoEgreso);
       res.status(200).send({ message: 'Tipo de egreso actualizado exitosamente' });
@@ -60,10 +61,10 @@ export class TipoEgresoController {
   }
   @route('/:id/estado')
   @PATCH()
-  @before(requierePermiso('Tipos-Egreso', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
-  public async actualizarEstadoTipoEgreso(req: any, res: any) {
+  @before(requierePermiso('Tipos-Egreso', (req: Request) => (req.body.activo ? 'activar' : 'desactivar')))
+  public async actualizarEstadoTipoEgreso(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       if (activo) {
         await this.tipoEgresoService.activarTipoEgreso(id);

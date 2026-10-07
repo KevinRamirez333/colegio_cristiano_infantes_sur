@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { TipoDocumentoServiceInterface } from '../services/interfaces/tipoDocumento.service.interface';
 import { TipoDocumento } from '../services/repositories/domain/tipoDocumento';
@@ -19,7 +20,7 @@ export class TipoDocumentoController {
       ['recepcion-de-documentos', 'crear'],
     ),
   )
-  public async obtenerTiposDocumento(req: any, res: any) {
+  public async obtenerTiposDocumento(req: Request, res: Response) {
     try {
       const tiposDocumento = await this.tipoDocumentoService.obtenerTiposDocumento();
       res.status(200).send(tiposDocumento);
@@ -30,9 +31,9 @@ export class TipoDocumentoController {
   @route('/:id')
   @GET()
   @before(requierePermiso('tipos-de-documento', 'ver'))
-  public async obtenerTipoDocumentoPorId(req: any, res: any) {
+  public async obtenerTipoDocumentoPorId(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const tipoDocumento = await this.tipoDocumentoService.obtenerTipoDocumentoPorId(id);
       if (tipoDocumento) {
         res.status(200).send(tipoDocumento);
@@ -45,7 +46,7 @@ export class TipoDocumentoController {
   }
   @POST()
   @before(requierePermiso('tipos-de-documento', 'crear'))
-  public async crearTipoDocumento(req: any, res: any) {
+  public async crearTipoDocumento(req: Request, res: Response) {
     try {
       const { nombre, descripcion } = req.body;
       const id = await this.tipoDocumentoService.crearTipoDocumento({ nombre, descripcion } as TipoDocumento);
@@ -58,9 +59,9 @@ export class TipoDocumentoController {
   @route('/:id')
   @PATCH()
   @before(requierePermiso('tipos-de-documento', 'editar'))
-  public async actualizarTipoDocumento(req: any, res: any) {
+  public async actualizarTipoDocumento(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { nombre, descripcion } = req.body;
       await this.tipoDocumentoService.actualizarTipoDocumento(id, { nombre, descripcion } as TipoDocumento);
       res.status(200).send({ message: 'Tipo de documento actualizado exitosamente' });
@@ -71,10 +72,10 @@ export class TipoDocumentoController {
   }
   @route('/:id/estado')
   @PATCH()
-  @before(requierePermiso('tipos-de-documento', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
-  public async actualizarEstadoTipoDocumento(req: any, res: any) {
+  @before(requierePermiso('tipos-de-documento', (req: Request) => (req.body.activo ? 'activar' : 'desactivar')))
+  public async actualizarEstadoTipoDocumento(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       if (activo) {
         await this.tipoDocumentoService.activarTipoDocumento(id);

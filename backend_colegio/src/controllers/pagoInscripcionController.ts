@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { PagoInscripcionServiceInterface } from '../services/interfaces/pagoInscripcion.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
@@ -11,7 +12,7 @@ export class PagoInscripcionController {
   ) {}
   @GET()
   @before(requierePermiso('Pago-Inscripciones', 'ver'))
-  public async obtenerPagos(req: any, res: any) {
+  public async obtenerPagos(req: Request, res: Response) {
     try {
       const pagos = await this.pagoInscripcionService.obtenerPagos();
       res.status(200).send(pagos);
@@ -22,7 +23,7 @@ export class PagoInscripcionController {
   @route('/reportes/ingresos')
   @GET()
   @before(requierePermiso('Pago-Inscripciones', 'Reporte-Ingresos'))
-  public async generarReporte(req: any, res: any) {
+  public async generarReporte(req: Request, res: Response) {
     try {
       const { fechaInicio, fechaFin, idCiclo, fechaGeneracion } = req.query;
       const { doc, nombreArchivo } = await this.ingresoInscripcionReporte.generarReporte(
@@ -45,9 +46,9 @@ export class PagoInscripcionController {
   @route('/:id')
   @GET()
   @before(requierePermiso('Pago-Inscripciones', 'ver'))
-  public async obtenerPagoPorId(req: any, res: any) {
+  public async obtenerPagoPorId(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const pago = await this.pagoInscripcionService.obtenerPagoConDetalle(id);
       if (pago) {
         res.status(200).send(pago);
@@ -61,7 +62,7 @@ export class PagoInscripcionController {
   }
   @POST()
   @before(requierePermiso('Pago-Inscripciones', 'crear'))
-  public async crearPago(req: any, res: any) {
+  public async crearPago(req: Request, res: Response) {
     try {
       const { id_encargado, id_ciclo, numero_comprobante, fecha, detalle } = req.body;
       const id = await this.pagoInscripcionService.crearPago(
@@ -80,9 +81,9 @@ export class PagoInscripcionController {
   @route('/:id/anular')
   @PATCH()
   @before(requierePermiso('Pago-Inscripciones', 'anular'))
-  public async anularPago(req: any, res: any) {
+  public async anularPago(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       await this.pagoInscripcionService.anularPago(id);
       res.status(200).send({ message: 'Pago anulado exitosamente' });
     } catch (error) {

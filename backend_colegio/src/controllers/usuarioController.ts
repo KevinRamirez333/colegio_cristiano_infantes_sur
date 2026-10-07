@@ -53,7 +53,7 @@ export class UsuarioController {
   }
   @PATCH()
   @route('/:id/estado')
-  @before(requierePermiso('usuarios', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
+  @before(requierePermiso('usuarios', (req: Request) => (req.body.activo ? 'activar' : 'desactivar')))
   public async actualizarEstadoUsuario(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);

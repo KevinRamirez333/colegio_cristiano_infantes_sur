@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, PUT, before, route } from 'awilix-express';
 import { GradoServiceInterface } from '../services/interfaces/grado.service.interface';
 import { Grado } from '../services/repositories/domain/grado';
@@ -8,7 +9,7 @@ export class GradoController {
   constructor(private gradoService: GradoServiceInterface) {}
   @GET()
   @before(requierePermiso('grados', 'ver'))
-  public async obtenerGrados(req: any, res: any) {
+  public async obtenerGrados(req: Request, res: Response) {
     try {
       const grados = await this.gradoService.obtenerGrados();
       res.status(200).send(grados);
@@ -41,7 +42,7 @@ export class GradoController {
       ['materias', 'reporte-disponibles'],
     ),
   )
-  public async obtenerGradosSelector(req: any, res: any) {
+  public async obtenerGradosSelector(req: Request, res: Response) {
     try {
       const grados = await this.gradoService.obtenerGradosSelector();
       res.status(200).send(grados);
@@ -52,9 +53,9 @@ export class GradoController {
   @route('/:id')
   @GET()
   @before(requierePermiso('grados', 'ver'))
-  public async obtenerGradoPorId(req: any, res: any) {
+  public async obtenerGradoPorId(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const grado = await this.gradoService.obtenerGradoPorId(id);
       if (grado) {
         res.status(200).send(grado);
@@ -67,7 +68,7 @@ export class GradoController {
   }
   @POST()
   @before(requierePermiso('grados', 'crear'))
-  public async crearGrado(req: any, res: any) {
+  public async crearGrado(req: Request, res: Response) {
     try {
       const { id_nivel, nombre } = req.body;
       const id = await this.gradoService.crearGrado({ id_nivel, nombre } as Grado);
@@ -80,9 +81,9 @@ export class GradoController {
   @route('/:id')
   @PATCH()
   @before(requierePermiso('grados', 'editar'))
-  public async actualizarGrado(req: any, res: any) {
+  public async actualizarGrado(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { id_nivel, nombre } = req.body;
       await this.gradoService.actualizarGrado(id, { id_nivel, nombre } as Grado);
       res.status(200).send({ message: 'Grado actualizado exitosamente' });
@@ -93,10 +94,10 @@ export class GradoController {
   }
   @route('/:id/estado')
   @PATCH()
-  @before(requierePermiso('grados', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
-  public async actualizarEstadoGrado(req: any, res: any) {
+  @before(requierePermiso('grados', (req: Request) => (req.body.activo ? 'activar' : 'desactivar')))
+  public async actualizarEstadoGrado(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       if (activo) {
         await this.gradoService.activarGrado(id);
@@ -116,9 +117,9 @@ export class GradoController {
   @route('/:id/libros')
   @GET()
   @before(requierePermiso(['grados', 'ver'], ['Pago-Libros', 'crear'], ['paquetes', 'gestionar-libros']))
-  public async obtenerLibrosDeGrado(req: any, res: any) {
+  public async obtenerLibrosDeGrado(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const libros = await this.gradoService.obtenerLibrosDeGrado(id);
       res.status(200).send(libros);
     } catch (error) {
@@ -131,9 +132,9 @@ export class GradoController {
   @route('/:id/materias')
   @GET()
   @before(requierePermiso(['grados', 'gestionar-materias'], ['asignaciones-docente', 'crear']))
-  public async obtenerMateriasDeGrado(req: any, res: any) {
+  public async obtenerMateriasDeGrado(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const materias = await this.gradoService.obtenerMateriasDeGrado(id);
       res.status(200).send(materias);
     } catch (error) {
@@ -143,10 +144,10 @@ export class GradoController {
   @route('/:id/materias/:idMateria')
   @PUT()
   @before(requierePermiso('grados', 'gestionar-materias'))
-  public async asignarMateriaAGrado(req: any, res: any) {
+  public async asignarMateriaAGrado(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
-      const idMateria = parseInt(req.params.idMateria);
+      const id = parseInt(String(req.params.id));
+      const idMateria = parseInt(String(req.params.idMateria));
       await this.gradoService.asignarMateriaAGrado(id, idMateria);
       res.status(200).send({ message: 'Materia asignada correctamente al grado' });
     } catch (error) {
@@ -157,10 +158,10 @@ export class GradoController {
   @route('/:id/materias/:idMateria/estado')
   @PATCH()
   @before(requierePermiso('grados', 'gestionar-materias'))
-  public async desactivarMateriaDeGrado(req: any, res: any) {
+  public async desactivarMateriaDeGrado(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
-      const idMateria = parseInt(req.params.idMateria);
+      const id = parseInt(String(req.params.id));
+      const idMateria = parseInt(String(req.params.idMateria));
       await this.gradoService.desactivarMateriaDeGrado(id, idMateria);
       res.status(200).send({ message: 'Materia desactivada correctamente del grado' });
     } catch (error) {

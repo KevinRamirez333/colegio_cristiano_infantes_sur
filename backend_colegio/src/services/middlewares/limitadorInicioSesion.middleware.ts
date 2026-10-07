@@ -1,3 +1,4 @@
+import { Request } from 'express';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 
 // Límite de intentos de inicio de sesión, para frenar ataques de fuerza bruta contra
@@ -14,11 +15,13 @@ export const limitadorInicioSesion = rateLimit({
   // usuario legítimo con varios inicios de sesión seguidos (ej. desde distintas
   // pestañas) podría terminar bloqueándose a sí mismo sin haber fallado nunca.
   skipSuccessfulRequests: true,
-  keyGenerator: (req: any) => {
+  keyGenerator: (req: Request) => {
     const nombreUsuarioIntentado = String(req.body?.nombre_usuario ?? 'anonimo')
       .toLowerCase()
       .trim();
-    return `${ipKeyGenerator(req.ip)}_${nombreUsuarioIntentado}`;
+    // req.ip puede ser undefined si la conexión ya se cerró: se agrupa bajo una IP
+    // genérica en vez de fallar.
+    return `${ipKeyGenerator(req.ip ?? 'ip-desconocida')}_${nombreUsuarioIntentado}`;
   },
   // Mismo formato { message } que usa el resto de respuestas de error del backend,
   // para que el frontend lo lea igual (err.response?.data?.message).

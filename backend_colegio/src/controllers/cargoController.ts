@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, PUT, before, route } from 'awilix-express';
 import { CargoServiceInterface } from '../services/interfaces/cargo.service.interface';
 import { CargoCatedraticoServiceInterface } from '../services/interfaces/cargoCatedratico.service.interface';
@@ -18,7 +19,7 @@ export class CargoController {
   @before(
     requierePermiso(['cargos', 'ver'], ['tipos-de-empleado', 'gestionar-cargos'], ['empleados', 'reporte-colaboradores']),
   )
-  public async obtenerCargos(req: any, res: any) {
+  public async obtenerCargos(req: Request, res: Response) {
     try {
       const cargos = await this.cargoService.obtenerCargos();
       res.status(200).send(cargos);
@@ -34,7 +35,7 @@ export class CargoController {
   @route('/catedraticos')
   @GET()
   @before(requierePermiso('cargos', 'gestionar-catedraticos'))
-  public async obtenerCargosCatedratico(req: any, res: any) {
+  public async obtenerCargosCatedratico(req: Request, res: Response) {
     try {
       const cargos = await this.cargoCatedraticoService.obtenerCargosCatedratico();
       res.status(200).send(cargos);
@@ -45,9 +46,9 @@ export class CargoController {
   @route('/catedraticos/:idCargo')
   @PUT()
   @before(requierePermiso('cargos', 'gestionar-catedraticos'))
-  public async vincularCargoCatedratico(req: any, res: any) {
+  public async vincularCargoCatedratico(req: Request, res: Response) {
     try {
-      const idCargo = parseInt(req.params.idCargo);
+      const idCargo = parseInt(String(req.params.idCargo));
       await this.cargoCatedraticoService.vincularCargo(idCargo);
       res.status(200).send({ message: 'Cargo vinculado correctamente a catedrático' });
     } catch (error) {
@@ -58,9 +59,9 @@ export class CargoController {
   @route('/catedraticos/:idCargo/estado')
   @PATCH()
   @before(requierePermiso('cargos', 'gestionar-catedraticos'))
-  public async desvincularCargoCatedratico(req: any, res: any) {
+  public async desvincularCargoCatedratico(req: Request, res: Response) {
     try {
-      const idCargo = parseInt(req.params.idCargo);
+      const idCargo = parseInt(String(req.params.idCargo));
       await this.cargoCatedraticoService.desvincularCargo(idCargo);
       res.status(200).send({ message: 'Cargo desvinculado correctamente de catedrático' });
     } catch (error) {
@@ -70,9 +71,9 @@ export class CargoController {
   @route('/:id')
   @GET()
   @before(requierePermiso('cargos', 'ver'))
-  public async obtenerCargoPorId(req: any, res: any) {
+  public async obtenerCargoPorId(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const cargo = await this.cargoService.obtenerCargoPorId(id);
       if (cargo) {
         res.status(200).send(cargo);
@@ -85,7 +86,7 @@ export class CargoController {
   }
   @POST()
   @before(requierePermiso('cargos', 'crear'))
-  public async crearCargo(req: any, res: any) {
+  public async crearCargo(req: Request, res: Response) {
     try {
       const { nombre } = req.body;
       const id = await this.cargoService.crearCargo({ nombre } as Cargo);
@@ -97,9 +98,9 @@ export class CargoController {
   @route('/:id')
   @PATCH()
   @before(requierePermiso('cargos', 'editar'))
-  public async actualizarCargo(req: any, res: any) {
+  public async actualizarCargo(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { nombre } = req.body;
       await this.cargoService.actualizarCargo(id, { nombre } as Cargo);
       res.status(200).send({ message: 'Cargo actualizado exitosamente' });
@@ -109,10 +110,10 @@ export class CargoController {
   }
   @route('/:id/estado')
   @PATCH()
-  @before(requierePermiso('cargos', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
-  public async actualizarEstadoCargo(req: any, res: any) {
+  @before(requierePermiso('cargos', (req: Request) => (req.body.activo ? 'activar' : 'desactivar')))
+  public async actualizarEstadoCargo(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       if (activo) {
         await this.cargoService.activarCargo(id);

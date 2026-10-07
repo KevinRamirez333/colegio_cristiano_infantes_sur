@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, PUT, before, route } from 'awilix-express';
 import { PaqueteServiceInterface } from '../services/interfaces/paquete.service.interface';
 import { Paquete } from '../services/repositories/domain/paquete';
@@ -14,7 +15,7 @@ export class PaqueteController {
   // cualquiera de esos dos permisos.
   @GET()
   @before(requierePermiso(['paquetes', 'ver'], ['Pago-Libros', 'crear']))
-  public async obtenerPaquetes(req: any, res: any) {
+  public async obtenerPaquetes(req: Request, res: Response) {
     try {
       const paquetes = await this.paqueteService.obtenerPaquetes();
       res.status(200).send(paquetes);
@@ -25,9 +26,9 @@ export class PaqueteController {
   @route('/:id')
   @GET()
   @before(requierePermiso('paquetes', 'ver'))
-  public async obtenerPaquetePorId(req: any, res: any) {
+  public async obtenerPaquetePorId(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const paquete = await this.paqueteService.obtenerPaquetePorId(id);
       if (paquete) {
         res.status(200).send(paquete);
@@ -40,7 +41,7 @@ export class PaqueteController {
   }
   @POST()
   @before(requierePermiso('paquetes', 'crear'))
-  public async crearPaquete(req: any, res: any) {
+  public async crearPaquete(req: Request, res: Response) {
     try {
       const { id_grado, nombre, descripcion } = req.body;
       const id = await this.paqueteService.crearPaquete({ id_grado, nombre, descripcion } as Paquete);
@@ -53,9 +54,9 @@ export class PaqueteController {
   @route('/:id')
   @PATCH()
   @before(requierePermiso('paquetes', 'editar'))
-  public async actualizarPaquete(req: any, res: any) {
+  public async actualizarPaquete(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { id_grado, nombre, descripcion } = req.body;
       await this.paqueteService.actualizarPaquete(id, { id_grado, nombre, descripcion } as Paquete);
       res.status(200).send({ message: 'Paquete actualizado exitosamente' });
@@ -66,10 +67,10 @@ export class PaqueteController {
   }
   @route('/:id/estado')
   @PATCH()
-  @before(requierePermiso('paquetes', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
-  public async actualizarEstadoPaquete(req: any, res: any) {
+  @before(requierePermiso('paquetes', (req: Request) => (req.body.activo ? 'activar' : 'desactivar')))
+  public async actualizarEstadoPaquete(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       if (activo) {
         await this.paqueteService.activarPaquete(id);
@@ -85,9 +86,9 @@ export class PaqueteController {
   @route('/:id/libros')
   @GET()
   @before(requierePermiso('paquetes', 'gestionar-libros'))
-  public async obtenerLibrosDePaquete(req: any, res: any) {
+  public async obtenerLibrosDePaquete(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const libros = await this.paqueteService.obtenerLibrosDePaquete(id);
       res.status(200).send(libros);
     } catch (error) {
@@ -97,10 +98,10 @@ export class PaqueteController {
   @route('/:id/libros/:idLibro')
   @PUT()
   @before(requierePermiso('paquetes', 'gestionar-libros'))
-  public async asignarLibroAPaquete(req: any, res: any) {
+  public async asignarLibroAPaquete(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
-      const idLibro = parseInt(req.params.idLibro);
+      const id = parseInt(String(req.params.id));
+      const idLibro = parseInt(String(req.params.idLibro));
       await this.paqueteService.asignarLibroAPaquete(id, idLibro);
       res.status(200).send({ message: 'Libro asignado correctamente al paquete' });
     } catch (error) {
@@ -111,10 +112,10 @@ export class PaqueteController {
   @route('/:id/libros/:idLibro/estado')
   @PATCH()
   @before(requierePermiso('paquetes', 'gestionar-libros'))
-  public async desactivarLibroDePaquete(req: any, res: any) {
+  public async desactivarLibroDePaquete(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
-      const idLibro = parseInt(req.params.idLibro);
+      const id = parseInt(String(req.params.id));
+      const idLibro = parseInt(String(req.params.idLibro));
       await this.paqueteService.desactivarLibroDePaquete(id, idLibro);
       res.status(200).send({ message: 'Libro desactivado correctamente del paquete' });
     } catch (error) {
@@ -124,7 +125,7 @@ export class PaqueteController {
   @route('/reportes/catalogo')
   @GET()
   @before(requierePermiso('paquetes', 'reporte-catalogo'))
-  public async generarReporteCatalogo(req: any, res: any) {
+  public async generarReporteCatalogo(req: Request, res: Response) {
     try {
       const { fechaGeneracion } = req.query;
       const { doc, nombreArchivo } = await this.catalogoPaquetesReporte.generarReporte(String(fechaGeneracion));

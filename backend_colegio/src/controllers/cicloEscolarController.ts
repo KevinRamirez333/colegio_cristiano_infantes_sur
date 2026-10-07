@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { CicloEscolarServiceInterface } from '../services/interfaces/cicloEscolar.service.interface';
 import { CicloEscolar } from '../services/repositories/domain/cicloEscolar';
@@ -14,7 +15,7 @@ export class CicloEscolarController {
   // dato en sí no es sensible (año, descripción, fechas, estado). Solo exige estar
   // autenticado, igual que el resto de rutas. No incluye los ciclos anulados.
   @GET()
-  public async obtenerCiclos(req: any, res: any) {
+  public async obtenerCiclos(req: Request, res: Response) {
     try {
       const ciclos = await this.cicloEscolarService.obtenerCiclos();
       res.status(200).send(ciclos);
@@ -27,7 +28,7 @@ export class CicloEscolarController {
   @route('/historico')
   @GET()
   @before(requierePermiso('Ciclo-Escolar', 'ver'))
-  public async obtenerTodosCiclos(req: any, res: any) {
+  public async obtenerTodosCiclos(req: Request, res: Response) {
     try {
       const ciclos = await this.cicloEscolarService.obtenerTodosCiclos();
       res.status(200).send(ciclos);
@@ -38,9 +39,9 @@ export class CicloEscolarController {
   @route('/:id')
   @GET()
   @before(requierePermiso('Ciclo-Escolar', 'ver'))
-  public async obtenerCicloPorId(req: any, res: any) {
+  public async obtenerCicloPorId(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const ciclo = await this.cicloEscolarService.obtenerCicloPorId(id);
       if (ciclo) {
         res.status(200).send(ciclo);
@@ -53,7 +54,7 @@ export class CicloEscolarController {
   }
   @POST()
   @before(requierePermiso('Ciclo-Escolar', 'crear'))
-  public async crearCiclo(req: any, res: any) {
+  public async crearCiclo(req: Request, res: Response) {
     try {
       const { anio, descripcion, fecha_inicio, fecha_fin } = req.body;
       const id = await this.cicloEscolarService.crearCiclo({
@@ -70,13 +71,13 @@ export class CicloEscolarController {
   @route('/:id')
   @PATCH()
   @before(requierePermiso('Ciclo-Escolar', 'editar'))
-  public async actualizarCiclo(req: any, res: any) {
+  public async actualizarCiclo(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { anio, descripcion, fecha_inicio, fecha_fin, motivo } = req.body;
       await this.cicloEscolarService.actualizarCiclo(
         id,
-        req.usuario.id_usuario,
+        req.usuario!.id_usuario,
         { anio, descripcion, fecha_inicio, fecha_fin } as CicloEscolar,
         motivo,
       );
@@ -87,10 +88,10 @@ export class CicloEscolarController {
   }
   @route('/:id/estado')
   @PATCH()
-  @before(requierePermiso('Ciclo-Escolar', (req: any) => (req.body.activo ? 'reabrir' : 'cerrar')))
-  public async actualizarEstadoCiclo(req: any, res: any) {
+  @before(requierePermiso('Ciclo-Escolar', (req: Request) => (req.body.activo ? 'reabrir' : 'cerrar')))
+  public async actualizarEstadoCiclo(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       if (activo) {
         await this.cicloEscolarService.reabrirCiclo(id);
@@ -110,11 +111,11 @@ export class CicloEscolarController {
   @route('/:id/anular')
   @PATCH()
   @before(requierePermiso('Ciclo-Escolar', 'anular'))
-  public async anularCiclo(req: any, res: any) {
+  public async anularCiclo(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { motivo } = req.body;
-      await this.cicloEscolarService.anularCiclo(id, req.usuario.id_usuario, motivo);
+      await this.cicloEscolarService.anularCiclo(id, req.usuario!.id_usuario, motivo);
       res.status(200).send({ message: 'Ciclo escolar anulado exitosamente' });
     } catch (error: any) {
       res.status(400).json({ message: error?.message ?? 'Error al anular el ciclo escolar' });
@@ -123,9 +124,9 @@ export class CicloEscolarController {
   @route('/:id/historial-anulacion')
   @GET()
   @before(requierePermiso('Ciclo-Escolar', 'ver'))
-  public async obtenerHistorialAnulacion(req: any, res: any) {
+  public async obtenerHistorialAnulacion(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const historial = await this.cicloEscolarService.obtenerHistorialAnulacion(id);
       res.status(200).send(historial);
     } catch (error: any) {
@@ -135,9 +136,9 @@ export class CicloEscolarController {
   @route('/:id/historial-fecha-fin')
   @GET()
   @before(requierePermiso('Ciclo-Escolar', 'ver'))
-  public async obtenerHistorialFechaFin(req: any, res: any) {
+  public async obtenerHistorialFechaFin(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const historial = await this.cicloEscolarService.obtenerHistorialFechaFin(id);
       res.status(200).send(historial);
     } catch (error: any) {

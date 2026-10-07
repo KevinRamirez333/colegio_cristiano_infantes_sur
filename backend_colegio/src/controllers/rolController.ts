@@ -1,3 +1,4 @@
+import { Request, Response } from 'express';
 import { GET, PATCH, POST, PUT, before, route } from 'awilix-express';
 import { RolService } from '../services/rol.service';
 import { Rol } from '../services/repositories/domain/rol';
@@ -7,7 +8,7 @@ export class RolController {
   constructor(private rolService: RolService) {}
   @GET()
   @before(requierePermiso('roles', 'ver'))
-  public async obtenerTodosRoles(req: any, res: any) {
+  public async obtenerTodosRoles(req: Request, res: Response) {
     try {
       const roles = await this.rolService.obtenerTodosRoles();
       res.status(200).send(roles);
@@ -21,7 +22,7 @@ export class RolController {
   @route('/selector')
   @GET()
   @before(requierePermiso(['roles', 'ver'], ['usuarios', 'ver']))
-  public async obtenerRolesSelector(req: any, res: any) {
+  public async obtenerRolesSelector(req: Request, res: Response) {
     try {
       const roles = await this.rolService.obtenerRolesSelector();
       res.status(200).send(roles);
@@ -32,9 +33,9 @@ export class RolController {
   @route('/:id')
   @GET()
   @before(requierePermiso('roles', 'ver'))
-  public async obtenerRolPorId(req: any, res: any) {
+  public async obtenerRolPorId(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const rol = await this.rolService.obtenerRolPorId(id);
       res.status(200).send(rol);
     } catch (error) {
@@ -43,7 +44,7 @@ export class RolController {
   }
   @POST()
   @before(requierePermiso('roles', 'crear'))
-  public async crearRol(req: any, res: any) {
+  public async crearRol(req: Request, res: Response) {
     try {
       const rol = req.body;
       const id = await this.rolService.crearRol(rol);
@@ -55,9 +56,9 @@ export class RolController {
   @route('/:id')
   @PATCH()
   @before(requierePermiso('roles', 'editar'))
-  public async actualizarRol(req: any, res: any) {
+  public async actualizarRol(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const {nombre,descripcion} = req.body;
       await this.rolService.actualizarRol(id, {nombre,descripcion} as Rol);
       res.status(200).send('Rol actualizado correctamente');
@@ -68,10 +69,10 @@ export class RolController {
   }
   @route('/:id/estado')
   @PATCH()
-  @before(requierePermiso('roles', (req: any) => (req.body.activo ? 'activar' : 'desactivar')))
-  public async actualizarEstadoRol(req: any, res: any) {
+  @before(requierePermiso('roles', (req: Request) => (req.body.activo ? 'activar' : 'desactivar')))
+  public async actualizarEstadoRol(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       if (activo) {
         await this.rolService.activarRol(id);
@@ -87,9 +88,9 @@ export class RolController {
   @route('/:id/permisos')
   @GET()
   @before(requierePermiso('roles', 'gestionar-permisos'))
-  public async obtenerPermisosDeRol(req: any, res: any) {
+  public async obtenerPermisosDeRol(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const permisos = await this.rolService.obtenerPermisosDeRol(id);
       res.status(200).send(permisos);
     } catch (error) {
@@ -99,9 +100,9 @@ export class RolController {
   @route('/:id/permisos')
   @PUT()
   @before(requierePermiso('roles', 'gestionar-permisos'))
-  public async asignarPermisosARol(req: any, res: any) {
+  public async asignarPermisosARol(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const { idsPermiso } = req.body;
       await this.rolService.asignarPermisos(id, idsPermiso);
       res.status(200).send('Permisos asignados correctamente al rol');
