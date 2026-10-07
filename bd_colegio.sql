@@ -3112,3 +3112,10 @@ WHERE r.nombre = 'ADMINISTRADOR';
 -- tablas (no fecha_pago/fecha_egreso). Ejecutado el 2026-10-06 contra la base real.
 ALTER TABLE pagos_mensualidades ADD INDEX idx_pm_ciclo_estado_fecha (id_ciclo, estado, fecha);
 ALTER TABLE egresos             ADD INDEX idx_egreso_ciclo_estado_fecha (id_ciclo, estado, fecha);
+
+-- Mismos índices compuestos para el resto de tablas de pago que lee el Dashboard
+-- (inscripciones, uniformes, libros, actividades). Ejecutado el 2026-10-06 contra la base real.
+ALTER TABLE pago_inscripciones ADD INDEX idx_pi_ciclo_estado_fecha  (id_ciclo, estado, fecha);
+ALTER TABLE pagos_uniformes    ADD INDEX idx_pu_ciclo_estado_fecha  (id_ciclo, estado, fecha);
+ALTER TABLE pagos_libros       ADD INDEX idx_pl_ciclo_estado_fecha  (id_ciclo, estado, fecha);
+ALTER TABLE pagos_actividades  ADD INDEX idx_pa_ciclo_estado_fecha  (id_ciclo, estado, fecha);
