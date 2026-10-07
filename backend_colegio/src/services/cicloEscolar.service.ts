@@ -193,12 +193,12 @@ export class CicloEscolarService implements CicloEscolarServiceInterface {
     }
     // Un ciclo con información vigente no se puede anular (impacto crítico): primero hay
     // que anular esos registros desde su módulo (ej. el pago registrado por error).
-    const registrosVigentes = await this.cicloEscolarRepository.obtenerRegistrosVigentes(id);
-    if (registrosVigentes.length > 0) {
-      const detalle = registrosVigentes.map((r) => `${r.modulo} (${r.cantidad})`).join(', ');
+    const modulosConRegistros = await this.cicloEscolarRepository.obtenerModulosConRegistrosVigentes(id);
+    if (modulosConRegistros.length > 0) {
       throw new Error(
-        `No se puede anular el ciclo ${cicloExistente.anio} porque tiene información vigente: ${detalle}. ` +
-          'Anula primero esos registros desde su módulo.',
+        `No se puede anular el ciclo ${cicloExistente.anio} porque tiene registros vigentes en: ` +
+          `${modulosConRegistros.join(', ')}. Revisa esos módulos y, si corresponde, anula los ` +
+          'registros erróneos antes de anular el ciclo.',
       );
     }
     await this.cicloEscolarRepository.anular(id, idUsuario, motivo.trim());

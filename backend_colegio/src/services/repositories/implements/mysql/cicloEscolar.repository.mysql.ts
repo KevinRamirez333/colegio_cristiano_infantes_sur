@@ -1,5 +1,5 @@
 import { CicloEscolarRepository } from '../../cicloEscolar.repository';
-import { CicloEscolar, RegistrosVigentesCiclo } from '../../domain/cicloEscolar';
+import { CicloEscolar } from '../../domain/cicloEscolar';
 import { HistorialAnulacionCiclo } from '../../domain/historialAnulacionCiclo';
 import {
   CambioFechaFinCiclo,
@@ -175,18 +175,18 @@ export class CicloEscolarRepositoryMySQL implements CicloEscolarRepository {
       "update ciclo_escolar set estado = 'cerrado' where estado = 'activo' and id_ciclo != ?";
     await connector.query(query, [id]);
   }
-  async obtenerRegistrosVigentes(id: number): Promise<RegistrosVigentesCiclo[]> {
+  async obtenerModulosConRegistrosVigentes(id: number): Promise<string[]> {
     // Una sola consulta con UNION ALL en vez de una por tabla; los nombres de tabla y
     // condiciones salen de la lista constante de arriba, nunca de la entrada del usuario.
+    // Cada parte lleva LIMIT 1 (entre paréntesis, si no el LIMIT aplicaría a todo el
+    // UNION): el motor se detiene al hallar el primer registro vigente en vez de contarlos.
     const query = TABLAS_CON_REGISTROS_VIGENTES.map(
       ({ modulo, tabla, condicion }) =>
-        `SELECT '${modulo}' AS modulo, COUNT(*) AS cantidad FROM ${tabla} WHERE id_ciclo = ? AND ${condicion}`,
+        `(SELECT '${modulo}' AS modulo FROM ${tabla} WHERE id_ciclo = ? AND ${condicion} LIMIT 1)`,
     ).join(' UNION ALL ');
     const valores = TABLAS_CON_REGISTROS_VIGENTES.map(() => id);
     const [rows]: any = await connector.query(query, valores);
-    return rows
-      .map((fila: any) => ({ modulo: fila.modulo, cantidad: Number(fila.cantidad) }))
-      .filter((fila: RegistrosVigentesCiclo) => fila.cantidad > 0);
+    return rows.map((fila: any) => fila.modulo);
   }
   // Igual que adelanto.repository.mysql.ts -> anular: transacción que deja el estado y
   // la bitácora consistentes (o ninguno de los dos si algo falla).

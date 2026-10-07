@@ -3102,3 +3102,13 @@ SELECT r.id_rol, p.id_permiso
 FROM roles r
 JOIN permisos p ON p.codigo = 'CICLO_ESCOLAR.ANULAR'
 WHERE r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Migración (2026-10-06): índices para agilizar el Dashboard
+-- ================================================
+-- El Dashboard (obtenerIngresosEgresosPorMes / obtenerResumenDeMes) filtra y agrupa
+-- por id_ciclo + estado y por fecha. Solo existía el índice de la FK (id_ciclo); estos
+-- índices compuestos cubren el filtro completo. La columna se llama `fecha` en ambas
+-- tablas (no fecha_pago/fecha_egreso). Ejecutado el 2026-10-06 contra la base real.
+ALTER TABLE pagos_mensualidades ADD INDEX idx_pm_ciclo_estado_fecha (id_ciclo, estado, fecha);
+ALTER TABLE egresos             ADD INDEX idx_egreso_ciclo_estado_fecha (id_ciclo, estado, fecha);

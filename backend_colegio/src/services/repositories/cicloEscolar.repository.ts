@@ -1,4 +1,4 @@
-import { CicloEscolar, RegistrosVigentesCiclo } from './domain/cicloEscolar';
+import { CicloEscolar } from './domain/cicloEscolar';
 import { HistorialAnulacionCiclo } from './domain/historialAnulacionCiclo';
 import {
   CambioFechaFinCiclo,
@@ -23,7 +23,9 @@ export interface CicloEscolarRepository {
   cerrarCiclo(id: number): Promise<void>;
   reabrirCiclo(id: number): Promise<void>;
   cerrarTodosMenos(id: number | null): Promise<void>;
-  obtenerRegistrosVigentes(id: number): Promise<RegistrosVigentesCiclo[]>;
+  // Nombres de los módulos donde el ciclo tiene al menos un registro vigente (no anulado).
+  // No cuenta cuántos: basta saber que existe, para explicar por qué no se puede anular.
+  obtenerModulosConRegistrosVigentes(id: number): Promise<string[]>;
   // La fecha y hora de la anulación las sella la BD (NOW()), no el cliente.
   anular(id: number, idUsuario: number, motivo: string): Promise<void>;
   obtenerHistorialAnulacion(idCiclo: number): Promise<HistorialAnulacionCiclo[]>;
