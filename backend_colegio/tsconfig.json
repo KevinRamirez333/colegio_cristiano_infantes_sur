@@ -43,5 +43,7 @@
     "esModuleInterop": true,
     "experimentalDecorators": true,
     
-  }
+  },
+  // Solo se compila el código de src; la carpeta scripts (ver npm run build) la ejecuta tsx directamente.
+  "include": ["src"]
 }

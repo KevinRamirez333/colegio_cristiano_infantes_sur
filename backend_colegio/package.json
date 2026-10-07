@@ -5,12 +5,15 @@
   "scripts": {
     "dev": "nodemon --exec ts-node src/server.ts",
     "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "tsc && node scripts/copiarAssets.js",
+    "build": "tsc && tsx scripts/copiarRecursos.ts",
     "start": "node dist/server.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
+  "engines": {
+    "node": ">=22"
+  },
   "description": "",
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
