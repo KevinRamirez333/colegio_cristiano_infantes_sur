@@ -1,5 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
-import { UsuarioAutenticado } from '../../common/types/express';
+import type { UsuarioAutenticado } from '../interfaces/usuarioAutenticado';
+// Carga la extensión del Request de Express (agrega req.usuario); solo tipos, no genera código.
+import type {} from '../../common/types/peticionAutenticada';
 import jwt from 'jsonwebtoken';
 
 export function verificarToken(req: Request, res: Response, next: NextFunction) {

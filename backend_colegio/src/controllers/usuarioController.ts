@@ -193,6 +193,7 @@ export class UsuarioController {
           message: 'Contraseña actual y nueva son requeridas',
         });
       }
+      // El id del usuario que inició sesión se obtiene del token JWT ya verificado, no de la URL ni del body.
       const usuarioId = (req as any).usuario.id_usuario;
 
       const resultado = await this.usuarioService.cambiarPassword(
