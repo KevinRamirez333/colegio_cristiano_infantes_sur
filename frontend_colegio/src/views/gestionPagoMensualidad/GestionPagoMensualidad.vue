@@ -25,6 +25,7 @@ import type {
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
+import { NOMBRES_MESES } from '@/utils/meses';
 import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 
 const MODULO = 'Pago-Mensualidades';
@@ -136,9 +137,19 @@ onMounted(() => {
 const busqueda = ref('');
 const filtroEstado = ref('');
 
+// "1,2" -> "Enero, Febrero". El listado ya llega con el pago más reciente primero (el
+// backend ordena por fecha y id descendentes), así que aquí no se reordena.
+function nombresDeMeses(meses: string | null): string {
+  if (!meses) return '—';
+  return meses
+    .split(',')
+    .map((mes) => NOMBRES_MESES[Number(mes) - 1] ?? mes)
+    .join(', ');
+}
+
 const pagosFiltrados = computed(() =>
   pagos.value.filter((p) => {
-    const texto = `${p.encargado} ${p.alumnos ?? ''}`.toLowerCase();
+    const texto = `${p.encargado} ${p.alumnos ?? ''} ${nombresDeMeses(p.meses)}`.toLowerCase();
     const coincideTexto = texto.includes(busqueda.value.toLowerCase());
     const coincideEstado = !filtroEstado.value || p.estado === filtroEstado.value;
     return coincideTexto && coincideEstado;
@@ -309,7 +320,7 @@ async function confirmarAnulacion() {
       <TablaListado
         :items="pagosFiltrados"
         :cargando="cargando"
-        :cantidad-columnas="7"
+        :cantidad-columnas="8"
         nombre-entidad-plural="pagos"
         :total-sin-filtrar="pagos.length"
         :total-activos="totalActivos"
@@ -320,6 +331,7 @@ async function confirmarAnulacion() {
           <tr>
             <th>No. Comprobante</th>
             <th>Fecha</th>
+            <th>Mes pagado</th>
             <th>Encargado</th>
             <th>Alumnos</th>
             <th class="text-end">Total</th>
@@ -331,6 +343,7 @@ async function confirmarAnulacion() {
           <tr>
             <td>{{ pago.numero_comprobante }}</td>
             <td>{{ formatearFecha(pago.fecha) }}</td>
+            <td>{{ nombresDeMeses(pago.meses) }}</td>
             <td class="fw-semibold text-dark">{{ pago.encargado }}</td>
             <td>{{ pago.alumnos || '—' }}</td>
             <td class="text-end">Q{{ Number(pago.total).toFixed(2) }}</td>

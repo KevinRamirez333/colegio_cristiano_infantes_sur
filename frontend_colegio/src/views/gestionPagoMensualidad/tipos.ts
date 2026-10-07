@@ -14,6 +14,8 @@ export interface PagoMensualidad {
   ciclo_descripcion: string | null;
   // Nombres de los alumnos del detalle, separados por coma.
   alumnos: string | null;
+  // Números de mes pagados, separados por coma y en orden ("1,2,3").
+  meses: string | null;
 }
 
 /** Una línea del detalle de un pago ya guardado. */

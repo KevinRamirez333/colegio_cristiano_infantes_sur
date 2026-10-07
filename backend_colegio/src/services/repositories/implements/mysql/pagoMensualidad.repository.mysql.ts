@@ -14,7 +14,10 @@ const QUERY_CABECERA = `SELECT p.id_pago_mensualidad, p.id_encargado, p.id_ciclo
   (SELECT GROUP_CONCAT(CONCAT(al.nombre, ' ', al.apellido) SEPARATOR ', ')
    FROM detalle_pago_mensualidad d
    INNER JOIN alumnos al ON al.id_alumno = d.id_alumno
-   WHERE d.id_pago_mensualidad = p.id_pago_mensualidad) AS alumnos
+   WHERE d.id_pago_mensualidad = p.id_pago_mensualidad) AS alumnos,
+  (SELECT GROUP_CONCAT(DISTINCT d.mes ORDER BY d.mes SEPARATOR ',')
+   FROM detalle_pago_mensualidad d
+   WHERE d.id_pago_mensualidad = p.id_pago_mensualidad) AS meses
   FROM pagos_mensualidades p
   INNER JOIN encargados e ON e.id_encargado = p.id_encargado
   INNER JOIN ciclo_escolar c ON c.id_ciclo = p.id_ciclo`;
