@@ -3119,3 +3119,54 @@ ALTER TABLE pago_inscripciones ADD INDEX idx_pi_ciclo_estado_fecha  (id_ciclo, e
 ALTER TABLE pagos_uniformes    ADD INDEX idx_pu_ciclo_estado_fecha  (id_ciclo, estado, fecha);
 ALTER TABLE pagos_libros       ADD INDEX idx_pl_ciclo_estado_fecha  (id_ciclo, estado, fecha);
 ALTER TABLE pagos_actividades  ADD INDEX idx_pa_ciclo_estado_fecha  (id_ciclo, estado, fecha);
+
+-- ================================================
+-- Migración (2026-10-07): anulación de pagos de mensualidad con motivo y mes liberado
+-- ================================================
+-- Al anular un pago de mensualidad se exige el motivo (bitácora) y el mes vuelve a
+-- quedar pendiente para el alumno. Las consultas ya trataban el mes como pendiente
+-- (filtran por pagos_mensualidades.estado = 1), pero cobrarlo de nuevo fallaba porque
+-- la línea del pago anulado seguía ocupando UNIQUE (id_inscripcion, mes).
+--
+-- 1) Bitácora de anulaciones, mismo patrón que historial_anulaciones_ciclos: un pago
+--    anulado no se reactiva, así que hay como máximo una fila por pago. La fecha y hora
+--    la sella el servidor con NOW() al insertar, no el cliente.
+CREATE TABLE historial_anulaciones_mensualidades (
+    id_historial        INT AUTO_INCREMENT,
+    id_pago_mensualidad INT           NOT NULL,
+    id_usuario          INT           NOT NULL,
+    motivo              VARCHAR(500)  NOT NULL,
+    fecha_anulacion     DATETIME      NOT NULL,
+    CONSTRAINT pk_historial_anulacion_mensualidad PRIMARY KEY (id_historial),
+    CONSTRAINT fk_ham_pago    FOREIGN KEY (id_pago_mensualidad) REFERENCES pagos_mensualidades(id_pago_mensualidad),
+    CONSTRAINT fk_ham_usuario FOREIGN KEY (id_usuario)          REFERENCES usuarios(id_usuario)
+);
+
+-- 2) `estado` en el detalle, igual que en la cabecera (BOOLEAN = TINYINT(1)). La fuente
+--    de verdad sigue siendo pagos_mensualidades.estado: esta columna solo existe para
+--    sostener el índice único del paso 4, y el backend la actualiza en la misma
+--    transacción que la cabecera y la bitácora (pagoMensualidad.repository.mysql.ts).
+ALTER TABLE detalle_pago_mensualidad
+    ADD COLUMN estado BOOLEAN NOT NULL DEFAULT TRUE;
+
+-- Las líneas de pagos que YA estaban anulados se marcan como anuladas.
+UPDATE detalle_pago_mensualidad d
+INNER JOIN pagos_mensualidades p ON p.id_pago_mensualidad = d.id_pago_mensualidad
+SET d.estado = FALSE
+WHERE p.estado = FALSE;
+
+-- 3) Columna calculada: 1 si la línea está vigente, NULL si está anulada. MySQL no
+--    considera iguales los NULL en un índice único, por eso un mes anulado se puede
+--    cobrar de nuevo (y anular varias veces), pero nunca puede haber dos pagos VIGENTES
+--    del mismo mes. No se usa 0 para las anuladas: dos anulaciones del mismo mes
+--    quedarían como (inscripción, mes, 0) repetido y el índice rechazaría la segunda.
+ALTER TABLE detalle_pago_mensualidad
+    ADD COLUMN vigente_para_unicidad TINYINT
+        GENERATED ALWAYS AS (IF(estado = 1, 1, NULL)) VIRTUAL;
+
+-- 4) Se reemplaza el índice único viejo (id_inscripcion, mes) por uno que ignora las
+--    líneas anuladas. Requiere MySQL 5.7.8 o superior (índice sobre columna virtual).
+ALTER TABLE detalle_pago_mensualidad
+    DROP INDEX uq_detalle_pago_mensualidad_mes,
+    ADD CONSTRAINT uq_detalle_pago_mensualidad_vigente
+        UNIQUE (id_inscripcion, mes, vigente_para_unicidad);

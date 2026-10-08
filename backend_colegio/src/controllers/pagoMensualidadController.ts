@@ -143,8 +143,23 @@ export class PagoMensualidadController {
   public async anularPago(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      await this.pagoMensualidadService.anularPago(id);
+      const { motivo } = req.body;
+      await this.pagoMensualidadService.anularPago(id, req.usuario!.id_usuario, motivo);
       res.status(200).send({ message: 'Pago anulado exitosamente' });
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: err.message });
+    }
+  }
+
+  @route('/:id/historial-anulacion')
+  @GET()
+  @before(requierePermiso('Pago-Mensualidades', 'ver'))
+  public async obtenerHistorialAnulacion(req: Request, res: Response) {
+    try {
+      const id = parseInt(String(req.params.id));
+      const historial = await this.pagoMensualidadService.obtenerHistorialAnulacion(id);
+      res.status(200).send(historial);
     } catch (error) {
       const err = error as Error;
       res.status(400).send({ message: err.message });

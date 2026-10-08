@@ -18,6 +18,16 @@ export interface PagoMensualidad {
   meses: string | null;
 }
 
+/** Forma que expone GET /pagos-mensualidades/:id/historial-anulacion. Un pago anulado no
+ *  se reactiva, así que como máximo hay una fila por pago. */
+export interface HistorialAnulacionPagoMensualidad {
+  id_historial: number;
+  id_pago_mensualidad: number;
+  usuario: string;
+  motivo: string;
+  fecha_anulacion: string;
+}
+
 /** Una línea del detalle de un pago ya guardado. */
 export interface DetallePagoMensualidad {
   id_detalle: number;
