@@ -15,7 +15,12 @@ export function verificarToken(req: Request, res: Response, next: NextFunction) 
   const token = encabezadoAutorizacion.substring('Bearer '.length);
 
   try {
-    req.usuario = jwt.verify(token, process.env.JWT_SECRET as string) as unknown as UsuarioAutenticado;
+    // Solo se acepta HS256: evita que un token manipulado declare otro algoritmo (ej. "none").
+    // "as unknown as UsuarioAutenticado": le indica a TypeScript que el contenido del token
+    // tiene la forma de la interfaz UsuarioAutenticado (solo tipado, no valida nada).
+    req.usuario = jwt.verify(token, process.env.JWT_SECRET as string, {
+      algorithms: ['HS256'],
+    }) as unknown as UsuarioAutenticado;
     next();
   } catch {
     res.status(401).send({ message: 'Token inválido o expirado' });

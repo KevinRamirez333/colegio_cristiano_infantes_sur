@@ -34,7 +34,7 @@ export class AutenticacionService implements AutenticacionServiceInterface {
         apellido_empleado: user.apellido_empleado ?? null,
       },
       process.env.JWT_SECRET as string,
-      { expiresIn: Number(process.env.JWT_EXPIRES) },
+      { algorithm: 'HS256', expiresIn: Number(process.env.JWT_EXPIRES) },
     );
 
     return {
