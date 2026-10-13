@@ -3165,8 +3165,9 @@ ALTER TABLE detalle_pago_mensualidad
         GENERATED ALWAYS AS (IF(estado = 1, 1, NULL)) VIRTUAL;
 
 -- 4) Se reemplaza el índice único viejo (id_inscripcion, mes) por uno que ignora las
---    líneas anuladas. Requiere MySQL 5.7.8 o superior (índice sobre columna virtual).
+--    líneas anuladas.(índice sobre columna virtual).
 ALTER TABLE detalle_pago_mensualidad
     DROP INDEX uq_detalle_pago_mensualidad_mes,
     ADD CONSTRAINT uq_detalle_pago_mensualidad_vigente
         UNIQUE (id_inscripcion, mes, vigente_para_unicidad);
+
