@@ -33,8 +33,7 @@ export class RolService implements RolServiceInterface {
     return await this.rolRepository.crearRol(rol);
   }
   async actualizarRol(id: number,rol: Rol): Promise<void> {
-    console.log(rol);
-    if (!id|| !rol.nombre || !rol.descripcion) {
+    if (!id||!rol.nombre || !rol.descripcion) {
       throw new Error('Faltan datos para actualizar el rol');
     }
     const rolExistente = await this.rolRepository.obtenerRolPorId(id);

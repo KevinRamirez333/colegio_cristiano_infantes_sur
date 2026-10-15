@@ -3,6 +3,7 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { AdelantoServiceInterface } from '../services/interfaces/adelanto.service.interface';
 import { Adelanto } from '../services/repositories/domain/adelanto';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { AdelantosReporte } from '../services/reportes/reportesFinancieros/reportesAdelantos/adelantos/adelantos.reporte';
 
 @route('/adelantos')
@@ -42,7 +43,7 @@ export class AdelantoController {
       doc.end();
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id')
@@ -74,7 +75,7 @@ export class AdelantoController {
       } as Adelanto);
       res.status(201).send({ id_adelanto: id, message: 'Adelanto creado exitosamente' });
     } catch (error: any) {
-      res.status(400).send({ message: error?.message ?? 'Error al crear el adelanto' });
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al crear el adelanto') });
     }
   }
   @route('/:id')
@@ -92,7 +93,7 @@ export class AdelantoController {
       } as Adelanto);
       res.status(200).send({ message: 'Adelanto actualizado exitosamente' });
     } catch (error: any) {
-      res.status(400).send({ message: error?.message ?? 'Error al actualizar el adelanto' });
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el adelanto') });
     }
   }
   @route('/:id/estado')
@@ -109,7 +110,7 @@ export class AdelantoController {
       await this.adelantoService.anularAdelanto(id, req.usuario!.id_usuario, motivo, fecha_anulacion);
       res.status(200).send({ message: 'Adelanto anulado exitosamente' });
     } catch (error: any) {
-      res.status(400).send({ message: error?.message ?? 'Error al anular el adelanto' });
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al anular el adelanto') });
     }
   }
   @route('/:id/historial-anulacion')
@@ -121,7 +122,7 @@ export class AdelantoController {
       const historial = await this.adelantoService.obtenerHistorialAnulacion(id);
       res.status(200).send(historial);
     } catch (error: any) {
-      res.status(400).send({ message: error?.message ?? 'Error al obtener el historial de anulación' });
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al obtener el historial de anulación') });
     }
   }
 }

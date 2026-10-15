@@ -63,7 +63,6 @@ export class RolController {
       await this.rolService.actualizarRol(id, {nombre,descripcion} as Rol);
       res.status(200).send('Rol actualizado correctamente');
     } catch (error) {
-        console.log(error);
       res.status(500).send('Error al actualizar el rol');
     }
   }

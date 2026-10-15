@@ -2,6 +2,7 @@ import { GET, PATCH, POST, PUT, before, route } from 'awilix-router-core';
 import { Request, Response } from 'express';
 import { UsuarioServiceInterface } from '../services/interfaces/usuario.service.interface';
 import { requierePermiso, requierePropioUsuario } from '../services/middlewares/autorizacion.middleware';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 
 @route('/usuarios')
 export class UsuarioController {
@@ -20,8 +21,7 @@ export class UsuarioController {
       );
       res.status(201).send({ id_usuario: id, message: 'Usuario creado exitosamente' });
     } catch (error: any) {
-      console.log(error);
-      res.status(500).send({ message: error.message ?? 'Error al crear el usuario' });
+      res.status(500).send({ message: mensajeSeguro(error, 'Error al crear el usuario') });
     }
   }
   @GET()
@@ -31,7 +31,6 @@ export class UsuarioController {
       const usuarios = await this.usuarioService.obtenerUsuarios();
       res.status(200).send(usuarios);
     } catch (error: any) {
-      console.log(error);
       res.status(500).send('Error al obtener los usuarios');
     }
   }

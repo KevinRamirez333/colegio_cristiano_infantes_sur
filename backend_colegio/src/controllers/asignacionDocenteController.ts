@@ -3,6 +3,7 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { AsignacionDocenteServiceInterface } from '../services/interfaces/asignacionDocente.service.interface';
 import { AsignacionDocente } from '../services/repositories/domain/asignacionDocente';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 
 @route('/asignaciones-docente')
 export class AsignacionDocenteController {
@@ -18,7 +19,7 @@ export class AsignacionDocenteController {
       res.status(200).send(asignaciones);
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @POST()
@@ -34,7 +35,7 @@ export class AsignacionDocenteController {
       res.status(201).send({ id_asignacion: id, message: 'Asignación creada exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id')
@@ -52,7 +53,7 @@ export class AsignacionDocenteController {
       res.status(200).send({ message: 'Asignación actualizada exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/estado')
@@ -71,7 +72,7 @@ export class AsignacionDocenteController {
       }
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 }

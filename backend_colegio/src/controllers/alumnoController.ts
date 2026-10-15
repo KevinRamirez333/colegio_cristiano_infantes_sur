@@ -3,6 +3,7 @@ import { GET, PATCH, POST, PUT, before, route } from 'awilix-express';
 import { AlumnoServiceInterface } from '../services/interfaces/alumno.service.interface';
 import { Alumno } from '../services/repositories/domain/alumno';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 
 @route('/alumnos')
 export class AlumnoController {
@@ -79,7 +80,7 @@ export class AlumnoController {
       res.status(201).send({ id_alumno: id, message: 'Alumno creado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(500).send({ message: err.message });
+      res.status(500).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id')
@@ -100,7 +101,7 @@ export class AlumnoController {
       res.status(200).send({ message: 'Alumno actualizado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(500).send({ message: err.message });
+      res.status(500).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/estado')
@@ -144,7 +145,7 @@ export class AlumnoController {
       res.status(200).send({ message: 'Encargado vinculado correctamente al alumno' });
     } catch (error) {
       const err = error as Error;
-      res.status(500).send({ message: err.message });
+      res.status(500).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/encargados/:idEncargado/estado')

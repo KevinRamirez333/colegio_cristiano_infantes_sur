@@ -3,6 +3,7 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { ActividadServiceInterface } from '../services/interfaces/actividad.service.interface';
 import { Actividad } from '../services/repositories/domain/actividad';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { ActividadesProgramadasReporte } from '../services/reportes/reportesAcademicos/reportesActividades/actividadesProgramadas/actividadesProgramadas.reporte';
 
 @route('/actividades')
@@ -57,7 +58,7 @@ export class ActividadController {
       res.status(201).send({ id_actividad: id, message: 'Actividad creada exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id')
@@ -84,7 +85,7 @@ export class ActividadController {
       res.status(200).send({ message: 'Actividad actualizada exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/estado')
@@ -136,7 +137,7 @@ export class ActividadController {
       doc.end();
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 }
