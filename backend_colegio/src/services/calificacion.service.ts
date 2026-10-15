@@ -17,7 +17,7 @@ import { AsignacionDocenteRepository } from './repositories/asignacionDocente.re
 import { MateriaDeGrado } from './repositories/domain/materiaDeGrado';
 import { Inscripcion } from './repositories/domain/inscripcion';
 import { Calificacion } from './repositories/domain/calificacion';
-import { TOTAL_BIMESTRES } from '../common/totalBimestres';
+import { TOTAL_BIMESTRES } from '../common/utils/totalBimestres';
 import { DatosReporteBoletaAlumno } from './interfaces/reportes/reportesAcademicos/reportesCalificaciones/boletaAlumno/datosReporteBoletaAlumno';
 import {
   AlumnoReporteGrado,
