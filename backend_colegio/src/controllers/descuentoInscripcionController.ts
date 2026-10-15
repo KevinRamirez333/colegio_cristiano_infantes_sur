@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { GET, PUT, before, route } from 'awilix-express';
 import { DescuentoInscripcionServiceInterface } from '../services/interfaces/descuentoInscripcion.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 
 @route('/descuento-inscripcion')
 export class DescuentoInscripcionController {
@@ -16,7 +17,7 @@ export class DescuentoInscripcionController {
       res.status(200).send(descuento);
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -36,7 +37,7 @@ export class DescuentoInscripcionController {
       res.status(200).send({ message: 'Descuento de inscripción guardado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -50,7 +51,7 @@ export class DescuentoInscripcionController {
       res.status(200).send(historial);
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 }

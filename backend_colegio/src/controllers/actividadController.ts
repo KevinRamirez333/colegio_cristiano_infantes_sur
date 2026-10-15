@@ -5,6 +5,7 @@ import { Actividad } from '../services/repositories/domain/actividad';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { ActividadesProgramadasReporte } from '../services/reportes/reportesAcademicos/reportesActividades/actividadesProgramadas/actividadesProgramadas.reporte';
+import { fechaEmision } from '../common/utils/fechaEmision';
 
 @route('/actividades')
 export class ActividadController {
@@ -124,12 +125,12 @@ export class ActividadController {
   @before(requierePermiso('actividades', 'reporte-programadas'))
   public async generarReporteActividades(req: Request, res: Response) {
     try {
-      const { fechaInicio, fechaFin, idCiclo, fechaGeneracion } = req.query;
+      const { fechaInicio, fechaFin, idCiclo } = req.query;
       const { doc, nombreArchivo } = await this.actividadesProgramadasReporte.generarReporte(
         String(fechaInicio),
         String(fechaFin),
         Number(idCiclo),
-        String(fechaGeneracion),
+        fechaEmision(),
       );
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);

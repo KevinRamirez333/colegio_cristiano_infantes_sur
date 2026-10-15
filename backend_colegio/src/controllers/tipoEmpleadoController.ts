@@ -3,6 +3,7 @@ import { GET, PATCH, POST, PUT, before, route } from 'awilix-express';
 import { TipoEmpleadoServiceInterface } from '../services/interfaces/tipoEmpleado.service.interface';
 import { TipoEmpleado } from '../services/repositories/domain/tipoEmpleado';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 
 @route('/tipos-empleado')
 export class TipoEmpleadoController {
@@ -112,7 +113,7 @@ export class TipoEmpleadoController {
       // (el cargo ya pertenece a otro tipo), no solo por un error de servidor,
       // y el frontend necesita mostrar ese motivo específico al usuario.
       const err = error as Error;
-      res.status(500).send({ message: err.message });
+      res.status(500).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/cargos/:idCargo/estado')

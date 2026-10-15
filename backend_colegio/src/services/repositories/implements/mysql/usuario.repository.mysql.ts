@@ -58,6 +58,12 @@ export class UsuarioRepositoryMySQL implements UsuarioRepository {
     }
     return rows[0] as Usuario;
   }
+  async usuarioEstaActivo(id: number): Promise<boolean> {
+    const [rows]: any = await connector.query('SELECT estado FROM usuarios WHERE id_usuario = ?', [id]);
+    // Si la cuenta ya no existe, tampoco está activa. mysql2 entrega estado como número (1/0),
+    // por eso se compara con 1 en lugar de usarlo directamente como booleano.
+    return rows.length > 0 && rows[0].estado === 1;
+  }
   async actualizarNombreUsuario(nombre: string, id: number): Promise<void> {
     const query = 'update usuarios set nombre_usuario = ? where id_usuario = ?';
     await connector.query(query, [nombre, id]);

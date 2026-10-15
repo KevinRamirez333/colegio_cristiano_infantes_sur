@@ -4,6 +4,8 @@ import { SuspensionServiceInterface } from '../services/interfaces/suspension.se
 import { Suspension } from '../services/repositories/domain/suspension';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { SuspensionesPeriodoReporte } from '../services/reportes/reportesAcademicos/reportesSuspensiones/suspensionesPeriodo/suspensionesPeriodo.reporte';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { fechaEmision } from '../common/utils/fechaEmision';
 
 @route('/suspensiones')
 export class SuspensionController {
@@ -52,7 +54,7 @@ export class SuspensionController {
       res.status(201).send({ id_suspension: id, message: 'Suspensión creada exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id')
@@ -66,7 +68,7 @@ export class SuspensionController {
       res.status(200).send({ message: 'Suspensión actualizada exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/estado')
@@ -93,11 +95,11 @@ export class SuspensionController {
   @before(requierePermiso('suspensiones', 'reporte-suspensiones'))
   public async generarReporteSuspensiones(req: Request, res: Response) {
     try {
-      const { fechaInicio, fechaFin, fechaGeneracion } = req.query;
+      const { fechaInicio, fechaFin } = req.query;
       const { doc, nombreArchivo } = await this.suspensionesPeriodoReporte.generarReporte(
         String(fechaInicio),
         String(fechaFin),
-        String(fechaGeneracion),
+        fechaEmision(),
       );
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
@@ -105,7 +107,7 @@ export class SuspensionController {
       doc.end();
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 }

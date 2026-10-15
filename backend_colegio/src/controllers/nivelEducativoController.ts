@@ -3,6 +3,7 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { NivelEducativoServiceInterface } from '../services/interfaces/nivelEducativo.service.interface';
 import { NivelEducativo } from '../services/repositories/domain/nivelEducativo';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 
 @route('/niveles-educativos')
 export class NivelEducativoController {
@@ -48,7 +49,7 @@ export class NivelEducativoController {
       res.status(201).send({ id_nivel: id, message: 'Nivel educativo creado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id')
@@ -68,7 +69,7 @@ export class NivelEducativoController {
       res.status(200).send({ message: 'Nivel educativo actualizado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -82,7 +83,7 @@ export class NivelEducativoController {
       res.status(200).send(historial);
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/estado')

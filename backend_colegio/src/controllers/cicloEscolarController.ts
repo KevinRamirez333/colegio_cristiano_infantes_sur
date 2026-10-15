@@ -3,6 +3,7 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { CicloEscolarServiceInterface } from '../services/interfaces/cicloEscolar.service.interface';
 import { CicloEscolar } from '../services/repositories/domain/cicloEscolar';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 
 @route('/ciclo-escolar')
 export class CicloEscolarController {
@@ -65,7 +66,7 @@ export class CicloEscolarController {
       } as CicloEscolar);
       res.status(201).send({ id_ciclo: id, message: 'Ciclo escolar creado exitosamente' });
     } catch (error: any) {
-      res.status(400).json({ message: error?.message ?? 'Error al crear el ciclo escolar' });
+      res.status(400).json({ message: mensajeSeguro(error, 'Error al crear el ciclo escolar') });
     }
   }
   @route('/:id')
@@ -83,7 +84,7 @@ export class CicloEscolarController {
       );
       res.status(200).send({ message: 'Ciclo escolar actualizado exitosamente' });
     } catch (error: any) {
-      res.status(400).json({ message: error?.message ?? 'Error al actualizar el ciclo escolar' });
+      res.status(400).json({ message: mensajeSeguro(error, 'Error al actualizar el ciclo escolar') });
     }
   }
   @route('/:id/estado')
@@ -101,7 +102,7 @@ export class CicloEscolarController {
         res.status(200).send({ message: 'Ciclo escolar cerrado exitosamente' });
       }
     } catch (error: any) {
-      res.status(400).json({ message: error?.message ?? 'Error al actualizar el estado del ciclo escolar' });
+      res.status(400).json({ message: mensajeSeguro(error, 'Error al actualizar el estado del ciclo escolar') });
     }
   }
   // Anular es irreversible (un ciclo anulado no se reactiva) y solo aplica si el ciclo no
@@ -118,7 +119,7 @@ export class CicloEscolarController {
       await this.cicloEscolarService.anularCiclo(id, req.usuario!.id_usuario, motivo);
       res.status(200).send({ message: 'Ciclo escolar anulado exitosamente' });
     } catch (error: any) {
-      res.status(400).json({ message: error?.message ?? 'Error al anular el ciclo escolar' });
+      res.status(400).json({ message: mensajeSeguro(error, 'Error al anular el ciclo escolar') });
     }
   }
   @route('/:id/historial-anulacion')
@@ -130,7 +131,7 @@ export class CicloEscolarController {
       const historial = await this.cicloEscolarService.obtenerHistorialAnulacion(id);
       res.status(200).send(historial);
     } catch (error: any) {
-      res.status(400).json({ message: error?.message ?? 'Error al obtener el historial de anulación' });
+      res.status(400).json({ message: mensajeSeguro(error, 'Error al obtener el historial de anulación') });
     }
   }
   @route('/:id/historial-fecha-fin')
@@ -142,7 +143,7 @@ export class CicloEscolarController {
       const historial = await this.cicloEscolarService.obtenerHistorialFechaFin(id);
       res.status(200).send(historial);
     } catch (error: any) {
-      res.status(400).json({ message: error?.message ?? 'Error al obtener el historial de la fecha de fin' });
+      res.status(400).json({ message: mensajeSeguro(error, 'Error al obtener el historial de la fecha de fin') });
     }
   }
 }

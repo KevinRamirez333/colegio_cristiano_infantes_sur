@@ -3,6 +3,8 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { InscripcionServiceInterface } from '../services/interfaces/inscripcion.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { AlumnosInscritosReporte } from '../services/reportes/reportesAcademicos/reportesInscripciones/alumnosInscritos/alumnosInscritos.reporte';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { fechaEmision } from '../common/utils/fechaEmision';
 
 @route('/inscripciones')
 export class InscripcionController {
@@ -18,7 +20,7 @@ export class InscripcionController {
       res.status(200).send(inscripciones);
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   // Ruta literal antes de "/:id" para que Express no la confunda con un id (mismo
@@ -32,7 +34,7 @@ export class InscripcionController {
       res.status(200).send(gradoPagado);
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @POST()
@@ -44,7 +46,7 @@ export class InscripcionController {
       res.status(201).send({ id_inscripcion: id, message: 'Inscripción registrada exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id')
@@ -58,7 +60,7 @@ export class InscripcionController {
       res.status(200).send({ message: 'Sección actualizada exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/traslados')
@@ -71,7 +73,7 @@ export class InscripcionController {
       res.status(200).send(traslados);
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/estado')
@@ -90,7 +92,7 @@ export class InscripcionController {
       }
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -101,11 +103,10 @@ export class InscripcionController {
     try {
       const idGrado = parseInt(String(req.query.idGrado));
       const idGradoSeccion = req.query.idGradoSeccion ? parseInt(String(req.query.idGradoSeccion)) : null;
-      const { fechaGeneracion } = req.query;
       const { doc, nombreArchivo } = await this.alumnosInscritosReporte.generarReporte(
         idGrado,
         idGradoSeccion,
-        String(fechaGeneracion),
+        fechaEmision(),
       );
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
@@ -113,7 +114,7 @@ export class InscripcionController {
       doc.end();
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 }

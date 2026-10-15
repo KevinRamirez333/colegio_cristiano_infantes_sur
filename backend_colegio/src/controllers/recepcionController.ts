@@ -4,6 +4,8 @@ import { RecepcionServiceInterface } from '../services/interfaces/recepcion.serv
 import { RecepcionSemanal } from '../services/repositories/domain/recepcionSemanal';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { TurnosRecepcionReporte } from '../services/reportes/reportesAdministrativos/reportesRecepcion/turnosRecepcion/turnosRecepcion.reporte';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { fechaEmision } from '../common/utils/fechaEmision';
 
 @route('/recepciones')
 export class RecepcionController {
@@ -50,7 +52,7 @@ export class RecepcionController {
       res.status(201).send({ id_recepcion: id, message: 'Semana de recepcion creada exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id')
@@ -68,7 +70,7 @@ export class RecepcionController {
       res.status(200).send({ message: 'Semana de recepcion actualizada exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/anular')
@@ -81,7 +83,7 @@ export class RecepcionController {
       res.status(200).send({ message: 'Semana de recepcion anulada exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/catedraticos')
@@ -108,7 +110,7 @@ export class RecepcionController {
       res.status(200).send({ message: 'Catedratico asignado correctamente a la semana de recepcion' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/catedraticos/:idEmpleado/estado')
@@ -122,7 +124,7 @@ export class RecepcionController {
       res.status(200).send({ message: 'Catedratico desvinculado correctamente de la semana de recepcion' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/reportes/turnos')
@@ -130,11 +132,11 @@ export class RecepcionController {
   @before(requierePermiso('recepcion', 'reporte-turnos'))
   public async generarReporteTurnos(req: Request, res: Response) {
     try {
-      const { fechaInicio, fechaFin, fechaGeneracion } = req.query;
+      const { fechaInicio, fechaFin } = req.query;
       const { doc, nombreArchivo } = await this.turnosRecepcionReporte.generarReporte(
         String(fechaInicio),
         String(fechaFin),
-        String(fechaGeneracion),
+        fechaEmision(),
       );
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
@@ -142,7 +144,7 @@ export class RecepcionController {
       doc.end();
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 }

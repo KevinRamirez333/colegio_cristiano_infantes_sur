@@ -4,6 +4,8 @@ import { RecepcionDocumentoServiceInterface } from '../services/interfaces/recep
 import { RecepcionDocumento } from '../services/repositories/domain/recepcionDocumento';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { DocumentacionAlumnosReporte } from '../services/reportes/reportesAcademicos/reportesRecepcionDocumentos/documentacionAlumnos/documentacionAlumnos.reporte';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { fechaEmision } from '../common/utils/fechaEmision';
 
 @route('/recepcion-documentos')
 export class RecepcionDocumentoController {
@@ -55,7 +57,7 @@ export class RecepcionDocumentoController {
       res.status(201).send({ id_recepcion: id, message: 'Recepción de documento creada exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id')
@@ -69,7 +71,7 @@ export class RecepcionDocumentoController {
       res.status(200).send({ message: 'Recepción de documento actualizada exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/estado')
@@ -88,7 +90,7 @@ export class RecepcionDocumentoController {
       }
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -97,12 +99,12 @@ export class RecepcionDocumentoController {
   @before(requierePermiso('recepcion-de-documentos', 'reporte-documentacion'))
   public async generarReporteDocumentacion(req: Request, res: Response) {
     try {
-      const { fechaInicio, fechaFin, idCiclo, fechaGeneracion } = req.query;
+      const { fechaInicio, fechaFin, idCiclo } = req.query;
       const { doc, nombreArchivo } = await this.documentacionAlumnosReporte.generarReporte(
         String(fechaInicio),
         String(fechaFin),
         Number(idCiclo),
-        String(fechaGeneracion),
+        fechaEmision(),
       );
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
@@ -110,7 +112,7 @@ export class RecepcionDocumentoController {
       doc.end();
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 }

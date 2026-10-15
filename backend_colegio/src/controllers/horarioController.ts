@@ -4,6 +4,8 @@ import { HorarioServiceInterface } from '../services/interfaces/horario.service.
 import { Horario } from '../services/repositories/domain/horario';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { HorariosReporte } from '../services/reportes/reportesAcademicos/reportesHorarios/horarios/horarios.reporte';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { fechaEmision } from '../common/utils/fechaEmision';
 
 @route('/horarios')
 export class HorarioController {
@@ -19,7 +21,7 @@ export class HorarioController {
       res.status(200).send(horarios);
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @POST()
@@ -36,7 +38,7 @@ export class HorarioController {
       res.status(201).send({ id_horario: id, message: 'Horario creado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id')
@@ -50,7 +52,7 @@ export class HorarioController {
       res.status(200).send({ message: 'Horario actualizado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/estado')
@@ -69,7 +71,7 @@ export class HorarioController {
       }
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -82,10 +84,9 @@ export class HorarioController {
       const idGrado = req.query.idGrado ? parseInt(String(req.query.idGrado)) : null;
       const idGradoSeccion = req.query.idGradoSeccion ? parseInt(String(req.query.idGradoSeccion)) : null;
       const idDocente = req.query.idDocente ? parseInt(String(req.query.idDocente)) : null;
-      const { fechaGeneracion } = req.query;
       const { doc, nombreArchivo } = await this.horariosReporte.generarReporte(
         { tipo, idGrado, idGradoSeccion, idDocente },
-        String(fechaGeneracion),
+        fechaEmision(),
       );
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
@@ -93,7 +94,7 @@ export class HorarioController {
       doc.end();
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 }

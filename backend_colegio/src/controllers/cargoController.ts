@@ -4,6 +4,7 @@ import { CargoServiceInterface } from '../services/interfaces/cargo.service.inte
 import { CargoCatedraticoServiceInterface } from '../services/interfaces/cargoCatedratico.service.interface';
 import { Cargo } from '../services/repositories/domain/cargo';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 
 @route('/cargos')
 export class CargoController {
@@ -53,7 +54,7 @@ export class CargoController {
       res.status(200).send({ message: 'Cargo vinculado correctamente a catedrático' });
     } catch (error) {
       const err = error as Error;
-      res.status(500).send({ message: err.message });
+      res.status(500).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/catedraticos/:idCargo/estado')

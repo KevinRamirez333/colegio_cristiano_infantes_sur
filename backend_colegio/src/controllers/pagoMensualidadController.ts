@@ -4,6 +4,8 @@ import { PagoMensualidadServiceInterface } from '../services/interfaces/pagoMens
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { IngresoMensualidadReporte } from '../services/reportes/reportesFinancieros/reportesPagoMensualidad/ingresoMensualidad/ingresoMensualidad.reporte';
 import { SolvenciaMensualidadAlumnoReporte } from '../services/reportes/reportesFinancieros/reportesPagoMensualidad/solvenciaMensualidadAlumno/solvenciaMensualidadAlumno.reporte';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { fechaEmision } from '../common/utils/fechaEmision';
 
 @route('/pagos-mensualidades')
 export class PagoMensualidadController {
@@ -30,12 +32,12 @@ export class PagoMensualidadController {
   @before(requierePermiso('Pago-Mensualidades', 'Reporte-Ingresos'))
   public async generarReporte(req: Request, res: Response) {
     try {
-      const { fechaInicio, fechaFin, idCiclo, fechaGeneracion } = req.query;
+      const { fechaInicio, fechaFin, idCiclo } = req.query;
       const { doc, nombreArchivo } = await this.ingresoMensualidadReporte.generarReporte(
         String(fechaInicio),
         String(fechaFin),
         Number(idCiclo),
-        String(fechaGeneracion),
+        fechaEmision(),
       );
 
       res.setHeader('Content-Type', 'application/pdf');
@@ -45,7 +47,7 @@ export class PagoMensualidadController {
       doc.end();
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -54,11 +56,11 @@ export class PagoMensualidadController {
   @before(requierePermiso('Pago-Mensualidades', 'Reporte-Solvencia'))
   public async generarReporteSolvencia(req: Request, res: Response) {
     try {
-      const { idAlumno, idCiclo, fechaGeneracion } = req.query;
+      const { idAlumno, idCiclo } = req.query;
       const { doc, nombreArchivo } = await this.solvenciaMensualidadAlumnoReporte.generarReporte(
         String(idAlumno),
         Number(idCiclo),
-        String(fechaGeneracion),
+        fechaEmision(),
       );
 
       res.setHeader('Content-Type', 'application/pdf');
@@ -68,7 +70,7 @@ export class PagoMensualidadController {
       doc.end();
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -88,7 +90,7 @@ export class PagoMensualidadController {
       res.status(200).send(control);
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -102,7 +104,7 @@ export class PagoMensualidadController {
       res.status(200).send(meses);
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -120,7 +122,7 @@ export class PagoMensualidadController {
       }
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -133,7 +135,7 @@ export class PagoMensualidadController {
       res.status(201).send({ id_pago_mensualidad: id, message: 'Pago de mensualidad registrado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -148,7 +150,7 @@ export class PagoMensualidadController {
       res.status(200).send({ message: 'Pago anulado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -162,7 +164,7 @@ export class PagoMensualidadController {
       res.status(200).send(historial);
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 }

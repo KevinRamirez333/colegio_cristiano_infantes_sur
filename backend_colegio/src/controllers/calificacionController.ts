@@ -4,6 +4,8 @@ import { CalificacionServiceInterface } from '../services/interfaces/calificacio
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { BoletaAlumnoReporte } from '../services/reportes/reportesAcademicos/reportesCalificaciones/boletaAlumno/boletaAlumno.reporte';
 import { CalificacionesGradoReporte } from '../services/reportes/reportesAcademicos/reportesCalificaciones/calificacionesGrado/calificacionesGrado.reporte';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { fechaEmision } from '../common/utils/fechaEmision';
 
 @route('/calificaciones')
 export class CalificacionController {
@@ -29,7 +31,7 @@ export class CalificacionController {
       res.status(200).send(planilla);
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -43,7 +45,7 @@ export class CalificacionController {
       res.status(200).send({ message: 'Notas guardadas exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -57,7 +59,7 @@ export class CalificacionController {
       res.status(200).send(boleta);
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -71,7 +73,7 @@ export class CalificacionController {
       res.status(200).send(grados);
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -87,7 +89,7 @@ export class CalificacionController {
       res.status(200).send(alumnos);
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -101,7 +103,7 @@ export class CalificacionController {
       res.status(200).send(alumnos);
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -110,10 +112,10 @@ export class CalificacionController {
   @before(requierePermiso('calificaciones', 'reporte-boleta'))
   public async generarReporteBoleta(req: Request, res: Response) {
     try {
-      const { idInscripcion, fechaGeneracion } = req.query;
+      const { idInscripcion } = req.query;
       const { doc, nombreArchivo } = await this.boletaAlumnoReporte.generarReporte(
         Number(idInscripcion),
-        String(fechaGeneracion),
+        fechaEmision(),
       );
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
@@ -121,7 +123,7 @@ export class CalificacionController {
       doc.end();
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -139,7 +141,7 @@ export class CalificacionController {
       res.status(200).send(bimestres);
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -150,13 +152,12 @@ export class CalificacionController {
     try {
       const idGradoSeccion = parseInt(String(req.query.idGradoSeccion));
       const bimestre = req.query.bimestre ? Number(req.query.bimestre) : null;
-      const { fechaGeneracion } = req.query;
       const usuarioActual = { id_empleado: req.usuario!.id_empleado, rol: req.usuario!.rol };
       const { doc, nombreArchivo } = await this.calificacionesGradoReporte.generarReporte(
         idGradoSeccion,
         bimestre,
         usuarioActual,
-        String(fechaGeneracion),
+        fechaEmision(),
       );
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
@@ -164,7 +165,7 @@ export class CalificacionController {
       doc.end();
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 }

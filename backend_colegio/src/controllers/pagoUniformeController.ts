@@ -3,6 +3,8 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { PagoUniformeServiceInterface } from '../services/interfaces/pagoUniforme.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { IngresoVentaUniformeReporte } from '../services/reportes/reportesFinancieros/reportesPagoUniforme/ingresoVentaUniforme/ingresoVentaUniforme.reporte';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { fechaEmision } from '../common/utils/fechaEmision';
 
 @route('/pagos-uniformes')
 export class PagoUniformeController {
@@ -25,12 +27,12 @@ export class PagoUniformeController {
   @before(requierePermiso('Pago-Uniformes', 'Reporte-Ingresos'))
   public async generarReporte(req: Request, res: Response) {
     try {
-      const { fechaInicio, fechaFin, idCiclo, fechaGeneracion } = req.query;
+      const { fechaInicio, fechaFin, idCiclo } = req.query;
       const { doc, nombreArchivo } = await this.ingresoVentaUniformeReporte.generarReporte(
         String(fechaInicio),
         String(fechaFin),
         Number(idCiclo),
-        String(fechaGeneracion),
+        fechaEmision(),
       );
 
       res.setHeader('Content-Type', 'application/pdf');
@@ -40,7 +42,7 @@ export class PagoUniformeController {
       doc.end();
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id')
@@ -57,7 +59,7 @@ export class PagoUniformeController {
       }
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @POST()
@@ -69,7 +71,7 @@ export class PagoUniformeController {
       res.status(201).send({ id_pago: id, message: 'Pago de uniformes registrado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/anular')
@@ -82,7 +84,7 @@ export class PagoUniformeController {
       res.status(200).send({ message: 'Pago anulado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 }

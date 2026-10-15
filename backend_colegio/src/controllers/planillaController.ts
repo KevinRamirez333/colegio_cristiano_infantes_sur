@@ -4,6 +4,8 @@ import { PlanillaServiceInterface } from '../services/interfaces/planilla.servic
 import { Planilla } from '../services/repositories/domain/planilla';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { SalariosReporte } from '../services/reportes/reportesFinancieros/reportesSalarios/salarios/salarios.reporte';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { fechaEmision } from '../common/utils/fechaEmision';
 
 @route('/planillas')
 export class PlanillaController {
@@ -27,7 +29,7 @@ export class PlanillaController {
   @before(requierePermiso('salarios', 'Reporte-Salarios'))
   public async generarReporte(req: Request, res: Response) {
     try {
-      const { meses, idCiclo, fechaGeneracion } = req.query;
+      const { meses, idCiclo } = req.query;
       const mesesSeleccionados = String(meses)
         .split(',')
         .map((mes) => Number(mes))
@@ -35,7 +37,7 @@ export class PlanillaController {
       const { doc, nombreArchivo } = await this.salariosReporte.generarReporte(
         mesesSeleccionados,
         Number(idCiclo),
-        String(fechaGeneracion),
+        fechaEmision(),
       );
 
       res.setHeader('Content-Type', 'application/pdf');
@@ -45,7 +47,7 @@ export class PlanillaController {
       doc.end();
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id')
@@ -76,7 +78,7 @@ export class PlanillaController {
       } as Planilla);
       res.status(201).send({ id_planilla: id, message: 'Planilla generada exitosamente' });
     } catch (error: any) {
-      res.status(400).send({ message: error?.message ?? 'Error al generar la planilla' });
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al generar la planilla') });
     }
   }
   @route('/:id/estado')

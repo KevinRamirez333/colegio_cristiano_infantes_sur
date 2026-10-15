@@ -4,6 +4,8 @@ import { EmpleadoServiceInterface } from '../services/interfaces/empleado.servic
 import { Empleado } from '../services/repositories/domain/empleado';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { PersonalReporte } from '../services/reportes/reportesAdministrativos/reportesPersonal/personal/personal.reporte';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { fechaEmision } from '../common/utils/fechaEmision';
 
 @route('/empleados')
 export class EmpleadoController {
@@ -82,7 +84,7 @@ export class EmpleadoController {
       res.status(201).send({ id_empleado: id, message: 'Empleado creado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(500).send({ message: err.message });
+      res.status(500).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id')
@@ -118,7 +120,7 @@ export class EmpleadoController {
       res.status(200).send({ message: 'Empleado actualizado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(500).send({ message: err.message });
+      res.status(500).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/estado')
@@ -148,10 +150,9 @@ export class EmpleadoController {
       const criterio = req.query.criterio === 'tipo_empleado' ? 'tipo_empleado' : 'cargo';
       const idCargo = req.query.idCargo ? parseInt(String(req.query.idCargo)) : null;
       const idTipo = req.query.idTipo ? parseInt(String(req.query.idTipo)) : null;
-      const { fechaGeneracion } = req.query;
       const { doc, nombreArchivo } = await this.personalReporte.generarReporte(
         { criterio, idCargo, idTipo },
-        String(fechaGeneracion),
+        fechaEmision(),
       );
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
@@ -159,7 +160,7 @@ export class EmpleadoController {
       doc.end();
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 }

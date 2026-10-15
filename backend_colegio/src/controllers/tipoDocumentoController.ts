@@ -3,6 +3,7 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { TipoDocumentoServiceInterface } from '../services/interfaces/tipoDocumento.service.interface';
 import { TipoDocumento } from '../services/repositories/domain/tipoDocumento';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 
 @route('/tipos-documento')
 export class TipoDocumentoController {
@@ -53,7 +54,7 @@ export class TipoDocumentoController {
       res.status(201).send({ id_tipo_documento: id, message: 'Tipo de documento creado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id')
@@ -67,7 +68,7 @@ export class TipoDocumentoController {
       res.status(200).send({ message: 'Tipo de documento actualizado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/estado')

@@ -3,7 +3,9 @@ import { GET, PATCH, POST, PUT, before, route } from 'awilix-express';
 import { LibroServiceInterface } from '../services/interfaces/libro.service.interface';
 import { Libro } from '../services/repositories/domain/libro';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { fechaEmision } from '../common/utils/fechaEmision';
 import { InventarioLibrosReporte } from '../services/reportes/reportesAdministrativos/reportesLibros/inventarioLibros/inventarioLibros.reporte';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 
 @route('/libros')
 export class LibroController {
@@ -48,7 +50,7 @@ export class LibroController {
       res.status(201).send({ id_libro: id, message: 'Libro creado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id')
@@ -68,7 +70,7 @@ export class LibroController {
       res.status(200).send({ message: 'Libro actualizado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/estado')
@@ -112,7 +114,7 @@ export class LibroController {
       res.status(200).send({ message: 'Grado asignado correctamente al libro' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/grados/:idGrado/estado')
@@ -145,15 +147,14 @@ export class LibroController {
   @before(requierePermiso('libros', 'reporte-inventario'))
   public async generarReporteInventario(req: Request, res: Response) {
     try {
-      const { fechaGeneracion } = req.query;
-      const { doc, nombreArchivo } = await this.inventarioLibrosReporte.generarReporte(String(fechaGeneracion));
+      const { doc, nombreArchivo } = await this.inventarioLibrosReporte.generarReporte(fechaEmision());
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
       doc.pipe(res);
       doc.end();
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 }

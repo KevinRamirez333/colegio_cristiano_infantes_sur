@@ -3,8 +3,10 @@ import type { UsuarioAutenticado } from '../interfaces/usuarioAutenticado';
 // Carga la extensión del Request de Express (agrega req.usuario); solo tipos, no genera código.
 import type {} from '../../common/types/peticionAutenticada';
 import jwt from 'jsonwebtoken';
+import { logger } from '../../logs/logger';
+import type { UsuarioServiceInterface } from '../interfaces/usuario.service.interface';
 
-export function verificarToken(req: Request, res: Response, next: NextFunction) {
+export async function verificarToken(req: Request, res: Response, next: NextFunction) {
   const encabezadoAutorizacion = req.headers['authorization'];
 
   if (!encabezadoAutorizacion || !encabezadoAutorizacion.startsWith('Bearer ')) {
@@ -21,9 +23,28 @@ export function verificarToken(req: Request, res: Response, next: NextFunction) 
     req.usuario = jwt.verify(token, process.env.JWT_SECRET as string, {
       algorithms: ['HS256'],
     }) as unknown as UsuarioAutenticado;
-    next();
   } catch {
     res.status(401).send({ message: 'Token inválido o expirado' });
+    return;
+  }
+
+  // Un token firmado sigue siendo válido hasta que expira, aunque la cuenta se haya
+  // desactivado después de iniciar sesión (R-10). Por eso, en cada petición se confirma en
+  // la base de datos que la cuenta siga activa.
+  try {
+    const usuarioService = req.container.resolve('usuarioService') as UsuarioServiceInterface;
+    const cuentaActiva = await usuarioService.usuarioEstaActivo(req.usuario!.id_usuario);
+    if (!cuentaActiva) {
+      logger.warn(
+        { evento: 'TOKEN_CUENTA_INACTIVA', usuario: req.usuario!.usuario, ip: req.ip },
+        'Se usó un token de una cuenta desactivada o inexistente',
+      );
+      res.status(401).send({ message: 'Token inválido o expirado' });
+      return;
+    }
+    next();
+  } catch {
+    res.status(500).send({ message: 'Error al validar la sesión del usuario' });
   }
 }
 

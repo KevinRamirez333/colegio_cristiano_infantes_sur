@@ -4,6 +4,8 @@ import { PaqueteServiceInterface } from '../services/interfaces/paquete.service.
 import { Paquete } from '../services/repositories/domain/paquete';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { CatalogoPaquetesReporte } from '../services/reportes/reportesAdministrativos/reportesPaquetes/catalogoPaquetes/catalogoPaquetes.reporte';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { fechaEmision } from '../common/utils/fechaEmision';
 
 @route('/paquetes')
 export class PaqueteController {
@@ -48,7 +50,7 @@ export class PaqueteController {
       res.status(201).send({ id_paquete: id, message: 'Paquete creado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id')
@@ -62,7 +64,7 @@ export class PaqueteController {
       res.status(200).send({ message: 'Paquete actualizado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/estado')
@@ -106,7 +108,7 @@ export class PaqueteController {
       res.status(200).send({ message: 'Libro asignado correctamente al paquete' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/libros/:idLibro/estado')
@@ -127,15 +129,14 @@ export class PaqueteController {
   @before(requierePermiso('paquetes', 'reporte-catalogo'))
   public async generarReporteCatalogo(req: Request, res: Response) {
     try {
-      const { fechaGeneracion } = req.query;
-      const { doc, nombreArchivo } = await this.catalogoPaquetesReporte.generarReporte(String(fechaGeneracion));
+      const { doc, nombreArchivo } = await this.catalogoPaquetesReporte.generarReporte(fechaEmision());
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
       doc.pipe(res);
       doc.end();
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 }

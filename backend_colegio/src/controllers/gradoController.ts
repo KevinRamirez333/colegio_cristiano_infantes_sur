@@ -3,6 +3,7 @@ import { GET, PATCH, POST, PUT, before, route } from 'awilix-express';
 import { GradoServiceInterface } from '../services/interfaces/grado.service.interface';
 import { Grado } from '../services/repositories/domain/grado';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 
 @route('/grados')
 export class GradoController {
@@ -75,7 +76,7 @@ export class GradoController {
       res.status(201).send({ id_grado: id, message: 'Grado creado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id')
@@ -89,7 +90,7 @@ export class GradoController {
       res.status(200).send({ message: 'Grado actualizado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/estado')
@@ -152,7 +153,7 @@ export class GradoController {
       res.status(200).send({ message: 'Materia asignada correctamente al grado' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/materias/:idMateria/estado')

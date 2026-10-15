@@ -3,6 +3,7 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { SeccionServiceInterface } from '../services/interfaces/seccion.service.interface';
 import { Seccion } from '../services/repositories/domain/seccion';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 
 @route('/secciones')
 export class SeccionController {
@@ -56,7 +57,7 @@ export class SeccionController {
       res.status(201).send({ id_seccion: id, message: 'Sección creada exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id')
@@ -70,7 +71,7 @@ export class SeccionController {
       res.status(200).send({ message: 'Sección actualizada exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/estado')

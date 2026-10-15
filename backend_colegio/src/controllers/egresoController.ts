@@ -4,6 +4,8 @@ import { EgresoServiceInterface } from '../services/interfaces/egreso.service.in
 import { Egreso } from '../services/repositories/domain/egreso';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { EgresosReporte } from '../services/reportes/reportesFinancieros/reportesEgresos/egresos/egresos.reporte';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { fechaEmision } from '../common/utils/fechaEmision';
 
 @route('/egresos')
 export class EgresoController {
@@ -26,12 +28,12 @@ export class EgresoController {
   @before(requierePermiso('Egresos', 'Reporte-Egresos'))
   public async generarReporte(req: Request, res: Response) {
     try {
-      const { fechaInicio, fechaFin, idCiclo, fechaGeneracion } = req.query;
+      const { fechaInicio, fechaFin, idCiclo } = req.query;
       const { doc, nombreArchivo } = await this.egresosReporte.generarReporte(
         String(fechaInicio),
         String(fechaFin),
         Number(idCiclo),
-        String(fechaGeneracion),
+        fechaEmision(),
       );
 
       res.setHeader('Content-Type', 'application/pdf');
@@ -41,7 +43,7 @@ export class EgresoController {
       doc.end();
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id')
@@ -58,7 +60,7 @@ export class EgresoController {
       }
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @POST()
@@ -75,7 +77,7 @@ export class EgresoController {
       res.status(201).send({ id_egreso: id, message: 'Egreso registrado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/anular')
@@ -88,7 +90,7 @@ export class EgresoController {
       res.status(200).send({ message: 'Egreso anulado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 }

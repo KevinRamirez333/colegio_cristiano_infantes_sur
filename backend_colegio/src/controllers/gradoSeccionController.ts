@@ -3,6 +3,7 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { GradoSeccionServiceInterface } from '../services/interfaces/gradoSeccion.service.interface';
 import { GradoSeccion } from '../services/repositories/domain/gradoSeccion';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 
 @route('/asignacion-secciones')
 export class GradoSeccionController {
@@ -36,7 +37,7 @@ export class GradoSeccionController {
       res.status(200).send(filas);
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -54,7 +55,7 @@ export class GradoSeccionController {
       res.status(201).send({ id_grado_seccion: id, message: 'Sección vinculada correctamente al grado' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -69,7 +70,7 @@ export class GradoSeccionController {
       res.status(200).send({ message: 'Capacidad actualizada exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -89,7 +90,7 @@ export class GradoSeccionController {
       }
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 }

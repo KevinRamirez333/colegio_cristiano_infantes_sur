@@ -4,6 +4,8 @@ import { MateriaServiceInterface } from '../services/interfaces/materia.service.
 import { Materia } from '../services/repositories/domain/materia';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { MateriasDisponiblesReporte } from '../services/reportes/reportesAcademicos/reportesMateriasDisponibles/materiasDisponibles/materiasDisponibles.reporte';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { fechaEmision } from '../common/utils/fechaEmision';
 
 @route('/materias')
 export class MateriaController {
@@ -60,7 +62,7 @@ export class MateriaController {
       res.status(201).send({ id_materia: id, message: 'Materia creada exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id')
@@ -74,7 +76,7 @@ export class MateriaController {
       res.status(200).send({ message: 'Materia actualizada exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/estado')
@@ -102,10 +104,9 @@ export class MateriaController {
   public async generarReporteMateriasDisponibles(req: Request, res: Response) {
     try {
       const idGrado = req.query.idGrado ? parseInt(String(req.query.idGrado)) : null;
-      const { fechaGeneracion } = req.query;
       const { doc, nombreArchivo } = await this.materiasDisponiblesReporte.generarReporte(
         idGrado,
-        String(fechaGeneracion),
+        fechaEmision(),
       );
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
@@ -113,7 +114,7 @@ export class MateriaController {
       doc.end();
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 }

@@ -5,6 +5,7 @@ export interface UsuarioRepository {
   crear(usuario: Usuario): Promise<number>;
   obtenerUsuarios(): Promise<Usuario[]>;
   obtenerUsuarioPorId(id: number): Promise<Usuario | null>;
+  usuarioEstaActivo(id: number): Promise<boolean>;
   obtenerUsuarioPorNombre(nombre_usuario: string): Promise<Usuario | null>;
   obtenerUsuarioPorEmail(email: string): Promise<Usuario | null>;
   obtenerUsuarioPorEmpleado(idEmpleado: number): Promise<Usuario | null>;

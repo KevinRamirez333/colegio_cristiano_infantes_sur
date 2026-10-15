@@ -79,6 +79,9 @@ export class UsuarioService implements UsuarioServiceInterface {
     }
     return this.usuarioRepository.obtenerUsuarioPorId(id);
   }
+  async usuarioEstaActivo(id: number): Promise<boolean> {
+    return this.usuarioRepository.usuarioEstaActivo(id);
+  }
   async obtenerUsuarioPorNombre(nombre_usuario: string): Promise<Usuario | null> {
     if (!nombre_usuario) {
       throw new Error('El nombre del usuario es requerido');

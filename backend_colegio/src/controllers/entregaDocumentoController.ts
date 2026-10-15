@@ -4,6 +4,8 @@ import { EntregaDocumentoServiceInterface } from '../services/interfaces/entrega
 import { EntregaDocumento } from '../services/repositories/domain/entregaDocumento';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { EntregaAlumnosReporte } from '../services/reportes/reportesAcademicos/reportesEntregaDocumentos/entregaAlumnos/entregaAlumnos.reporte';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { fechaEmision } from '../common/utils/fechaEmision';
 
 @route('/entrega-documentos')
 export class EntregaDocumentoController {
@@ -57,7 +59,7 @@ export class EntregaDocumentoController {
       res.status(201).send({ id_entrega: id, message: 'Entrega de documento creada exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id')
@@ -71,7 +73,7 @@ export class EntregaDocumentoController {
       res.status(200).send({ message: 'Entrega de documento actualizada exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/estado')
@@ -90,7 +92,7 @@ export class EntregaDocumentoController {
       }
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -99,12 +101,12 @@ export class EntregaDocumentoController {
   @before(requierePermiso('entrega-documentos', 'reporte-entrega'))
   public async generarReporteEntrega(req: Request, res: Response) {
     try {
-      const { fechaInicio, fechaFin, idCiclo, fechaGeneracion } = req.query;
+      const { fechaInicio, fechaFin, idCiclo } = req.query;
       const { doc, nombreArchivo } = await this.entregaAlumnosReporte.generarReporte(
         String(fechaInicio),
         String(fechaFin),
         Number(idCiclo),
-        String(fechaGeneracion),
+        fechaEmision(),
       );
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
@@ -112,7 +114,7 @@ export class EntregaDocumentoController {
       doc.end();
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 }

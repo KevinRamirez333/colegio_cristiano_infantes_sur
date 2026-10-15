@@ -12,6 +12,7 @@ export interface UsuarioServiceInterface {
   ): Promise<number>;
   obtenerUsuarios(): Promise<Usuario[]>;
   obtenerUsuarioPorId(id: number): Promise<Usuario | null>;
+  usuarioEstaActivo(id: number): Promise<boolean>;
   obtenerUsuarioPorNombre(nombre_usuario: string): Promise<Usuario | null>;
   desactivarUsuario(id: number): Promise<void>;
   activarUsuario(id: number): Promise<void>;

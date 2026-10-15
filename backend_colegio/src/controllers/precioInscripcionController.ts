@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { GET, PATCH, PUT, before, route } from 'awilix-express';
 import { PrecioInscripcionServiceInterface } from '../services/interfaces/precioInscripcion.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 
 @route('/precios-inscripcion')
 export class PrecioInscripcionController {
@@ -16,7 +17,7 @@ export class PrecioInscripcionController {
       res.status(200).send(precios);
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -39,7 +40,7 @@ export class PrecioInscripcionController {
       res.status(200).send({ message: 'Precio de inscripción guardado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -53,7 +54,7 @@ export class PrecioInscripcionController {
       res.status(200).send(historial);
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 
@@ -68,7 +69,7 @@ export class PrecioInscripcionController {
       res.status(200).send({ message: activo ? 'Precio activado exitosamente' : 'Precio desactivado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 }

@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { CatedraticoServiceInterface } from '../services/interfaces/catedratico.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 
 @route('/catedraticos')
 export class CatedraticoController {
@@ -74,7 +75,7 @@ export class CatedraticoController {
       res.status(200).send(asignaciones);
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:idEmpleado/asignaciones/grado')
@@ -91,7 +92,7 @@ export class CatedraticoController {
       res.status(200).send(resultado);
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:idEmpleado/asignaciones/materia')
@@ -108,7 +109,7 @@ export class CatedraticoController {
       res.status(200).send(resultado);
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 }

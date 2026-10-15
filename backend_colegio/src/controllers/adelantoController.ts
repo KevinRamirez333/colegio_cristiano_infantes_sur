@@ -5,6 +5,7 @@ import { Adelanto } from '../services/repositories/domain/adelanto';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { AdelantosReporte } from '../services/reportes/reportesFinancieros/reportesAdelantos/adelantos/adelantos.reporte';
+import { fechaEmision } from '../common/utils/fechaEmision';
 
 @route('/adelantos')
 export class AdelantoController {
@@ -28,12 +29,12 @@ export class AdelantoController {
   @before(requierePermiso('adelantos', 'Reporte-Adelantos'))
   public async generarReporte(req: Request, res: Response) {
     try {
-      const { fechaInicio, fechaFin, idCiclo, fechaGeneracion } = req.query;
+      const { fechaInicio, fechaFin, idCiclo } = req.query;
       const { doc, nombreArchivo } = await this.adelantosReporte.generarReporte(
         String(fechaInicio),
         String(fechaFin),
         Number(idCiclo),
-        String(fechaGeneracion),
+        fechaEmision(),
       );
 
       res.setHeader('Content-Type', 'application/pdf');

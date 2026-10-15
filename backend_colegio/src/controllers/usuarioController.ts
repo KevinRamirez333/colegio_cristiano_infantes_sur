@@ -78,7 +78,7 @@ export class UsuarioController {
       await this.usuarioService.actualizarNombreUsuario(nombre, id);
       res.status(200).send({ message: 'Nombre del usuario actualizado exitosamente' });
     } catch (error: any) {
-      res.status(500).send({ message: error.message ?? 'Error al actualizar el nombre del usuario' });
+      res.status(500).send({ message: mensajeSeguro(error, 'Error al actualizar el nombre del usuario') });
     }
   }
   @PATCH()
@@ -91,7 +91,7 @@ export class UsuarioController {
       await this.usuarioService.actualizarEmailUsuario(email, id);
       res.status(200).send({ message: 'Correo electrónico actualizado exitosamente' });
     } catch (error: any) {
-      res.status(500).send({ message: error.message ?? 'Error al actualizar el correo del usuario' });
+      res.status(500).send({ message: mensajeSeguro(error, 'Error al actualizar el correo del usuario') });
     }
   }
   @PATCH()
@@ -120,7 +120,7 @@ export class UsuarioController {
       res.send(result);
     } catch (error) {
       const err = error as Error;
-      res.status(500).send({ message: err.message });
+      res.status(500).send({ message: mensajeSeguro(err) });
     }
   }
   // Sin permiso de módulo: se consulta justo después del login, antes de que el
@@ -204,7 +204,7 @@ export class UsuarioController {
       res.send(resultado);
     } catch (error) {
       const err = error as Error;
-      res.status(500).send({ message: err.message });
+      res.status(500).send({ message: mensajeSeguro(err) });
     }
   }
 }

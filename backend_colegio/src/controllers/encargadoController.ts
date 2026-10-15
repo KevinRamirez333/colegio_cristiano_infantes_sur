@@ -4,6 +4,8 @@ import { EncargadoServiceInterface } from '../services/interfaces/encargado.serv
 import { Encargado } from '../services/repositories/domain/encargado';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { EncargadosGradoReporte } from '../services/reportes/reportesAdministrativos/reportesEncargados/encargadosGrado/encargadosGrado.reporte';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { fechaEmision } from '../common/utils/fechaEmision';
 
 @route('/encargados')
 export class EncargadoController {
@@ -81,7 +83,7 @@ export class EncargadoController {
       res.status(201).send({ id_encargado: id, message: 'Encargado creado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(500).send({ message: err.message });
+      res.status(500).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id')
@@ -100,7 +102,7 @@ export class EncargadoController {
       res.status(200).send({ message: 'Encargado actualizado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(500).send({ message: err.message });
+      res.status(500).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/estado')
@@ -140,11 +142,10 @@ export class EncargadoController {
     try {
       const idGrado = parseInt(String(req.query.idGrado));
       const idGradoSeccion = req.query.idGradoSeccion ? parseInt(String(req.query.idGradoSeccion)) : null;
-      const { fechaGeneracion } = req.query;
       const { doc, nombreArchivo } = await this.encargadosGradoReporte.generarReporte(
         idGrado,
         idGradoSeccion,
-        String(fechaGeneracion),
+        fechaEmision(),
       );
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
@@ -152,7 +153,7 @@ export class EncargadoController {
       doc.end();
     } catch (error) {
       const err = error as Error;
-      res.status(400).send({ message: err.message });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
 }
