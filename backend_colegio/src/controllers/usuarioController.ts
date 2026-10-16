@@ -1,14 +1,31 @@
 import { GET, PATCH, POST, PUT, before, route } from 'awilix-router-core';
 import { Request, Response } from 'express';
 import { UsuarioServiceInterface } from '../services/interfaces/usuario.service.interface';
-import { requierePermiso, requierePropioUsuario } from '../services/middlewares/autorizacion.middleware';
+import {
+  noSobreSiMismo,
+  requierePermiso,
+  requierePropioUsuario,
+} from '../services/middlewares/autorizacion.middleware';
+import { validarCuerpo, validarParametros } from '../services/middlewares/validacion.middleware';
+import {
+  validacionActualizarEmailUsuario,
+  validacionActualizarEstado,
+  validacionActualizarNombreUsuario,
+  validacionAsignarRolUsuario,
+  validacionCambiarPassword,
+  validacionCrearUsuario,
+  validacionParametrosUsuario,
+  validacionPermisoEspecial,
+  validacionResetearPassword,
+} from '../common/validaciones/usuario.validacion';
+import { registrarCambioDeAcceso } from '../common/utils/registrarCambioDeAcceso';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 
 @route('/usuarios')
 export class UsuarioController {
   constructor(private usuarioService: UsuarioServiceInterface) {}
   @POST()
-  @before(requierePermiso('usuarios', 'crear'))
+  @before([requierePermiso('usuarios', 'crear'), validarCuerpo(validacionCrearUsuario)])
   public async crearUsuario(req: Request, res: Response) {
     try {
       const { nombre_usuario, password_hash, id_empleado, email, id_rol } = req.body;
@@ -36,7 +53,7 @@ export class UsuarioController {
   }
   @GET()
   @route('/:id')
-  @before(requierePermiso('usuarios', 'ver'))
+  @before([requierePermiso('usuarios', 'ver'), validarParametros(validacionParametrosUsuario)])
   public async obtenerUsuarioPorId(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
@@ -52,16 +69,23 @@ export class UsuarioController {
   }
   @PATCH()
   @route('/:id/estado')
-  @before(requierePermiso('usuarios', (req: Request) => (req.body.activo ? 'activar' : 'desactivar')))
+  @before([
+    validarParametros(validacionParametrosUsuario),
+    validarCuerpo(validacionActualizarEstado),
+    noSobreSiMismo(),
+    requierePermiso('usuarios', (req: Request) => (req.body.activo ? 'activar' : 'desactivar')),
+  ])
   public async actualizarEstadoUsuario(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
       const { activo } = req.body;
       if (activo) {
         await this.usuarioService.activarUsuario(id);
+        registrarCambioDeAcceso(req, 'ACTIVAR_USUARIO', { tipo: 'usuario', id });
         res.status(200).send({ message: 'Usuario activado exitosamente' });
       } else {
         await this.usuarioService.desactivarUsuario(id);
+        registrarCambioDeAcceso(req, 'DESACTIVAR_USUARIO', { tipo: 'usuario', id });
         res.status(200).send({ message: 'Usuario desactivado exitosamente' });
       }
     } catch (error: any) {
@@ -70,7 +94,11 @@ export class UsuarioController {
   }
   @PATCH()
   @route('/:id/nombre')
-  @before(requierePermiso('usuarios', 'editar'))
+  @before([
+    requierePermiso('usuarios', 'editar'),
+    validarParametros(validacionParametrosUsuario),
+    validarCuerpo(validacionActualizarNombreUsuario),
+  ])
   public async actualizarNombreUsuario(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
@@ -83,7 +111,11 @@ export class UsuarioController {
   }
   @PATCH()
   @route('/:id/email')
-  @before(requierePermiso('usuarios', 'editar'))
+  @before([
+    requierePermiso('usuarios', 'editar'),
+    validarParametros(validacionParametrosUsuario),
+    validarCuerpo(validacionActualizarEmailUsuario),
+  ])
   public async actualizarEmailUsuario(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
@@ -96,12 +128,18 @@ export class UsuarioController {
   }
   @PATCH()
   @route('/:id/rol')
-  @before(requierePermiso('usuarios', 'editar'))
+  @before([
+    requierePermiso('usuarios', 'editar'),
+    validarParametros(validacionParametrosUsuario),
+    validarCuerpo(validacionAsignarRolUsuario),
+    noSobreSiMismo(),
+  ])
   public async actualizarRolUsuario(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
       const { id_rol } = req.body;
       await this.usuarioService.asignarRolUsuario(id, id_rol);
+      registrarCambioDeAcceso(req, 'ASIGNAR_ROL', { tipo: 'usuario', id }, { id_rol });
       res.status(200).send({ message: 'Rol del usuario actualizado exitosamente' });
     } catch (error: any) {
       res.status(500).send('Error al actualizar el rol del usuario');
@@ -109,13 +147,19 @@ export class UsuarioController {
   }
   @route('/:id/password')
   @PUT()
-  @before(requierePermiso('usuarios', 'cambiar-contraseña'))
+  @before([
+    requierePermiso('usuarios', 'cambiar-contraseña'),
+    validarParametros(validacionParametrosUsuario),
+    validarCuerpo(validacionResetearPassword),
+    noSobreSiMismo(),
+  ])
   public async resetPassword(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
       const { password: nuevaPassword } = req.body;
 
       const result = await this.usuarioService.resetPassword(id, nuevaPassword);
+      registrarCambioDeAcceso(req, 'RESETEAR_PASSWORD', { tipo: 'usuario', id });
 
       res.send(result);
     } catch (error) {
@@ -140,7 +184,7 @@ export class UsuarioController {
   }
   @GET()
   @route('/:id/permisos')
-  @before(requierePermiso('usuarios', 'gestionar-permisos'))
+  @before([requierePermiso('usuarios', 'gestionar-permisos'), validarParametros(validacionParametrosUsuario)])
   public async obtenerPermisosEspecialesDeUsuario(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
@@ -152,13 +196,19 @@ export class UsuarioController {
   }
   @PUT()
   @route('/:id/permisos/:idPermiso')
-  @before(requierePermiso('usuarios', 'gestionar-permisos'))
+  @before([
+    requierePermiso('usuarios', 'gestionar-permisos'),
+    validarParametros(validacionParametrosUsuario),
+    validarCuerpo(validacionPermisoEspecial),
+    noSobreSiMismo(),
+  ])
   public async asignarPermisoEspecial(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
       const idPermiso = Number(req.params.idPermiso);
       const { permitido } = req.body;
       await this.usuarioService.asignarPermisoEspecial(id, idPermiso, permitido);
+      registrarCambioDeAcceso(req, 'ASIGNAR_PERMISO_ESPECIAL', { tipo: 'usuario', id }, { idPermiso, permitido });
       res.status(200).send({ message: 'Permiso especial asignado correctamente' });
     } catch (error) {
       res.status(500).send('Error al asignar el permiso especial');
@@ -166,12 +216,17 @@ export class UsuarioController {
   }
   @PATCH()
   @route('/:id/permisos/:idPermiso/estado')
-  @before(requierePermiso('usuarios', 'gestionar-permisos'))
+  @before([
+    requierePermiso('usuarios', 'gestionar-permisos'),
+    validarParametros(validacionParametrosUsuario),
+    noSobreSiMismo(),
+  ])
   public async desactivarPermisoEspecial(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
       const idPermiso = Number(req.params.idPermiso);
       await this.usuarioService.desactivarPermisoEspecial(id, idPermiso);
+      registrarCambioDeAcceso(req, 'DESACTIVAR_PERMISO_ESPECIAL', { tipo: 'usuario', id }, { idPermiso });
       res.status(200).send({ message: 'Permiso especial desactivado correctamente' });
     } catch (error) {
       res.status(500).send('Error al desactivar el permiso especial');
@@ -184,6 +239,7 @@ export class UsuarioController {
   // esta ruta jamás puede operar sobre una cuenta distinta a la que inició sesión.
   @route('/password')
   @PATCH()
+  @before(validarCuerpo(validacionCambiarPassword))
   public async cambiarPassword(req: Request, res: Response) {
     try {
       const { PasswordActual, nuevaPassword } = req.body;

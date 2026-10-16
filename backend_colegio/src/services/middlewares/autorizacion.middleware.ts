@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import { UsuarioServiceInterface } from '../interfaces/usuario.service.interface';
+import { logger } from '../../logs/logger';
 
 // Igual que en el frontend (permisos.service.ts): modulo/accion los escribe un
 // administrador a mano al crear el permiso, así que la comparación se normaliza
@@ -82,6 +83,62 @@ export function requierePermiso(...argumentos: any[]) {
       next();
     } catch {
       res.status(500).send({ message: 'Error al validar los permisos del usuario' });
+    }
+  };
+}
+
+// R-09: nadie puede cambiar su propio estado, rol, permisos especiales ni resetear su propia
+// contraseña por las rutas de administración (el ":id" de la ruta es el del token). Así un
+// usuario con permiso de "editar" no puede darse más privilegios a sí mismo. Para cambiar su
+// propia contraseña existe PATCH /usuarios/password, que exige la contraseña actual.
+export function noSobreSiMismo() {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const idUsuario = req.usuario?.id_usuario;
+    if (!idUsuario) {
+      res.status(401).send({ message: 'Token no proporcionado' });
+      return;
+    }
+
+    if (idUsuario === Number(req.params.id)) {
+      logger.warn(
+        { evento: 'CAMBIO_DE_ACCESO_DENEGADO', actor: req.usuario?.usuario, ruta: req.path, ip: req.ip },
+        'Intento de modificar los propios privilegios',
+      );
+      res.status(403).send({ message: 'No puede realizar esta acción sobre su propia cuenta' });
+      return;
+    }
+
+    next();
+  };
+}
+
+// R-09: igual que noSobreSiMismo pero para roles. El ":id" de la ruta es un rol; se rechaza si
+// es el rol que tiene asignado quien hace la petición (si no, podría darse permisos editando
+// su propio rol).
+export function noSobreSuPropioRol() {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const idUsuario = req.usuario?.id_usuario;
+      if (!idUsuario) {
+        res.status(401).send({ message: 'Token no proporcionado' });
+        return;
+      }
+
+      const usuarioService = req.container.resolve('usuarioService') as UsuarioServiceInterface;
+      const usuario = await usuarioService.obtenerUsuarioPorId(idUsuario);
+
+      if (usuario?.id_rol && usuario.id_rol === Number(req.params.id)) {
+        logger.warn(
+          { evento: 'CAMBIO_DE_ACCESO_DENEGADO', actor: req.usuario?.usuario, ruta: req.path, ip: req.ip },
+          'Intento de modificar el propio rol',
+        );
+        res.status(403).send({ message: 'No puede modificar el rol que usted tiene asignado' });
+        return;
+      }
+
+      next();
+    } catch {
+      res.status(500).send({ message: 'Error al validar la acción solicitada' });
     }
   };
 }

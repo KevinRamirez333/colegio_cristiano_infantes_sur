@@ -3,12 +3,14 @@ import { POST, before, route } from 'awilix-express';
 import { AutenticacionServiceInterface } from '../services/interfaces/autenticacion.service.interface';
 import { logger } from '../logs/logger';
 import { limitadorInicioSesion } from '../services/middlewares/limitadorInicioSesion.middleware';
+import { validarCuerpo } from '../services/middlewares/validacion.middleware';
+import { validacionLogin } from '../common/validaciones/usuario.validacion';
 
 export class AutenticacionController {
   constructor(private autenticacionService: AutenticacionServiceInterface) {}
   @route('/login')
   @POST()
-  @before(limitadorInicioSesion)
+  @before([limitadorInicioSesion, validarCuerpo(validacionLogin)])
   public async login(req: Request, res: Response) {
     try {
       const { nombre_usuario, password } = req.body;

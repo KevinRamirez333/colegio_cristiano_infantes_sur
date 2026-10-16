@@ -1,0 +1,6 @@
+# Ignorar archivos temporales de Office en cualquier parte del monorepo
+~$*.docx
+~$*.doc
+
+# Opcional: Si NO quieres que los Word reales se suban a GitHub/GitLab
+*.docx

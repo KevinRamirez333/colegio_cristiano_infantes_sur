@@ -2,7 +2,8 @@ import { Request, Response } from 'express';
 import { GET, PATCH, POST, PUT, before, route } from 'awilix-express';
 import { RolService } from '../services/rol.service';
 import { Rol } from '../services/repositories/domain/rol';
-import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { noSobreSuPropioRol, requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { registrarCambioDeAcceso } from '../common/utils/registrarCambioDeAcceso';
 @route('/roles')
 export class RolController {
   constructor(private rolService: RolService) {}
@@ -75,9 +76,11 @@ export class RolController {
       const { activo } = req.body;
       if (activo) {
         await this.rolService.activarRol(id);
+        registrarCambioDeAcceso(req, 'ACTIVAR_ROL', { tipo: 'rol', id });
         res.status(200).send('Rol activado correctamente');
       } else {
         await this.rolService.desactivarRol(id);
+        registrarCambioDeAcceso(req, 'DESACTIVAR_ROL', { tipo: 'rol', id });
         res.status(200).send('Rol desactivado correctamente');
       }
     } catch (error) {
@@ -98,12 +101,13 @@ export class RolController {
   }
   @route('/:id/permisos')
   @PUT()
-  @before(requierePermiso('roles', 'gestionar-permisos'))
+  @before([requierePermiso('roles', 'gestionar-permisos'), noSobreSuPropioRol()])
   public async asignarPermisosARol(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
       const { idsPermiso } = req.body;
       await this.rolService.asignarPermisos(id, idsPermiso);
+      registrarCambioDeAcceso(req, 'ASIGNAR_PERMISOS_A_ROL', { tipo: 'rol', id }, { idsPermiso });
       res.status(200).send('Permisos asignados correctamente al rol');
     } catch (error) {
       res.status(500).send('Error al asignar los permisos al rol');
