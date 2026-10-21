@@ -894,7 +894,6 @@ CREATE TABLE detalle_pago_mensualidad (
     CONSTRAINT fk_dpm_inscripcion FOREIGN KEY (id_inscripcion)      REFERENCES inscripciones(id_inscripcion),
     CONSTRAINT uq_detalle_pago_mensualidad UNIQUE (id_inscripcion, mes, anio)
 );
-
 -- Requerimiento 20: Gestión de egresos
 CREATE TABLE tipos_egreso (
     id_tipo_egreso INT AUTO_INCREMENT,

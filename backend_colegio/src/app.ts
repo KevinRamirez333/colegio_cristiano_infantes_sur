@@ -33,7 +33,7 @@ app.use(limitadorGeneral);
 // Solo los orígenes de la lista pueden llamar a la API desde un navegador (R-04).
 // CORS_ORIGENES: lista separada por comas (ej. la URL del frontend en Vercel). Si no se
 // define, solo se permite el servidor de desarrollo local de Vite.
-const origenesPermitidos = (process.env.CORS_ORIGENES ?? 'http://localhost:5173')
+const origenesPermitidos = (process.env.CORS_ORIGENES || 'http://localhost:5173')
   .split(',')
   .map((origen) => origen.trim())
   .filter(Boolean);
