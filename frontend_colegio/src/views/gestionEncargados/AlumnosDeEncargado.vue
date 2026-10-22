@@ -91,6 +91,8 @@ defineExpose({ cerrar });
       <p class="form-control-plaintext fw-semibold text-dark mb-0">{{ encargado?.nombre }} {{ encargado?.apellido }}</p>
     </div>
 
+    <label class="etiqueta-campo form-label">Alumnos</label>
+
     <div v-if="cargando" class="text-center text-secondary py-4">Cargando alumnos vinculados…</div>
     <template v-else>
       <div class="table-responsive mb-4">
