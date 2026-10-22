@@ -59,8 +59,8 @@ async function cargarMateriasDisponibles() {
     const response = await api.get('/materias/selector');
     materiasDisponibles.value = response.data as MateriaDisponible[];
   } catch (err) {
-    // El catálogo de materias es solo para poblar el datalist del modal de vinculación; si
-    // falla, el datalist simplemente queda vacío y no bloquea el resto de la pantalla.
+    // El catálogo de materias es solo para poblar el buscador del modal de vinculación; si
+    // falla, el buscador simplemente queda sin opciones y no bloquea el resto de la pantalla.
   }
 }
 

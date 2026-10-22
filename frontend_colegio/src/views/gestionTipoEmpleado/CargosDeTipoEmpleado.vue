@@ -4,6 +4,7 @@ import ModalBase from '@/components/modales/ModalBase.vue';
 import type { CargoDisponible, CargoTipoEmpleado, DatosAsignarCargo, DatosDesactivarCargo, TipoEmpleado } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
+import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -46,12 +47,16 @@ const vinculadosActivos = computed(() => props.vinculados.filter((v) => v.estado
 
 // El nombre del cargo es único en la BD (uq_cargo), así que sirve como texto de
 // búsqueda sin riesgo de ambigüedad entre dos opciones iguales.
+function textoCargo(c: CargoDisponible) {
+  return c.nombre;
+}
+
 const {
   textoBuscado: textoCargoBuscado,
   idElegido: idCargoElegido,
   opcionesFiltradas,
   limpiar: limpiarBusquedaCargo,
-} = crearBuscadorListado(catalogoDisponible, (c) => c.id_cargo, (c) => c.nombre);
+} = crearBuscadorListado(catalogoDisponible, (c) => c.id_cargo, textoCargo);
 
 function asignar() {
   if (!props.tipoEmpleado || !idCargoElegido.value) {
@@ -133,17 +138,13 @@ defineExpose({ cerrar });
         <div class="row g-2 align-items-end">
           <div class="col-8 col-md-9">
             <label class="etiqueta-campo form-label">Cargo</label>
-            <input
+            <CampoAutocompletado
               v-model="textoCargoBuscado"
-              list="listaCargosDisponibles"
-              type="text"
-              class="form-control"
+              :opciones="opcionesFiltradas"
+              :obtener-texto="textoCargo"
               placeholder="Escribe para buscar un cargo…"
-              autocomplete="off"
+              @seleccionar="textoCargoBuscado = textoCargo($event)"
             />
-            <datalist id="listaCargosDisponibles">
-              <option v-for="cargo in opcionesFiltradas" :key="cargo.id_cargo" :value="cargo.nombre" />
-            </datalist>
           </div>
           <div class="col-4 col-md-3 text-md-end">
             <button

@@ -10,6 +10,7 @@ import type {
 } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
+import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -49,10 +50,10 @@ const catalogoDisponible = computed(() =>
 // reasigna desde "Agregar permiso especial" (ver catalogoDisponible arriba).
 const especialesActivos = computed(() => props.especiales.filter((e) => e.estado === 'activo'));
 
-// El <input> con <datalist> deja escribir y filtrar entre muchos permisos sin
+// El CampoAutocompletado deja escribir y filtrar entre muchos permisos sin
 // necesidad de un componente de búsqueda propio. Cuando el texto coincide
 // exactamente con una opción de la lista (el usuario la escribió o la eligió
-// del desplegable nativo), se resuelve el id_permiso correspondiente.
+// del listado), se resuelve el id_permiso correspondiente.
 function textoDePermiso(permiso: Permiso) {
   return `${permiso.codigo} — ${permiso.nombre}`;
 }
@@ -171,21 +172,13 @@ defineExpose({ cerrar });
         <h3 class="titulo-seccion mb-2">Agregar permiso especial</h3>
         <div class="row g-2 align-items-end">
           <div class="col-8 col-md-9">
-            <input
+            <CampoAutocompletado
               v-model="textoPermisoBuscado"
-              list="listaPermisosDisponibles"
-              type="text"
-              class="form-control"
+              :opciones="opcionesFiltradas"
+              :obtener-texto="textoDePermiso"
               placeholder="Escribe para buscar un permiso…"
-              autocomplete="off"
+              @seleccionar="textoPermisoBuscado = textoDePermiso($event)"
             />
-            <datalist id="listaPermisosDisponibles">
-              <option
-                v-for="permiso in opcionesFiltradas"
-                :key="permiso.id_permiso"
-                :value="`${permiso.codigo} — ${permiso.nombre}`"
-              />
-            </datalist>
           </div>
           <div class="col-4 col-md-3 text-md-end">
             <button

@@ -5,6 +5,7 @@ import type { DatosCambioSeccion, Inscripcion, SeccionParaInscripcion } from './
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
 import { fechaLocalHoy } from '@/utils/fechaLocal';
+import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -102,17 +103,13 @@ defineExpose({ cerrar });
 
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Nueva Sección <span class="text-danger">*</span></label>
-      <input
+      <CampoAutocompletado
         v-model="textoSeccionBuscado"
-        list="listaSeccionesCambio"
-        type="text"
-        class="form-control"
+        :opciones="seccionesFiltradas"
+        :obtener-texto="textoSeccion"
         placeholder="Escribe para buscar la nueva sección…"
-        autocomplete="off"
+        @seleccionar="textoSeccionBuscado = textoSeccion($event)"
       />
-      <datalist id="listaSeccionesCambio">
-        <option v-for="seccion in seccionesFiltradas" :key="seccion.id_grado_seccion" :value="textoSeccion(seccion)" />
-      </datalist>
       <div v-if="seccionSinCambios" class="form-text text-danger">
         Esa es la sección en la que ya está el alumno; elige una distinta para trasladarlo.
       </div>

@@ -4,6 +4,7 @@ import ModalBase from '@/components/modales/ModalBase.vue';
 import type { AlumnoDeEncargado, AlumnoDisponible, DatosDesvincularAlumno, DatosVincularAlumno, Encargado } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
+import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -138,17 +139,13 @@ defineExpose({ cerrar });
         <div class="row g-2 align-items-end">
           <div class="col-8 col-md-9">
             <label class="etiqueta-campo form-label">Alumno</label>
-            <input
+            <CampoAutocompletado
               v-model="textoAlumnoBuscado"
-              list="listaAlumnosDisponibles"
-              type="text"
-              class="form-control"
+              :opciones="opcionesFiltradas"
+              :obtener-texto="textoOpcion"
               placeholder="Escribe para buscar un alumno…"
-              autocomplete="off"
+              @seleccionar="textoAlumnoBuscado = textoOpcion($event)"
             />
-            <datalist id="listaAlumnosDisponibles">
-              <option v-for="alumno in opcionesFiltradas" :key="alumno.id_alumno" :value="textoOpcion(alumno)" />
-            </datalist>
             <div v-if="textoAlumnoBuscado && !idAlumnoElegido" class="form-text">
               ¿No encuentras al alumno? Créalo primero en Gestión de Estudiantes.
             </div>

@@ -4,6 +4,7 @@ import ModalBase from '@/components/modales/ModalBase.vue';
 import type { DatosNuevoUsuario, EmpleadoDisponible, RolDisponible } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
+import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -31,10 +32,10 @@ const form = reactive({
   idRol: null as number | null,
 });
 
-// El <input> con <datalist> deja escribir y filtrar entre muchos empleados sin
+// El CampoAutocompletado deja escribir y filtrar entre muchos empleados sin
 // necesidad de un componente de búsqueda propio. Cuando el texto coincide
 // exactamente con una opción de la lista (el usuario la escribió o la eligió
-// del desplegable nativo), se resuelve el id_empleado correspondiente.
+// del listado), se resuelve el id_empleado correspondiente.
 function textoDeEmpleado(empleado: EmpleadoDisponible) {
   return `${empleado.nombre} ${empleado.apellido} — #${empleado.id_empleado}`;
 }
@@ -96,21 +97,13 @@ defineExpose({ cerrar });
   >
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Empleado <span class="text-danger">*</span></label>
-      <input
+      <CampoAutocompletado
         v-model="textoEmpleadoBuscado"
-        list="listaEmpleadosDisponibles"
-        type="text"
-        class="form-control"
+        :opciones="opcionesFiltradas"
+        :obtener-texto="textoDeEmpleado"
         placeholder="Escribe para buscar un empleado…"
-        autocomplete="off"
+        @seleccionar="textoEmpleadoBuscado = textoDeEmpleado($event)"
       />
-      <datalist id="listaEmpleadosDisponibles">
-        <option
-          v-for="empleado in opcionesFiltradas"
-          :key="empleado.id_empleado"
-          :value="textoDeEmpleado(empleado)"
-        />
-      </datalist>
     </div>
 
     <div class="mb-3">

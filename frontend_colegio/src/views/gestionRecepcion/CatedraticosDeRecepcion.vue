@@ -11,6 +11,7 @@ import type {
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
 import { formatearFecha } from '@/utils/formatearFecha';
+import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -178,17 +179,13 @@ defineExpose({ cerrar });
         <div class="row g-2 align-items-end">
           <div class="col-12 col-md-6">
             <label class="etiqueta-campo form-label">Catedrático</label>
-            <input
+            <CampoAutocompletado
               v-model="textoCatedraticoBuscado"
-              list="listaCatedraticosDisponibles"
-              type="text"
-              class="form-control"
+              :opciones="opcionesFiltradas"
+              :obtener-texto="obtenerTexto"
               placeholder="Escribe para buscar un catedrático…"
-              autocomplete="off"
+              @seleccionar="textoCatedraticoBuscado = obtenerTexto($event)"
             />
-            <datalist id="listaCatedraticosDisponibles">
-              <option v-for="catedratico in opcionesFiltradas" :key="catedratico.id_empleado" :value="obtenerTexto(catedratico)" />
-            </datalist>
           </div>
           <div class="col-6 col-md-3">
             <label class="etiqueta-campo form-label">Turno</label>

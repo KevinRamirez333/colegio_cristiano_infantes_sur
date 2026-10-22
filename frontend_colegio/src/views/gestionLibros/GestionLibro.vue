@@ -51,8 +51,8 @@ async function cargarGradosDisponibles() {
     const response = await api.get('/grados/selector');
     gradosDisponibles.value = response.data as GradoDisponible[];
   } catch (err) {
-    // El catálogo de grados es solo para poblar el datalist del modal de vinculación; si
-    // falla, el datalist simplemente queda vacío y no bloquea el resto de la pantalla.
+    // El catálogo de grados es solo para poblar el buscador del modal de vinculación; si
+    // falla, el buscador simplemente queda sin opciones y no bloquea el resto de la pantalla.
   }
 }
 

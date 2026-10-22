@@ -6,9 +6,6 @@ withDefaults(
     modelValue: string;
     placeholder: string;
     anchoMaximo?: string;
-    // Id de un <datalist> externo, para reusar este mismo campo como buscador tipo
-    // combobox (ver GestionCalificacion.vue) y no solo como filtro de tabla.
-    list?: string;
     disabled?: boolean;
   }>(),
   {
@@ -38,7 +35,6 @@ const idCampo = `campo-busqueda-${Math.random().toString(36).slice(2)}`;
     <input
       :id="idCampo"
       :name="idCampo"
-      :list="list"
       :value="modelValue"
       @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
       @focus="soloLectura = false"
@@ -50,7 +46,7 @@ const idCampo = `campo-busqueda-${Math.random().toString(36).slice(2)}`;
       :readonly="soloLectura"
       :disabled="disabled"
       autocomplete="off"
-      :aria-autocomplete="list ? 'list' : 'none'"
+      aria-autocomplete="none"
       autocorrect="off"
       autocapitalize="off"
       spellcheck="false"

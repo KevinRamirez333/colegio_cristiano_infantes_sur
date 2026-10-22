@@ -5,6 +5,7 @@ import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompl
 import type { DatosNuevoAdelanto, EmpleadoDisponible } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
+import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -29,7 +30,7 @@ const form = reactive({
   motivo: '',
 });
 
-// El <input> con <datalist> deja escribir y filtrar entre muchos empleados sin
+// El CampoAutocompletado deja escribir y filtrar entre muchos empleados sin
 // necesidad de un componente de búsqueda propio (mismo patrón que CrearUsuario.vue).
 function textoDeEmpleado(empleado: EmpleadoDisponible) {
   return `${empleado.nombre} ${empleado.apellido} — #${empleado.id_empleado}`;
@@ -92,21 +93,13 @@ defineExpose({ cerrar });
 
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Empleado <span class="text-danger">*</span></label>
-      <input
+      <CampoAutocompletado
         v-model="textoEmpleadoBuscado"
-        list="listaEmpleadosParaAdelanto"
-        type="text"
-        class="form-control"
+        :opciones="opcionesFiltradas"
+        :obtener-texto="textoDeEmpleado"
         placeholder="Escribe para buscar un empleado…"
-        autocomplete="off"
+        @seleccionar="textoEmpleadoBuscado = textoDeEmpleado($event)"
       />
-      <datalist id="listaEmpleadosParaAdelanto">
-        <option
-          v-for="empleado in opcionesFiltradas"
-          :key="empleado.id_empleado"
-          :value="textoDeEmpleado(empleado)"
-        />
-      </datalist>
     </div>
 
     <div class="mb-3">

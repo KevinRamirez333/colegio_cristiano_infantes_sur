@@ -7,6 +7,7 @@ import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
 import { fechaLocalHoy } from '@/utils/fechaLocal';
 import { etiquetaGrado } from '@/utils/ordenGrados';
+import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -137,17 +138,13 @@ defineExpose({ cerrar });
   >
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Alumno <span class="text-danger">*</span></label>
-      <input
+      <CampoAutocompletado
         v-model="textoAlumnoBuscado"
-        list="listaAlumnosInscripcion"
-        type="text"
-        class="form-control"
+        :opciones="alumnosFiltrados"
+        :obtener-texto="textoAlumno"
         placeholder="Escribe para buscar un alumno…"
-        autocomplete="off"
+        @seleccionar="textoAlumnoBuscado = textoAlumno($event)"
       />
-      <datalist id="listaAlumnosInscripcion">
-        <option v-for="alumno in alumnosFiltrados" :key="alumno.id_alumno" :value="textoAlumno(alumno)" />
-      </datalist>
       <div v-if="alumnosDisponibles.length === 0" class="form-text">
         No hay alumnos disponibles para inscribir. Ve a Gestión de Estudiantes para crear uno o
         verifica que no todos ya estén inscritos este ciclo.

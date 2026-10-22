@@ -35,7 +35,7 @@ export interface MateriaDeGrado {
 }
 
 /** Catálogo de materias (GET /materias/selector, ya filtrado a activas) que se ofrece en
- *  el datalist de "Vincular materia". */
+ *  el buscador de "Vincular materia". */
 export interface MateriaDisponible {
   id_materia: number;
   nombre: string;

@@ -4,6 +4,7 @@ import ModalBase from '@/components/modales/ModalBase.vue';
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
 import type { AlumnoOpcion, CicloOpcion, FiltrosReporteSolvenciaMensualidad } from './tipos';
+import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -98,17 +99,13 @@ defineExpose({ cerrar });
   >
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Alumno <span class="text-danger">*</span></label>
-      <input
+      <CampoAutocompletado
         v-model="textoAlumnoBuscado"
-        list="listaAlumnosReporteSolvencia"
-        type="text"
-        class="form-control"
+        :opciones="alumnosFiltrados"
+        :obtener-texto="textoAlumno"
         placeholder="Escribe para buscar un alumno…"
-        autocomplete="off"
+        @seleccionar="textoAlumnoBuscado = textoAlumno($event)"
       />
-      <datalist id="listaAlumnosReporteSolvencia">
-        <option v-for="alumno in alumnosFiltrados" :key="alumno.id_alumno" :value="textoAlumno(alumno)" />
-      </datalist>
     </div>
 
     <div class="mb-3">

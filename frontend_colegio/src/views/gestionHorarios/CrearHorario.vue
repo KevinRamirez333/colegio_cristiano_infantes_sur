@@ -5,6 +5,7 @@ import type { AsignacionParaHorario, DatosNuevoHorario } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
 import { capitalizarTexto } from '@/utils/capitalizarTexto';
+import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
 
@@ -120,18 +121,14 @@ defineExpose({ cerrar });
   >
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Catedrático <span class="text-danger">*</span></label>
-      <input
+      <CampoAutocompletado
         v-model="textoCatedraticoBuscado"
-        list="listaCatedraticosHorario"
-        type="text"
-        class="form-control"
+        :opciones="catedraticosFiltrados"
+        :obtener-texto="obtenerTextoCatedratico"
         placeholder="Escribe para buscar un catedrático…"
-        autocomplete="off"
-        @change="onCambiarCatedratico"
+        @update:model-value="onCambiarCatedratico"
+        @seleccionar="textoCatedraticoBuscado = obtenerTextoCatedratico($event); onCambiarCatedratico()"
       />
-      <datalist id="listaCatedraticosHorario">
-        <option v-for="catedratico in catedraticosFiltrados" :key="catedratico.id_empleado" :value="obtenerTextoCatedratico(catedratico)" />
-      </datalist>
       <div v-if="asignaciones.length === 0" class="form-text">
         No hay asignaciones activas. Primero asigna catedráticos en Asignación de Cátedras.
       </div>

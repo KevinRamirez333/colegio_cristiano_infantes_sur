@@ -5,6 +5,7 @@ import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompl
 import type { Adelanto, DatosEdicionAdelanto, EmpleadoDisponible } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
+import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -103,21 +104,13 @@ defineExpose({ cerrar });
 
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Empleado <span class="text-danger">*</span></label>
-      <input
+      <CampoAutocompletado
         v-model="textoEmpleadoBuscado"
-        list="listaEmpleadosParaEditarAdelanto"
-        type="text"
-        class="form-control"
+        :opciones="opcionesFiltradas"
+        :obtener-texto="textoDeEmpleado"
         placeholder="Escribe para buscar un empleado…"
-        autocomplete="off"
+        @seleccionar="textoEmpleadoBuscado = textoDeEmpleado($event)"
       />
-      <datalist id="listaEmpleadosParaEditarAdelanto">
-        <option
-          v-for="empleado in opcionesFiltradas"
-          :key="empleado.id_empleado"
-          :value="textoDeEmpleado(empleado)"
-        />
-      </datalist>
     </div>
 
     <div class="mb-3">

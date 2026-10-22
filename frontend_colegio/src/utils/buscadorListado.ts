@@ -10,9 +10,9 @@ export function crearBuscadorListado<Tipo, IdTipo extends string | number>(
   const textoBuscado = ref('');
   const idElegido = ref<IdTipo | null>(null);
 
-  // Nunca se renderizan más de LIMITE_SUGERENCIAS <option> a la vez: con catálogos
-  // grandes, un <datalist> con cientos de opciones se ve distinto (y peor) según el
-  // navegador. Sin texto escrito se muestran las primeras N tal cual vienen del
+  // Nunca se renderizan más de LIMITE_SUGERENCIAS sugerencias a la vez: con catálogos
+  // grandes, un panel con cientos de opciones se vuelve inmanejable y lento de
+  // dibujar. Sin texto escrito se muestran las primeras N tal cual vienen del
   // catálogo; escribiendo, se filtra por coincidencia y se recortan las primeras N.
   const opcionesFiltradas = computed(() => {
     const texto = textoBuscado.value.trim().toLowerCase();

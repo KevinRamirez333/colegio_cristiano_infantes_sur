@@ -4,6 +4,7 @@ import ModalBase from '@/components/modales/ModalBase.vue';
 import type { Alumno, DatosDesvincularEncargado, DatosVincularEncargado, EncargadoDeAlumno, EncargadoDisponible } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
+import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -29,7 +30,7 @@ const emit = defineEmits<{
 }>();
 
 // El nombre completo de un encargado NO es único (a diferencia de un cargo), así que el texto de
-// cada opción del datalist agrega el id entre paréntesis solo para desambiguar en el buscador.
+// cada opción del listado agrega el id entre paréntesis solo para desambiguar en el buscador.
 function textoOpcion(encargado: EncargadoDisponible | EncargadoDeAlumno) {
   return `${encargado.nombre} ${encargado.apellido} (#${encargado.id_encargado})`;
 }
@@ -138,17 +139,13 @@ defineExpose({ cerrar });
         <div class="row g-2 align-items-end">
           <div class="col-8 col-md-9">
             <label class="etiqueta-campo form-label">Encargado</label>
-            <input
+            <CampoAutocompletado
               v-model="textoEncargadoBuscado"
-              list="listaEncargadosDisponibles"
-              type="text"
-              class="form-control"
+              :opciones="opcionesFiltradas"
+              :obtener-texto="textoOpcion"
               placeholder="Escribe para buscar un encargado…"
-              autocomplete="off"
+              @seleccionar="textoEncargadoBuscado = textoOpcion($event)"
             />
-            <datalist id="listaEncargadosDisponibles">
-              <option v-for="encargado in opcionesFiltradas" :key="encargado.id_encargado" :value="textoOpcion(encargado)" />
-            </datalist>
             <div v-if="textoEncargadoBuscado && !idEncargadoElegido" class="form-text">
               ¿No encuentras al encargado? Créalo primero en Gestión de Padres o Encargados.
             </div>

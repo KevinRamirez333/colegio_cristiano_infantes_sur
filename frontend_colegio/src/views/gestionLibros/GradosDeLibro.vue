@@ -4,6 +4,7 @@ import ModalBase from '@/components/modales/ModalBase.vue';
 import type { GradoDisponible, GradoDeLibro, DatosAsignarGrado, DatosDesactivarGrado, Libro } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
+import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -44,12 +45,16 @@ const vinculadosActivos = computed(() => props.vinculados.filter((v) => v.estado
 
 // El nombre del grado es único por nivel educativo, pero no globalmente; para
 // este selector alcanza como texto de búsqueda igual que en Cargo.
+function textoGrado(g: GradoDisponible) {
+  return g.nombre;
+}
+
 const {
   textoBuscado: textoGradoBuscado,
   idElegido: idGradoElegido,
   opcionesFiltradas,
   limpiar: limpiarBusquedaGrado,
-} = crearBuscadorListado(catalogoDisponible, (g) => g.id_grado, (g) => g.nombre);
+} = crearBuscadorListado(catalogoDisponible, (g) => g.id_grado, textoGrado);
 
 function asignar() {
   if (!props.libro || !idGradoElegido.value) {
@@ -131,17 +136,13 @@ defineExpose({ cerrar });
         <div class="row g-2 align-items-end">
           <div class="col-8 col-md-9">
             <label class="etiqueta-campo form-label">Grado</label>
-            <input
+            <CampoAutocompletado
               v-model="textoGradoBuscado"
-              list="listaGradosDisponibles"
-              type="text"
-              class="form-control"
+              :opciones="opcionesFiltradas"
+              :obtener-texto="textoGrado"
               placeholder="Escribe para buscar un grado…"
-              autocomplete="off"
+              @seleccionar="textoGradoBuscado = textoGrado($event)"
             />
-            <datalist id="listaGradosDisponibles">
-              <option v-for="grado in opcionesFiltradas" :key="grado.id_grado" :value="grado.nombre" />
-            </datalist>
           </div>
           <div class="col-4 col-md-3 text-md-end">
             <button

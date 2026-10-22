@@ -7,6 +7,7 @@ import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
 import { capitalizarTexto } from '@/utils/capitalizarTexto';
 import { fechaLocalHoy } from '@/utils/fechaLocal';
+import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -113,36 +114,24 @@ defineExpose({ cerrar });
   >
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Alumno <span class="text-danger">*</span></label>
-      <input
+      <CampoAutocompletado
         v-model="textoAlumnoBuscado"
-        list="listaAlumnosRecepcion"
-        type="text"
-        class="form-control"
+        :opciones="alumnosFiltrados"
+        :obtener-texto="textoOpcionAlumno"
         placeholder="Escribe para buscar un alumno…"
-        autocomplete="off"
+        @seleccionar="textoAlumnoBuscado = textoOpcionAlumno($event)"
       />
-      <datalist id="listaAlumnosRecepcion">
-        <option v-for="alumno in alumnosFiltrados" :key="alumno.id_alumno" :value="textoOpcionAlumno(alumno)" />
-      </datalist>
     </div>
 
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Documento <span class="text-danger">*</span></label>
-      <input
+      <CampoAutocompletado
         v-model="textoTipoDocumentoBuscado"
-        list="listaTiposDocumentoRecepcion"
-        type="text"
-        class="form-control"
+        :opciones="tiposDocumentoFiltrados"
+        :obtener-texto="textoOpcionTipoDocumento"
         placeholder="Escribe para buscar un documento…"
-        autocomplete="off"
+        @seleccionar="textoTipoDocumentoBuscado = textoOpcionTipoDocumento($event)"
       />
-      <datalist id="listaTiposDocumentoRecepcion">
-        <option
-          v-for="tipoDocumento in tiposDocumentoFiltrados"
-          :key="tipoDocumento.id_tipo_documento"
-          :value="textoOpcionTipoDocumento(tipoDocumento)"
-        />
-      </datalist>
       <div class="form-text">¿No encuentras el documento? Créalo primero en el catálogo de Tipos de Documento.</div>
     </div>
 

@@ -43,7 +43,7 @@ export interface GradoDeLibro {
 }
 
 /** Catálogo de grados (GET /grados/selector, ya filtrado a activos) que se ofrece en el
- *  datalist de "Vincular grado". */
+ *  buscador de "Vincular grado". */
 export interface GradoDisponible {
   id_grado: number;
   nombre: string;
