@@ -2,6 +2,7 @@ import { RecepcionDocumentoServiceInterface } from './interfaces/recepcionDocume
 import { RecepcionDocumentoFiltros, RecepcionDocumentoRepository } from './repositories/recepcionDocumento.repository';
 import { RecepcionDocumento } from './repositories/domain/recepcionDocumento';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
+import { fechaHoy } from '../common/utils/fechaHoy';
 import {
   DatosReporteDocumentacionAlumnos,
   ResumenDocumentacionReporte,
@@ -22,10 +23,32 @@ export class RecepcionDocumentoService implements RecepcionDocumentoServiceInter
     return cicloActivo;
   }
 
+  // La fecha de recepción es la del día en que llegó el documento: debe tener formato
+  // YYYY-MM-DD y no puede ser futura.
+  private validarFechaRecepcion(fecha: string | null | undefined): string {
+    if (!fecha) {
+      throw new Error('La fecha de recepción es requerida');
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || isNaN(Date.parse(fecha))) {
+      throw new Error('La fecha de recepción no es válida');
+    }
+    if (fecha > fechaHoy()) {
+      throw new Error('La fecha de recepción no puede ser futura');
+    }
+    return fecha;
+  }
+
   async crearRecepcion(recepcion: RecepcionDocumento): Promise<number> {
     if (!recepcion.id_alumno || !recepcion.id_tipo_documento || !recepcion.id_ciclo) {
       throw new Error('Faltan datos para crear la recepción de documento');
     }
+    // Un documento se registra cuando llega, así que nace como recibido o incompleto;
+    // 'pendiente' solo existe al editar un registro (por ejemplo, si se devolvió).
+    const estado = recepcion.estado ?? 'recibido';
+    if (estado !== 'recibido' && estado !== 'incompleto') {
+      throw new Error('Al registrar una recepción el estado debe ser recibido o incompleto');
+    }
+    const fechaRecepcion = this.validarFechaRecepcion(recepcion.fecha_recepcion);
     const recepcionExistente = await this.recepcionDocumentoRepository.obtenerRecepcionPorAlumnoTipoDocumentoCiclo(
       recepcion.id_alumno,
       recepcion.id_tipo_documento,
@@ -34,7 +57,11 @@ export class RecepcionDocumentoService implements RecepcionDocumentoServiceInter
     if (recepcionExistente) {
       throw new Error('Ya existe un registro de recepción para este alumno, documento y ciclo. Edítalo en vez de crear uno nuevo.');
     }
-    return await this.recepcionDocumentoRepository.crearRecepcion(recepcion);
+    return await this.recepcionDocumentoRepository.crearRecepcion({
+      ...recepcion,
+      estado,
+      fecha_recepcion: fechaRecepcion,
+    });
   }
   // Si no viene id_ciclo explícito (la pantalla principal no lo manda), se acota al
   // ciclo activo en vez de traer recepciones de todos los ciclos.
@@ -59,7 +86,14 @@ export class RecepcionDocumentoService implements RecepcionDocumentoServiceInter
     if (!recepcionExistente) {
       throw new Error('Recepción no encontrada');
     }
-    await this.recepcionDocumentoRepository.editarRecepcion(id, recepcion);
+    if (!['pendiente', 'recibido', 'incompleto'].includes(recepcion.estado)) {
+      throw new Error('El estado de la recepción no es válido');
+    }
+    // Pendiente significa que el documento no está en la escuela, así que no tiene fecha
+    // de recepción; recibido e incompleto sí la exigen.
+    const fechaRecepcion =
+      recepcion.estado === 'pendiente' ? null : this.validarFechaRecepcion(recepcion.fecha_recepcion);
+    await this.recepcionDocumentoRepository.editarRecepcion(id, { ...recepcion, fecha_recepcion: fechaRecepcion });
   }
   async anularRecepcion(id: number): Promise<void> {
     if (!id) {

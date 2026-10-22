@@ -27,11 +27,14 @@ export interface CicloEscolarActivo {
   anio: number;
 }
 
-/** Datos que emite el modal de creación (CrearRecepcionDocumento.vue). */
+/** Datos que emite el modal de creación (CrearRecepcionDocumento.vue). Un documento se
+ *  registra cuando llega, así que al crear solo puede estar recibido o incompleto;
+ *  'pendiente' únicamente se asigna al editar. */
 export interface DatosNuevaRecepcion {
   id_alumno: string;
   id_tipo_documento: number;
   id_ciclo: number;
+  estado: 'recibido' | 'incompleto';
   fecha_recepcion: string;
 }
 

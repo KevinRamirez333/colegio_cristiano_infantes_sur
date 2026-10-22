@@ -6,6 +6,7 @@ import type { AlumnoDisponible, CicloEscolarActivo, DatosNuevaRecepcion } from '
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
 import { capitalizarTexto } from '@/utils/capitalizarTexto';
+import { fechaLocalHoy } from '@/utils/fechaLocal';
 
 const props = withDefaults(
   defineProps<{
@@ -25,8 +26,10 @@ const emit = defineEmits<{
   guardar: [datos: DatosNuevaRecepcion];
 }>();
 
+// Por defecto el documento se registra como recibido y con la fecha de hoy.
 const form = reactive({
-  fecha_recepcion: '',
+  estado: 'recibido' as DatosNuevaRecepcion['estado'],
+  fecha_recepcion: fechaLocalHoy(),
 });
 
 function textoOpcionAlumno(alumno: AlumnoDisponible) {
@@ -60,7 +63,8 @@ const {
 } = crearBuscadorListado(tiposDocumentoActivos, (d) => d.id_tipo_documento, textoOpcionTipoDocumento);
 
 function limpiarFormulario() {
-  form.fecha_recepcion = '';
+  form.estado = 'recibido';
+  form.fecha_recepcion = fechaLocalHoy();
   limpiarBusquedaAlumno();
   limpiarBusquedaTipoDocumento();
 }
@@ -73,6 +77,7 @@ function guardar() {
     id_alumno: idAlumnoElegido.value,
     id_tipo_documento: idTipoDocumentoElegido.value,
     id_ciclo: props.cicloActivo.id_ciclo,
+    estado: form.estado,
     fecha_recepcion: form.fecha_recepcion,
   });
 }
@@ -103,7 +108,7 @@ defineExpose({ cerrar });
     texto-guardar="Guardar Recepción"
     :error="error"
     :guardando="guardando"
-    :deshabilitar-guardar="!idAlumnoElegido || !idTipoDocumentoElegido || !cicloActivo"
+    :deshabilitar-guardar="!idAlumnoElegido || !idTipoDocumentoElegido || !cicloActivo || !form.fecha_recepcion"
     @guardar="guardar"
   >
     <div class="mb-3">
@@ -151,9 +156,18 @@ defineExpose({ cerrar });
       />
     </div>
 
-    <div class="mb-3">
-      <label class="etiqueta-campo form-label">Fecha de Recepción</label>
-      <input v-model="form.fecha_recepcion" type="date" class="form-control" />
+    <div class="row">
+      <div class="col-6 mb-3">
+        <label class="etiqueta-campo form-label">Estado <span class="text-danger">*</span></label>
+        <select v-model="form.estado" class="form-select">
+          <option value="recibido">Recibido</option>
+          <option value="incompleto">Incompleto</option>
+        </select>
+      </div>
+      <div class="col-6 mb-3">
+        <label class="etiqueta-campo form-label">Fecha de Recepción <span class="text-danger">*</span></label>
+        <input v-model="form.fecha_recepcion" type="date" class="form-control" :max="fechaLocalHoy()" />
+      </div>
     </div>
   </ModalBase>
 </template>
@@ -169,7 +183,8 @@ defineExpose({ cerrar });
   letter-spacing: 0.04em;
 }
 
-.form-control:focus {
+.form-control:focus,
+.form-select:focus {
   border-color: var(--bs-primary);
   box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.15);
 }

@@ -9,12 +9,13 @@ import connector from '../../../../common/persistence/persistence.mysql';
 export class RecepcionDocumentoRepositoryMySQL implements RecepcionDocumentoRepository {
   async crearRecepcion(recepcion: RecepcionDocumento): Promise<number> {
     const query =
-      'insert into recepcion_documentos (id_alumno, id_tipo_documento, id_ciclo, fecha_recepcion) values (?, ?, ?, ?)';
+      'insert into recepcion_documentos (id_alumno, id_tipo_documento, id_ciclo, fecha_recepcion, estado) values (?, ?, ?, ?, ?)';
     const [result]: any = await connector.query(query, [
       recepcion.id_alumno,
       recepcion.id_tipo_documento,
       recepcion.id_ciclo,
       recepcion.fecha_recepcion,
+      recepcion.estado,
     ]);
     return result.insertId;
   }
