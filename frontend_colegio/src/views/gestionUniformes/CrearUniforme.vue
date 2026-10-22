@@ -23,14 +23,12 @@ const form = reactive({
   nombre: '',
   descripcion: '',
   monto: null as number | null,
-  existencias: null as number | null,
 });
 
 function limpiarFormulario() {
   form.nombre = '';
   form.descripcion = '';
   form.monto = null;
-  form.existencias = null;
 }
 
 function guardar() {
@@ -38,7 +36,6 @@ function guardar() {
     nombre: form.nombre,
     descripcion: form.descripcion,
     monto: form.monto ?? 0,
-    existencias: form.existencias ?? 0,
   });
 }
 
@@ -78,18 +75,13 @@ defineExpose({ cerrar });
       <label class="etiqueta-campo form-label">Descripción</label>
       <textarea v-model="form.descripcion" class="form-control" rows="2" placeholder="ej: Playera, pantalón y suéter"></textarea>
     </div>
-    <div class="row">
-      <div class="col-6 mb-3">
-        <label class="etiqueta-campo form-label">Precio <span class="text-danger">*</span></label>
-        <div class="input-group">
-          <span class="input-group-text">Q</span>
-          <input v-model.number="form.monto" type="number" class="form-control" min="0" step="0.01" placeholder="0.00" />
-        </div>
+    <div class="mb-3">
+      <label class="etiqueta-campo form-label">Precio <span class="text-danger">*</span></label>
+      <div class="input-group">
+        <span class="input-group-text">Q</span>
+        <input v-model.number="form.monto" type="number" class="form-control" min="0" step="0.01" placeholder="0.00" />
       </div>
-      <div class="col-6 mb-3">
-        <label class="etiqueta-campo form-label">Existencias</label>
-        <input v-model.number="form.existencias" type="number" class="form-control" min="0" step="1" placeholder="0" />
-      </div>
+      <div class="form-text">Las tallas y sus existencias se registran en "Existencias de uniformes".</div>
     </div>
   </ModalBase>
 </template>

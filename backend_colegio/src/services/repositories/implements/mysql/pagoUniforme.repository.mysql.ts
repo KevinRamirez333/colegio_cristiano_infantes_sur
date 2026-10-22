@@ -20,9 +20,13 @@ export class PagoUniformeRepositoryMySQL implements PagoUniformeRepository {
       const lineasCalculadas: DetallePagoUniforme[] = [];
       let total = 0;
       for (const linea of lineas) {
+        // El precio vive en el uniforme; las existencias, en la fila uniforme_talla.
         const [rows]: any = await conexion.query(
-          'select monto, existencias from uniformes where id_uniforme = ? for update',
-          [linea.id_uniforme],
+          `select u.monto, ut.existencias
+            from uniforme_talla ut
+            inner join uniformes u on u.id_uniforme = ut.id_uniforme
+            where ut.id_uniforme_talla = ? for update`,
+          [linea.id_uniforme_talla],
         );
         if (rows.length === 0) {
           throw new Error('Uniforme no encontrado');
@@ -35,10 +39,10 @@ export class PagoUniformeRepositoryMySQL implements PagoUniformeRepository {
         const subtotal = precioUnitario * linea.cantidad;
         total += subtotal;
         lineasCalculadas.push({ ...linea, precio_unitario: precioUnitario, subtotal });
-        await conexion.query('update uniformes set existencias = existencias - ? where id_uniforme = ?', [
-          linea.cantidad,
-          linea.id_uniforme,
-        ]);
+        await conexion.query(
+          'update uniforme_talla set existencias = existencias - ? where id_uniforme_talla = ?',
+          [linea.cantidad, linea.id_uniforme_talla],
+        );
       }
 
       const queryPago = 'insert into pagos_uniformes (id_encargado, id_ciclo, fecha, total) values (?, ?, ?, ?)';
@@ -51,10 +55,10 @@ export class PagoUniformeRepositoryMySQL implements PagoUniformeRepository {
       const idPago = resultPago.insertId;
 
       const queryDetalle = `insert into detalle_pago_uniforme
-        (id_pago, id_uniforme, id_alumno, cantidad, precio_unitario, subtotal) values ?`;
+        (id_pago, id_uniforme_talla, id_alumno, cantidad, precio_unitario, subtotal) values ?`;
       const values = lineasCalculadas.map((l) => [
         idPago,
-        l.id_uniforme,
+        l.id_uniforme_talla,
         l.id_alumno,
         l.cantidad,
         l.precio_unitario,
@@ -95,12 +99,14 @@ export class PagoUniformeRepositoryMySQL implements PagoUniformeRepository {
     if (filasCabecera.length === 0) {
       return null;
     }
-    const queryDetalle = `SELECT d.id_detalle, d.id_pago, d.id_uniforme, d.id_alumno, d.cantidad,
+    const queryDetalle = `SELECT d.id_detalle, d.id_pago, d.id_uniforme_talla, d.id_alumno, d.cantidad,
       d.precio_unitario, d.subtotal,
-      u.nombre AS uniforme,
+      u.nombre AS uniforme, t.nombre AS talla,
       CONCAT(a.nombre, ' ', a.apellido) AS alumno
       FROM detalle_pago_uniforme d
-      INNER JOIN uniformes u ON u.id_uniforme = d.id_uniforme
+      INNER JOIN uniforme_talla ut ON ut.id_uniforme_talla = d.id_uniforme_talla
+      INNER JOIN uniformes u ON u.id_uniforme = ut.id_uniforme
+      INNER JOIN tallas t ON t.id_talla = ut.id_talla
       INNER JOIN alumnos a ON a.id_alumno = d.id_alumno
       WHERE d.id_pago = ?`;
     const [detalle]: any = await connector.query(queryDetalle, [id]);
@@ -121,12 +127,14 @@ export class PagoUniformeRepositoryMySQL implements PagoUniformeRepository {
     }
 
     const idsPago = cabeceras.map((cabecera: PagoUniforme) => cabecera.id_pago);
-    const queryDetalle = `SELECT d.id_detalle, d.id_pago, d.id_uniforme, d.id_alumno, d.cantidad,
+    const queryDetalle = `SELECT d.id_detalle, d.id_pago, d.id_uniforme_talla, d.id_alumno, d.cantidad,
       d.precio_unitario, d.subtotal,
-      u.nombre AS uniforme,
+      u.nombre AS uniforme, t.nombre AS talla,
       CONCAT(a.nombre, ' ', a.apellido) AS alumno
       FROM detalle_pago_uniforme d
-      INNER JOIN uniformes u ON u.id_uniforme = d.id_uniforme
+      INNER JOIN uniforme_talla ut ON ut.id_uniforme_talla = d.id_uniforme_talla
+      INNER JOIN uniformes u ON u.id_uniforme = ut.id_uniforme
+      INNER JOIN tallas t ON t.id_talla = ut.id_talla
       INNER JOIN alumnos a ON a.id_alumno = d.id_alumno
       WHERE d.id_pago IN (?)`;
     const [detalle]: any = await connector.query(queryDetalle, [idsPago]);
@@ -150,14 +158,14 @@ export class PagoUniformeRepositoryMySQL implements PagoUniformeRepository {
     try {
       await conexion.beginTransaction();
       const [lineas]: any = await conexion.query(
-        'select id_uniforme, cantidad from detalle_pago_uniforme where id_pago = ?',
+        'select id_uniforme_talla, cantidad from detalle_pago_uniforme where id_pago = ?',
         [id],
       );
       for (const linea of lineas) {
-        await conexion.query('update uniformes set existencias = existencias + ? where id_uniforme = ?', [
-          linea.cantidad,
-          linea.id_uniforme,
-        ]);
+        await conexion.query(
+          'update uniforme_talla set existencias = existencias + ? where id_uniforme_talla = ?',
+          [linea.cantidad, linea.id_uniforme_talla],
+        );
       }
       await conexion.query('update pagos_uniformes set estado = false where id_pago = ?', [id]);
       await conexion.commit();

@@ -4,16 +4,15 @@ export interface Uniforme {
   nombre: string;
   descripcion: string | null;
   monto: number;
-  existencias: number;
   estado: 'activo' | 'inactivo';
 }
 
-/** Datos que emite el modal de creación (CrearUniforme.vue). */
+/** Datos que emite el modal de creación (CrearUniforme.vue). Las existencias ya no se
+ *  capturan aquí: se registran por talla en Existencias de uniformes. */
 export interface DatosNuevoUniforme {
   nombre: string;
   descripcion: string;
   monto: number;
-  existencias: number;
 }
 
 /** Datos que emite el modal de edición (EditarUniforme.vue). `motivo` solo va presente

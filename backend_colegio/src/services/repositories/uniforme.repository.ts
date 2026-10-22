@@ -7,7 +7,7 @@ export interface UniformeRepository {
   obtenerUniformePorId(id: number): Promise<Uniforme | null>;
   obtenerUniformePorNombre(nombre: string): Promise<Uniforme | null>;
   // motivo/fechaModificacion solo son obligatorios cuando el monto cambia respecto al
-  // valor actual; si nombre/descripción/existencias cambian pero el monto no, se ignoran.
+  // valor actual; si nombre/descripción cambian pero el monto no, se ignoran.
   actualizarUniforme(
     id: number,
     uniforme: Uniforme,

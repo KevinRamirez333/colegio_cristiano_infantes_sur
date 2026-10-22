@@ -15,12 +15,13 @@ export interface PagoUniforme {
 export interface DetallePagoUniforme {
   id_detalle: number;
   id_pago: number;
-  id_uniforme: number;
+  id_uniforme_talla: number;
   id_alumno: string;
   cantidad: number;
   precio_unitario: number;
   subtotal: number;
   uniforme: string;
+  talla: string;
   alumno: string;
 }
 
@@ -43,19 +44,24 @@ export interface AlumnoDeEncargado {
   estado?: 'activo' | 'inactivo';
 }
 
-/** Catálogo de uniformes disponible para elegir en cada línea (GET /uniformes). */
+/** Catálogo de uniformes por talla disponible para elegir en cada línea
+ *  (GET /existencias-uniformes): una fila por uniforme y talla, con el precio del
+ *  uniforme y las existencias de esa talla. */
 export interface UniformeCatalogo {
-  id_uniforme: number;
-  nombre: string;
+  id_uniforme_talla: number;
+  uniforme: string;
+  talla: string;
   monto: number;
   existencias: number;
   estado: 'activo' | 'inactivo';
+  uniforme_estado: 'activo' | 'inactivo';
+  talla_estado: 'activo' | 'inactivo';
 }
 
 /** Fila editable de la tabla dinámica del modal de creación. */
 export interface LineaDetalleFormulario {
   id_alumno: string;
-  id_uniforme: number | null;
+  id_uniforme_talla: number | null;
   cantidad: number;
 }
 
@@ -63,7 +69,7 @@ export interface LineaDetalleFormulario {
 export interface DatosNuevoPagoUniforme {
   id_encargado: number;
   fecha: string;
-  detalle: { id_uniforme: number; id_alumno: string; cantidad: number }[];
+  detalle: { id_uniforme_talla: number; id_alumno: string; cantidad: number }[];
 }
 
 /** Ciclo escolar (GET /ciclo-escolar), usado para elegir el ciclo del reporte de

@@ -8,10 +8,10 @@ import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 @route('/uniformes')
 export class UniformeController {
   constructor(private uniformeService: UniformeServiceInterface) {}
-  // La usa la gestión de uniformes y el registro de pago de uniformes: basta con
-  // cualquiera de esos dos permisos.
+  // La usa la gestión de uniformes y la de existencias de uniformes (para elegir el
+  // uniforme): basta con cualquiera de esos dos permisos.
   @GET()
-  @before(requierePermiso(['uniformes', 'ver'], ['Pago-Uniformes', 'crear']))
+  @before(requierePermiso(['uniformes', 'ver'], ['Existencias-Uniformes', 'crear']))
   public async obtenerUniformes(req: Request, res: Response) {
     try {
       const uniformes = await this.uniformeService.obtenerUniformes();
@@ -40,8 +40,8 @@ export class UniformeController {
   @before(requierePermiso('uniformes', 'crear'))
   public async crearUniforme(req: Request, res: Response) {
     try {
-      const { nombre, descripcion, monto, existencias } = req.body;
-      const id = await this.uniformeService.crearUniforme({ nombre, descripcion, monto, existencias } as Uniforme);
+      const { nombre, descripcion, monto } = req.body;
+      const id = await this.uniformeService.crearUniforme({ nombre, descripcion, monto } as Uniforme);
       res.status(201).send({ id_uniforme: id, message: 'Uniforme creado exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -54,10 +54,10 @@ export class UniformeController {
   public async actualizarUniforme(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { nombre, descripcion, monto, existencias, motivo, fecha_modificacion } = req.body;
+      const { nombre, descripcion, monto, motivo, fecha_modificacion } = req.body;
       await this.uniformeService.actualizarUniforme(
         id,
-        { nombre, descripcion, monto, existencias } as Uniforme,
+        { nombre, descripcion, monto } as Uniforme,
         req.usuario!.id_usuario,
         motivo ?? null,
         fecha_modificacion,

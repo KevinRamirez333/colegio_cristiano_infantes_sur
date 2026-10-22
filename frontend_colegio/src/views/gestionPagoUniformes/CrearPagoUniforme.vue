@@ -50,14 +50,14 @@ function seleccionarEncargado(encargado: EncargadoOpcion) {
 const alumnosDelEncargado = ref<AlumnoDeEncargado[]>([]);
 const cargandoAlumnos = ref(false);
 const fecha = ref(new Date().toISOString().slice(0, 10));
-const lineas = ref<LineaDetalleFormulario[]>([{ id_alumno: '', id_uniforme: null, cantidad: 1 }]);
+const lineas = ref<LineaDetalleFormulario[]>([{ id_alumno: '', id_uniforme_talla: null, cantidad: 1 }]);
 const intentoGuardar = ref(false);
 
 // Al elegir un encargado se cargan sus alumnos y se reinicia la tabla de líneas,
 // porque las líneas ya armadas pertenecían a los alumnos del encargado anterior.
 watch(idEncargadoElegido, async (id) => {
   alumnosDelEncargado.value = [];
-  lineas.value = [{ id_alumno: '', id_uniforme: null, cantidad: 1 }];
+  lineas.value = [{ id_alumno: '', id_uniforme_talla: null, cantidad: 1 }];
   if (!id) return;
 
   cargandoAlumnos.value = true;
@@ -72,26 +72,28 @@ watch(idEncargadoElegido, async (id) => {
 });
 
 function agregarLinea() {
-  lineas.value.push({ id_alumno: '', id_uniforme: null, cantidad: 1 });
+  lineas.value.push({ id_alumno: '', id_uniforme_talla: null, cantidad: 1 });
 }
 
 function quitarLinea(indice: number) {
   lineas.value.splice(indice, 1);
   if (lineas.value.length === 0) {
-    lineas.value.push({ id_alumno: '', id_uniforme: null, cantidad: 1 });
+    lineas.value.push({ id_alumno: '', id_uniforme_talla: null, cantidad: 1 });
   }
 }
 
-// Si una línea queda con el mismo alumno+uniforme que otra ya existente, se suman
+// Si una línea queda con el mismo alumno+uniforme+talla que otra ya existente, se suman
 // las cantidades en la primera y se descarta la línea repetida, en vez de dejar
 // dos filas separadas para la misma combinación dentro de un mismo pago.
 function alCambiarLinea(indice: number) {
   const linea = lineas.value[indice];
-  if (!linea || !linea.id_alumno || !linea.id_uniforme) return;
+  if (!linea || !linea.id_alumno || !linea.id_uniforme_talla) return;
 
   const indiceDuplicado = lineas.value.findIndex(
     (l, i) =>
-      i !== indice && l.id_alumno === linea.id_alumno && l.id_uniforme === linea.id_uniforme,
+      i !== indice &&
+      l.id_alumno === linea.id_alumno &&
+      l.id_uniforme_talla === linea.id_uniforme_talla,
   );
   if (indiceDuplicado !== -1) {
     lineas.value[indiceDuplicado]!.cantidad += linea.cantidad;
@@ -99,25 +101,36 @@ function alCambiarLinea(indice: number) {
   }
 }
 
-function precioUnitario(idUniforme: number | null): number {
-  if (!idUniforme) return 0;
-  return props.catalogoUniformes.find((u) => u.id_uniforme === idUniforme)?.monto ?? 0;
+function precioUnitario(idUniformeTalla: number | null): number {
+  if (!idUniformeTalla) return 0;
+  return props.catalogoUniformes.find((u) => u.id_uniforme_talla === idUniformeTalla)?.monto ?? 0;
 }
 
 function subtotal(linea: LineaDetalleFormulario): number {
-  return precioUnitario(linea.id_uniforme) * (linea.cantidad || 0);
+  return precioUnitario(linea.id_uniforme_talla) * (linea.cantidad || 0);
 }
 
-// Existencias que le quedan disponibles a este uniforme para ESTA línea, descontando
-// lo que ya reservaron las demás líneas del mismo pago que usan el mismo uniforme.
-function existenciasDisponibles(idUniforme: number | null, indiceActual: number): number {
-  if (!idUniforme) return 0;
-  const uniforme = props.catalogoUniformes.find((u) => u.id_uniforme === idUniforme);
+// Un uniforme + talla solo se puede vender si la fila, el uniforme y la talla están
+// activos y quedan existencias.
+function estaDisponible(uniforme: UniformeCatalogo): boolean {
+  return (
+    uniforme.estado === 'activo' &&
+    uniforme.uniforme_estado === 'activo' &&
+    uniforme.talla_estado === 'activo' &&
+    uniforme.existencias > 0
+  );
+}
+
+// Existencias que le quedan disponibles a este uniforme+talla para ESTA línea, descontando
+// lo que ya reservaron las demás líneas del mismo pago que usan el mismo uniforme+talla.
+function existenciasDisponibles(idUniformeTalla: number | null, indiceActual: number): number {
+  if (!idUniformeTalla) return 0;
+  const uniforme = props.catalogoUniformes.find((u) => u.id_uniforme_talla === idUniformeTalla);
   if (!uniforme) return 0;
 
   const usadoEnOtrasLineas = lineas.value.reduce(
     (suma, l, i) =>
-      i !== indiceActual && l.id_uniforme === idUniforme ? suma + (l.cantidad || 0) : suma,
+      i !== indiceActual && l.id_uniforme_talla === idUniformeTalla ? suma + (l.cantidad || 0) : suma,
     0,
   );
   return Math.max(0, uniforme.existencias - usadoEnOtrasLineas);
@@ -129,22 +142,22 @@ const errorValidacion = computed(() => {
   if (!idEncargadoElegido.value) return 'Selecciona un encargado';
   if (!fecha.value) return 'La fecha es requerida';
 
-  const lineasValidas = lineas.value.filter((l) => l.id_alumno && l.id_uniforme && l.cantidad > 0);
+  const lineasValidas = lineas.value.filter((l) => l.id_alumno && l.id_uniforme_talla && l.cantidad > 0);
   if (lineasValidas.length === 0)
     return 'Agrega al menos una línea con alumno, uniforme y cantidad';
 
-  const cantidadPorUniforme = new Map<number, number>();
+  const cantidadPorUniformeTalla = new Map<number, number>();
   for (const linea of lineasValidas) {
-    const idUniforme = linea.id_uniforme as number;
-    cantidadPorUniforme.set(
-      idUniforme,
-      (cantidadPorUniforme.get(idUniforme) ?? 0) + linea.cantidad,
+    const idUniformeTalla = linea.id_uniforme_talla as number;
+    cantidadPorUniformeTalla.set(
+      idUniformeTalla,
+      (cantidadPorUniformeTalla.get(idUniformeTalla) ?? 0) + linea.cantidad,
     );
   }
-  for (const [idUniforme, cantidad] of cantidadPorUniforme) {
-    const uniforme = props.catalogoUniformes.find((u) => u.id_uniforme === idUniforme);
+  for (const [idUniformeTalla, cantidad] of cantidadPorUniformeTalla) {
+    const uniforme = props.catalogoUniformes.find((u) => u.id_uniforme_talla === idUniformeTalla);
     if (uniforme && cantidad > uniforme.existencias) {
-      return `No hay existencias suficientes de "${uniforme.nombre}"`;
+      return `No hay existencias suficientes de "${uniforme.uniforme}" talla ${uniforme.talla}`;
     }
   }
   return null;
@@ -159,9 +172,9 @@ function guardar() {
   if (errorValidacion.value) return;
 
   const detalle = lineas.value
-    .filter((l) => l.id_alumno && l.id_uniforme && l.cantidad > 0)
+    .filter((l) => l.id_alumno && l.id_uniforme_talla && l.cantidad > 0)
     .map((l) => ({
-      id_uniforme: l.id_uniforme as number,
+      id_uniforme_talla: l.id_uniforme_talla as number,
       id_alumno: l.id_alumno,
       cantidad: l.cantidad,
     }));
@@ -183,7 +196,7 @@ function limpiarFormulario() {
   limpiarBusquedaEncargado();
   alumnosDelEncargado.value = [];
   fecha.value = new Date().toISOString().slice(0, 10);
-  lineas.value = [{ id_alumno: '', id_uniforme: null, cantidad: 1 }];
+  lineas.value = [{ id_alumno: '', id_uniforme_talla: null, cantidad: 1 }];
   intentoGuardar.value = false;
 }
 
@@ -250,7 +263,7 @@ defineExpose({ cerrar });
           <thead>
             <tr>
               <th>Alumno</th>
-              <th>Uniforme</th>
+              <th>Uniforme y talla</th>
               <th style="width: 110px">Cantidad</th>
               <th class="text-end">Subtotal</th>
               <th style="width: 40px"></th>
@@ -276,18 +289,18 @@ defineExpose({ cerrar });
               </td>
               <td>
                 <select
-                  v-model.number="linea.id_uniforme"
+                  v-model.number="linea.id_uniforme_talla"
                   class="form-select form-select-sm"
                   @change="alCambiarLinea(indice)"
                 >
                   <option :value="null" disabled>Selecciona…</option>
                   <option
                     v-for="uniforme in catalogoUniformes"
-                    :key="uniforme.id_uniforme"
-                    :value="uniforme.id_uniforme"
-                    :disabled="uniforme.estado !== 'activo' || uniforme.existencias === 0"
+                    :key="uniforme.id_uniforme_talla"
+                    :value="uniforme.id_uniforme_talla"
+                    :disabled="!estaDisponible(uniforme)"
                   >
-                    {{ uniforme.nombre }} (Q{{ Number(uniforme.monto).toFixed(2) }} ·
+                    {{ uniforme.uniforme }} · Talla {{ uniforme.talla }} (Q{{ Number(uniforme.monto).toFixed(2) }} ·
                     {{ uniforme.existencias }} disp.)
                   </option>
                 </select>
@@ -327,7 +340,7 @@ defineExpose({ cerrar });
                   type="number"
                   inputmode="numeric"
                   min="1"
-                  :max="existenciasDisponibles(linea.id_uniforme, indice) || undefined"
+                  :max="existenciasDisponibles(linea.id_uniforme_talla, indice) || undefined"
                   class="form-control form-control-sm"
                   autocomplete="off"
                   autocorrect="off"

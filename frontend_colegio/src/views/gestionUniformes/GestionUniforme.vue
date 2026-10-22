@@ -97,7 +97,6 @@ async function onGuardarUniforme(datos: DatosNuevoUniforme) {
       nombre: datos.nombre,
       descripcion: datos.descripcion,
       monto: datos.monto,
-      existencias: datos.existencias,
     });
     refCrearUniforme.value?.cerrar();
     await cargarUniformes();
@@ -118,7 +117,6 @@ async function onEditarUniforme(datos: DatosEdicionUniforme) {
       nombre: datos.nombre,
       descripcion: datos.descripcion,
       monto: datos.monto,
-      existencias: datos.existencias,
       motivo: datos.motivo,
       // Solo se manda fecha_modificacion cuando hay motivo (o sea, cuando el monto
       // cambió): si no cambió, el backend no escribe historial y este campo se ignora.
@@ -201,7 +199,7 @@ async function confirmarDesactivacionUniforme() {
     <div class="container-fluid p-4">
       <div class="mb-4">
         <h1 class="fuente-marca fs-4 text-dark mb-1">Gestión de Uniformes</h1>
-        <p class="text-secondary mb-0">Crear, modificar y desactivar el catálogo de precios de uniformes.</p>
+        <p class="text-secondary mb-0">Crear, modificar y desactivar el catálogo de precios de uniformes. Las existencias se manejan por talla en "Existencias de uniformes".</p>
       </div>
 
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -235,7 +233,7 @@ async function confirmarDesactivacionUniforme() {
       <TablaListado
         :items="uniformesFiltrados"
         :cargando="cargando"
-        :cantidad-columnas="6"
+        :cantidad-columnas="5"
         nombre-entidad-plural="uniformes"
         :total-sin-filtrar="uniformes.length"
         :total-activos="totalActivos"
@@ -246,7 +244,6 @@ async function confirmarDesactivacionUniforme() {
             <th>Nombre</th>
             <th>Descripción</th>
             <th class="text-end">Precio</th>
-            <th class="text-end">Existencias</th>
             <th>Estado</th>
             <th class="text-center">Acciones</th>
           </tr>
@@ -256,7 +253,6 @@ async function confirmarDesactivacionUniforme() {
             <td class="fw-semibold text-dark text-capitalize">{{ uniforme.nombre }}</td>
             <td class="text-secondary">{{ uniforme.descripcion || '—' }}</td>
             <td class="text-end">Q{{ Number(uniforme.monto).toFixed(2) }}</td>
-            <td class="text-end">{{ uniforme.existencias }}</td>
             <td>
               <span
                 class="badge rounded-pill"

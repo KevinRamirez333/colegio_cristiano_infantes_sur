@@ -166,7 +166,8 @@ export class IngresoVentaUniformeReporte {
 
     doc.rect(MARGEN_IZQ, y, ANCHO_CONTENIDO, 20).fill(COLOR_GRIS_CLARO);
     doc.fontSize(10).fillColor(COLOR_TEXTO).font('Helvetica-Bold');
-    doc.text('Uniforme', MARGEN_IZQ + 10, y + 5, { width: 185 });
+    doc.text('Uniforme', MARGEN_IZQ + 10, y + 5, { width: 120 });
+    doc.text('Talla', 214, y + 5, { width: 62 });
     doc.text('Cantidad vendida', 282, y + 5, { width: 110, align: 'right' });
     doc.text('Monto total', 402, y + 5, { width: 120, align: 'right' });
     y += 28;
@@ -180,7 +181,8 @@ export class IngresoVentaUniformeReporte {
       for (const item of datos.resumenPorUniforme) {
         y = asegurarEspacio(doc, y);
         doc.fontSize(10).fillColor(COLOR_TEXTO);
-        doc.text(capitalizarTexto(item.nombre), MARGEN_IZQ + 10, y, { width: 185 });
+        doc.text(capitalizarTexto(item.nombre), MARGEN_IZQ + 10, y, { width: 120 });
+        doc.text(item.talla, 214, y, { width: 62 });
         doc.text(String(item.cantidad), 282, y, { width: 110, align: 'center' });
         doc.text(`Q${formatearMoneda(item.monto)}`, 402, y, { width: 120, align: 'right' });
         y += 18;

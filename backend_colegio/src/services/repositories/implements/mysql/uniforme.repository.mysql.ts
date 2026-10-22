@@ -5,19 +5,19 @@ import connector from '../../../../common/persistence/persistence.mysql';
 
 export class UniformeRepositoryMySQL implements UniformeRepository {
   async crearUniforme(uniforme: Uniforme): Promise<number> {
-    const query = 'insert into uniformes (nombre, descripcion, monto, existencias) values (?, ?, ?, ?)';
-    const [result]: any = await connector.query(query, [uniforme.nombre, uniforme.descripcion, uniforme.monto, uniforme.existencias]);
+    const query = 'insert into uniformes (nombre, descripcion, monto) values (?, ?, ?)';
+    const [result]: any = await connector.query(query, [uniforme.nombre, uniforme.descripcion, uniforme.monto]);
     return result.insertId;
   }
   async obtenerUniformes(): Promise<Uniforme[]> {
-    const query = `SELECT id_uniforme, nombre, descripcion, monto, existencias,
+    const query = `SELECT id_uniforme, nombre, descripcion, monto,
       CASE WHEN estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
       FROM uniformes`;
     const [rows]: any = await connector.query(query);
     return rows;
   }
   async obtenerUniformePorId(id: number): Promise<Uniforme | null> {
-    const query = `SELECT id_uniforme, nombre, descripcion, monto, existencias,
+    const query = `SELECT id_uniforme, nombre, descripcion, monto,
       CASE WHEN estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
       FROM uniformes WHERE id_uniforme = ?`;
     const [rows]: any = await connector.query(query, [id]);
@@ -27,7 +27,7 @@ export class UniformeRepositoryMySQL implements UniformeRepository {
     return rows[0] as Uniforme;
   }
   async obtenerUniformePorNombre(nombre: string): Promise<Uniforme | null> {
-    const query = `SELECT id_uniforme, nombre, descripcion, monto, existencias,
+    const query = `SELECT id_uniforme, nombre, descripcion, monto,
       CASE WHEN estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
       FROM uniformes WHERE nombre = ?`;
     const [rows]: any = await connector.query(query, [nombre]);
@@ -39,7 +39,8 @@ export class UniformeRepositoryMySQL implements UniformeRepository {
   // Si el monto nuevo es distinto del actual, exige motivo y deja constancia en
   // historial_precio_uniforme con el monto anterior (mismo patrón que
   // libro.repository.mysql.ts -> actualizarLibro). Si el monto no cambió, permite
-  // editar nombre/descripción/existencias libremente sin justificar nada.
+  // editar nombre/descripción libremente sin justificar nada. Las existencias ya no
+  // viven aquí: se manejan por talla en uniforme_talla (existenciaUniforme.repository).
   async actualizarUniforme(
     id: number,
     uniforme: Uniforme,
@@ -61,8 +62,8 @@ export class UniformeRepositoryMySQL implements UniformeRepository {
       }
 
       await conexion.query(
-        'update uniformes set nombre = ?, descripcion = ?, monto = ?, existencias = ? where id_uniforme = ?',
-        [uniforme.nombre, uniforme.descripcion, uniforme.monto, uniforme.existencias, id],
+        'update uniformes set nombre = ?, descripcion = ?, monto = ? where id_uniforme = ?',
+        [uniforme.nombre, uniforme.descripcion, uniforme.monto, id],
       );
 
       if (cambioMonto) {

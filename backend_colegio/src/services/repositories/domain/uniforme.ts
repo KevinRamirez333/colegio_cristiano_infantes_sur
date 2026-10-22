@@ -3,6 +3,5 @@ export interface Uniforme {
   nombre: string;
   descripcion?: string;
   monto: number;
-  existencias: number;
   estado?: 'activo' | 'inactivo';
 }

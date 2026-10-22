@@ -65,7 +65,7 @@ async function cargarEncargados() {
 
 async function cargarCatalogoUniformes() {
   try {
-    const response = await api.get('/uniformes');
+    const response = await api.get('/existencias-uniformes');
     catalogoUniformes.value = response.data;
   } catch {
     catalogoUniformes.value = [];

@@ -6,16 +6,16 @@ import { DatosReportePagosUniformes } from './interfaces/reportes/reportesFinanc
 import { ResumenUniformeReporte } from './interfaces/reportes/reportesFinancieros/reportesPagoUniforme/ingresoVentaUniforme/resumenUniformeReporte';
 import { PagoUniformeRepository } from './repositories/pagoUniforme.repository';
 import { EncargadoRepository } from './repositories/encargado.repository';
-import { UniformeRepository } from './repositories/uniforme.repository';
+import { ExistenciaUniformeRepository } from './repositories/existenciaUniforme.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { PagoUniforme, PagoUniformeConDetalle } from './repositories/domain/pagoUniforme';
-import { Uniforme } from './repositories/domain/uniforme';
+import { ExistenciaUniforme } from './repositories/domain/existenciaUniforme';
 
 export class PagoUniformeService implements PagoUniformeServiceInterface {
   constructor(
     private pagoUniformeRepository: PagoUniformeRepository,
     private encargadoRepository: EncargadoRepository,
-    private uniformeRepository: UniformeRepository,
+    private existenciaUniformeRepository: ExistenciaUniformeRepository,
     private cicloEscolarRepository: CicloEscolarRepository,
   ) {}
 
@@ -49,8 +49,8 @@ export class PagoUniformeService implements PagoUniformeServiceInterface {
     }
 
     for (const linea of detalle) {
-      if (!linea.id_uniforme || !linea.id_alumno) {
-        throw new Error('Cada línea debe indicar el uniforme y el alumno');
+      if (!linea.id_uniforme_talla || !linea.id_alumno) {
+        throw new Error('Cada línea debe indicar el uniforme con su talla y el alumno');
       }
       if (!Number.isInteger(linea.cantidad) || linea.cantidad <= 0) {
         throw new Error('La cantidad de cada línea debe ser un número entero mayor a 0');
@@ -68,26 +68,35 @@ export class PagoUniformeService implements PagoUniformeServiceInterface {
       }
     }
 
-    const uniformesPorId = new Map<number, Uniforme>();
-    for (const idUniforme of new Set(detalle.map((linea) => linea.id_uniforme))) {
-      const uniforme = await this.uniformeRepository.obtenerUniformePorId(idUniforme);
-      if (!uniforme || uniforme.estado !== 'activo') {
-        throw new Error('El uniforme seleccionado no existe o no está activo');
+    // Cada línea vende una fila uniforme_talla; se exige que ella, el uniforme y la talla
+    // estén activos.
+    const existenciasPorId = new Map<number, ExistenciaUniforme>();
+    for (const idUniformeTalla of new Set(detalle.map((linea) => linea.id_uniforme_talla))) {
+      const existencia = await this.existenciaUniformeRepository.obtenerExistenciaPorId(idUniformeTalla);
+      if (
+        !existencia ||
+        existencia.estado !== 'activo' ||
+        existencia.uniforme_estado !== 'activo' ||
+        existencia.talla_estado !== 'activo'
+      ) {
+        throw new Error('El uniforme o la talla seleccionada no existe o no está activa');
       }
-      uniformesPorId.set(idUniforme, uniforme);
+      existenciasPorId.set(idUniformeTalla, existencia);
     }
 
-    const cantidadPorUniforme = new Map<number, number>();
+    const cantidadPorUniformeTalla = new Map<number, number>();
     for (const linea of detalle) {
-      cantidadPorUniforme.set(
-        linea.id_uniforme,
-        (cantidadPorUniforme.get(linea.id_uniforme) ?? 0) + linea.cantidad,
+      cantidadPorUniformeTalla.set(
+        linea.id_uniforme_talla,
+        (cantidadPorUniformeTalla.get(linea.id_uniforme_talla) ?? 0) + linea.cantidad,
       );
     }
-    for (const [idUniforme, cantidadTotal] of cantidadPorUniforme) {
-      const uniforme = uniformesPorId.get(idUniforme) as Uniforme;
-      if (uniforme.existencias < cantidadTotal) {
-        throw new Error(`No hay existencias suficientes del uniforme "${uniforme.nombre}"`);
+    for (const [idUniformeTalla, cantidadTotal] of cantidadPorUniformeTalla) {
+      const existencia = existenciasPorId.get(idUniformeTalla) as ExistenciaUniforme;
+      if (existencia.existencias < cantidadTotal) {
+        throw new Error(
+          `No hay existencias suficientes del uniforme "${existencia.uniforme}" talla ${existencia.talla}`,
+        );
       }
     }
 
@@ -100,7 +109,7 @@ export class PagoUniformeService implements PagoUniformeServiceInterface {
         fecha,
       } as PagoUniforme,
       detalle.map((linea) => ({
-        id_uniforme: linea.id_uniforme,
+        id_uniforme_talla: linea.id_uniforme_talla,
         id_alumno: linea.id_alumno,
         cantidad: linea.cantidad,
       })),
@@ -166,10 +175,13 @@ export class PagoUniformeService implements PagoUniformeServiceInterface {
     for (const pago of pagos) {
       for (const linea of pago.detalle) {
         const nombre = linea.uniforme ?? 'Uniforme';
-        const acumulado = resumenPorUniforme.get(nombre) ?? { nombre, cantidad: 0, monto: 0 };
+        const talla = linea.talla ?? '';
+        // Una misma prenda en dos tallas distintas se resume en filas separadas.
+        const clave = `${nombre}|${talla}`;
+        const acumulado = resumenPorUniforme.get(clave) ?? { nombre, talla, cantidad: 0, monto: 0 };
         acumulado.cantidad += linea.cantidad;
         acumulado.monto += Number(linea.subtotal ?? 0);
-        resumenPorUniforme.set(nombre, acumulado);
+        resumenPorUniforme.set(clave, acumulado);
       }
     }
 

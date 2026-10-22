@@ -20,17 +20,11 @@ export class UniformeService implements UniformeServiceInterface {
     if (isNaN(uniforme.monto) || uniforme.monto < 0) {
       throw new Error('El monto del uniforme debe ser mayor o igual a 0');
     }
-    let existencias = uniforme.existencias;
-    if (existencias === undefined || existencias === null) {
-      existencias = 0;
-    } else if (!Number.isInteger(existencias) || existencias < 0) {
-      throw new Error('Las existencias del uniforme deben ser un número entero mayor o igual a 0');
-    }
     const uniformeExistente = await this.uniformeRepository.obtenerUniformePorNombre(nombre);
     if (uniformeExistente) {
       throw new Error('Ya existe un uniforme con ese nombre');
     }
-    return await this.uniformeRepository.crearUniforme({ ...uniforme, nombre, existencias });
+    return await this.uniformeRepository.crearUniforme({ ...uniforme, nombre });
   }
   async obtenerUniformes(): Promise<Uniforme[]> {
     return await this.uniformeRepository.obtenerUniformes();
@@ -61,12 +55,6 @@ export class UniformeService implements UniformeServiceInterface {
     if (isNaN(uniforme.monto) || uniforme.monto < 0) {
       throw new Error('El monto del uniforme debe ser mayor o igual a 0');
     }
-    let existencias = uniforme.existencias;
-    if (existencias === undefined || existencias === null) {
-      existencias = 0;
-    } else if (!Number.isInteger(existencias) || existencias < 0) {
-      throw new Error('Las existencias del uniforme deben ser un número entero mayor o igual a 0');
-    }
     const uniformeExistente = await this.uniformeRepository.obtenerUniformePorId(id);
     if (!uniformeExistente) {
       throw new Error('Uniforme no encontrado');
@@ -75,7 +63,7 @@ export class UniformeService implements UniformeServiceInterface {
     if (uniformeConMismoNombre && uniformeConMismoNombre.id_uniforme !== id) {
       throw new Error('Ya existe un uniforme con ese nombre');
     }
-    await this.uniformeRepository.actualizarUniforme(id, { ...uniforme, nombre, existencias }, idUsuario, motivo, fechaModificacion);
+    await this.uniformeRepository.actualizarUniforme(id, { ...uniforme, nombre }, idUsuario, motivo, fechaModificacion);
   }
   async activarUniforme(id: number): Promise<void> {
     if (!id) {

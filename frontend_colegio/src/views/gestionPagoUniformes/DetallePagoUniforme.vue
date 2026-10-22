@@ -42,6 +42,7 @@ withDefaults(
           <tr>
             <th>Alumno</th>
             <th>Uniforme</th>
+            <th>Talla</th>
             <th class="text-end">Cantidad</th>
             <th class="text-end">Precio Unitario</th>
             <th class="text-end">Subtotal</th>
@@ -51,6 +52,7 @@ withDefaults(
           <tr v-for="fila in pago.detalle" :key="fila.id_detalle">
             <td class="fw-semibold text-dark">{{ fila.alumno }}</td>
             <td>{{ fila.uniforme }}</td>
+            <td>{{ fila.talla }}</td>
             <td class="text-end">{{ fila.cantidad }}</td>
             <td class="text-end">Q{{ Number(fila.precio_unitario).toFixed(2) }}</td>
             <td class="text-end">Q{{ Number(fila.subtotal).toFixed(2) }}</td>
@@ -58,7 +60,7 @@ withDefaults(
         </tbody>
         <tfoot>
           <tr>
-            <td colspan="4" class="text-end fw-semibold">Total</td>
+            <td colspan="5" class="text-end fw-semibold">Total</td>
             <td class="text-end fw-semibold">Q{{ Number(pago.total).toFixed(2) }}</td>
           </tr>
         </tfoot>

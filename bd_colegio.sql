@@ -3170,3 +3170,91 @@ ALTER TABLE detalle_pago_mensualidad
     ADD CONSTRAINT uq_detalle_pago_mensualidad_vigente
         UNIQUE (id_inscripcion, mes, vigente_para_unicidad);
 
+
+
+-- ====================================================================
+-- Tallas de uniformes (2026-10-21)
+-- ====================================================================
+-- MIGRACIÓN PARA RAILWAY. Hacer respaldo de la base ANTES de ejecutarla y
+-- desplegar el backend nuevo DESPUÉS (el backend anterior lee uniformes.existencias,
+-- que este bloque elimina).
+--
+-- Modelo: `uniformes` queda solo como catálogo (nombre, descripción, precio).
+-- `tallas` es otro catálogo. `uniforme_talla` es la tabla puente que lleva las
+-- existencias de cada talla de cada uniforme (módulo "Existencias de uniformes").
+-- El detalle de pago apunta a uniforme_talla en vez de a uniformes.
+--
+-- Regla de negocio (la aplica el backend, no la BD): una talla o una fila de
+-- uniforme_talla que ya tuvo ventas no se puede desactivar, y una talla con
+-- ventas tampoco se puede renombrar.
+
+-- 1) Catálogo de tallas
+CREATE TABLE tallas (
+    id_talla INT AUTO_INCREMENT,
+    nombre   VARCHAR(8)  NOT NULL,
+    estado   BOOLEAN     NOT NULL DEFAULT TRUE,
+    CONSTRAINT pk_talla PRIMARY KEY (id_talla),
+    CONSTRAINT uq_talla_nombre UNIQUE (nombre)
+);
+
+INSERT INTO tallas (nombre) VALUES
+('Única'), ('4'), ('6'), ('8'), ('10'), ('12'), ('14'), ('16'), ('S'), ('M'), ('L'), ('XL');
+
+-- 2) Existencias por uniforme y talla
+CREATE TABLE uniforme_talla (
+    id_uniforme_talla INT AUTO_INCREMENT,
+    id_uniforme       INT     NOT NULL,
+    id_talla          INT     NOT NULL,
+    existencias       INT     NOT NULL DEFAULT 0,
+    estado            BOOLEAN NOT NULL DEFAULT TRUE,
+    CONSTRAINT pk_uniforme_talla PRIMARY KEY (id_uniforme_talla),
+    CONSTRAINT uq_uniforme_talla UNIQUE (id_uniforme, id_talla),
+    CONSTRAINT ck_uniforme_talla_existencias CHECK (existencias >= 0),
+    CONSTRAINT fk_ut_uniforme FOREIGN KEY (id_uniforme) REFERENCES uniformes(id_uniforme),
+    CONSTRAINT fk_ut_talla    FOREIGN KEY (id_talla)    REFERENCES tallas(id_talla)
+);
+
+-- 3) Datos existentes: cada uniforme pasa a la talla 'Única' con sus existencias actuales
+--    (el usuario las corrige después desde el módulo Existencias de uniformes).
+INSERT INTO uniforme_talla (id_uniforme, id_talla, existencias)
+SELECT u.id_uniforme, (SELECT id_talla FROM tallas WHERE nombre = 'Única'), u.existencias
+FROM uniformes u;
+
+-- 4) detalle_pago_uniforme apunta a uniforme_talla. Los pagos ya registrados se
+--    enlazan a la fila 'Única' de su uniforme.
+ALTER TABLE detalle_pago_uniforme ADD COLUMN id_uniforme_talla INT NULL;
+
+-- El WHERE sobre la llave primaria (siempre verdadero) es para que el UPDATE corra
+-- también con el modo seguro de Workbench activo (error 1175).
+UPDATE detalle_pago_uniforme d
+INNER JOIN uniforme_talla ut ON ut.id_uniforme = d.id_uniforme
+SET d.id_uniforme_talla = ut.id_uniforme_talla
+WHERE d.id_detalle > 0;
+
+ALTER TABLE detalle_pago_uniforme
+    MODIFY id_uniforme_talla INT NOT NULL,
+    ADD CONSTRAINT fk_du_uniforme_talla FOREIGN KEY (id_uniforme_talla) REFERENCES uniforme_talla(id_uniforme_talla),
+    DROP FOREIGN KEY fk_du_uniforme,
+    DROP COLUMN id_uniforme;
+
+-- 5) Las existencias ya viven en uniforme_talla
+ALTER TABLE uniformes DROP COLUMN existencias;
+
+-- 6) Permisos: 'Tallas' y 'Existencias-Uniformes' (con guion, igual que 'Pago-Uniformes')
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('TALLAS.VER', 'Tallas', 'Ver', 'Ver_Tallas', 'Permite ver el listado de tallas.'),
+('TALLAS.CREAR', 'Tallas', 'Crear', 'Crear_Tallas', 'Permite crear tallas.'),
+('TALLAS.EDITAR', 'Tallas', 'Editar', 'Editar_Tallas', 'Permite editar tallas.'),
+('TALLAS.ACTIVAR', 'Tallas', 'Activar', 'Activar_Tallas', 'Permite activar tallas.'),
+('TALLAS.DESACTIVAR', 'Tallas', 'Desactivar', 'Desactivar_Tallas', 'Permite desactivar tallas.'),
+('EXISTENCIAS_UNIFORMES.VER', 'Existencias-Uniformes', 'Ver', 'Ver_ExistenciasUniformes', 'Permite ver las existencias de uniformes por talla.'),
+('EXISTENCIAS_UNIFORMES.CREAR', 'Existencias-Uniformes', 'Crear', 'Crear_ExistenciasUniformes', 'Permite registrar existencias de un uniforme en una talla.'),
+('EXISTENCIAS_UNIFORMES.EDITAR', 'Existencias-Uniformes', 'Editar', 'Editar_ExistenciasUniformes', 'Permite editar las existencias de un uniforme en una talla.'),
+('EXISTENCIAS_UNIFORMES.ACTIVAR', 'Existencias-Uniformes', 'Activar', 'Activar_ExistenciasUniformes', 'Permite activar existencias de uniformes por talla.'),
+('EXISTENCIAS_UNIFORMES.DESACTIVAR', 'Existencias-Uniformes', 'Desactivar', 'Desactivar_ExistenciasUniformes', 'Permite desactivar existencias de uniformes por talla.');
+
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo in ('Tallas', 'Existencias-Uniformes')
+where r.nombre = 'ADMINISTRADOR';

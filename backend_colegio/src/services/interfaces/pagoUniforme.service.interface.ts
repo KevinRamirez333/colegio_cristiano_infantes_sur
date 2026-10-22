@@ -2,7 +2,7 @@ import { PagoUniforme, PagoUniformeConDetalle } from '../repositories/domain/pag
 import { DatosReportePagosUniformes } from './reportes/reportesFinancieros/reportesPagoUniforme/ingresoVentaUniforme/datosReportePagosUniformes';
 
 export interface LineaPagoUniforme {
-  id_uniforme: number;
+  id_uniforme_talla: number;
   id_alumno: string;
   cantidad: number;
 }
