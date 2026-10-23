@@ -1,0 +1,11 @@
+{
+  // Configuración solo para el editor: hace que los archivos de prueba usen las mismas reglas
+  // que el código del sistema (por ejemplo, los decoradores de las rutas). No afecta a
+  // "npm run build", que sigue usando el tsconfig.json de la carpeta principal.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true
+  },
+  "include": ["./**/*.ts", "../src/**/*.ts"]
+}
