@@ -3344,3 +3344,35 @@ ALTER TABLE encargados
 ALTER TABLE empleados DROP CHECK chk_empleado_nit;
 ALTER TABLE empleados
     ADD CONSTRAINT chk_empleado_nit CHECK (nit IS NULL OR nit REGEXP '^[A-Za-z0-9]{1,13}$');
+
+
+-- ================================================
+-- Recepción de Documentos: encargado que entrega (id_encargado obligatorio)
+-- ================================================
+-- Igual que en entrega_documentos, cada recepción registra qué encargado del
+-- alumno entregó los documentos. Las recepciones que ya existían no tienen
+-- encargado, así que la columna se agrega primero como NULL, se rellena con el
+-- encargado activo vinculado al alumno (si tiene varios, el de menor
+-- id_encargado) y recién entonces pasa a NOT NULL con su FOREIGN KEY.
+
+-- 0) Verificación previa: alumnos con recepciones pero SIN encargado activo
+--    vinculado. Si devuelve filas, vincularles un encargado (Gestión de Alumnos >
+--    Encargados) ANTES de continuar; si no, el paso 3 falla.
+SELECT DISTINCT r.id_alumno
+  FROM recepcion_documentos r
+ WHERE NOT EXISTS (SELECT 1 FROM alumno_encargado ae
+                    WHERE ae.id_alumno = r.id_alumno AND ae.estado = 1);
+
+-- 1) Se agrega como NULL para poder rellenar las recepciones ya existentes
+ALTER TABLE recepcion_documentos ADD COLUMN id_encargado INT NULL;
+
+-- 2) Cada recepción existente toma el encargado activo de su alumno
+UPDATE recepcion_documentos r
+   SET r.id_encargado = (SELECT MIN(ae.id_encargado) FROM alumno_encargado ae
+                          WHERE ae.id_alumno = r.id_alumno AND ae.estado = 1)
+ WHERE r.id_recepcion > 0 AND r.id_encargado IS NULL;  -- id_recepcion > 0: el modo seguro de Workbench exige una columna llave
+
+-- 3) Se vuelve obligatoria y se liga a encargados
+ALTER TABLE recepcion_documentos
+    MODIFY COLUMN id_encargado INT NOT NULL,
+    ADD CONSTRAINT fk_recepcion_encargado FOREIGN KEY (id_encargado) REFERENCES encargados(id_encargado);

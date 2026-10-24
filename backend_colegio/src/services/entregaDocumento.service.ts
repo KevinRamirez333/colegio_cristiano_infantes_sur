@@ -2,6 +2,7 @@ import { EntregaDocumentoServiceInterface } from './interfaces/entregaDocumento.
 import { EntregaDocumentoFiltros, EntregaDocumentoRepository } from './repositories/entregaDocumento.repository';
 import { EntregaDocumento } from './repositories/domain/entregaDocumento';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
+import { EncargadoRepository } from './repositories/encargado.repository';
 import {
   DatosReporteEntregaAlumnos,
   ResumenEntregaReporte,
@@ -11,6 +12,7 @@ export class EntregaDocumentoService implements EntregaDocumentoServiceInterface
   constructor(
     private entregaDocumentoRepository: EntregaDocumentoRepository,
     private cicloEscolarRepository: CicloEscolarRepository,
+    private encargadoRepository: EncargadoRepository,
   ) {}
 
   private async obtenerCicloActivo() {
@@ -31,6 +33,9 @@ export class EntregaDocumentoService implements EntregaDocumentoServiceInterface
       !entrega.id_encargado
     ) {
       throw new Error('Faltan datos para crear la entrega de documento');
+    }
+    if (!(await this.encargadoRepository.existeVinculoActivo(entrega.id_alumno, entrega.id_encargado))) {
+      throw new Error('El encargado no está vinculado activamente a este alumno');
     }
     const entregaExistente = await this.entregaDocumentoRepository.obtenerEntregaPorAlumnoTipoDocumentoCiclo(
       entrega.id_alumno,

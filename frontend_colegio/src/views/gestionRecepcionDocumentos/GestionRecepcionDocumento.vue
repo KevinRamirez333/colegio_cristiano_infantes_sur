@@ -131,6 +131,7 @@ const recepcionesFiltradas = computed(() =>
       !texto ||
       r.nombre.toLowerCase().includes(texto) ||
       r.apellido.toLowerCase().includes(texto) ||
+      `${r.encargado_nombre} ${r.encargado_apellido}`.toLowerCase().includes(texto) ||
       nombreTipoDocumento(r.id_tipo_documento).toLowerCase().includes(texto);
     const coincideEstado = !filtroEstado.value || r.estado === filtroEstado.value;
     const coincideRegistro = !filtroRegistro.value || r.estadoRegistro === filtroRegistro.value;
@@ -280,7 +281,7 @@ async function confirmarAnulacion() {
 
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div v-if="permisosService.puede('recepcion-de-documentos', 'ver')" class="d-flex flex-wrap gap-2">
-          <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por alumno o documento…" anchoMaximo="320px" />
+          <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por alumno, documento o encargado…" anchoMaximo="320px" />
           <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
             <option value="">Todos los estados</option>
             <option value="pendiente">Pendiente</option>
@@ -336,6 +337,7 @@ async function confirmarAnulacion() {
         <template #encabezado>
           <tr>
             <th>Alumno</th>
+            <th>Encargado</th>
             <th>Documento</th>
             <th>Fecha de Recepción</th>
             <th>Estado</th>
@@ -349,6 +351,7 @@ async function confirmarAnulacion() {
               <div class="fw-semibold text-dark">{{ recepcion.nombre }} {{ recepcion.apellido }}</div>
               <div class="small text-secondary">{{ recepcion.id_alumno }}</div>
             </td>
+            <td>{{ recepcion.encargado_nombre }} {{ recepcion.encargado_apellido }}</td>
             <td>{{ nombreTipoDocumento(recepcion.id_tipo_documento) }}</td>
             <td>{{ recepcion.fecha_recepcion ? formatearFecha(recepcion.fecha_recepcion) : '—' }}</td>
             <td>

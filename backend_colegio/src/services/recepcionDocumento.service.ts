@@ -2,6 +2,7 @@ import { RecepcionDocumentoServiceInterface } from './interfaces/recepcionDocume
 import { RecepcionDocumentoFiltros, RecepcionDocumentoRepository } from './repositories/recepcionDocumento.repository';
 import { RecepcionDocumento } from './repositories/domain/recepcionDocumento';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
+import { EncargadoRepository } from './repositories/encargado.repository';
 import { fechaHoy } from '../common/utils/fechaHoy';
 import {
   DatosReporteDocumentacionAlumnos,
@@ -12,6 +13,7 @@ export class RecepcionDocumentoService implements RecepcionDocumentoServiceInter
   constructor(
     private recepcionDocumentoRepository: RecepcionDocumentoRepository,
     private cicloEscolarRepository: CicloEscolarRepository,
+    private encargadoRepository: EncargadoRepository,
   ) {}
 
   private async obtenerCicloActivo() {
@@ -39,7 +41,7 @@ export class RecepcionDocumentoService implements RecepcionDocumentoServiceInter
   }
 
   async crearRecepcion(recepcion: RecepcionDocumento): Promise<number> {
-    if (!recepcion.id_alumno || !recepcion.id_tipo_documento || !recepcion.id_ciclo) {
+    if (!recepcion.id_alumno || !recepcion.id_tipo_documento || !recepcion.id_ciclo || !recepcion.id_encargado) {
       throw new Error('Faltan datos para crear la recepción de documento');
     }
     // Un documento se registra cuando llega, así que nace como recibido o incompleto;
@@ -49,6 +51,9 @@ export class RecepcionDocumentoService implements RecepcionDocumentoServiceInter
       throw new Error('Al registrar una recepción el estado debe ser recibido o incompleto');
     }
     const fechaRecepcion = this.validarFechaRecepcion(recepcion.fecha_recepcion);
+    if (!(await this.encargadoRepository.existeVinculoActivo(recepcion.id_alumno, recepcion.id_encargado))) {
+      throw new Error('El encargado no está vinculado activamente a este alumno');
+    }
     const recepcionExistente = await this.recepcionDocumentoRepository.obtenerRecepcionPorAlumnoTipoDocumentoCiclo(
       recepcion.id_alumno,
       recepcion.id_tipo_documento,

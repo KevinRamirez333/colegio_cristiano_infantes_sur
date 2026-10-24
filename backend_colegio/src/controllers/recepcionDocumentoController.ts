@@ -47,11 +47,12 @@ export class RecepcionDocumentoController {
   @before(requierePermiso('recepcion-de-documentos', 'crear'))
   public async crearRecepcion(req: Request, res: Response) {
     try {
-      const { id_alumno, id_tipo_documento, id_ciclo, fecha_recepcion, estado } = req.body;
+      const { id_alumno, id_tipo_documento, id_ciclo, id_encargado, fecha_recepcion, estado } = req.body;
       const id = await this.recepcionDocumentoService.crearRecepcion({
         id_alumno,
         id_tipo_documento,
         id_ciclo,
+        id_encargado,
         fecha_recepcion,
         estado,
       } as RecepcionDocumento);

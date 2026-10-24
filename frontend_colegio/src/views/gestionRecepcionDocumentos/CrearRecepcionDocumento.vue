@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import api from '@/services/api';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { TipoDocumento } from '@/views/gestionTiposDocumento/tipos';
-import type { AlumnoDisponible, CicloEscolarActivo, DatosNuevaRecepcion } from './tipos';
+import type { AlumnoDisponible, CicloEscolarActivo, DatosNuevaRecepcion, EncargadoDeAlumno } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
 import { capitalizarTexto } from '@/utils/capitalizarTexto';
@@ -63,21 +64,52 @@ const {
   limpiar: limpiarBusquedaTipoDocumento,
 } = crearBuscadorListado(tiposDocumentoActivos, (d) => d.id_tipo_documento, textoOpcionTipoDocumento);
 
+// El encargado NO se busca de forma independiente: se resuelve a partir del alumno
+// elegido (igual que en CrearEntregaDocumento.vue). Si hay exactamente uno, se
+// autoselecciona; si hay varios (ej. papá y mamá), el usuario elige cuál entrega el
+// documento; si no hay ninguno, no se puede continuar.
+const encargadosDelAlumno = ref<EncargadoDeAlumno[]>([]);
+const cargandoEncargadosDelAlumno = ref(false);
+const idEncargadoElegido = ref<number | null>(null);
+
+watch(idAlumnoElegido, async (idAlumno) => {
+  encargadosDelAlumno.value = [];
+  idEncargadoElegido.value = null;
+  if (!idAlumno) return;
+
+  cargandoEncargadosDelAlumno.value = true;
+  try {
+    const response = await api.get(`/alumnos/${idAlumno}/encargados`);
+    const activos: EncargadoDeAlumno[] = response.data.filter((e: EncargadoDeAlumno) => e.estado === 'activo');
+    encargadosDelAlumno.value = activos;
+    if (activos.length === 1 && activos[0]) {
+      idEncargadoElegido.value = activos[0].id_encargado;
+    }
+  } catch {
+    encargadosDelAlumno.value = [];
+  } finally {
+    cargandoEncargadosDelAlumno.value = false;
+  }
+});
+
 function limpiarFormulario() {
   form.estado = 'recibido';
   form.fecha_recepcion = fechaLocalHoy();
   limpiarBusquedaAlumno();
   limpiarBusquedaTipoDocumento();
+  encargadosDelAlumno.value = [];
+  idEncargadoElegido.value = null;
 }
 
 function guardar() {
-  if (!idAlumnoElegido.value || !idTipoDocumentoElegido.value || !props.cicloActivo) {
+  if (!idAlumnoElegido.value || !idTipoDocumentoElegido.value || !idEncargadoElegido.value || !props.cicloActivo) {
     return;
   }
   emit('guardar', {
     id_alumno: idAlumnoElegido.value,
     id_tipo_documento: idTipoDocumentoElegido.value,
     id_ciclo: props.cicloActivo.id_ciclo,
+    id_encargado: idEncargadoElegido.value,
     estado: form.estado,
     fecha_recepcion: form.fecha_recepcion,
   });
@@ -109,7 +141,7 @@ defineExpose({ cerrar });
     texto-guardar="Guardar Recepción"
     :error="error"
     :guardando="guardando"
-    :deshabilitar-guardar="!idAlumnoElegido || !idTipoDocumentoElegido || !cicloActivo || !form.fecha_recepcion"
+    :deshabilitar-guardar="!idAlumnoElegido || !idTipoDocumentoElegido || !idEncargadoElegido || !cicloActivo || !form.fecha_recepcion"
     @guardar="guardar"
   >
     <div class="mb-3">
@@ -121,6 +153,23 @@ defineExpose({ cerrar });
         placeholder="Escribe para buscar un alumno…"
         @seleccionar="textoAlumnoBuscado = textoOpcionAlumno($event)"
       />
+    </div>
+
+    <div v-if="idAlumnoElegido" class="mb-3">
+      <label class="etiqueta-campo form-label">Encargado (quien entrega) <span class="text-danger">*</span></label>
+      <div v-if="cargandoEncargadosDelAlumno" class="small text-secondary">Buscando encargado…</div>
+      <div v-else-if="encargadosDelAlumno.length === 0" class="small text-danger">
+        Este alumno no tiene un encargado activo vinculado.
+      </div>
+      <select v-else-if="encargadosDelAlumno.length > 1" v-model.number="idEncargadoElegido" class="form-select">
+        <option :value="null" disabled>Selecciona…</option>
+        <option v-for="enc in encargadosDelAlumno" :key="enc.id_encargado" :value="enc.id_encargado">
+          {{ enc.nombre }} {{ enc.apellido }}
+        </option>
+      </select>
+      <p v-else class="form-control-plaintext fw-semibold text-dark mb-0">
+        {{ encargadosDelAlumno[0]?.nombre }} {{ encargadosDelAlumno[0]?.apellido }}
+      </p>
     </div>
 
     <div class="mb-3">

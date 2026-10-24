@@ -39,6 +39,8 @@ export interface EncargadoRepository {
   activarEncargado(id: number): Promise<void>;
   desactivarEncargado(id: number): Promise<void>;
   obtenerAlumnosDeEncargado(idEncargado: number): Promise<AlumnoDeEncargado[]>;
+  // true solo si el encargado está activo y su vínculo con el alumno también lo está.
+  existeVinculoActivo(idAlumno: string, idEncargado: number): Promise<boolean>;
   // idGradoSeccion null = todas las secciones del grado.
   obtenerEncargadosPorGradoYCiclo(
     idGrado: number,

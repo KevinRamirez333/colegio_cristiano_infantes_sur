@@ -75,6 +75,15 @@ export class EncargadoRepositoryMySQL implements EncargadoRepository {
     const [rows]: any = await connector.query(query, [idEncargado]);
     return rows;
   }
+  async existeVinculoActivo(idAlumno: string, idEncargado: number): Promise<boolean> {
+    const query = `SELECT 1
+      FROM alumno_encargado ae
+      INNER JOIN encargados e ON e.id_encargado = ae.id_encargado
+      WHERE ae.id_alumno = ? AND ae.id_encargado = ? AND ae.estado = 1 AND e.estado = 1
+      LIMIT 1`;
+    const [rows]: any = await connector.query(query, [idAlumno, idEncargado]);
+    return rows.length > 0;
+  }
   async obtenerEncargadosPorGradoYCiclo(
     idGrado: number,
     idCiclo: number,

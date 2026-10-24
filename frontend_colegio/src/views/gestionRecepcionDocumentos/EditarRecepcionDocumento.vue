@@ -109,6 +109,13 @@ defineExpose({ cerrar });
     </div>
 
     <div class="mb-3">
+      <label class="etiqueta-campo form-label">Encargado (entregó)</label>
+      <p class="form-control-plaintext fw-semibold text-dark mb-0">
+        {{ recepcion?.encargado_nombre }} {{ recepcion?.encargado_apellido }}
+      </p>
+    </div>
+
+    <div class="mb-3">
       <label class="etiqueta-campo form-label">Documento</label>
       <p class="form-control-plaintext fw-semibold text-dark mb-0">{{ nombreTipoDocumento }}</p>
     </div>
