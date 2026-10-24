@@ -65,8 +65,8 @@ export class EmpleadoService implements EmpleadoServiceInterface {
       throw new Error('El teléfono debe tener 8 dígitos numéricos.');
     }
     if (empleado.nit) {
-      if (!/^\d+$/.test(empleado.nit)) {
-        throw new Error('El NIT solo debe contener números, sin guiones.');
+      if (!/^[A-Za-z0-9]{1,13}$/.test(empleado.nit)) {
+        throw new Error('El NIT solo puede contener letras y números, sin guiones, hasta 13 caracteres.');
       }
     } else {
       empleado.nit = null;
@@ -148,8 +148,8 @@ export class EmpleadoService implements EmpleadoServiceInterface {
       throw new Error('El teléfono debe tener 8 dígitos numéricos.');
     }
     if (empleado.nit) {
-      if (!/^\d+$/.test(empleado.nit)) {
-        throw new Error('El NIT solo debe contener números, sin guiones.');
+      if (!/^[A-Za-z0-9]{1,13}$/.test(empleado.nit)) {
+        throw new Error('El NIT solo puede contener letras y números, sin guiones, hasta 13 caracteres.');
       }
     } else {
       empleado.nit = null;

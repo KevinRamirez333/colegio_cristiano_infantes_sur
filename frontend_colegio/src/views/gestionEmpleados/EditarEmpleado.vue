@@ -4,7 +4,7 @@ import api from '@/services/api';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { CargoDisponible, DatosEdicionEmpleado, Empleado, TipoEmpleadoDisponible } from './tipos';
 import { cerrarModal } from '@/utils/modal';
-import { soloDigitos } from '@/utils/validacionNumerica';
+import { soloAlfanumerico, soloDigitos } from '@/utils/validacionNumerica';
 
 const props = withDefaults(
   defineProps<{
@@ -112,7 +112,7 @@ function onInputTelefono() {
 }
 
 function onInputNit() {
-  form.nit = soloDigitos(form.nit, 20);
+  form.nit = soloAlfanumerico(form.nit, 13);
 }
 
 function guardar() {
@@ -202,10 +202,9 @@ defineExpose({ cerrar });
         <input
           v-model="form.nit"
           type="text"
-          inputmode="numeric"
-          maxlength="20"
+          maxlength="13"
           class="form-control"
-          placeholder="Opcional. Solo números, ej: 1234567"
+          placeholder="Opcional. Letras y números, máx. 13, ej: 1234567K"
           @input="onInputNit"
         />
       </div>

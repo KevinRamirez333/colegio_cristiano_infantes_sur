@@ -3329,3 +3329,18 @@ ALTER TABLE encargados
     MODIFY COLUMN dpi VARCHAR(20) NOT NULL,
     ADD CONSTRAINT uq_encargado_dpi UNIQUE (dpi),
     ADD CONSTRAINT chk_encargado_dpi CHECK (dpi REGEXP '^[0-9]{13}$');
+
+
+-- ================================================
+-- Empleados: NIT alfanumérico de hasta 13 caracteres
+-- ================================================
+-- Cambio de regla: el NIT de empleado ya no es solo dígitos. Ahora puede llevar
+-- letras y números (ej. NITs que terminan en K), sin guiones ni espacios, con un
+-- máximo de 13 caracteres. La columna sigue siendo VARCHAR(20) UNIQUE (no se
+-- reduce para no arriesgar datos); el límite de 13 lo impone el CHECK.
+-- Antes de aplicarlo se debe verificar que ningún NIT existente supere 13
+-- caracteres (si alguno lo hiciera, el ADD CONSTRAINT falla hasta corregirlo):
+--   SELECT id_empleado, nit FROM empleados WHERE nit IS NOT NULL AND CHAR_LENGTH(nit) > 13;
+ALTER TABLE empleados DROP CHECK chk_empleado_nit;
+ALTER TABLE empleados
+    ADD CONSTRAINT chk_empleado_nit CHECK (nit IS NULL OR nit REGEXP '^[A-Za-z0-9]{1,13}$');
