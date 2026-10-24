@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
-import type { Libro, DatosEdicionLibro } from './tipos';
+import type { Libro, DatosEdicionLibro, EditorialOpcion } from './tipos';
 import { cerrarModal } from '@/utils/modal';
+import { capitalizarTexto } from '@/utils/capitalizarTexto';
 import { fechaHoraLocalAhora } from '@/utils/fechaLocal';
 
 const props = withDefaults(
   defineProps<{
     libro: Libro | null;
+    editoriales: EditorialOpcion[];
     guardando?: boolean;
     error?: string | null;
   }>(),
@@ -26,14 +28,21 @@ const form = reactive({
   descripcion: '',
   monto: null as number | null,
   existencias: null as number | null,
+  id_editorial: null as number | null,
   motivo: '',
 });
+
+// Se ofrecen las editoriales activas y, aunque se haya desactivado, la que el libro ya tiene.
+const editorialesDisponibles = computed(() =>
+  props.editoriales.filter((e) => e.estado === 'activo' || e.id_editorial === props.libro?.id_editorial),
+);
 
 function cargarFormulario(libro: Libro | null) {
   form.nombre = libro?.nombre ?? '';
   form.descripcion = libro?.descripcion ?? '';
   form.monto = libro?.monto ?? null;
   form.existencias = libro?.existencias ?? null;
+  form.id_editorial = libro?.id_editorial ?? null;
   form.motivo = '';
 }
 
@@ -71,6 +80,7 @@ function guardar() {
     descripcion: form.descripcion,
     monto: form.monto ?? 0,
     existencias: form.existencias ?? 0,
+    id_editorial: form.id_editorial ?? 0,
     motivo: cambioMonto.value ? form.motivo.trim() : undefined,
   });
 }
@@ -96,6 +106,15 @@ defineExpose({ cerrar });
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Nombre <span class="text-danger">*</span></label>
       <input v-model="form.nombre" type="text" class="form-control" placeholder="ej: Matemática 1" />
+    </div>
+    <div class="mb-3">
+      <label class="etiqueta-campo form-label">Editorial <span class="text-danger">*</span></label>
+      <select v-model="form.id_editorial" class="form-select">
+        <option :value="null" disabled>Selecciona una editorial</option>
+        <option v-for="editorial in editorialesDisponibles" :key="editorial.id_editorial" :value="editorial.id_editorial">
+          {{ capitalizarTexto(editorial.nombre) }}
+        </option>
+      </select>
     </div>
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Descripción</label>

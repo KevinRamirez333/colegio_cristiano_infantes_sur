@@ -21,6 +21,7 @@ import GestionActividad from '@/views/gestionActividades/GestionActividad.vue';
 import GestionLibro from '@/views/gestionLibros/GestionLibro.vue';
 import GestionUniforme from '@/views/gestionUniformes/GestionUniforme.vue';
 import GestionTalla from '@/views/gestionTallas/GestionTalla.vue';
+import GestionEditorial from '@/views/gestionEditoriales/GestionEditorial.vue';
 import GestionExistenciaUniforme from '@/views/gestionExistenciasUniformes/GestionExistenciaUniforme.vue';
 import GestionPagoUniforme from '@/views/gestionPagoUniformes/GestionPagoUniforme.vue';
 import GestionPagoActividad from '@/views/gestionPagoActividades/GestionPagoActividad.vue';
@@ -172,6 +173,12 @@ const router = createRouter({
           name: 'gestion-uniformes',
           component: GestionUniforme,
           meta: { clave: 'uniformes', permisoModulo: 'uniformes' },
+        },
+        {
+          path: 'gestion-editoriales',
+          name: 'gestion-editoriales',
+          component: GestionEditorial,
+          meta: { clave: 'editoriales', permisoModulo: 'editoriales' },
         },
         {
           path: 'gestion-tallas',

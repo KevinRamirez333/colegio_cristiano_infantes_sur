@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, reactive } from 'vue';
+import { computed, onMounted, onUnmounted, reactive } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
-import type { DatosNuevoLibro } from './tipos';
+import type { DatosNuevoLibro, EditorialOpcion } from './tipos';
 import { cerrarModal } from '@/utils/modal';
+import { capitalizarTexto } from '@/utils/capitalizarTexto';
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
+    editoriales: EditorialOpcion[];
     guardando?: boolean;
     error?: string | null;
   }>(),
@@ -25,13 +27,18 @@ const form = reactive({
   descripcion: '',
   monto: null as number | null,
   existencias: null as number | null,
+  id_editorial: null as number | null,
 });
+
+// Solo se pueden asignar editoriales activas a un libro nuevo.
+const editorialesDisponibles = computed(() => props.editoriales.filter((e) => e.estado === 'activo'));
 
 function limpiarFormulario() {
   form.nombre = '';
   form.descripcion = '';
   form.monto = null;
   form.existencias = null;
+  form.id_editorial = null;
 }
 
 function guardar() {
@@ -40,6 +47,7 @@ function guardar() {
     descripcion: form.descripcion,
     monto: form.monto ?? 0,
     existencias: form.existencias ?? 0,
+    id_editorial: form.id_editorial ?? 0,
   });
 }
 
@@ -76,6 +84,15 @@ defineExpose({ cerrar });
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Nombre <span class="text-danger">*</span></label>
       <input v-model="form.nombre" type="text" class="form-control" placeholder="ej: Matemática 1" />
+    </div>
+    <div class="mb-3">
+      <label class="etiqueta-campo form-label">Editorial <span class="text-danger">*</span></label>
+      <select v-model="form.id_editorial" class="form-select">
+        <option :value="null" disabled>Selecciona una editorial</option>
+        <option v-for="editorial in editorialesDisponibles" :key="editorial.id_editorial" :value="editorial.id_editorial">
+          {{ capitalizarTexto(editorial.nombre) }}
+        </option>
+      </select>
     </div>
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Descripción</label>

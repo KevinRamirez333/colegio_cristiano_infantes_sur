@@ -3,9 +3,28 @@ import { LibroRepository } from './repositories/libro.repository';
 import { Libro } from './repositories/domain/libro';
 import { LibroGrado } from './repositories/domain/libroGrado';
 import { HistorialPrecioLibro } from './repositories/domain/historialPrecioLibro';
+import { EditorialRepository } from './repositories/editorial.repository';
 
 export class LibroService implements LibroServiceInterface {
-  constructor(private libroRepository: LibroRepository) {}
+  constructor(
+    private libroRepository: LibroRepository,
+    private editorialRepository: EditorialRepository,
+  ) {}
+
+  // La editorial es obligatoria. Al asignar una distinta a la actual debe estar activa;
+  // si el libro conserva la suya (aunque se haya desactivado después) no se reclama.
+  private async validarEditorial(idEditorial: number, idEditorialActual?: number): Promise<void> {
+    if (!idEditorial || !Number.isInteger(Number(idEditorial))) {
+      throw new Error('La editorial del libro es requerida');
+    }
+    const editorial = await this.editorialRepository.obtenerEditorialPorId(Number(idEditorial));
+    if (!editorial) {
+      throw new Error('La editorial seleccionada no existe');
+    }
+    if (editorial.estado !== 'activo' && Number(idEditorial) !== idEditorialActual) {
+      throw new Error('La editorial seleccionada está inactiva');
+    }
+  }
 
   async crearLibro(libro: Libro): Promise<number> {
     if (!libro.nombre) {
@@ -27,6 +46,7 @@ export class LibroService implements LibroServiceInterface {
     } else if (!Number.isInteger(existencias) || existencias < 0) {
       throw new Error('Las existencias del libro deben ser un número entero mayor o igual a 0');
     }
+    await this.validarEditorial(libro.id_editorial);
     const libroExistente = await this.libroRepository.obtenerLibroPorNombre(nombre);
     if (libroExistente) {
       throw new Error('Ya existe un libro con ese nombre');
@@ -72,6 +92,7 @@ export class LibroService implements LibroServiceInterface {
     if (!libroExistente) {
       throw new Error('Libro no encontrado');
     }
+    await this.validarEditorial(libro.id_editorial, libroExistente.id_editorial);
     const libroConMismoNombre = await this.libroRepository.obtenerLibroPorNombre(nombre);
     if (libroConMismoNombre && libroConMismoNombre.id_libro !== id) {
       throw new Error('Ya existe un libro con ese nombre');

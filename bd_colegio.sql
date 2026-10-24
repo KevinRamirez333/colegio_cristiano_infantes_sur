@@ -3258,3 +3258,47 @@ select r.id_rol, p.id_permiso
 from roles r
 join permisos p on p.modulo in ('Tallas', 'Existencias-Uniformes')
 where r.nombre = 'ADMINISTRADOR';
+
+-- ================================================
+-- Editoriales de libros (2026-10-23)
+-- ================================================
+-- Catálogo auxiliar de libros, mismo patrón que tallas: CRUD + estado activo/inactivo.
+-- Cada libro debe tener una editorial (obligatoria). Los libros que ya existían reciben
+-- la editorial 'sin editorial' para poder dejar la columna en NOT NULL.
+
+
+-- 1) Catálogo de editoriales
+CREATE TABLE editorial_libro (
+    id_editorial INT AUTO_INCREMENT,
+    nombre       VARCHAR(100) NOT NULL,
+    estado       BOOLEAN      NOT NULL DEFAULT TRUE,
+    CONSTRAINT pk_editorial_libro PRIMARY KEY (id_editorial),
+    CONSTRAINT uq_editorial_libro_nombre UNIQUE (nombre)
+);
+
+-- 2) Editorial por defecto para los libros ya registrados (el backend guarda el
+--    nombre en minúsculas, por eso se inserta así)
+INSERT INTO editorial_libro (nombre) VALUES ('sin editorial');
+
+-- 3) Vínculo libro -> editorial: se agrega NULL, se rellena y recién entonces NOT NULL
+ALTER TABLE libros ADD COLUMN id_editorial INT NULL;
+UPDATE libros
+   SET id_editorial = (SELECT id_editorial FROM editorial_libro WHERE nombre = 'sin editorial')
+ WHERE id_libro > 0 AND id_editorial IS NULL;  -- id_libro > 0: el modo seguro de Workbench exige una columna llave
+ALTER TABLE libros
+    MODIFY COLUMN id_editorial INT NOT NULL,
+    ADD CONSTRAINT fk_libro_editorial FOREIGN KEY (id_editorial) REFERENCES editorial_libro(id_editorial);
+
+-- 4) Permisos: módulo 'Editoriales' (asignados a ADMINISTRADOR)
+insert into permisos (codigo, modulo, accion, nombre, descripcion) values
+('EDITORIALES.VER', 'Editoriales', 'Ver', 'Ver_Editoriales', 'Permite ver el listado de editoriales de libros.'),
+('EDITORIALES.CREAR', 'Editoriales', 'Crear', 'Crear_Editoriales', 'Permite crear editoriales de libros.'),
+('EDITORIALES.EDITAR', 'Editoriales', 'Editar', 'Editar_Editoriales', 'Permite editar editoriales de libros.'),
+('EDITORIALES.ACTIVAR', 'Editoriales', 'Activar', 'Activar_Editoriales', 'Permite activar editoriales de libros.'),
+('EDITORIALES.DESACTIVAR', 'Editoriales', 'Desactivar', 'Desactivar_Editoriales', 'Permite desactivar editoriales de libros.');
+
+insert into rol_permiso (id_rol, id_permiso)
+select r.id_rol, p.id_permiso
+from roles r
+join permisos p on p.modulo = 'Editoriales'
+where r.nombre = 'ADMINISTRADOR';

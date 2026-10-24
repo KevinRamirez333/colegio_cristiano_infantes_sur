@@ -21,11 +21,13 @@ import {
   resolverRutaLogo,
 } from '../../../../../common/utils/reportePdfBase';
 
-const ANCHO_NOMBRE = 140;
-const ANCHO_DESCRIPCION = 140;
-const ANCHO_PRECIO = 65;
+const ANCHO_NOMBRE = 115;
+const ANCHO_EDITORIAL = 95;
+const ANCHO_DESCRIPCION = 110;
+const ANCHO_PRECIO = 60;
 const ANCHO_EXISTENCIAS = 55;
-const ANCHO_ESTADO = ANCHO_CONTENIDO - ANCHO_NOMBRE - ANCHO_DESCRIPCION - ANCHO_PRECIO - ANCHO_EXISTENCIAS;
+const ANCHO_ESTADO =
+  ANCHO_CONTENIDO - ANCHO_NOMBRE - ANCHO_EDITORIAL - ANCHO_DESCRIPCION - ANCHO_PRECIO - ANCHO_EXISTENCIAS;
 
 export class InventarioLibrosReporte {
   constructor(private libroService: LibroServiceInterface) {}
@@ -131,6 +133,8 @@ export class InventarioLibrosReporte {
       let x = MARGEN_IZQ;
       doc.text('Nombre', x + 6, y + 6, { width: ANCHO_NOMBRE - 6, lineBreak: false });
       x += ANCHO_NOMBRE;
+      doc.text('Editorial', x, y + 6, { width: ANCHO_EDITORIAL, lineBreak: false });
+      x += ANCHO_EDITORIAL;
       doc.text('Descripción', x, y + 6, { width: ANCHO_DESCRIPCION, lineBreak: false });
       x += ANCHO_DESCRIPCION;
       doc.text('Precio', x, y + 6, { width: ANCHO_PRECIO, align: 'right', lineBreak: false });
@@ -161,6 +165,8 @@ export class InventarioLibrosReporte {
       let x = MARGEN_IZQ;
       doc.text(capitalizarTexto(libro.nombre), x + 6, y, { width: ANCHO_NOMBRE - 6 });
       x += ANCHO_NOMBRE;
+      doc.text(libro.editorial ? capitalizarTexto(libro.editorial) : '—', x, y, { width: ANCHO_EDITORIAL - 4 });
+      x += ANCHO_EDITORIAL;
       doc.text(libro.descripcion ? capitalizarTexto(libro.descripcion) : '—', x, y, { width: ANCHO_DESCRIPCION });
       x += ANCHO_DESCRIPCION;
       doc.text(`Q${formatearMoneda(libro.monto)}`, x, y, { width: ANCHO_PRECIO, align: 'right' });

@@ -6,21 +6,33 @@ import connector from '../../../../common/persistence/persistence.mysql';
 
 export class LibroRepositoryMySQL implements LibroRepository {
   async crearLibro(libro: Libro): Promise<number> {
-    const query = 'insert into libros (nombre, descripcion, monto, existencias) values (?, ?, ?, ?)';
-    const [result]: any = await connector.query(query, [libro.nombre, libro.descripcion, libro.monto, libro.existencias]);
+    const query =
+      'insert into libros (nombre, descripcion, monto, existencias, id_editorial) values (?, ?, ?, ?, ?)';
+    const [result]: any = await connector.query(query, [
+      libro.nombre,
+      libro.descripcion,
+      libro.monto,
+      libro.existencias,
+      libro.id_editorial,
+    ]);
     return result.insertId;
   }
   async obtenerLibros(): Promise<Libro[]> {
-    const query = `SELECT id_libro, nombre, descripcion, monto, existencias,
-      CASE WHEN estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
-      FROM libros`;
+    const query = `SELECT l.id_libro, l.nombre, l.descripcion, l.monto, l.existencias,
+      l.id_editorial, e.nombre AS editorial,
+      CASE WHEN l.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
+      FROM libros l
+      INNER JOIN editorial_libro e ON e.id_editorial = l.id_editorial`;
     const [rows]: any = await connector.query(query);
     return rows;
   }
   async obtenerLibroPorId(id: number): Promise<Libro | null> {
-    const query = `SELECT id_libro, nombre, descripcion, monto, existencias,
-      CASE WHEN estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
-      FROM libros WHERE id_libro = ?`;
+    const query = `SELECT l.id_libro, l.nombre, l.descripcion, l.monto, l.existencias,
+      l.id_editorial, e.nombre AS editorial,
+      CASE WHEN l.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
+      FROM libros l
+      INNER JOIN editorial_libro e ON e.id_editorial = l.id_editorial
+      WHERE l.id_libro = ?`;
     const [rows]: any = await connector.query(query, [id]);
     if (rows.length === 0) {
       return null;
@@ -28,9 +40,12 @@ export class LibroRepositoryMySQL implements LibroRepository {
     return rows[0] as Libro;
   }
   async obtenerLibroPorNombre(nombre: string): Promise<Libro | null> {
-    const query = `SELECT id_libro, nombre, descripcion, monto, existencias,
-      CASE WHEN estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
-      FROM libros WHERE nombre = ?`;
+    const query = `SELECT l.id_libro, l.nombre, l.descripcion, l.monto, l.existencias,
+      l.id_editorial, e.nombre AS editorial,
+      CASE WHEN l.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
+      FROM libros l
+      INNER JOIN editorial_libro e ON e.id_editorial = l.id_editorial
+      WHERE l.nombre = ?`;
     const [rows]: any = await connector.query(query, [nombre]);
     if (rows.length === 0) {
       return null;
@@ -62,8 +77,8 @@ export class LibroRepositoryMySQL implements LibroRepository {
       }
 
       await conexion.query(
-        'update libros set nombre = ?, descripcion = ?, monto = ?, existencias = ? where id_libro = ?',
-        [libro.nombre, libro.descripcion, libro.monto, libro.existencias, id],
+        'update libros set nombre = ?, descripcion = ?, monto = ?, existencias = ?, id_editorial = ? where id_libro = ?',
+        [libro.nombre, libro.descripcion, libro.monto, libro.existencias, libro.id_editorial, id],
       );
 
       if (cambioMonto) {

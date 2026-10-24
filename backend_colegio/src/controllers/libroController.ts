@@ -45,8 +45,8 @@ export class LibroController {
   @before(requierePermiso('libros', 'crear'))
   public async crearLibro(req: Request, res: Response) {
     try {
-      const { nombre, descripcion, monto, existencias } = req.body;
-      const id = await this.libroService.crearLibro({ nombre, descripcion, monto, existencias } as Libro);
+      const { nombre, descripcion, monto, existencias, id_editorial } = req.body;
+      const id = await this.libroService.crearLibro({ nombre, descripcion, monto, existencias, id_editorial } as Libro);
       res.status(201).send({ id_libro: id, message: 'Libro creado exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -59,10 +59,10 @@ export class LibroController {
   public async actualizarLibro(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { nombre, descripcion, monto, existencias, motivo, fecha_modificacion } = req.body;
+      const { nombre, descripcion, monto, existencias, id_editorial, motivo, fecha_modificacion } = req.body;
       await this.libroService.actualizarLibro(
         id,
-        { nombre, descripcion, monto, existencias } as Libro,
+        { nombre, descripcion, monto, existencias, id_editorial } as Libro,
         req.usuario!.id_usuario,
         motivo ?? null,
         fecha_modificacion,

@@ -5,6 +5,15 @@ export interface Libro {
   descripcion: string | null;
   monto: number;
   existencias: number;
+  id_editorial: number;
+  editorial: string;
+  estado: 'activo' | 'inactivo';
+}
+
+/** Editorial para poblar el selector de CrearLibro/EditarLibro (GET /editoriales). */
+export interface EditorialOpcion {
+  id_editorial: number;
+  nombre: string;
   estado: 'activo' | 'inactivo';
 }
 
@@ -14,6 +23,7 @@ export interface DatosNuevoLibro {
   descripcion: string;
   monto: number;
   existencias: number;
+  id_editorial: number;
 }
 
 /** Datos que emite el modal de edición (EditarLibro.vue). `motivo` solo va presente

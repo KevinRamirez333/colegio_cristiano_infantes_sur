@@ -13,6 +13,7 @@ import EditarLibro from './EditarLibro.vue';
 import GradosDeLibro from './GradosDeLibro.vue';
 import HistorialPrecioLibro from './HistorialPrecioLibro.vue';
 import type {
+  EditorialOpcion,
   Libro,
   DatosEdicionLibro,
   DatosNuevoLibro,
@@ -44,6 +45,18 @@ async function cargarLibros() {
   }
 }
 
+const editoriales = ref<EditorialOpcion[]>([]);
+
+async function cargarEditoriales() {
+  try {
+    const response = await api.get('/editoriales');
+    editoriales.value = response.data as EditorialOpcion[];
+  } catch (err) {
+    // El catálogo solo puebla el selector de editorial de los formularios; si falla, el
+    // selector queda vacío y el backend rechazará el guardado (la editorial es obligatoria).
+  }
+}
+
 const gradosDisponibles = ref<GradoDisponible[]>([]);
 
 async function cargarGradosDisponibles() {
@@ -59,6 +72,9 @@ async function cargarGradosDisponibles() {
 onMounted(() => {
   if (permisosService.puede('libros', 'ver')) {
     cargarLibros();
+  }
+  if (permisosService.puede('libros', 'crear') || permisosService.puede('libros', 'editar')) {
+    cargarEditoriales();
   }
   if (permisosService.puede('libros', 'gestionar-grados')) {
     cargarGradosDisponibles();
@@ -152,6 +168,7 @@ async function onGuardarLibro(datos: DatosNuevoLibro) {
       descripcion: datos.descripcion,
       monto: datos.monto,
       existencias: datos.existencias,
+      id_editorial: datos.id_editorial,
     });
     refCrearLibro.value?.cerrar();
     await cargarLibros();
@@ -173,6 +190,7 @@ async function onEditarLibro(datos: DatosEdicionLibro) {
       descripcion: datos.descripcion,
       monto: datos.monto,
       existencias: datos.existencias,
+      id_editorial: datos.id_editorial,
       motivo: datos.motivo,
       // Solo se manda fecha_modificacion cuando hay motivo (o sea, cuando el monto
       // cambió): si no cambió, el backend no escribe historial y este campo se ignora.
@@ -358,7 +376,7 @@ async function abrirHistorialPrecio(libro: Libro) {
       <TablaListado
         :items="librosFiltrados"
         :cargando="cargando"
-        :cantidad-columnas="6"
+        :cantidad-columnas="7"
         nombre-entidad-plural="libros"
         :total-sin-filtrar="libros.length"
         :total-activos="totalActivos"
@@ -367,6 +385,7 @@ async function abrirHistorialPrecio(libro: Libro) {
         <template #encabezado>
           <tr>
             <th>Nombre</th>
+            <th>Editorial</th>
             <th>Descripción</th>
             <th class="text-end">Precio</th>
             <th class="text-end">Existencias</th>
@@ -377,6 +396,7 @@ async function abrirHistorialPrecio(libro: Libro) {
         <template #fila="{ item: libro }">
           <tr>
             <td class="fw-semibold text-dark text-capitalize">{{ libro.nombre }}</td>
+            <td class="text-secondary text-capitalize">{{ libro.editorial }}</td>
             <td class="text-secondary">{{ libro.descripcion || '—' }}</td>
             <td class="text-end">Q{{ Number(libro.monto).toFixed(2) }}</td>
             <td class="text-end">{{ libro.existencias }}</td>
@@ -437,6 +457,7 @@ async function abrirHistorialPrecio(libro: Libro) {
 
     <CrearLibro
       ref="refCrearLibro"
+      :editoriales="editoriales"
       :guardando="guardandoCreacion"
       :error="errorCreacion"
       @guardar="onGuardarLibro"
@@ -444,6 +465,7 @@ async function abrirHistorialPrecio(libro: Libro) {
 
     <EditarLibro
       ref="refEditarLibro"
+      :editoriales="editoriales"
       :libro="libroSeleccionado"
       :guardando="guardandoEdicion"
       :error="errorEdicion"
