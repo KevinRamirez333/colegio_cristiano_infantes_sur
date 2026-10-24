@@ -251,7 +251,7 @@ async function confirmarDesactivacionUniforme() {
         <template #fila="{ item: uniforme }">
           <tr>
             <td class="fw-semibold text-dark text-capitalize">{{ uniforme.nombre }}</td>
-            <td class="text-secondary">{{ uniforme.descripcion || '—' }}</td>
+            <td>{{ uniforme.descripcion || '—' }}</td>
             <td class="text-end">Q{{ Number(uniforme.monto).toFixed(2) }}</td>
             <td>
               <span

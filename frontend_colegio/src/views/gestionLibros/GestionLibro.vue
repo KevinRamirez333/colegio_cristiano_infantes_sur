@@ -396,8 +396,8 @@ async function abrirHistorialPrecio(libro: Libro) {
         <template #fila="{ item: libro }">
           <tr>
             <td class="fw-semibold text-dark text-capitalize">{{ libro.nombre }}</td>
-            <td class="text-secondary text-capitalize">{{ libro.editorial }}</td>
-            <td class="text-secondary">{{ libro.descripcion || '—' }}</td>
+            <td class="text-capitalize">{{ libro.editorial }}</td>
+            <td>{{ libro.descripcion || '—' }}</td>
             <td class="text-end">Q{{ Number(libro.monto).toFixed(2) }}</td>
             <td class="text-end">{{ libro.existencias }}</td>
             <td>

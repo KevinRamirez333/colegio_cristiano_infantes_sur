@@ -358,7 +358,7 @@ async function onDesactivarLibro(datos: DatosDesactivarLibro) {
           <tr>
             <td class="fw-semibold text-dark text-capitalize">{{ paquete.nombre }}</td>
             <td class="text-capitalize">{{ paquete.grado }}</td>
-            <td class="text-secondary">{{ paquete.descripcion || '—' }}</td>
+            <td>{{ paquete.descripcion || '—' }}</td>
             <td class="text-end">Q{{ Number(paquete.monto ?? 0).toFixed(2) }}</td>
             <td>
               <span
