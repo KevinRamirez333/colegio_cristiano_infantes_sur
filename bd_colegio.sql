@@ -3302,3 +3302,30 @@ select r.id_rol, p.id_permiso
 from roles r
 join permisos p on p.modulo = 'Editoriales'
 where r.nombre = 'ADMINISTRADOR';
+
+
+-- ================================================
+-- Encargados: DPI obligatorio y único (evita encargados duplicados)
+-- ================================================
+-- Los encargados que ya existían no tienen DPI, así que la columna se agrega
+-- primero como NULL, se les asigna un DPI provisional único y recién entonces
+-- pasa a NOT NULL + UNIQUE. Los DPI provisionales deben corregirse después
+-- desde Gestión de Encargados > Editar.
+-- El DPI provisional es '29' + 11 dígitos calculados como (id_encargado * 7368787)
+-- módulo 10^11. 7368787 no es divisible entre 2 ni 5, así que la multiplicación es
+-- una biyección módulo 10^11: dos ids distintos nunca generan el mismo DPI y los
+-- dígitos salen variados (no solo ceros).
+
+-- 1) Se agrega como NULL para poder rellenar los encargados ya existentes
+ALTER TABLE encargados ADD COLUMN dpi VARCHAR(20) NULL;
+
+-- 2) DPI provisional único de 13 dígitos para los que ya existían
+UPDATE encargados
+   SET dpi = CONCAT('29', LPAD((id_encargado * 7368787) MOD 100000000000, 11, '0'))
+ WHERE id_encargado > 0 AND dpi IS NULL;  -- id_encargado > 0: el modo seguro de Workbench exige una columna llave
+
+-- 3) Se vuelve obligatoria, única y con formato de 13 dígitos (igual que empleados)
+ALTER TABLE encargados
+    MODIFY COLUMN dpi VARCHAR(20) NOT NULL,
+    ADD CONSTRAINT uq_encargado_dpi UNIQUE (dpi),
+    ADD CONSTRAINT chk_encargado_dpi CHECK (dpi REGEXP '^[0-9]{13}$');

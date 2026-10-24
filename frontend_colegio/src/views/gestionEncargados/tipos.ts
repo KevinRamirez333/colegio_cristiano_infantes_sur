@@ -3,6 +3,7 @@ export interface Encargado {
   id_encargado: number;
   nombre: string;
   apellido: string;
+  dpi: string;
   telefono: string | null;
   direccion: string | null;
   estado: 'activo' | 'inactivo';
@@ -14,6 +15,7 @@ export interface Encargado {
 export interface DatosNuevoEncargado {
   nombre: string;
   apellido: string;
+  dpi: string;
   telefono: string;
   direccion: string;
 }
@@ -23,6 +25,7 @@ export interface DatosEdicionEncargado {
   id_encargado: number;
   nombre: string;
   apellido: string;
+  dpi: string;
   telefono: string;
   direccion: string;
 }

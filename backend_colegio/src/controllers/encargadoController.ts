@@ -73,10 +73,11 @@ export class EncargadoController {
   @before(requierePermiso('encargados', 'crear'))
   public async crearEncargado(req: Request, res: Response) {
     try {
-      const { nombre, apellido, telefono, direccion } = req.body;
+      const { nombre, apellido, dpi, telefono, direccion } = req.body;
       const id = await this.encargadoService.crearEncargado({
         nombre,
         apellido,
+        dpi,
         telefono,
         direccion,
       } as Encargado);
@@ -92,10 +93,11 @@ export class EncargadoController {
   public async actualizarEncargado(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { nombre, apellido, telefono, direccion } = req.body;
+      const { nombre, apellido, dpi, telefono, direccion } = req.body;
       await this.encargadoService.actualizarEncargado(id, {
         nombre,
         apellido,
+        dpi,
         telefono,
         direccion,
       } as Encargado);

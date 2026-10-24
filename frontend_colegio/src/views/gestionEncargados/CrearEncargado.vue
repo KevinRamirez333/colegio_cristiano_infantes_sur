@@ -23,6 +23,7 @@ const emit = defineEmits<{
 const form = reactive({
   nombre: '',
   apellido: '',
+  dpi: '',
   telefono: '',
   direccion: '',
 });
@@ -30,8 +31,13 @@ const form = reactive({
 function limpiarFormulario() {
   form.nombre = '';
   form.apellido = '';
+  form.dpi = '';
   form.telefono = '';
   form.direccion = '';
+}
+
+function onInputDpi() {
+  form.dpi = soloDigitos(form.dpi, 13);
 }
 
 function onInputTelefono() {
@@ -42,6 +48,7 @@ function guardar() {
   emit('guardar', {
     nombre: form.nombre,
     apellido: form.apellido,
+    dpi: form.dpi,
     telefono: form.telefono,
     direccion: form.direccion,
   });
@@ -85,6 +92,18 @@ defineExpose({ cerrar });
         <input v-model="form.apellido" type="text" class="form-control" placeholder="ej: González" />
       </div>
 
+      <div class="col-md-6">
+        <label class="etiqueta-campo form-label">DPI <span class="text-danger">*</span></label>
+        <input
+          v-model="form.dpi"
+          type="text"
+          inputmode="numeric"
+          maxlength="13"
+          class="form-control"
+          placeholder="13 dígitos, ej: 1234567890101"
+          @input="onInputDpi"
+        />
+      </div>
       <div class="col-md-6">
         <label class="etiqueta-campo form-label">Teléfono</label>
         <input

@@ -161,6 +161,7 @@ async function onGuardarEncargado(datos: DatosNuevoEncargado) {
     await api.post('/encargados', {
       nombre: datos.nombre,
       apellido: datos.apellido,
+      dpi: datos.dpi,
       telefono: datos.telefono || null,
       direccion: datos.direccion || null,
     });
@@ -182,6 +183,7 @@ async function onEditarEncargado(datos: DatosEdicionEncargado) {
     await api.patch(`/encargados/${datos.id_encargado}`, {
       nombre: datos.nombre,
       apellido: datos.apellido,
+      dpi: datos.dpi,
       telefono: datos.telefono || null,
       direccion: datos.direccion || null,
     });
@@ -380,6 +382,7 @@ async function generarReporteEncargadosGrado(filtros: FiltrosReporteEncargadosGr
           <tr>
             <th>Nombre</th>
             <th>Apellido</th>
+            <th>DPI</th>
             <th>Teléfono</th>
             <th>Dirección</th>
             <th>Alumnos</th>
@@ -391,6 +394,7 @@ async function generarReporteEncargadosGrado(filtros: FiltrosReporteEncargadosGr
           <tr>
             <td class="fw-semibold text-dark">{{ encargado.nombre }}</td>
             <td>{{ encargado.apellido }}</td>
+            <td>{{ encargado.dpi }}</td>
             <td>{{ encargado.telefono || '—' }}</td>
             <td>{{ encargado.direccion || '—' }}</td>
             <td>{{ encargado.alumnos || '—' }}</td>

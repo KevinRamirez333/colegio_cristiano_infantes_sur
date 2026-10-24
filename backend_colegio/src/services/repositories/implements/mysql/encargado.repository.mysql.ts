@@ -5,17 +5,18 @@ import connector from '../../../../common/persistence/persistence.mysql';
 
 export class EncargadoRepositoryMySQL implements EncargadoRepository {
   async crearEncargado(encargado: Encargado): Promise<number> {
-    const query = 'insert into encargados (nombre, apellido, telefono, direccion) values (?, ?, ?, ?)';
+    const query = 'insert into encargados (nombre, apellido, dpi, telefono, direccion) values (?, ?, ?, ?, ?)';
     const [result]: any = await connector.query(query, [
       encargado.nombre,
       encargado.apellido,
+      encargado.dpi,
       encargado.telefono ?? null,
       encargado.direccion ?? null,
     ]);
     return result.insertId;
   }
   async obtenerEncargados(): Promise<Encargado[]> {
-    const query = `SELECT e.id_encargado, e.nombre, e.apellido, e.telefono, e.direccion,
+    const query = `SELECT e.id_encargado, e.nombre, e.apellido, e.dpi, e.telefono, e.direccion,
       CASE WHEN e.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
       (SELECT GROUP_CONCAT(CONCAT(al.nombre, ' ', al.apellido) SEPARATOR ', ')
        FROM alumno_encargado ae JOIN alumnos al ON al.id_alumno = ae.id_alumno
@@ -33,7 +34,7 @@ export class EncargadoRepositoryMySQL implements EncargadoRepository {
     return rows;
   }
   async obtenerEncargadoPorId(id: number): Promise<Encargado | null> {
-    const query = `SELECT e.id_encargado, e.nombre, e.apellido, e.telefono, e.direccion,
+    const query = `SELECT e.id_encargado, e.nombre, e.apellido, e.dpi, e.telefono, e.direccion,
       CASE WHEN e.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
       (SELECT GROUP_CONCAT(CONCAT(al.nombre, ' ', al.apellido) SEPARATOR ', ')
        FROM alumno_encargado ae JOIN alumnos al ON al.id_alumno = ae.id_alumno
@@ -46,10 +47,12 @@ export class EncargadoRepositoryMySQL implements EncargadoRepository {
     return rows[0] as Encargado;
   }
   async actualizarEncargado(id: number, encargado: Encargado): Promise<void> {
-    const query = 'update encargados set nombre = ?, apellido = ?, telefono = ?, direccion = ? where id_encargado = ?';
+    const query =
+      'update encargados set nombre = ?, apellido = ?, dpi = ?, telefono = ?, direccion = ? where id_encargado = ?';
     await connector.query(query, [
       encargado.nombre,
       encargado.apellido,
+      encargado.dpi,
       encargado.telefono ?? null,
       encargado.direccion ?? null,
       id,

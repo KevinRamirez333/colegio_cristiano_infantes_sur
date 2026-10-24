@@ -32,6 +32,7 @@ export class EncargadoService implements EncargadoServiceInterface {
     if (!encargado.nombre || !encargado.apellido) {
       throw new Error('El nombre y el apellido del encargado son requeridos');
     }
+    this.validarDpi(encargado.dpi);
     if (encargado.telefono) {
       if (!/^\d{8}$/.test(encargado.telefono)) {
         throw new Error('El teléfono debe tener 8 dígitos numéricos.');
@@ -39,7 +40,27 @@ export class EncargadoService implements EncargadoServiceInterface {
     } else {
       encargado.telefono = null;
     }
-    return await this.encargadoRepository.crearEncargado(encargado);
+    try {
+      return await this.encargadoRepository.crearEncargado(encargado);
+    } catch (error: any) {
+      this.traducirErrorDpiDuplicado(error);
+      throw error;
+    }
+  }
+
+  private validarDpi(dpi: string | undefined) {
+    if (!dpi) {
+      throw new Error('El DPI del encargado es requerido');
+    }
+    if (!/^\d{13}$/.test(dpi)) {
+      throw new Error('El DPI debe tener 13 dígitos.');
+    }
+  }
+
+  private traducirErrorDpiDuplicado(error: any) {
+    if (error.code === 'ER_DUP_ENTRY' && error.sqlMessage?.includes('dpi')) {
+      throw new Error('Ya existe un encargado registrado con ese DPI.');
+    }
   }
   async obtenerEncargados(): Promise<Encargado[]> {
     return await this.encargadoRepository.obtenerEncargados();
@@ -57,6 +78,7 @@ export class EncargadoService implements EncargadoServiceInterface {
     if (!id || !encargado.nombre || !encargado.apellido) {
       throw new Error('Faltan datos para actualizar el encargado');
     }
+    this.validarDpi(encargado.dpi);
     if (encargado.telefono) {
       if (!/^\d{8}$/.test(encargado.telefono)) {
         throw new Error('El teléfono debe tener 8 dígitos numéricos.');
@@ -68,7 +90,12 @@ export class EncargadoService implements EncargadoServiceInterface {
     if (!encargadoExistente) {
       throw new Error('Encargado no encontrado');
     }
-    await this.encargadoRepository.actualizarEncargado(id, encargado);
+    try {
+      await this.encargadoRepository.actualizarEncargado(id, encargado);
+    } catch (error: any) {
+      this.traducirErrorDpiDuplicado(error);
+      throw error;
+    }
   }
   async activarEncargado(id: number): Promise<void> {
     if (!id) {

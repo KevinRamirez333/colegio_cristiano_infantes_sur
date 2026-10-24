@@ -24,6 +24,7 @@ const emit = defineEmits<{
 const form = reactive({
   nombre: '',
   apellido: '',
+  dpi: '',
   telefono: '',
   direccion: '',
 });
@@ -31,6 +32,7 @@ const form = reactive({
 function cargarFormulario(encargado: Encargado | null) {
   form.nombre = encargado?.nombre ?? '';
   form.apellido = encargado?.apellido ?? '';
+  form.dpi = encargado?.dpi ?? '';
   form.telefono = encargado?.telefono ?? '';
   form.direccion = encargado?.direccion ?? '';
 }
@@ -53,6 +55,10 @@ onUnmounted(() => {
   elementoModal?.removeEventListener('show.bs.modal', recargarAlAbrir);
 });
 
+function onInputDpi() {
+  form.dpi = soloDigitos(form.dpi, 13);
+}
+
 function onInputTelefono() {
   form.telefono = soloDigitos(form.telefono, 8);
 }
@@ -65,6 +71,7 @@ function guardar() {
     id_encargado: props.encargado.id_encargado,
     nombre: form.nombre,
     apellido: form.apellido,
+    dpi: form.dpi,
     telefono: form.telefono,
     direccion: form.direccion,
   });
@@ -97,6 +104,18 @@ defineExpose({ cerrar });
         <input v-model="form.apellido" type="text" class="form-control" placeholder="ej: González" />
       </div>
 
+      <div class="col-md-6">
+        <label class="etiqueta-campo form-label">DPI <span class="text-danger">*</span></label>
+        <input
+          v-model="form.dpi"
+          type="text"
+          inputmode="numeric"
+          maxlength="13"
+          class="form-control"
+          placeholder="13 dígitos, ej: 1234567890101"
+          @input="onInputDpi"
+        />
+      </div>
       <div class="col-md-6">
         <label class="etiqueta-campo form-label">Teléfono</label>
         <input
