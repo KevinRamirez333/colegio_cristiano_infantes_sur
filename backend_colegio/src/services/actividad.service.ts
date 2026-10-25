@@ -3,6 +3,7 @@ import { ActividadRepository } from './repositories/actividad.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { Actividad } from './repositories/domain/actividad';
 import { HistorialPrecioActividad } from './repositories/domain/historialPrecioActividad';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import {
   DatosReporteActividadesProgramadas,
   ResumenActividadesReporte,
@@ -14,7 +15,7 @@ export class ActividadService implements ActividadServiceInterface {
     private cicloEscolarRepository: CicloEscolarRepository,
   ) {}
 
-  async crearActividad(actividad: Actividad): Promise<number> {
+  async crearActividad(actividad: Actividad, infoAutor: InfoAutorBitacora): Promise<number> {
     // monto puede ser 0 (actividad sin costo, ej. dentro del colegio): no usar !actividad.monto,
     // que trata 0 como "falta el dato". Solo se exige que venga informado y no sea negativo.
     if (
@@ -34,10 +35,13 @@ export class ActividadService implements ActividadServiceInterface {
       throw new Error('No hay un ciclo escolar activo para registrar la actividad');
     }
 
-    return await this.actividadRepository.crearActividad({
-      ...actividad,
-      id_ciclo: cicloActivo.id_ciclo as number,
-    });
+    return await this.actividadRepository.crearActividad(
+      {
+        ...actividad,
+        id_ciclo: cicloActivo.id_ciclo as number,
+      },
+      infoAutor,
+    );
   }
   async obtenerActividades(): Promise<Actividad[]> {
     const ciclos = await this.cicloEscolarRepository.obtenerCiclos();
@@ -56,9 +60,8 @@ export class ActividadService implements ActividadServiceInterface {
   async actualizarActividad(
     id: number,
     actividad: Actividad,
-    idUsuario: number,
+    infoAutor: InfoAutorBitacora,
     motivo: string | null,
-    fechaModificacion: string,
   ): Promise<void> {
     if (
       !id ||
@@ -75,9 +78,9 @@ export class ActividadService implements ActividadServiceInterface {
     if (!actividadExistente) {
       throw new Error('Actividad no encontrada');
     }
-    await this.actividadRepository.actualizarActividad(id, actividad, idUsuario, motivo, fechaModificacion);
+    await this.actividadRepository.actualizarActividad(id, actividad, infoAutor, motivo);
   }
-  async activarActividad(id: number): Promise<void> {
+  async activarActividad(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {
       throw new Error('El id de la actividad es requerido');
     }
@@ -85,9 +88,9 @@ export class ActividadService implements ActividadServiceInterface {
     if (!actividadExistente) {
       throw new Error('Actividad no encontrada');
     }
-    await this.actividadRepository.activarActividad(id);
+    await this.actividadRepository.activarActividad(id, infoAutor);
   }
-  async anularActividad(id: number): Promise<void> {
+  async anularActividad(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {
       throw new Error('El id de la actividad es requerido');
     }
@@ -95,7 +98,7 @@ export class ActividadService implements ActividadServiceInterface {
     if (!actividadExistente) {
       throw new Error('Actividad no encontrada');
     }
-    await this.actividadRepository.anularActividad(id);
+    await this.actividadRepository.anularActividad(id, infoAutor);
   }
 
   async generarDatosReporte(

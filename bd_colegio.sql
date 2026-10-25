@@ -3376,3 +3376,244 @@ UPDATE recepcion_documentos r
 ALTER TABLE recepcion_documentos
     MODIFY COLUMN id_encargado INT NOT NULL,
     ADD CONSTRAINT fk_recepcion_encargado FOREIGN KEY (id_encargado) REFERENCES encargados(id_encargado);
+
+
+-- ================================================
+-- Bitácora de auditoría única (2026-10-24)
+-- ================================================
+-- Unifica en UNA sola tabla las 10 bitácoras que existían por separado
+-- (historial_precio_*, historial_descuento_inscripcion, historial_anulaciones_* y
+-- historial_fecha_fin_ciclos) y sirve de bitácora general para todo el CRUD.
+--
+-- Reglas:
+--   * creado_en lo sella la BD (DEFAULT CURRENT_TIMESTAMP); NUNCA lo manda el frontend.
+--   * El backend inserta la fila dentro de la MISMA transacción que la operación principal:
+--     si la operación falla no se audita, y si la auditoría falla se revierte el cambio.
+--   * id_usuario sale del JWT; direccion_ip y dispositivo, de la petición HTTP.
+--   * registro_id es el id del registro afectado (VARCHAR porque alumnos usa id texto).
+--   * descripcion_resumen es texto ya armado por el backend en el momento del cambio
+--     (ej. 'Juan Pérez - Matemáticas - 1ro Básico - Bimestre 2'); queda fijo aunque
+--     después se renombre el alumno, la materia o el grado.
+--   * datos_anteriores / datos_nuevos guardan SOLO los campos que cambiaron en un UPDATE
+--     (en un INSERT, datos_nuevos lleva los campos del registro creado).
+--   * motivo es obligatorio en cambios críticos (notas, anulaciones, cambios de precio);
+--     opcional en el resto.
+--
+-- Orden de ejecución: 1) crear tabla, 2) migrar, 3) verificar conteos, 4) permiso,
+-- 5) desplegar el backend/frontend nuevos, 6) recién entonces eliminar las tablas viejas.
+
+-- 1) Tabla
+CREATE TABLE bitacora (
+    id_bitacora         BIGINT        AUTO_INCREMENT,
+    id_usuario          INT           NOT NULL,
+    tabla_afectada      VARCHAR(60)   NOT NULL,
+    registro_id         VARCHAR(50)   NOT NULL,
+    descripcion_resumen VARCHAR(255)  NULL,
+    proceso             VARCHAR(60)   NOT NULL,
+    accion              ENUM('INSERT','UPDATE','DELETE','ANULACION') NOT NULL,
+    motivo              VARCHAR(500)  NULL,
+    datos_anteriores    JSON          NULL,
+    datos_nuevos        JSON          NULL,
+    direccion_ip        VARCHAR(45)   NULL,
+    dispositivo         VARCHAR(255)  NULL,
+    creado_en           DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT pk_bitacora PRIMARY KEY (id_bitacora),
+    CONSTRAINT fk_bitacora_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario),
+    INDEX idx_bitacora_registro      (tabla_afectada, registro_id),
+    INDEX idx_bitacora_proceso_fecha (proceso, creado_en),
+    INDEX idx_bitacora_usuario_fecha (id_usuario, creado_en),
+    INDEX idx_bitacora_creado_en     (creado_en)
+);
+
+-- 1.1) (bitacora_auditoria / id_auditoria):
+--      como está vacía, lo más limpio es borrarla y volver a crearla con el CREATE de arriba.
+--      Antes verificar que de verdad esté vacía (debe devolver 0); el permiso BITACORA.VER
+--      no se ve afectado porque no depende de la tabla.
+
+-- SELECT COUNT(*) FROM bitacora_auditoria;
+ -- DROP TABLE bitacora_auditoria;
+--   (ejecutar ahora el CREATE TABLE bitacora de arriba)
+
+-- 2) Migración de las bitácoras existentes. Se conserva la fecha original en creado_en.
+--    direccion_ip y dispositivo quedan NULL: nunca se guardaron en las tablas viejas.
+--    En las anulaciones, datos_anteriores queda NULL porque el estado previo no se guardaba.
+--    Ejecutar UNA sola vez (si se repite, duplica filas).
+START TRANSACTION;
+
+-- 2.1) Precio de libros
+INSERT INTO bitacora
+  (id_usuario, tabla_afectada, registro_id, descripcion_resumen, proceso, accion, motivo,
+   datos_anteriores, datos_nuevos, creado_en)
+SELECT h.id_usuario, 'libros', h.id_libro, l.nombre, 'Libros', 'UPDATE', h.motivo,
+       JSON_OBJECT('monto', h.monto_anterior), JSON_OBJECT('monto', h.monto_nuevo),
+       h.fecha_modificacion
+FROM historial_precio_libro h
+LEFT JOIN libros l ON l.id_libro = h.id_libro;
+
+-- 2.2) Precio de actividades
+INSERT INTO bitacora
+  (id_usuario, tabla_afectada, registro_id, descripcion_resumen, proceso, accion, motivo,
+   datos_anteriores, datos_nuevos, creado_en)
+SELECT h.id_usuario, 'actividades', h.id_actividad,
+       CONCAT(a.nombre, ' - Ciclo ', c.anio), 'Actividades', 'UPDATE', h.motivo,
+       JSON_OBJECT('monto', h.monto_anterior), JSON_OBJECT('monto', h.monto_nuevo),
+       h.fecha_modificacion
+FROM historial_precio_actividad h
+LEFT JOIN actividades a ON a.id_actividad = h.id_actividad
+LEFT JOIN ciclo_escolar c ON c.id_ciclo = a.id_ciclo;
+
+-- 2.3) Precio de uniformes
+INSERT INTO bitacora
+  (id_usuario, tabla_afectada, registro_id, descripcion_resumen, proceso, accion, motivo,
+   datos_anteriores, datos_nuevos, creado_en)
+SELECT h.id_usuario, 'uniformes', h.id_uniforme, u.nombre, 'Uniformes', 'UPDATE', h.motivo,
+       JSON_OBJECT('monto', h.monto_anterior), JSON_OBJECT('monto', h.monto_nuevo),
+       h.fecha_modificacion
+FROM historial_precio_uniforme h
+LEFT JOIN uniformes u ON u.id_uniforme = h.id_uniforme;
+
+-- 2.4) Precio de inscripción (por grado y ciclo)
+INSERT INTO bitacora
+  (id_usuario, tabla_afectada, registro_id, descripcion_resumen, proceso, accion, motivo,
+   datos_anteriores, datos_nuevos, creado_en)
+SELECT h.id_usuario, 'precios_inscripcion', h.id_precio_inscripcion,
+       CONCAT('Inscripción ', g.nombre, ' - Ciclo ', c.anio),
+       'Precios de Inscripción', 'UPDATE', h.motivo,
+       JSON_OBJECT('monto', h.monto_anterior), JSON_OBJECT('monto', h.monto_nuevo),
+       h.fecha_modificacion
+FROM historial_precio_inscripcion h
+LEFT JOIN precios_inscripcion p ON p.id_precio_inscripcion = h.id_precio_inscripcion
+LEFT JOIN grados g ON g.id_grado = p.id_grado
+LEFT JOIN ciclo_escolar c ON c.id_ciclo = p.id_ciclo;
+
+-- 2.5) Precio de mensualidad (vive en el nivel educativo)
+INSERT INTO bitacora
+  (id_usuario, tabla_afectada, registro_id, descripcion_resumen, proceso, accion, motivo,
+   datos_anteriores, datos_nuevos, creado_en)
+SELECT h.id_usuario, 'nivel_educativo', h.id_nivel,
+       CONCAT('Mensualidad - Nivel ', n.nombre), 'Niveles Educativos', 'UPDATE', h.motivo,
+       JSON_OBJECT('monto_mensual', h.monto_anterior), JSON_OBJECT('monto_mensual', h.monto_nuevo),
+       h.fecha_modificacion
+FROM historial_precio_mensualidad h
+LEFT JOIN nivel_educativo n ON n.id_nivel = h.id_nivel;
+
+-- 2.6) Descuento de inscripción (la llave es el ciclo)
+INSERT INTO bitacora
+  (id_usuario, tabla_afectada, registro_id, descripcion_resumen, proceso, accion, motivo,
+   datos_anteriores, datos_nuevos, creado_en)
+SELECT h.id_usuario, 'descuento_inscripcion', h.id_ciclo,
+       CONCAT('Descuento de inscripción - Ciclo ', c.anio),
+       'Descuento de Inscripción', 'UPDATE', h.motivo,
+       JSON_OBJECT('fecha_limite', h.fecha_limite_anterior, 'monto_descuento', h.monto_anterior),
+       JSON_OBJECT('fecha_limite', h.fecha_limite_nueva,    'monto_descuento', h.monto_nuevo),
+       h.fecha_modificacion
+FROM historial_descuento_inscripcion h
+LEFT JOIN ciclo_escolar c ON c.id_ciclo = h.id_ciclo;
+
+-- 2.7) Anulación de adelantos
+INSERT INTO bitacora
+  (id_usuario, tabla_afectada, registro_id, descripcion_resumen, proceso, accion, motivo,
+   datos_anteriores, datos_nuevos, creado_en)
+SELECT h.id_usuario, 'adelantos', h.id_adelanto,
+       CONCAT('Adelanto de ', e.nombre, ' ', e.apellido, ' - Q', a.monto_total),
+       'Adelantos', 'ANULACION', h.motivo,
+       NULL, JSON_OBJECT('estado', 'anulado'), h.fecha_anulacion
+FROM historial_anulaciones_adelantos h
+LEFT JOIN adelantos a ON a.id_adelanto = h.id_adelanto
+LEFT JOIN empleados e ON e.id_empleado = a.id_empleado;
+
+-- 2.8) Anulación de ciclos escolares
+INSERT INTO bitacora
+  (id_usuario, tabla_afectada, registro_id, descripcion_resumen, proceso, accion, motivo,
+   datos_anteriores, datos_nuevos, creado_en)
+SELECT h.id_usuario, 'ciclo_escolar', h.id_ciclo, CONCAT('Ciclo ', c.anio),
+       'Ciclo Escolar', 'ANULACION', h.motivo,
+       NULL, JSON_OBJECT('estado', 'anulado'), h.fecha_anulacion
+FROM historial_anulaciones_ciclos h
+LEFT JOIN ciclo_escolar c ON c.id_ciclo = h.id_ciclo;
+
+-- 2.9) Cambios de la fecha de fin del ciclo
+INSERT INTO bitacora
+  (id_usuario, tabla_afectada, registro_id, descripcion_resumen, proceso, accion, motivo,
+   datos_anteriores, datos_nuevos, creado_en)
+SELECT h.id_usuario, 'ciclo_escolar', h.id_ciclo, CONCAT('Ciclo ', c.anio),
+       'Ciclo Escolar', 'UPDATE', h.motivo,
+       JSON_OBJECT('fecha_fin', h.fecha_fin_anterior),
+       JSON_OBJECT('fecha_fin', h.fecha_fin_nueva),
+       h.fecha_modificacion
+FROM historial_fecha_fin_ciclos h
+LEFT JOIN ciclo_escolar c ON c.id_ciclo = h.id_ciclo;
+
+-- 2.10) Anulación de pagos de mensualidad
+INSERT INTO bitacora
+  (id_usuario, tabla_afectada, registro_id, descripcion_resumen, proceso, accion, motivo,
+   datos_anteriores, datos_nuevos, creado_en)
+SELECT h.id_usuario, 'pagos_mensualidades', h.id_pago_mensualidad,
+       CONCAT('Pago de mensualidad No. ', h.id_pago_mensualidad, ' - Ciclo ', c.anio),
+       'Pagos de Mensualidades', 'ANULACION', h.motivo,
+       NULL, JSON_OBJECT('estado', 'anulado'), h.fecha_anulacion
+FROM historial_anulaciones_mensualidades h
+LEFT JOIN pagos_mensualidades p ON p.id_pago_mensualidad = h.id_pago_mensualidad
+LEFT JOIN ciclo_escolar c ON c.id_ciclo = p.id_ciclo;
+
+COMMIT;
+
+-- 3) Verificación: cada pareja de números debe coincidir antes de continuar.
+SELECT 'libros' AS origen,
+       (SELECT COUNT(*) FROM historial_precio_libro) AS en_tabla_vieja,
+       (SELECT COUNT(*) FROM bitacora WHERE tabla_afectada = 'libros' AND accion = 'UPDATE') AS en_bitacora
+UNION ALL SELECT 'actividades',
+       (SELECT COUNT(*) FROM historial_precio_actividad),
+       (SELECT COUNT(*) FROM bitacora WHERE tabla_afectada = 'actividades' AND accion = 'UPDATE')
+UNION ALL SELECT 'uniformes',
+       (SELECT COUNT(*) FROM historial_precio_uniforme),
+       (SELECT COUNT(*) FROM bitacora WHERE tabla_afectada = 'uniformes' AND accion = 'UPDATE')
+UNION ALL SELECT 'precios_inscripcion',
+       (SELECT COUNT(*) FROM historial_precio_inscripcion),
+       (SELECT COUNT(*) FROM bitacora WHERE tabla_afectada = 'precios_inscripcion' AND accion = 'UPDATE')
+UNION ALL SELECT 'nivel_educativo (mensualidad)',
+       (SELECT COUNT(*) FROM historial_precio_mensualidad),
+       (SELECT COUNT(*) FROM bitacora WHERE tabla_afectada = 'nivel_educativo' AND accion = 'UPDATE')
+UNION ALL SELECT 'descuento_inscripcion',
+       (SELECT COUNT(*) FROM historial_descuento_inscripcion),
+       (SELECT COUNT(*) FROM bitacora WHERE tabla_afectada = 'descuento_inscripcion' AND accion = 'UPDATE')
+UNION ALL SELECT 'adelantos (anulación)',
+       (SELECT COUNT(*) FROM historial_anulaciones_adelantos),
+       (SELECT COUNT(*) FROM bitacora WHERE tabla_afectada = 'adelantos' AND accion = 'ANULACION')
+UNION ALL SELECT 'ciclos (anulación)',
+       (SELECT COUNT(*) FROM historial_anulaciones_ciclos),
+       (SELECT COUNT(*) FROM bitacora WHERE tabla_afectada = 'ciclo_escolar' AND accion = 'ANULACION')
+UNION ALL SELECT 'ciclos (fecha de fin)',
+       (SELECT COUNT(*) FROM historial_fecha_fin_ciclos),
+       (SELECT COUNT(*) FROM bitacora WHERE tabla_afectada = 'ciclo_escolar' AND accion = 'UPDATE')
+UNION ALL SELECT 'mensualidades (anulación)',
+       (SELECT COUNT(*) FROM historial_anulaciones_mensualidades),
+       (SELECT COUNT(*) FROM bitacora WHERE tabla_afectada = 'pagos_mensualidades' AND accion = 'ANULACION');
+
+-- 4) Permiso: solo el administrador ve la pantalla de Bitácora. Los modales de historial por
+--    registro (precio, anulación, fecha de fin) siguen usando el permiso de su propio módulo.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('BITACORA.VER', 'Bitacora', 'Ver', 'Ver_Bitacora',
+ 'Permite consultar la bitácora de auditoría general del sistema.');
+
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso
+FROM roles r
+JOIN permisos p ON p.codigo = 'BITACORA.VER'
+WHERE r.nombre = 'ADMINISTRADOR';
+
+-- 5) Desplegar el backend y el frontend nuevos (los modales de historial pasan a leer de
+--    bitacora) y comprobar en pantalla que cada historial se sigue viendo igual.
+
+-- 6) SOLO después de verificar los pasos 3 y 5, y con respaldo de la BD hecho, eliminar las
+--    tablas viejas (se deja comentado a propósito):
+-- DROP TABLE historial_precio_libro;
+-- DROP TABLE historial_precio_actividad;
+-- DROP TABLE historial_precio_uniforme;
+-- DROP TABLE historial_precio_inscripcion;
+-- DROP TABLE historial_precio_mensualidad;
+-- DROP TABLE historial_descuento_inscripcion;
+-- DROP TABLE historial_anulaciones_adelantos;
+-- DROP TABLE historial_anulaciones_ciclos;
+-- DROP TABLE historial_fecha_fin_ciclos;
+-- DROP TABLE historial_anulaciones_mensualidades;

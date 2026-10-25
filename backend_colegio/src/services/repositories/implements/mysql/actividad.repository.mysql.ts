@@ -1,22 +1,56 @@
 import { ActividadRepository, FilaActividadParaReporte } from '../../actividad.repository';
 import { Actividad } from '../../domain/actividad';
 import { HistorialPrecioActividad } from '../../domain/historialPrecioActividad';
+import { InfoAutorBitacora } from '../../domain/bitacora';
 import connector from '../../../../common/persistence/persistence.mysql';
+import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
+import { obtenerHistorialDeCampoNumerico } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
+import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+
+const PROCESO_ACTIVIDADES = 'Actividades';
 
 export class ActividadRepositoryMySQL implements ActividadRepository {
-  async crearActividad(actividad: Actividad): Promise<number> {
-    const query =
-      'insert into actividades (nombre, descripcion, tipo, monto, fecha_actividad, hora_inicio, id_ciclo) values (?, ?, ?, ?, ?, ?, ?)';
-    const [result]: any = await connector.query(query, [
-      actividad.nombre,
-      actividad.descripcion,
-      actividad.tipo,
-      actividad.monto,
-      actividad.fecha_actividad,
-      actividad.hora_inicio,
-      actividad.id_ciclo,
-    ]);
-    return result.insertId;
+  async crearActividad(actividad: Actividad, infoAutor: InfoAutorBitacora): Promise<number> {
+    const conexion = await connector.getConnection();
+    try {
+      await conexion.beginTransaction();
+      const [result]: any = await conexion.query(
+        'insert into actividades (nombre, descripcion, tipo, monto, fecha_actividad, hora_inicio, id_ciclo) values (?, ?, ?, ?, ?, ?, ?)',
+        [
+          actividad.nombre,
+          actividad.descripcion,
+          actividad.tipo,
+          actividad.monto,
+          actividad.fecha_actividad,
+          actividad.hora_inicio,
+          actividad.id_ciclo,
+        ],
+      );
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: 'actividades',
+        registro_id: result.insertId,
+        descripcion_resumen: actividad.nombre,
+        proceso: PROCESO_ACTIVIDADES,
+        accion: 'INSERT',
+        datos_nuevos: {
+          nombre: actividad.nombre,
+          descripcion: actividad.descripcion ?? null,
+          tipo: actividad.tipo,
+          monto: Number(actividad.monto),
+          fecha_actividad: actividad.fecha_actividad ?? null,
+          hora_inicio: actividad.hora_inicio ?? null,
+          id_ciclo: actividad.id_ciclo,
+        },
+      });
+      await conexion.commit();
+      return result.insertId;
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
   }
   // Sincroniza a 'finalizada' las actividades activas cuya fecha ya pasó,
   // comparando contra CURDATE() del propio servidor de BD (no la fecha del
@@ -46,27 +80,40 @@ export class ActividadRepositoryMySQL implements ActividadRepository {
     }
     return rows[0] as Actividad;
   }
-  // Si el monto nuevo es distinto del actual, exige motivo y deja constancia en
-  // historial_precio_actividad con el monto anterior (mismo patrón que
-  // libro.repository.mysql.ts -> actualizarLibro). Si el monto no cambió, permite
-  // editar nombre/descripción/tipo/fecha/hora libremente sin justificar nada.
+  // Audita solo los campos que cambiaron. Si el monto cambia, exige motivo; si solo cambian
+  // nombre/descripción/tipo/fecha/hora, se permite sin justificar (mismo criterio que libros).
   async actualizarActividad(
     id: number,
     actividad: Actividad,
-    idUsuario: number,
+    infoAutor: InfoAutorBitacora,
     motivo: string | null,
-    fechaModificacion: string,
   ): Promise<void> {
     const conexion = await connector.getConnection();
     try {
       await conexion.beginTransaction();
 
-      const [filas]: any = await conexion.query('select monto from actividades where id_actividad = ? for update', [id]);
-      const montoAnterior = Number(filas[0].monto);
-      const montoNuevo = Number(actividad.monto);
-      const cambioMonto = montoAnterior !== montoNuevo;
+      // Fecha y hora se leen ya formateadas para compararlas contra lo que manda el frontend
+      // (YYYY-MM-DD y HH:mm) sin generar cambios falsos por objetos Date o segundos.
+      const [filas]: any = await conexion.query(
+        `select nombre, descripcion, tipo, monto,
+          DATE_FORMAT(fecha_actividad, '%Y-%m-%d') as fecha_actividad,
+          TIME_FORMAT(hora_inicio, '%H:%i') as hora_inicio
+         from actividades where id_actividad = ? for update`,
+        [id],
+      );
+      const { datosAnteriores, datosNuevos, huboCambios } = calcularCambios(
+        { ...filas[0], monto: Number(filas[0].monto) },
+        {
+          nombre: actividad.nombre,
+          descripcion: actividad.descripcion,
+          tipo: actividad.tipo,
+          monto: Number(actividad.monto),
+          fecha_actividad: actividad.fecha_actividad?.slice(0, 10),
+          hora_inicio: actividad.hora_inicio?.slice(0, 5),
+        },
+      );
 
-      if (cambioMonto && !motivo?.trim()) {
+      if ('monto' in datosNuevos && !motivo?.trim()) {
         throw new Error('Debes indicar el motivo para modificar el monto de una actividad');
       }
 
@@ -83,13 +130,18 @@ export class ActividadRepositoryMySQL implements ActividadRepository {
         ],
       );
 
-      if (cambioMonto) {
-        await conexion.query(
-          `insert into historial_precio_actividad
-            (id_actividad, id_usuario, monto_anterior, monto_nuevo, motivo, fecha_modificacion)
-            values (?, ?, ?, ?, ?, ?)`,
-          [id, idUsuario, montoAnterior, montoNuevo, motivo!.trim(), fechaModificacion],
-        );
+      if (huboCambios) {
+        await registrarBitacoraEnTransaccion(conexion, {
+          ...infoAutor,
+          tabla_afectada: 'actividades',
+          registro_id: id,
+          descripcion_resumen: actividad.nombre,
+          proceso: PROCESO_ACTIVIDADES,
+          accion: 'UPDATE',
+          motivo,
+          datos_anteriores: datosAnteriores,
+          datos_nuevos: datosNuevos,
+        });
       }
 
       await conexion.commit();
@@ -100,13 +152,43 @@ export class ActividadRepositoryMySQL implements ActividadRepository {
       conexion.release();
     }
   }
-  async activarActividad(id: number): Promise<void> {
-    const query = `update actividades set estado = 'activa' where id_actividad = ?`;
-    await connector.query(query, [id]);
+  async activarActividad(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
+    await this.cambiarEstadoActividad(id, 'activa', infoAutor);
   }
-  async anularActividad(id: number): Promise<void> {
-    const query = `update actividades set estado = 'anulada' where id_actividad = ?`;
-    await connector.query(query, [id]);
+  async anularActividad(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
+    await this.cambiarEstadoActividad(id, 'anulada', infoAutor);
+  }
+  // El cambio automático a 'finalizada' (sincronizarFinalizadas) lo hace el sistema sin
+  // usuario, por eso no se audita; aquí solo se registran activar/anular hechos por una persona.
+  private async cambiarEstadoActividad(
+    id: number,
+    estadoNuevo: 'activa' | 'anulada',
+    infoAutor: InfoAutorBitacora,
+  ): Promise<void> {
+    const conexion = await connector.getConnection();
+    try {
+      await conexion.beginTransaction();
+      const [filas]: any = await conexion.query('select nombre, estado from actividades where id_actividad = ? for update', [
+        id,
+      ]);
+      await conexion.query('update actividades set estado = ? where id_actividad = ?', [estadoNuevo, id]);
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: 'actividades',
+        registro_id: id,
+        descripcion_resumen: filas[0].nombre,
+        proceso: PROCESO_ACTIVIDADES,
+        accion: 'UPDATE',
+        datos_anteriores: { estado: filas[0].estado },
+        datos_nuevos: { estado: estadoNuevo },
+      });
+      await conexion.commit();
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
   }
   async obtenerActividadesParaReporte(
     fechaInicio: string,
@@ -122,18 +204,6 @@ export class ActividadRepositoryMySQL implements ActividadRepository {
     return rows;
   }
   async obtenerHistorialPrecio(idActividad: number): Promise<HistorialPrecioActividad[]> {
-    // DATE_FORMAT en vez de devolver la columna DATETIME tal cual: mismo motivo de zona
-    // horaria que libro.repository.mysql.ts -> obtenerHistorialPrecio.
-    const query = `SELECT h.id_historial, h.id_actividad, h.id_usuario,
-      CONCAT(emp.nombre, ' ', emp.apellido) AS usuario,
-      h.monto_anterior, h.monto_nuevo, h.motivo,
-      DATE_FORMAT(h.fecha_modificacion, '%Y-%m-%d %H:%i:%s') AS fecha_modificacion
-      FROM historial_precio_actividad h
-      INNER JOIN usuarios u ON u.id_usuario = h.id_usuario
-      INNER JOIN empleados emp ON emp.id_empleado = u.id_empleado
-      WHERE h.id_actividad = ?
-      ORDER BY h.fecha_modificacion DESC, h.id_historial DESC`;
-    const [rows]: any = await connector.query(query, [idActividad]);
-    return rows;
+    return await obtenerHistorialDeCampoNumerico('actividades', idActividad, 'monto');
   }
 }

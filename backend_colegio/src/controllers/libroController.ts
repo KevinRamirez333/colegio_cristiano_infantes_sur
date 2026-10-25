@@ -6,6 +6,7 @@ import { requierePermiso } from '../services/middlewares/autorizacion.middleware
 import { fechaEmision } from '../common/utils/fechaEmision';
 import { InventarioLibrosReporte } from '../services/reportes/reportesAdministrativos/reportesLibros/inventarioLibros/inventarioLibros.reporte';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/libros')
 export class LibroController {
@@ -46,7 +47,10 @@ export class LibroController {
   public async crearLibro(req: Request, res: Response) {
     try {
       const { nombre, descripcion, monto, existencias, id_editorial } = req.body;
-      const id = await this.libroService.crearLibro({ nombre, descripcion, monto, existencias, id_editorial } as Libro);
+      const id = await this.libroService.crearLibro(
+        { nombre, descripcion, monto, existencias, id_editorial } as Libro,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(201).send({ id_libro: id, message: 'Libro creado exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -59,13 +63,12 @@ export class LibroController {
   public async actualizarLibro(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { nombre, descripcion, monto, existencias, id_editorial, motivo, fecha_modificacion } = req.body;
+      const { nombre, descripcion, monto, existencias, id_editorial, motivo } = req.body;
       await this.libroService.actualizarLibro(
         id,
         { nombre, descripcion, monto, existencias, id_editorial } as Libro,
-        req.usuario!.id_usuario,
+        obtenerInfoAutorBitacora(req),
         motivo ?? null,
-        fecha_modificacion,
       );
       res.status(200).send({ message: 'Libro actualizado exitosamente' });
     } catch (error) {
@@ -81,10 +84,10 @@ export class LibroController {
       const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       if (activo) {
-        await this.libroService.activarLibro(id);
+        await this.libroService.activarLibro(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Libro activado exitosamente' });
       } else {
-        await this.libroService.desactivarLibro(id);
+        await this.libroService.desactivarLibro(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Libro desactivado exitosamente' });
       }
     } catch (error) {
@@ -110,7 +113,7 @@ export class LibroController {
     try {
       const id = parseInt(String(req.params.id));
       const idGrado = parseInt(String(req.params.idGrado));
-      await this.libroService.asignarGradoALibro(id, idGrado);
+      await this.libroService.asignarGradoALibro(id, idGrado, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Grado asignado correctamente al libro' });
     } catch (error) {
       const err = error as Error;
@@ -124,7 +127,7 @@ export class LibroController {
     try {
       const id = parseInt(String(req.params.id));
       const idGrado = parseInt(String(req.params.idGrado));
-      await this.libroService.desactivarGradoDeLibro(id, idGrado);
+      await this.libroService.desactivarGradoDeLibro(id, idGrado, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Grado desactivado correctamente del libro' });
     } catch (error) {
       res.status(500).send('Error al desactivar el grado del libro');

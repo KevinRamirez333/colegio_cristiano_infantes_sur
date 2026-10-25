@@ -4,6 +4,7 @@ import { Libro } from './repositories/domain/libro';
 import { LibroGrado } from './repositories/domain/libroGrado';
 import { HistorialPrecioLibro } from './repositories/domain/historialPrecioLibro';
 import { EditorialRepository } from './repositories/editorial.repository';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
 
 export class LibroService implements LibroServiceInterface {
   constructor(
@@ -26,7 +27,7 @@ export class LibroService implements LibroServiceInterface {
     }
   }
 
-  async crearLibro(libro: Libro): Promise<number> {
+  async crearLibro(libro: Libro, infoAutor: InfoAutorBitacora): Promise<number> {
     if (!libro.nombre) {
       throw new Error('El nombre del libro es requerido');
     }
@@ -51,7 +52,7 @@ export class LibroService implements LibroServiceInterface {
     if (libroExistente) {
       throw new Error('Ya existe un libro con ese nombre');
     }
-    return await this.libroRepository.crearLibro({ ...libro, nombre, existencias });
+    return await this.libroRepository.crearLibro({ ...libro, nombre, existencias }, infoAutor);
   }
   async obtenerLibros(): Promise<Libro[]> {
     return await this.libroRepository.obtenerLibros();
@@ -62,13 +63,7 @@ export class LibroService implements LibroServiceInterface {
     }
     return await this.libroRepository.obtenerLibroPorId(id);
   }
-  async actualizarLibro(
-    id: number,
-    libro: Libro,
-    idUsuario: number,
-    motivo: string | null,
-    fechaModificacion: string,
-  ): Promise<void> {
+  async actualizarLibro(id: number, libro: Libro, infoAutor: InfoAutorBitacora, motivo: string | null): Promise<void> {
     if (!id || !libro.nombre) {
       throw new Error('Faltan datos para actualizar el libro');
     }
@@ -97,9 +92,9 @@ export class LibroService implements LibroServiceInterface {
     if (libroConMismoNombre && libroConMismoNombre.id_libro !== id) {
       throw new Error('Ya existe un libro con ese nombre');
     }
-    await this.libroRepository.actualizarLibro(id, { ...libro, nombre, existencias }, idUsuario, motivo, fechaModificacion);
+    await this.libroRepository.actualizarLibro(id, { ...libro, nombre, existencias }, infoAutor, motivo);
   }
-  async activarLibro(id: number): Promise<void> {
+  async activarLibro(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {
       throw new Error('El id del libro es requerido');
     }
@@ -107,9 +102,9 @@ export class LibroService implements LibroServiceInterface {
     if (!libroExistente) {
       throw new Error('Libro no encontrado');
     }
-    await this.libroRepository.activarLibro(id);
+    await this.libroRepository.activarLibro(id, infoAutor);
   }
-  async desactivarLibro(id: number): Promise<void> {
+  async desactivarLibro(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {
       throw new Error('El id del libro es requerido');
     }
@@ -117,7 +112,7 @@ export class LibroService implements LibroServiceInterface {
     if (!libroExistente) {
       throw new Error('Libro no encontrado');
     }
-    await this.libroRepository.desactivarLibro(id);
+    await this.libroRepository.desactivarLibro(id, infoAutor);
   }
   async obtenerGradosDeLibro(idLibro: number): Promise<LibroGrado[]> {
     if (!idLibro) {
@@ -129,7 +124,7 @@ export class LibroService implements LibroServiceInterface {
     }
     return await this.libroRepository.obtenerGradosDeLibro(idLibro);
   }
-  async asignarGradoALibro(idLibro: number, idGrado: number): Promise<void> {
+  async asignarGradoALibro(idLibro: number, idGrado: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!idLibro || !idGrado) {
       throw new Error('El id del libro y del grado son requeridos');
     }
@@ -137,9 +132,9 @@ export class LibroService implements LibroServiceInterface {
     if (!libroExistente) {
       throw new Error('Libro no encontrado');
     }
-    await this.libroRepository.asignarGradoALibro(idLibro, idGrado);
+    await this.libroRepository.asignarGradoALibro(idLibro, idGrado, infoAutor);
   }
-  async desactivarGradoDeLibro(idLibro: number, idGrado: number): Promise<void> {
+  async desactivarGradoDeLibro(idLibro: number, idGrado: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!idLibro || !idGrado) {
       throw new Error('El id del libro y del grado son requeridos');
     }
@@ -147,7 +142,7 @@ export class LibroService implements LibroServiceInterface {
     if (!libroExistente) {
       throw new Error('Libro no encontrado');
     }
-    await this.libroRepository.desactivarGradoDeLibro(idLibro, idGrado);
+    await this.libroRepository.desactivarGradoDeLibro(idLibro, idGrado, infoAutor);
   }
   async obtenerHistorialPrecio(idLibro: number): Promise<HistorialPrecioLibro[]> {
     if (!idLibro) {

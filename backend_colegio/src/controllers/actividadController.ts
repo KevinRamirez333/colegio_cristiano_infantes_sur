@@ -6,6 +6,7 @@ import { requierePermiso } from '../services/middlewares/autorizacion.middleware
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { ActividadesProgramadasReporte } from '../services/reportes/reportesAcademicos/reportesActividades/actividadesProgramadas/actividadesProgramadas.reporte';
 import { fechaEmision } from '../common/utils/fechaEmision';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/actividades')
 export class ActividadController {
@@ -48,14 +49,17 @@ export class ActividadController {
   public async crearActividad(req: Request, res: Response) {
     try {
       const { nombre, descripcion, tipo, monto, fecha_actividad, hora_inicio } = req.body;
-      const id = await this.actividadService.crearActividad({
-        nombre,
-        descripcion,
-        tipo,
-        monto,
-        fecha_actividad,
-        hora_inicio,
-      } as Actividad);
+      const id = await this.actividadService.crearActividad(
+        {
+          nombre,
+          descripcion,
+          tipo,
+          monto,
+          fecha_actividad,
+          hora_inicio,
+        } as Actividad,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(201).send({ id_actividad: id, message: 'Actividad creada exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -68,7 +72,7 @@ export class ActividadController {
   public async actualizarActividad(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { nombre, descripcion, tipo, monto, fecha_actividad, hora_inicio, motivo, fecha_modificacion } = req.body;
+      const { nombre, descripcion, tipo, monto, fecha_actividad, hora_inicio, motivo } = req.body;
       await this.actividadService.actualizarActividad(
         id,
         {
@@ -79,9 +83,8 @@ export class ActividadController {
           fecha_actividad,
           hora_inicio,
         } as Actividad,
-        req.usuario!.id_usuario,
+        obtenerInfoAutorBitacora(req),
         motivo ?? null,
-        fecha_modificacion,
       );
       res.status(200).send({ message: 'Actividad actualizada exitosamente' });
     } catch (error) {
@@ -97,10 +100,10 @@ export class ActividadController {
       const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       if (activo) {
-        await this.actividadService.activarActividad(id);
+        await this.actividadService.activarActividad(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Actividad activada exitosamente' });
       } else {
-        await this.actividadService.anularActividad(id);
+        await this.actividadService.anularActividad(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Actividad anulada exitosamente' });
       }
     } catch (error) {

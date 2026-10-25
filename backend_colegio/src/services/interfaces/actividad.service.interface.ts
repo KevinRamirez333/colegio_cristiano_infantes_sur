@@ -1,20 +1,20 @@
 import { Actividad } from '../repositories/domain/actividad';
 import { HistorialPrecioActividad } from '../repositories/domain/historialPrecioActividad';
+import { InfoAutorBitacora } from '../repositories/domain/bitacora';
 import { DatosReporteActividadesProgramadas } from './reportes/reportesAcademicos/reportesActividades/actividadesProgramadas/datosReporteActividadesProgramadas';
 
 export interface ActividadServiceInterface {
-  crearActividad(actividad: Actividad): Promise<number>;
+  crearActividad(actividad: Actividad, infoAutor: InfoAutorBitacora): Promise<number>;
   obtenerActividades(): Promise<Actividad[]>;
   obtenerActividadPorId(id: number): Promise<Actividad | null>;
   actualizarActividad(
     id: number,
     actividad: Actividad,
-    idUsuario: number,
+    infoAutor: InfoAutorBitacora,
     motivo: string | null,
-    fechaModificacion: string,
   ): Promise<void>;
-  activarActividad(id: number): Promise<void>;
-  anularActividad(id: number): Promise<void>;
+  activarActividad(id: number, infoAutor: InfoAutorBitacora): Promise<void>;
+  anularActividad(id: number, infoAutor: InfoAutorBitacora): Promise<void>;
   generarDatosReporte(
     fechaInicio: string,
     fechaFin: string,

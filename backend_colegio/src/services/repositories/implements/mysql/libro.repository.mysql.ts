@@ -1,21 +1,48 @@
+import type { PoolConnection } from 'mysql2/promise';
 import { LibroRepository } from '../../libro.repository';
 import { Libro } from '../../domain/libro';
 import { LibroGrado } from '../../domain/libroGrado';
 import { HistorialPrecioLibro } from '../../domain/historialPrecioLibro';
+import { InfoAutorBitacora } from '../../domain/bitacora';
 import connector from '../../../../common/persistence/persistence.mysql';
+import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
+import { obtenerHistorialDeCampoNumerico } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
+import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+
+const PROCESO_LIBROS = 'Libros';
 
 export class LibroRepositoryMySQL implements LibroRepository {
-  async crearLibro(libro: Libro): Promise<number> {
-    const query =
-      'insert into libros (nombre, descripcion, monto, existencias, id_editorial) values (?, ?, ?, ?, ?)';
-    const [result]: any = await connector.query(query, [
-      libro.nombre,
-      libro.descripcion,
-      libro.monto,
-      libro.existencias,
-      libro.id_editorial,
-    ]);
-    return result.insertId;
+  async crearLibro(libro: Libro, infoAutor: InfoAutorBitacora): Promise<number> {
+    const conexion = await connector.getConnection();
+    try {
+      await conexion.beginTransaction();
+      const [result]: any = await conexion.query(
+        'insert into libros (nombre, descripcion, monto, existencias, id_editorial) values (?, ?, ?, ?, ?)',
+        [libro.nombre, libro.descripcion, libro.monto, libro.existencias, libro.id_editorial],
+      );
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: 'libros',
+        registro_id: result.insertId,
+        descripcion_resumen: libro.nombre,
+        proceso: PROCESO_LIBROS,
+        accion: 'INSERT',
+        datos_nuevos: {
+          nombre: libro.nombre,
+          descripcion: libro.descripcion ?? null,
+          monto: Number(libro.monto),
+          existencias: libro.existencias,
+          id_editorial: libro.id_editorial,
+        },
+      });
+      await conexion.commit();
+      return result.insertId;
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
   }
   async obtenerLibros(): Promise<Libro[]> {
     const query = `SELECT l.id_libro, l.nombre, l.descripcion, l.monto, l.existencias,
@@ -52,27 +79,29 @@ export class LibroRepositoryMySQL implements LibroRepository {
     }
     return rows[0] as Libro;
   }
-  // Si el monto nuevo es distinto del actual, exige motivo y deja constancia en
-  // historial_precio_libro con el monto anterior (mismo patrón que
-  // precioInscripcion.repository.mysql.ts -> guardarPrecio). Si el monto no cambió,
-  // permite editar nombre/descripción/existencias libremente sin justificar nada.
-  async actualizarLibro(
-    id: number,
-    libro: Libro,
-    idUsuario: number,
-    motivo: string | null,
-    fechaModificacion: string,
-  ): Promise<void> {
+  // Audita solo los campos que cambiaron. Si el monto cambia, exige motivo; si solo cambian
+  // nombre/descripción/existencias/editorial, se permite sin justificar (motivo opcional).
+  async actualizarLibro(id: number, libro: Libro, infoAutor: InfoAutorBitacora, motivo: string | null): Promise<void> {
     const conexion = await connector.getConnection();
     try {
       await conexion.beginTransaction();
 
-      const [filas]: any = await conexion.query('select monto from libros where id_libro = ? for update', [id]);
-      const montoAnterior = Number(filas[0].monto);
-      const montoNuevo = Number(libro.monto);
-      const cambioMonto = montoAnterior !== montoNuevo;
+      const [filas]: any = await conexion.query(
+        'select nombre, descripcion, monto, existencias, id_editorial from libros where id_libro = ? for update',
+        [id],
+      );
+      const { datosAnteriores, datosNuevos, huboCambios } = calcularCambios(
+        { ...filas[0], monto: Number(filas[0].monto) },
+        {
+          nombre: libro.nombre,
+          descripcion: libro.descripcion,
+          monto: Number(libro.monto),
+          existencias: libro.existencias,
+          id_editorial: libro.id_editorial,
+        },
+      );
 
-      if (cambioMonto && !motivo?.trim()) {
+      if ('monto' in datosNuevos && !motivo?.trim()) {
         throw new Error('Debes indicar el motivo para modificar el monto de un libro');
       }
 
@@ -81,13 +110,18 @@ export class LibroRepositoryMySQL implements LibroRepository {
         [libro.nombre, libro.descripcion, libro.monto, libro.existencias, libro.id_editorial, id],
       );
 
-      if (cambioMonto) {
-        await conexion.query(
-          `insert into historial_precio_libro
-            (id_libro, id_usuario, monto_anterior, monto_nuevo, motivo, fecha_modificacion)
-            values (?, ?, ?, ?, ?, ?)`,
-          [id, idUsuario, montoAnterior, montoNuevo, motivo!.trim(), fechaModificacion],
-        );
+      if (huboCambios) {
+        await registrarBitacoraEnTransaccion(conexion, {
+          ...infoAutor,
+          tabla_afectada: 'libros',
+          registro_id: id,
+          descripcion_resumen: libro.nombre,
+          proceso: PROCESO_LIBROS,
+          accion: 'UPDATE',
+          motivo,
+          datos_anteriores: datosAnteriores,
+          datos_nuevos: datosNuevos,
+        });
       }
 
       await conexion.commit();
@@ -98,13 +132,35 @@ export class LibroRepositoryMySQL implements LibroRepository {
       conexion.release();
     }
   }
-  async activarLibro(id: number): Promise<void> {
-    const query = 'update libros set estado = 1 where id_libro = ?';
-    await connector.query(query, [id]);
+  async activarLibro(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
+    await this.cambiarEstadoLibro(id, true, infoAutor);
   }
-  async desactivarLibro(id: number): Promise<void> {
-    const query = 'update libros set estado = 0 where id_libro = ?';
-    await connector.query(query, [id]);
+  async desactivarLibro(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
+    await this.cambiarEstadoLibro(id, false, infoAutor);
+  }
+  private async cambiarEstadoLibro(id: number, activo: boolean, infoAutor: InfoAutorBitacora): Promise<void> {
+    const conexion = await connector.getConnection();
+    try {
+      await conexion.beginTransaction();
+      const [filas]: any = await conexion.query('select nombre from libros where id_libro = ? for update', [id]);
+      await conexion.query('update libros set estado = ? where id_libro = ?', [activo ? 1 : 0, id]);
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: 'libros',
+        registro_id: id,
+        descripcion_resumen: filas[0].nombre,
+        proceso: PROCESO_LIBROS,
+        accion: 'UPDATE',
+        datos_anteriores: { estado: activo ? 'inactivo' : 'activo' },
+        datos_nuevos: { estado: activo ? 'activo' : 'inactivo' },
+      });
+      await conexion.commit();
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
   }
   async obtenerGradosDeLibro(idLibro: number): Promise<LibroGrado[]> {
     const query = `SELECT g.id_grado, g.nombre,
@@ -115,28 +171,94 @@ export class LibroRepositoryMySQL implements LibroRepository {
     const [rows]: any = await connector.query(query, [idLibro]);
     return rows;
   }
-  async asignarGradoALibro(idLibro: number, idGrado: number): Promise<void> {
-    const query = `insert into libro_grado (id_libro, id_grado) values (?, ?)
-      on duplicate key update estado = 1`;
-    await connector.query(query, [idLibro, idGrado]);
+  // Asignar un grado a un libro es un INSERT la primera vez y un UPDATE (inactivo -> activo)
+  // si el vínculo ya existía desactivado. Si ya estaba activo no cambia nada y no se audita.
+  async asignarGradoALibro(idLibro: number, idGrado: number, infoAutor: InfoAutorBitacora): Promise<void> {
+    const conexion = await connector.getConnection();
+    try {
+      await conexion.beginTransaction();
+      const [vinculos]: any = await conexion.query(
+        'select estado from libro_grado where id_libro = ? and id_grado = ? for update',
+        [idLibro, idGrado],
+      );
+      const vinculoExistente = vinculos.length > 0;
+      if (vinculoExistente && vinculos[0].estado) {
+        await conexion.commit();
+        return;
+      }
+
+      await conexion.query(
+        `insert into libro_grado (id_libro, id_grado) values (?, ?)
+         on duplicate key update estado = 1`,
+        [idLibro, idGrado],
+      );
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: 'libro_grado',
+        registro_id: `${idLibro}-${idGrado}`,
+        descripcion_resumen: await this.describirVinculoLibroGrado(conexion, idLibro, idGrado),
+        proceso: PROCESO_LIBROS,
+        accion: vinculoExistente ? 'UPDATE' : 'INSERT',
+        datos_anteriores: vinculoExistente ? { estado: 'inactivo' } : null,
+        datos_nuevos: { estado: 'activo' },
+      });
+      await conexion.commit();
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
   }
-  async desactivarGradoDeLibro(idLibro: number, idGrado: number): Promise<void> {
-    const query = 'update libro_grado set estado = 0 where id_libro = ? and id_grado = ?';
-    await connector.query(query, [idLibro, idGrado]);
+  async desactivarGradoDeLibro(idLibro: number, idGrado: number, infoAutor: InfoAutorBitacora): Promise<void> {
+    const conexion = await connector.getConnection();
+    try {
+      await conexion.beginTransaction();
+      const [vinculos]: any = await conexion.query(
+        'select estado from libro_grado where id_libro = ? and id_grado = ? for update',
+        [idLibro, idGrado],
+      );
+      if (vinculos.length === 0 || !vinculos[0].estado) {
+        await conexion.commit();
+        return;
+      }
+
+      await conexion.query('update libro_grado set estado = 0 where id_libro = ? and id_grado = ?', [
+        idLibro,
+        idGrado,
+      ]);
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: 'libro_grado',
+        registro_id: `${idLibro}-${idGrado}`,
+        descripcion_resumen: await this.describirVinculoLibroGrado(conexion, idLibro, idGrado),
+        proceso: PROCESO_LIBROS,
+        accion: 'UPDATE',
+        datos_anteriores: { estado: 'activo' },
+        datos_nuevos: { estado: 'inactivo' },
+      });
+      await conexion.commit();
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
+  }
+  // Texto para la bitácora: "Nombre del libro - Grado X".
+  private async describirVinculoLibroGrado(
+    conexion: PoolConnection,
+    idLibro: number,
+    idGrado: number,
+  ): Promise<string> {
+    const [filas]: any = await conexion.query(
+      `select l.nombre as libro, g.nombre as grado
+       from libros l, grados g where l.id_libro = ? and g.id_grado = ?`,
+      [idLibro, idGrado],
+    );
+    return `${filas[0].libro} - ${filas[0].grado}`;
   }
   async obtenerHistorialPrecio(idLibro: number): Promise<HistorialPrecioLibro[]> {
-    // DATE_FORMAT en vez de devolver la columna DATETIME tal cual: mismo motivo de zona
-    // horaria que precioInscripcion.repository.mysql.ts -> obtenerHistorialPrecio.
-    const query = `SELECT h.id_historial, h.id_libro, h.id_usuario,
-      CONCAT(emp.nombre, ' ', emp.apellido) AS usuario,
-      h.monto_anterior, h.monto_nuevo, h.motivo,
-      DATE_FORMAT(h.fecha_modificacion, '%Y-%m-%d %H:%i:%s') AS fecha_modificacion
-      FROM historial_precio_libro h
-      INNER JOIN usuarios u ON u.id_usuario = h.id_usuario
-      INNER JOIN empleados emp ON emp.id_empleado = u.id_empleado
-      WHERE h.id_libro = ?
-      ORDER BY h.fecha_modificacion DESC, h.id_historial DESC`;
-    const [rows]: any = await connector.query(query, [idLibro]);
-    return rows;
+    return await obtenerHistorialDeCampoNumerico('libros', idLibro, 'monto');
   }
 }

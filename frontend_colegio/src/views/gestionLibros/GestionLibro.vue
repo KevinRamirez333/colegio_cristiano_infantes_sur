@@ -24,7 +24,6 @@ import type {
   HistorialPrecioLibro as HistorialPrecio,
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
-import { fechaHoraLocalAhora } from '@/utils/fechaLocal';
 import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 
 const libros = ref<Libro[]>([]);
@@ -192,9 +191,6 @@ async function onEditarLibro(datos: DatosEdicionLibro) {
       existencias: datos.existencias,
       id_editorial: datos.id_editorial,
       motivo: datos.motivo,
-      // Solo se manda fecha_modificacion cuando hay motivo (o sea, cuando el monto
-      // cambió): si no cambió, el backend no escribe historial y este campo se ignora.
-      fecha_modificacion: datos.motivo ? fechaHoraLocalAhora() : undefined,
     });
     refEditarLibro.value?.cerrar();
     await cargarLibros();

@@ -89,6 +89,8 @@ import { ExistenciaUniformeRepositoryMySQL } from './services/repositories/imple
 import { ExistenciaUniformeService } from './services/existenciaUniforme.service';
 import { PagoUniformeRepositoryMySQL } from './services/repositories/implements/mysql/pagoUniforme.repository.mysql';
 import { PagoUniformeService } from './services/pagoUniforme.service';
+import { BitacoraRepositoryMySQL } from './services/repositories/implements/mysql/bitacora.repository.mysql';
+import { BitacoraService } from './services/bitacora.service';
 import { IngresoVentaUniformeReporte } from './services/reportes/reportesFinancieros/reportesPagoUniforme/ingresoVentaUniforme/ingresoVentaUniforme.reporte';
 import { PagoActividadRepositoryMySQL } from './services/repositories/implements/mysql/pagoActividad.repository.mysql';
 import { PagoActividadService } from './services/pagoActividad.service';
@@ -155,6 +157,7 @@ export default (app: express.Application) => {
     calificacionRepository: asClass(CalificacionRepositoryMySQL).scoped(),
     uniformeRepository: asClass(UniformeRepositoryMySQL).scoped(),
     tallaRepository: asClass(TallaRepositoryMySQL).scoped(),
+    bitacoraRepository: asClass(BitacoraRepositoryMySQL).scoped(),
     editorialRepository: asClass(EditorialRepositoryMySQL).scoped(),
     existenciaUniformeRepository: asClass(ExistenciaUniformeRepositoryMySQL).scoped(),
     pagoUniformeRepository: asClass(PagoUniformeRepositoryMySQL).scoped(),
@@ -218,6 +221,7 @@ export default (app: express.Application) => {
     calificacionesGradoReporte: asClass(CalificacionesGradoReporte).scoped(),
     uniformeService: asClass(UniformeService).scoped(),
     tallaService: asClass(TallaService).scoped(),
+    bitacoraService: asClass(BitacoraService).scoped(),
     editorialService: asClass(EditorialService).scoped(),
     existenciaUniformeService: asClass(ExistenciaUniformeService).scoped(),
     pagoUniformeService: asClass(PagoUniformeService).scoped(),
