@@ -28,7 +28,6 @@ import type {
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
-import { fechaHoraLocalAhora } from '@/utils/fechaLocal';
 import { capitalizarTexto } from '@/utils/capitalizarTexto';
 import { etiquetaGrado } from '@/utils/ordenGrados';
 
@@ -174,7 +173,6 @@ async function onGuardarPrecioNuevo(datos: DatosNuevoPrecioInscripcion) {
       id_ciclo: idCicloElegido.value,
       monto: datos.monto,
       motivo: datos.motivo ?? null,
-      fecha_modificacion: fechaHoraLocalAhora(),
     });
     refCrearPrecio.value?.cerrar();
     await cargarPrecios();
@@ -211,7 +209,6 @@ async function onGuardarEdicion(datos: DatosEdicionPrecioInscripcion) {
       id_ciclo: idCicloElegido.value,
       monto: datos.monto,
       motivo: datos.motivo ?? null,
-      fecha_modificacion: fechaHoraLocalAhora(),
     });
     refEditarPrecio.value?.cerrar();
     await cargarPrecios();
@@ -309,7 +306,6 @@ async function onGuardarDescuentoNuevo(datos: DatosNuevoDescuentoInscripcion) {
       fecha_limite: datos.fecha_limite,
       monto_descuento: datos.monto_descuento,
       motivo: null,
-      fecha_modificacion: fechaHoraLocalAhora(),
     });
     refCrearDescuento.value?.cerrar();
     await cargarDescuento();
@@ -341,7 +337,6 @@ async function onGuardarDescuentoEdicion(datos: DatosEdicionDescuentoInscripcion
       fecha_limite: datos.fecha_limite,
       monto_descuento: datos.monto_descuento,
       motivo: datos.motivo,
-      fecha_modificacion: fechaHoraLocalAhora(),
     });
     refEditarDescuento.value?.cerrar();
     await cargarDescuento();

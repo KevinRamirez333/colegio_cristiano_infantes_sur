@@ -1,4 +1,5 @@
 import { DescuentoInscripcion, HistorialDescuentoInscripcion } from '../repositories/domain/descuentoInscripcion';
+import { InfoAutorBitacora } from '../repositories/domain/bitacora';
 
 export interface DescuentoInscripcionServiceInterface {
   obtenerDescuento(idCiclo: number): Promise<DescuentoInscripcion>;
@@ -6,9 +7,8 @@ export interface DescuentoInscripcionServiceInterface {
     idCiclo: number,
     fechaLimite: string | null,
     montoDescuento: number,
-    idUsuario: number,
+    infoAutor: InfoAutorBitacora,
     motivo: string | null,
-    fechaModificacion: string,
   ): Promise<void>;
   obtenerHistorial(idCiclo: number): Promise<HistorialDescuentoInscripcion[]>;
 }

@@ -3,6 +3,7 @@ import { GET, PUT, before, route } from 'awilix-express';
 import { DescuentoInscripcionServiceInterface } from '../services/interfaces/descuentoInscripcion.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/descuento-inscripcion')
 export class DescuentoInscripcionController {
@@ -25,14 +26,13 @@ export class DescuentoInscripcionController {
   @before(requierePermiso('Precios-Inscripcion', 'editar'))
   public async guardarDescuento(req: Request, res: Response) {
     try {
-      const { id_ciclo, fecha_limite, monto_descuento, motivo, fecha_modificacion } = req.body;
+      const { id_ciclo, fecha_limite, monto_descuento, motivo } = req.body;
       await this.descuentoInscripcionService.guardarDescuento(
         id_ciclo,
         fecha_limite ?? null,
         monto_descuento,
-        req.usuario!.id_usuario,
+        obtenerInfoAutorBitacora(req),
         motivo ?? null,
-        fecha_modificacion,
       );
       res.status(200).send({ message: 'Descuento de inscripción guardado exitosamente' });
     } catch (error) {

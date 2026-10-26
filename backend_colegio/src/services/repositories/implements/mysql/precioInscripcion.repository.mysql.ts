@@ -1,6 +1,9 @@
 import { PrecioInscripcionRepository } from '../../precioInscripcion.repository';
 import { HistorialPrecioInscripcion, PrecioInscripcionGrado } from '../../domain/precioInscripcion';
+import { InfoAutorBitacora, PROCESOS_BITACORA, TABLAS_BITACORA } from '../../domain/bitacora';
 import connector from '../../../../common/persistence/persistence.mysql';
+import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
+import { obtenerHistorialDeCampoNumerico } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
 
 export class PrecioInscripcionRepositoryMySQL implements PrecioInscripcionRepository {
   async obtenerPreciosPorCiclo(idCiclo: number): Promise<PrecioInscripcionGrado[]> {
@@ -34,19 +37,28 @@ export class PrecioInscripcionRepositoryMySQL implements PrecioInscripcionReposi
   //      no hay nada que hacer (no exige motivo, no toca la fila); con fila y monto
   //      distinto -> es la única categoría que de verdad "cambia" un precio.
   //   3) todo se ejecuta en una misma transacción: inserta los que no tenían,
-  //      actualiza + deja historial SOLO de los que de verdad cambiaron de monto.
-  // fechaModificacion la manda el frontend (fechaHoraLocalAhora()), no la genera la BD.
+  //      actualiza SOLO los que de verdad cambiaron de monto.
+  // En la bitácora queda una fila por cada grado afectado: INSERT para los que no tenían
+  // precio y UPDATE (con el mismo motivo del lote) para los que cambiaron de monto.
   async guardarPrecios(
     idGrados: number[],
     idCiclo: number,
     monto: number,
-    idUsuario: number,
+    infoAutor: InfoAutorBitacora,
     motivo: string | null,
-    fechaModificacion: string,
   ): Promise<void> {
     const conexion = await connector.getConnection();
     try {
       await conexion.beginTransaction();
+
+      // Para la descripción de la bitácora: "Inscripción {grado} - Ciclo {año}".
+      const [grados]: any = await conexion.query('select id_grado, nombre from grados where id_grado in (?)', [
+        idGrados,
+      ]);
+      const nombrePorGrado = new Map<number, string>(grados.map((grado: any) => [grado.id_grado, grado.nombre]));
+      const [ciclos]: any = await conexion.query('select anio from ciclo_escolar where id_ciclo = ?', [idCiclo]);
+      const describirPrecio = (idGrado: number) =>
+        `Inscripción ${nombrePorGrado.get(idGrado)} - Ciclo ${ciclos[0]?.anio}`;
 
       // Paso 1: comparar contra el estado actual, en una sola consulta para todo el lote.
       const [filas]: any = await conexion.query(
@@ -74,11 +86,19 @@ export class PrecioInscripcionRepositoryMySQL implements PrecioInscripcionReposi
 
       // Paso 3: ejecutar todo en la misma transacción.
       for (const idGrado of gradosSinPrecio) {
-        await conexion.query('insert into precios_inscripcion (id_grado, id_ciclo, monto) values (?, ?, ?)', [
-          idGrado,
-          idCiclo,
-          monto,
-        ]);
+        const [resultado]: any = await conexion.query(
+          'insert into precios_inscripcion (id_grado, id_ciclo, monto) values (?, ?, ?)',
+          [idGrado, idCiclo, monto],
+        );
+        await registrarBitacoraEnTransaccion(conexion, {
+          ...infoAutor,
+          tabla_afectada: TABLAS_BITACORA.PRECIOS_INSCRIPCION,
+          registro_id: resultado.insertId,
+          descripcion_resumen: describirPrecio(idGrado),
+          proceso: PROCESOS_BITACORA.PRECIOS_INSCRIPCION,
+          accion: 'INSERT',
+          datos_nuevos: { id_grado: idGrado, id_ciclo: idCiclo, monto },
+        });
       }
 
       for (const idGrado of gradosConPrecioDistinto) {
@@ -87,12 +107,17 @@ export class PrecioInscripcionRepositoryMySQL implements PrecioInscripcionReposi
           monto,
           existente.idPrecioInscripcion,
         ]);
-        await conexion.query(
-          `insert into historial_precio_inscripcion
-            (id_precio_inscripcion, id_usuario, monto_anterior, monto_nuevo, motivo, fecha_modificacion)
-            values (?, ?, ?, ?, ?, ?)`,
-          [existente.idPrecioInscripcion, idUsuario, existente.montoAnterior, monto, motivo!.trim(), fechaModificacion],
-        );
+        await registrarBitacoraEnTransaccion(conexion, {
+          ...infoAutor,
+          tabla_afectada: TABLAS_BITACORA.PRECIOS_INSCRIPCION,
+          registro_id: existente.idPrecioInscripcion,
+          descripcion_resumen: describirPrecio(idGrado),
+          proceso: PROCESOS_BITACORA.PRECIOS_INSCRIPCION,
+          accion: 'UPDATE',
+          motivo,
+          datos_anteriores: { monto: existente.montoAnterior },
+          datos_nuevos: { monto },
+        });
       }
 
       await conexion.commit();
@@ -104,29 +129,45 @@ export class PrecioInscripcionRepositoryMySQL implements PrecioInscripcionReposi
     }
   }
 
-  async cambiarEstado(idPrecioInscripcion: number, activo: boolean): Promise<void> {
-    const query = 'update precios_inscripcion set estado = ? where id_precio_inscripcion = ?';
-    const [result]: any = await connector.query(query, [activo, idPrecioInscripcion]);
-    if (result.affectedRows === 0) {
-      throw new Error('Precio de inscripción no encontrado');
+  async cambiarEstado(idPrecioInscripcion: number, activo: boolean, infoAutor: InfoAutorBitacora): Promise<void> {
+    const conexion = await connector.getConnection();
+    try {
+      await conexion.beginTransaction();
+      const [filas]: any = await conexion.query(
+        `select g.nombre as grado, c.anio
+         from precios_inscripcion pi
+         inner join grados g on g.id_grado = pi.id_grado
+         inner join ciclo_escolar c on c.id_ciclo = pi.id_ciclo
+         where pi.id_precio_inscripcion = ? for update`,
+        [idPrecioInscripcion],
+      );
+      if (filas.length === 0) {
+        throw new Error('Precio de inscripción no encontrado');
+      }
+      await conexion.query('update precios_inscripcion set estado = ? where id_precio_inscripcion = ?', [
+        activo,
+        idPrecioInscripcion,
+      ]);
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: TABLAS_BITACORA.PRECIOS_INSCRIPCION,
+        registro_id: idPrecioInscripcion,
+        descripcion_resumen: `Inscripción ${filas[0].grado} - Ciclo ${filas[0].anio}`,
+        proceso: PROCESOS_BITACORA.PRECIOS_INSCRIPCION,
+        accion: 'UPDATE',
+        datos_anteriores: { estado: activo ? 'inactivo' : 'activo' },
+        datos_nuevos: { estado: activo ? 'activo' : 'inactivo' },
+      });
+      await conexion.commit();
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
     }
   }
 
   async obtenerHistorialPrecio(idPrecioInscripcion: number): Promise<HistorialPrecioInscripcion[]> {
-    // DATE_FORMAT en vez de devolver la columna DATETIME tal cual: mysql2 convertiría
-    // un DATETIME crudo a un objeto Date de JS, y al serializarlo a JSON se reinterpreta
-    // con la zona horaria del servidor (mismo tipo de corrimiento que fechaLocalHoy()
-    // evita en el frontend). Así se devuelve el texto exacto que se guardó.
-    const query = `SELECT h.id_historial, h.id_precio_inscripcion, h.id_usuario,
-      CONCAT(emp.nombre, ' ', emp.apellido) AS usuario,
-      h.monto_anterior, h.monto_nuevo, h.motivo,
-      DATE_FORMAT(h.fecha_modificacion, '%Y-%m-%d %H:%i:%s') AS fecha_modificacion
-      FROM historial_precio_inscripcion h
-      INNER JOIN usuarios u ON u.id_usuario = h.id_usuario
-      INNER JOIN empleados emp ON emp.id_empleado = u.id_empleado
-      WHERE h.id_precio_inscripcion = ?
-      ORDER BY h.fecha_modificacion DESC, h.id_historial DESC`;
-    const [rows]: any = await connector.query(query, [idPrecioInscripcion]);
-    return rows;
+    return await obtenerHistorialDeCampoNumerico(TABLAS_BITACORA.PRECIOS_INSCRIPCION, idPrecioInscripcion, 'monto');
   }
 }

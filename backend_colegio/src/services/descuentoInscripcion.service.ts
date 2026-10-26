@@ -1,6 +1,7 @@
 import { DescuentoInscripcionServiceInterface } from './interfaces/descuentoInscripcion.service.interface';
 import { DescuentoInscripcionRepository } from './repositories/descuentoInscripcion.repository';
 import { DescuentoInscripcion, HistorialDescuentoInscripcion } from './repositories/domain/descuentoInscripcion';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
 
 export class DescuentoInscripcionService implements DescuentoInscripcionServiceInterface {
   constructor(private descuentoInscripcionRepository: DescuentoInscripcionRepository) {}
@@ -16,9 +17,8 @@ export class DescuentoInscripcionService implements DescuentoInscripcionServiceI
     idCiclo: number,
     fechaLimite: string | null,
     montoDescuento: number,
-    idUsuario: number,
+    infoAutor: InfoAutorBitacora,
     motivo: string | null,
-    fechaModificacion: string,
   ): Promise<void> {
     if (!idCiclo) {
       throw new Error('El id_ciclo es requerido');
@@ -26,14 +26,7 @@ export class DescuentoInscripcionService implements DescuentoInscripcionServiceI
     if (montoDescuento === undefined || montoDescuento === null || Number(montoDescuento) < 0) {
       throw new Error('El monto del descuento debe ser mayor o igual a 0');
     }
-    await this.descuentoInscripcionRepository.guardar(
-      idCiclo,
-      fechaLimite,
-      Number(montoDescuento),
-      idUsuario,
-      motivo,
-      fechaModificacion,
-    );
+    await this.descuentoInscripcionRepository.guardar(idCiclo, fechaLimite, Number(montoDescuento), infoAutor, motivo);
   }
 
   async obtenerHistorial(idCiclo: number): Promise<HistorialDescuentoInscripcion[]> {

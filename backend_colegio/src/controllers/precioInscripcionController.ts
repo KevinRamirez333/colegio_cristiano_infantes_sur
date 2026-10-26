@@ -3,6 +3,7 @@ import { GET, PATCH, PUT, before, route } from 'awilix-express';
 import { PrecioInscripcionServiceInterface } from '../services/interfaces/precioInscripcion.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/precios-inscripcion')
 export class PrecioInscripcionController {
@@ -28,14 +29,13 @@ export class PrecioInscripcionController {
   @before(requierePermiso('Precios-Inscripcion', 'editar'))
   public async guardarPrecio(req: Request, res: Response) {
     try {
-      const { id_grados, id_ciclo, monto, motivo, fecha_modificacion } = req.body;
+      const { id_grados, id_ciclo, monto, motivo } = req.body;
       await this.precioInscripcionService.guardarPrecios(
         id_grados,
         id_ciclo,
         monto,
-        req.usuario!.id_usuario,
+        obtenerInfoAutorBitacora(req),
         motivo ?? null,
-        fecha_modificacion,
       );
       res.status(200).send({ message: 'Precio de inscripción guardado exitosamente' });
     } catch (error) {
@@ -65,7 +65,7 @@ export class PrecioInscripcionController {
     try {
       const id = parseInt(String(req.params.id));
       const { activo } = req.body;
-      await this.precioInscripcionService.cambiarEstado(id, activo);
+      await this.precioInscripcionService.cambiarEstado(id, activo, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: activo ? 'Precio activado exitosamente' : 'Precio desactivado exitosamente' });
     } catch (error) {
       const err = error as Error;

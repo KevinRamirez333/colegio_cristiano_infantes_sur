@@ -9,6 +9,8 @@ export const TABLAS_BITACORA = {
   ACTIVIDADES: 'actividades',
   UNIFORMES: 'uniformes',
   NIVEL_EDUCATIVO: 'nivel_educativo',
+  PRECIOS_INSCRIPCION: 'precios_inscripcion',
+  DESCUENTO_INSCRIPCION: 'descuento_inscripcion',
 } as const;
 
 export type TablaBitacora = (typeof TABLAS_BITACORA)[keyof typeof TABLAS_BITACORA];
