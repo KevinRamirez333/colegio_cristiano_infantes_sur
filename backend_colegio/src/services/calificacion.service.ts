@@ -17,7 +17,9 @@ import { AsignacionDocenteRepository } from './repositories/asignacionDocente.re
 import { MateriaDeGrado } from './repositories/domain/materiaDeGrado';
 import { Inscripcion } from './repositories/domain/inscripcion';
 import { Calificacion } from './repositories/domain/calificacion';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { TOTAL_BIMESTRES } from '../common/utils/totalBimestres';
+import { capitalizarTexto } from '../common/utils/capitalizarTexto';
 import { DatosReporteBoletaAlumno } from './interfaces/reportes/reportesAcademicos/reportesCalificaciones/boletaAlumno/datosReporteBoletaAlumno';
 import {
   AlumnoReporteGrado,
@@ -169,6 +171,7 @@ export class CalificacionService implements CalificacionServiceInterface {
     bimestre: number,
     notas: NotaMateriaAlumno[],
     usuarioActual: UsuarioActual,
+    infoAutor: InfoAutorBitacora,
   ): Promise<void> {
     if (!idInscripcion || !Array.isArray(notas) || notas.length === 0) {
       throw new Error('Faltan datos para guardar las notas');
@@ -199,13 +202,37 @@ export class CalificacionService implements CalificacionServiceInterface {
     }
 
     await this.calificacionRepository.guardarNotasEnLote(
-      notas.map((fila) => ({
-        id_inscripcion: idInscripcion,
-        id_materia: fila.id_materia,
-        bimestre,
-        nota: fila.nota,
-      })),
+      notas.map((fila) => {
+        const materia = materiasActivas.find((m) => m.id_materia === fila.id_materia);
+        return {
+          id_inscripcion: idInscripcion,
+          id_materia: fila.id_materia,
+          bimestre,
+          nota: fila.nota,
+          motivo: fila.motivo?.trim() || null,
+          descripcion_resumen: this.armarDescripcionDeNota(
+            inscripcion.alumno as string,
+            materia?.nombre ?? '',
+            inscripcion.grado as string,
+            inscripcion.seccion as string,
+            bimestre,
+          ),
+        };
+      }),
+      infoAutor,
     );
+  }
+
+  // Texto que se guarda en bitacora.descripcion_resumen, por ejemplo:
+  // "Juan Pérez - Matemáticas - Primero A - Bimestre 2"
+  private armarDescripcionDeNota(
+    nombreAlumno: string,
+    nombreMateria: string,
+    nombreGrado: string,
+    nombreSeccion: string,
+    bimestre: number,
+  ): string {
+    return `${nombreAlumno} - ${capitalizarTexto(nombreMateria)} - ${nombreGrado} ${nombreSeccion} - Bimestre ${bimestre}`;
   }
 
   async obtenerGradosDelUsuario(usuarioActual: UsuarioActual): Promise<GradoDeUsuario[]> {

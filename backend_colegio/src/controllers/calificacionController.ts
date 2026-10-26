@@ -6,6 +6,7 @@ import { BoletaAlumnoReporte } from '../services/reportes/reportesAcademicos/rep
 import { CalificacionesGradoReporte } from '../services/reportes/reportesAcademicos/reportesCalificaciones/calificacionesGrado/calificacionesGrado.reporte';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { fechaEmision } from '../common/utils/fechaEmision';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/calificaciones')
 export class CalificacionController {
@@ -41,7 +42,13 @@ export class CalificacionController {
     try {
       const { id_inscripcion, bimestre, notas } = req.body;
       const usuarioActual = { id_empleado: req.usuario!.id_empleado, rol: req.usuario!.rol };
-      await this.calificacionService.guardarNotas(id_inscripcion, bimestre, notas, usuarioActual);
+      await this.calificacionService.guardarNotas(
+        id_inscripcion,
+        bimestre,
+        notas,
+        usuarioActual,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(200).send({ message: 'Notas guardadas exitosamente' });
     } catch (error) {
       const err = error as Error;

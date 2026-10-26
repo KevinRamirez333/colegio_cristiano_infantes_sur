@@ -3607,13 +3607,13 @@ WHERE r.nombre = 'ADMINISTRADOR';
 
 -- 6) SOLO después de verificar los pasos 3 y 5, y con respaldo de la BD hecho, eliminar las
 --    tablas viejas (se deja comentado a propósito):
--- DROP TABLE historial_precio_libro;
--- DROP TABLE historial_precio_actividad;
--- DROP TABLE historial_precio_uniforme;
--- DROP TABLE historial_precio_inscripcion;
--- DROP TABLE historial_precio_mensualidad;
--- DROP TABLE historial_descuento_inscripcion;
--- DROP TABLE historial_anulaciones_adelantos;
--- DROP TABLE historial_anulaciones_ciclos;
--- DROP TABLE historial_fecha_fin_ciclos;
--- DROP TABLE historial_anulaciones_mensualidades;
+ DROP TABLE historial_precio_libro;
+ DROP TABLE historial_precio_actividad;
+ DROP TABLE historial_precio_uniforme;
+ DROP TABLE historial_precio_inscripcion;
+ DROP TABLE historial_precio_mensualidad;
+ DROP TABLE historial_descuento_inscripcion;
+ DROP TABLE historial_anulaciones_adelantos;
+ DROP TABLE historial_anulaciones_ciclos;
+ DROP TABLE historial_fecha_fin_ciclos;
+ DROP TABLE historial_anulaciones_mensualidades;

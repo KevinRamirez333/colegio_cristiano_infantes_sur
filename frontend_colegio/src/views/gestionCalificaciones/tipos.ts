@@ -44,7 +44,7 @@ export interface NotaMateriaPlanilla {
 export interface DatosGuardarNotas {
   id_inscripcion: number;
   bimestre: number;
-  notas: { id_materia: number; nota: number }[];
+  notas: { id_materia: number; nota: number; motivo?: string }[];
 }
 
 /** Forma que expone GET /calificaciones/inscripcion/:id: una fila por cada

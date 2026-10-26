@@ -1,9 +1,11 @@
+import { InfoAutorBitacora } from '../repositories/domain/bitacora';
 import { DatosReporteBoletaAlumno } from './reportes/reportesAcademicos/reportesCalificaciones/boletaAlumno/datosReporteBoletaAlumno';
 import { DatosReporteCalificacionesGrado } from './reportes/reportesAcademicos/reportesCalificaciones/calificacionesGrado/datosReporteCalificacionesGrado';
 
 export interface NotaMateriaAlumno {
   id_materia: number;
   nota: number;
+  motivo?: string | null;
 }
 
 export interface NotaDeMateriaPlanilla {
@@ -65,6 +67,7 @@ export interface CalificacionServiceInterface {
     bimestre: number,
     notas: NotaMateriaAlumno[],
     usuarioActual: UsuarioActual,
+    infoAutor: InfoAutorBitacora,
   ): Promise<void>;
   obtenerBoletaDeInscripcion(idInscripcion: number): Promise<NotaBoleta[]>;
   obtenerGradosDelUsuario(usuarioActual: UsuarioActual): Promise<GradoDeUsuario[]>;

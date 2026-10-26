@@ -6,6 +6,8 @@ import AvisoExito from '@/components/alertas/AvisoExito.vue';
 import AvisoError from '@/components/alertas/AvisoError.vue';
 import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
+import ModalMotivosPorCambio from '@/components/modales/ModalMotivosPorCambio.vue';
+import type { CambioPorJustificar } from '@/components/modales/tiposModales';
 import BoletaAlumno from './BoletaAlumno.vue';
 import ModalReporteCalificaciones from '../gestionReportes/reportesAcademicos/reportesCalificaciones/ModalReporteCalificaciones.vue';
 import type {
@@ -226,6 +228,38 @@ const guardando = ref(false);
 const errorGuardado = ref<string | null>(null);
 const advertenciaBimestreAnterior = ref<string | null>(null);
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
+const refModalMotivosCambio = ref<InstanceType<typeof ModalMotivosPorCambio> | null>(null);
+
+// "planilla" es el listado de materias del alumno con su nota en el bimestre elegido.
+// notasGuardadas conserva esas notas tal como están en la BD al cargarla (null = aún sin
+// capturar), para distinguir una primera captura de una modificación.
+const notasGuardadas = ref(new Map<number, number | null>());
+
+// Notas que ya existían y que el usuario cambió: estas exigen un motivo cada una.
+const notasModificadas = computed(() =>
+  planilla.value.filter((fila) => {
+    const notaGuardada = notasGuardadas.value.get(fila.id_materia);
+    return typeof fila.nota === 'number' && notaGuardada != null && fila.nota !== notaGuardada;
+  }),
+);
+
+// Notas capturadas por primera vez: se guardan sin motivo.
+const notasNuevas = computed(() =>
+  planilla.value.filter((fila) => typeof fila.nota === 'number' && notasGuardadas.value.get(fila.id_materia) == null),
+);
+
+const hayNotasPorGuardar = computed(() => notasModificadas.value.length > 0 || notasNuevas.value.length > 0);
+
+const cambiosPorJustificar = computed<CambioPorJustificar[]>(() =>
+  notasModificadas.value.map((fila) => ({
+    clave: fila.id_materia,
+    titulo: fila.materia,
+    valorAnterior: notasGuardadas.value.get(fila.id_materia) as number,
+    valorNuevo: fila.nota as number,
+  })),
+);
+
+const contextoCambios = computed(() => `${textoAlumnoBuscado.value} - Bimestre ${bimestre.value}`);
 
 async function cargarPlanilla(idInscripcion: number, bimestreElegido: number) {
   cargandoPlanilla.value = true;
@@ -233,6 +267,7 @@ async function cargarPlanilla(idInscripcion: number, bimestreElegido: number) {
   try {
     const response = await api.get(`/calificaciones/inscripcion/${idInscripcion}/bimestre/${bimestreElegido}`);
     planilla.value = response.data;
+    notasGuardadas.value = new Map(planilla.value.map((fila) => [fila.id_materia, fila.nota]));
   } catch (err: any) {
     errorGuardado.value = err.response?.data?.message ?? 'No se pudo cargar la planilla de notas';
     planilla.value = [];
@@ -274,12 +309,26 @@ watch([idInscripcionElegido, bimestre], ([idInscripcion, bimestreElegido]) => {
   }
 });
 
-async function guardarNotas() {
+// Si hay notas modificadas se piden los motivos en el modal; si solo hay notas nuevas
+// (primera captura) se guardan directo.
+function pedirGuardadoDeNotas() {
+  if (cambiosPorJustificar.value.length > 0) {
+    errorGuardado.value = null;
+    abrirModal('modalMotivosCambioNotas');
+    return;
+  }
+  guardarNotas({});
+}
+
+async function guardarNotas(motivosPorMateria: Record<string, string>) {
   if (!idInscripcionElegido.value || !bimestre.value) return;
 
   const notas = planilla.value
     .filter((fila) => typeof fila.nota === 'number' && !Number.isNaN(fila.nota))
-    .map((fila) => ({ id_materia: fila.id_materia, nota: fila.nota as number }));
+    .map((fila) => {
+      const motivo = motivosPorMateria[String(fila.id_materia)];
+      return { id_materia: fila.id_materia, nota: fila.nota as number, ...(motivo ? { motivo } : {}) };
+    });
 
   if (notas.length === 0) {
     errorGuardado.value = 'Ingresa al menos una nota antes de guardar';
@@ -291,6 +340,7 @@ async function guardarNotas() {
   try {
     const datos: DatosGuardarNotas = { id_inscripcion: idInscripcionElegido.value, bimestre: bimestre.value, notas };
     await api.post('/calificaciones', datos);
+    refModalMotivosCambio.value?.cerrar();
     refAvisoExito.value?.mostrar('Notas guardadas correctamente');
     await cargarPlanilla(idInscripcionElegido.value, bimestre.value);
   } catch (err: any) {
@@ -601,8 +651,8 @@ async function generarReporteCalificaciones(filtros: FiltrosReporteCalificacione
             <button
               type="button"
               class="btn btn-primary"
-              :disabled="guardando || planilla.length === 0 || !!advertenciaBimestreAnterior"
-              @click="guardarNotas"
+              :disabled="guardando || !hayNotasPorGuardar || !!advertenciaBimestreAnterior"
+              @click="pedirGuardadoDeNotas"
             >
               {{ guardando ? 'Guardando…' : 'Guardar notas' }}
             </button>
@@ -616,6 +666,17 @@ async function generarReporteCalificaciones(filtros: FiltrosReporteCalificacione
       :filas="boletaFilas"
       :cargando="cargandoBoleta"
       :error="errorBoleta"
+    />
+
+    <ModalMotivosPorCambio
+      id="modalMotivosCambioNotas"
+      ref="refModalMotivosCambio"
+      titulo="Confirmar Modificación de Calificaciones"
+      :contexto="contextoCambios"
+      :cambios="cambiosPorJustificar"
+      :guardando="guardando"
+      :error="errorGuardado"
+      @confirmar="guardarNotas"
     />
 
     <ModalReporteCalificaciones
