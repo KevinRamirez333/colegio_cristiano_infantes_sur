@@ -3,7 +3,6 @@
 // historialAnulacionCiclo.ts.
 export interface HistorialAnulacionMensualidad {
   id_historial: number;
-  id_pago_mensualidad: number;
   id_usuario: number;
   usuario?: string;
   motivo: string;

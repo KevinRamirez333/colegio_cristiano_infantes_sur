@@ -3,7 +3,10 @@ import { PagoMensualidad, PagoMensualidadConDetalle } from '../../domain/pagoMen
 import { DetallePagoMensualidad } from '../../domain/detallePagoMensualidad';
 import { ControlMensualidadFila, MesPendiente, PagoMensualidadDeMes } from '../../domain/controlMensualidad';
 import { HistorialAnulacionMensualidad } from '../../domain/historialAnulacionMensualidad';
+import { InfoAutorBitacora, PROCESOS_BITACORA, TABLAS_BITACORA } from '../../domain/bitacora';
 import connector from '../../../../common/persistence/persistence.mysql';
+import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
+import { obtenerHistorialDeAnulacion } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
 import { mesesDelCiclo } from '../../../../common/utils/mesesDelCiclo';
 
 // alumnos: mismo patrón de subconsulta GROUP_CONCAT que ya usan pago_inscripciones
@@ -155,10 +158,18 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
 
   // Igual que cicloEscolar.repository.mysql.ts -> anular: una sola transacción para que la
   // cabecera, las líneas del detalle y la bitácora queden consistentes (o ninguna cambie).
-  async anularPago(id: number, idUsuario: number, motivo: string): Promise<void> {
+  async anularPago(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     const conexion = await connector.getConnection();
     try {
       await conexion.beginTransaction();
+
+      const [filas]: any = await conexion.query(
+        `select c.anio
+         from pagos_mensualidades pm
+         inner join ciclo_escolar c on c.id_ciclo = pm.id_ciclo
+         where pm.id_pago_mensualidad = ? for update`,
+        [id],
+      );
 
       await conexion.query('update pagos_mensualidades set estado = false where id_pago_mensualidad = ?', [id]);
 
@@ -168,11 +179,18 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
       // mes se puede cobrar de nuevo. Las consultas siguen filtrando por la cabecera.
       await conexion.query('update detalle_pago_mensualidad set estado = false where id_pago_mensualidad = ?', [id]);
 
-      await conexion.query(
-        `insert into historial_anulaciones_mensualidades (id_pago_mensualidad, id_usuario, motivo, fecha_anulacion)
-          values (?, ?, ?, NOW())`,
-        [id, idUsuario, motivo],
-      );
+      // El servicio ya validó que el pago estaba activo, por eso el estado anterior es 'activo'.
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: TABLAS_BITACORA.PAGOS_MENSUALIDADES,
+        registro_id: id,
+        descripcion_resumen: `Pago de mensualidad No. ${id} - Ciclo ${filas[0].anio}`,
+        proceso: PROCESOS_BITACORA.PAGOS_MENSUALIDADES,
+        accion: 'ANULACION',
+        motivo,
+        datos_anteriores: { estado: 'activo' },
+        datos_nuevos: { estado: 'anulado' },
+      });
 
       await conexion.commit();
     } catch (error) {
@@ -184,18 +202,7 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
   }
 
   async obtenerHistorialAnulacion(idPagoMensualidad: number): Promise<HistorialAnulacionMensualidad[]> {
-    // DATE_FORMAT en vez de devolver la columna DATETIME tal cual: mismo motivo de zona
-    // horaria que cicloEscolar.repository.mysql.ts -> obtenerHistorialAnulacion.
-    const query = `SELECT h.id_historial, h.id_pago_mensualidad, h.id_usuario,
-      CONCAT(emp.nombre, ' ', emp.apellido) AS usuario,
-      h.motivo, DATE_FORMAT(h.fecha_anulacion, '%Y-%m-%d %H:%i:%s') AS fecha_anulacion
-      FROM historial_anulaciones_mensualidades h
-      INNER JOIN usuarios u ON u.id_usuario = h.id_usuario
-      INNER JOIN empleados emp ON emp.id_empleado = u.id_empleado
-      WHERE h.id_pago_mensualidad = ?
-      ORDER BY h.fecha_anulacion DESC, h.id_historial DESC`;
-    const [rows]: any = await connector.query(query, [idPagoMensualidad]);
-    return rows;
+    return await obtenerHistorialDeAnulacion(TABLAS_BITACORA.PAGOS_MENSUALIDADES, idPagoMensualidad);
   }
 
   async obtenerMesesPendientes(idInscripcion: number, idCiclo: number): Promise<MesPendiente[]> {

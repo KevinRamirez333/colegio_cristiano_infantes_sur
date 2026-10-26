@@ -1,12 +1,12 @@
 import { CicloEscolarRepository } from '../../cicloEscolar.repository';
 import { CicloEscolar } from '../../domain/cicloEscolar';
 import { HistorialAnulacionCiclo } from '../../domain/historialAnulacionCiclo';
-import {
-  CambioFechaFinCiclo,
-  HistorialFechaFinCiclo,
-  UltimoMovimientoCiclo,
-} from '../../domain/historialFechaFinCiclo';
+import { HistorialFechaFinCiclo, UltimoMovimientoCiclo } from '../../domain/historialFechaFinCiclo';
+import { InfoAutorBitacora, PROCESOS_BITACORA, TABLAS_BITACORA } from '../../domain/bitacora';
 import connector from '../../../../common/persistence/persistence.mysql';
+import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
+import { obtenerHistorialDeAnulacion } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
+import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
 
 // Tablas con id_ciclo y la condición que define un registro "vigente" (no anulado) en
 // cada una: cada módulo marca la anulación distinto (boolean estado, ENUM o `activo`).
@@ -67,16 +67,34 @@ export class CicloEscolarRepositoryMySQL implements CicloEscolarRepository {
   }
   // Solo se actualizan descripción y fecha de fin: el año y la fecha de inicio son
   // inmutables para no alterar la trazabilidad (ver cicloEscolar.service.ts ->
-  // actualizarCiclo). Si cambia la fecha de fin, el cambio y su bitácora van en una
-  // transacción (mismo patrón que actividad.repository.mysql.ts -> actualizarActividad).
+  // actualizarCiclo). Audita solo los campos que cambiaron (descripción y/o fecha de fin) en
+  // una fila UPDATE de la bitácora, dentro de la misma transacción. Si cambia la fecha de
+  // fin el motivo es obligatorio; si solo cambia la descripción, no.
   async actualizarCiclo(
     id: number,
     ciclo: CicloEscolar,
-    cambioFechaFin?: CambioFechaFinCiclo,
+    infoAutor: InfoAutorBitacora,
+    motivo: string | null,
   ): Promise<void> {
     const conexion = await connector.getConnection();
     try {
       await conexion.beginTransaction();
+
+      // Fecha de fin leída con DATE_FORMAT para compararla como texto 'YYYY-MM-DD' sin
+      // corrimiento de zona horaria.
+      const [filas]: any = await conexion.query(
+        `select anio, descripcion, DATE_FORMAT(fecha_fin, '%Y-%m-%d') as fecha_fin
+         from ciclo_escolar where id_ciclo = ? for update`,
+        [id],
+      );
+      const { datosAnteriores, datosNuevos, huboCambios } = calcularCambios(
+        { descripcion: filas[0].descripcion, fecha_fin: filas[0].fecha_fin },
+        { descripcion: ciclo.descripcion ?? null, fecha_fin: ciclo.fecha_fin },
+      );
+
+      if ('fecha_fin' in datosNuevos && !motivo?.trim()) {
+        throw new Error('Debes indicar el motivo del cambio de la fecha de fin');
+      }
 
       await conexion.query('update ciclo_escolar set descripcion = ?, fecha_fin = ? where id_ciclo = ?', [
         ciclo.descripcion ?? null,
@@ -84,19 +102,18 @@ export class CicloEscolarRepositoryMySQL implements CicloEscolarRepository {
         id,
       ]);
 
-      if (cambioFechaFin) {
-        await conexion.query(
-          `insert into historial_fecha_fin_ciclos
-            (id_ciclo, id_usuario, fecha_fin_anterior, fecha_fin_nueva, motivo, fecha_modificacion)
-            values (?, ?, ?, ?, ?, NOW())`,
-          [
-            id,
-            cambioFechaFin.idUsuario,
-            cambioFechaFin.fechaFinAnterior,
-            cambioFechaFin.fechaFinNueva,
-            cambioFechaFin.motivo,
-          ],
-        );
+      if (huboCambios) {
+        await registrarBitacoraEnTransaccion(conexion, {
+          ...infoAutor,
+          tabla_afectada: TABLAS_BITACORA.CICLO_ESCOLAR,
+          registro_id: id,
+          descripcion_resumen: `Ciclo ${filas[0].anio}`,
+          proceso: PROCESOS_BITACORA.CICLO_ESCOLAR,
+          accion: 'UPDATE',
+          motivo,
+          datos_anteriores: datosAnteriores,
+          datos_nuevos: datosNuevos,
+        });
       }
 
       await conexion.commit();
@@ -142,19 +159,21 @@ export class CicloEscolarRepositoryMySQL implements CicloEscolarRepository {
     };
   }
   async obtenerHistorialFechaFin(idCiclo: number): Promise<HistorialFechaFinCiclo[]> {
-    // DATE_FORMAT en vez de devolver las columnas de fecha tal cual: mismo motivo de zona
-    // horaria que obtenerHistorialAnulacion (más abajo).
-    const query = `SELECT h.id_historial, h.id_ciclo, h.id_usuario,
-      CONCAT(emp.nombre, ' ', emp.apellido) AS usuario,
-      DATE_FORMAT(h.fecha_fin_anterior, '%Y-%m-%d') AS fecha_fin_anterior,
-      DATE_FORMAT(h.fecha_fin_nueva, '%Y-%m-%d') AS fecha_fin_nueva,
-      h.motivo, DATE_FORMAT(h.fecha_modificacion, '%Y-%m-%d %H:%i:%s') AS fecha_modificacion
-      FROM historial_fecha_fin_ciclos h
+    // Lee de la bitácora solo los UPDATE de este ciclo que tocaron la fecha de fin (otros
+    // cambios, como la descripción, no aparecen aquí). Las fechas ya se guardaron como texto
+    // 'YYYY-MM-DD'; la fecha de modificación sale con DATE_FORMAT para evitar corrimientos.
+    const query = `SELECT h.id_bitacora AS id_historial, h.registro_id AS id_ciclo, h.id_usuario,
+      COALESCE(CONCAT(emp.nombre, ' ', emp.apellido), u.nombre_usuario) AS usuario,
+      JSON_UNQUOTE(JSON_EXTRACT(h.datos_anteriores, '$.fecha_fin')) AS fecha_fin_anterior,
+      JSON_UNQUOTE(JSON_EXTRACT(h.datos_nuevos, '$.fecha_fin')) AS fecha_fin_nueva,
+      h.motivo, DATE_FORMAT(h.creado_en, '%Y-%m-%d %H:%i:%s') AS fecha_modificacion
+      FROM bitacora h
       INNER JOIN usuarios u ON u.id_usuario = h.id_usuario
-      INNER JOIN empleados emp ON emp.id_empleado = u.id_empleado
-      WHERE h.id_ciclo = ?
-      ORDER BY h.fecha_modificacion DESC, h.id_historial DESC`;
-    const [rows]: any = await connector.query(query, [idCiclo]);
+      LEFT JOIN empleados emp ON emp.id_empleado = u.id_empleado
+      WHERE h.tabla_afectada = ? AND h.registro_id = ? AND h.accion = 'UPDATE'
+        AND JSON_CONTAINS_PATH(h.datos_nuevos, 'one', '$.fecha_fin')
+      ORDER BY h.creado_en DESC, h.id_bitacora DESC`;
+    const [rows]: any = await connector.query(query, [TABLAS_BITACORA.CICLO_ESCOLAR, String(idCiclo)]);
     return rows;
   }
   async cerrarCiclo(id: number): Promise<void> {
@@ -190,18 +209,28 @@ export class CicloEscolarRepositoryMySQL implements CicloEscolarRepository {
   }
   // Igual que adelanto.repository.mysql.ts -> anular: transacción que deja el estado y
   // la bitácora consistentes (o ninguno de los dos si algo falla).
-  async anular(id: number, idUsuario: number, motivo: string): Promise<void> {
+  async anular(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     const conexion = await connector.getConnection();
     try {
       await conexion.beginTransaction();
 
+      const [filas]: any = await conexion.query('select anio, estado from ciclo_escolar where id_ciclo = ? for update', [
+        id,
+      ]);
+
       await conexion.query("update ciclo_escolar set estado = 'anulado' where id_ciclo = ?", [id]);
 
-      await conexion.query(
-        `insert into historial_anulaciones_ciclos (id_ciclo, id_usuario, motivo, fecha_anulacion)
-          values (?, ?, ?, NOW())`,
-        [id, idUsuario, motivo],
-      );
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: TABLAS_BITACORA.CICLO_ESCOLAR,
+        registro_id: id,
+        descripcion_resumen: `Ciclo ${filas[0].anio}`,
+        proceso: PROCESOS_BITACORA.CICLO_ESCOLAR,
+        accion: 'ANULACION',
+        motivo,
+        datos_anteriores: { estado: filas[0].estado },
+        datos_nuevos: { estado: 'anulado' },
+      });
 
       await conexion.commit();
     } catch (error) {
@@ -212,17 +241,6 @@ export class CicloEscolarRepositoryMySQL implements CicloEscolarRepository {
     }
   }
   async obtenerHistorialAnulacion(idCiclo: number): Promise<HistorialAnulacionCiclo[]> {
-    // DATE_FORMAT en vez de devolver la columna DATETIME tal cual: mismo motivo de zona
-    // horaria que adelanto.repository.mysql.ts -> obtenerHistorialAnulacion.
-    const query = `SELECT h.id_historial, h.id_ciclo, h.id_usuario,
-      CONCAT(emp.nombre, ' ', emp.apellido) AS usuario,
-      h.motivo, DATE_FORMAT(h.fecha_anulacion, '%Y-%m-%d %H:%i:%s') AS fecha_anulacion
-      FROM historial_anulaciones_ciclos h
-      INNER JOIN usuarios u ON u.id_usuario = h.id_usuario
-      INNER JOIN empleados emp ON emp.id_empleado = u.id_empleado
-      WHERE h.id_ciclo = ?
-      ORDER BY h.fecha_anulacion DESC, h.id_historial DESC`;
-    const [rows]: any = await connector.query(query, [idCiclo]);
-    return rows;
+    return await obtenerHistorialDeAnulacion(TABLAS_BITACORA.CICLO_ESCOLAR, idCiclo);
   }
 }

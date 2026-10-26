@@ -12,6 +12,7 @@ import { InscripcionRepository } from './repositories/inscripcion.repository';
 import { PagoMensualidad, PagoMensualidadConDetalle } from './repositories/domain/pagoMensualidad';
 import { ControlMensualidadFila, MesPendiente, SolvenciaMesFila } from './repositories/domain/controlMensualidad';
 import { HistorialAnulacionMensualidad } from './repositories/domain/historialAnulacionMensualidad';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
 
 // a solvencia de
 // mensualidad solo se evalúa de enero a octubre (10 meses), sin importar la fecha_fin
@@ -139,7 +140,7 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
     return await this.pagoMensualidadRepository.obtenerPagoConDetalle(id);
   }
 
-  async anularPago(id: number, idUsuario: number, motivo: string): Promise<void> {
+  async anularPago(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     if (!id) {
       throw new Error('El id del pago es requerido');
     }
@@ -156,7 +157,7 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
     if (pagoExistente.estado !== 'activo') {
       throw new Error('Este pago ya fue anulado.');
     }
-    await this.pagoMensualidadRepository.anularPago(id, idUsuario, motivo.trim());
+    await this.pagoMensualidadRepository.anularPago(id, infoAutor, motivo.trim());
   }
 
   async obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacionMensualidad[]> {

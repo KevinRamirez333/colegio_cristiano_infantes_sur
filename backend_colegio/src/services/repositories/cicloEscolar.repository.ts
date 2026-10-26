@@ -1,10 +1,7 @@
 import { CicloEscolar } from './domain/cicloEscolar';
 import { HistorialAnulacionCiclo } from './domain/historialAnulacionCiclo';
-import {
-  CambioFechaFinCiclo,
-  HistorialFechaFinCiclo,
-  UltimoMovimientoCiclo,
-} from './domain/historialFechaFinCiclo';
+import { HistorialFechaFinCiclo, UltimoMovimientoCiclo } from './domain/historialFechaFinCiclo';
+import { InfoAutorBitacora } from './domain/bitacora';
 
 export interface CicloEscolarRepository {
   crear(ciclo: CicloEscolar): Promise<number>;
@@ -17,7 +14,8 @@ export interface CicloEscolarRepository {
   existeCicloNoAnuladoPorAnio(anio: number): Promise<boolean>;
   // Si cambia la fecha de fin se manda `cambioFechaFin` y el cambio y su bitácora se
   // guardan juntos en una transacción.
-  actualizarCiclo(id: number, ciclo: CicloEscolar, cambioFechaFin?: CambioFechaFinCiclo): Promise<void>;
+  // motivo solo es obligatorio cuando cambia la fecha de fin; si solo cambia la descripción, es opcional.
+  actualizarCiclo(id: number, ciclo: CicloEscolar, infoAutor: InfoAutorBitacora, motivo: string | null): Promise<void>;
   obtenerUltimoMovimiento(id: number): Promise<UltimoMovimientoCiclo>;
   obtenerHistorialFechaFin(idCiclo: number): Promise<HistorialFechaFinCiclo[]>;
   cerrarCiclo(id: number): Promise<void>;
@@ -27,6 +25,6 @@ export interface CicloEscolarRepository {
   // No cuenta cuántos: basta saber que existe, para explicar por qué no se puede anular.
   obtenerModulosConRegistrosVigentes(id: number): Promise<string[]>;
   // La fecha y hora de la anulación las sella la BD (NOW()), no el cliente.
-  anular(id: number, idUsuario: number, motivo: string): Promise<void>;
+  anular(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
   obtenerHistorialAnulacion(idCiclo: number): Promise<HistorialAnulacionCiclo[]>;
 }

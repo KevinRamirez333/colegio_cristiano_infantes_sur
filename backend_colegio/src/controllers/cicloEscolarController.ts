@@ -4,6 +4,7 @@ import { CicloEscolarServiceInterface } from '../services/interfaces/cicloEscola
 import { CicloEscolar } from '../services/repositories/domain/cicloEscolar';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/ciclo-escolar')
 export class CicloEscolarController {
@@ -78,7 +79,7 @@ export class CicloEscolarController {
       const { anio, descripcion, fecha_inicio, fecha_fin, motivo } = req.body;
       await this.cicloEscolarService.actualizarCiclo(
         id,
-        req.usuario!.id_usuario,
+        obtenerInfoAutorBitacora(req),
         { anio, descripcion, fecha_inicio, fecha_fin } as CicloEscolar,
         motivo,
       );
@@ -116,7 +117,7 @@ export class CicloEscolarController {
     try {
       const id = parseInt(String(req.params.id));
       const { motivo } = req.body;
-      await this.cicloEscolarService.anularCiclo(id, req.usuario!.id_usuario, motivo);
+      await this.cicloEscolarService.anularCiclo(id, obtenerInfoAutorBitacora(req), motivo);
       res.status(200).send({ message: 'Ciclo escolar anulado exitosamente' });
     } catch (error: any) {
       res.status(400).json({ message: mensajeSeguro(error, 'Error al anular el ciclo escolar') });

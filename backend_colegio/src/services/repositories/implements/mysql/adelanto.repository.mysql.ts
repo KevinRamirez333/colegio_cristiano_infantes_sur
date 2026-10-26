@@ -1,7 +1,10 @@
 import { AdelantoRepository } from '../../adelanto.repository';
 import { Adelanto } from '../../domain/adelanto';
 import { HistorialAnulacionAdelanto } from '../../domain/historialAnulacionAdelanto';
+import { InfoAutorBitacora, PROCESOS_BITACORA, TABLAS_BITACORA } from '../../domain/bitacora';
 import connector from '../../../../common/persistence/persistence.mysql';
+import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
+import { obtenerHistorialDeAnulacion } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
 
 export class AdelantoRepositoryMySQL implements AdelantoRepository {
   async crear(adelanto: Adelanto): Promise<number> {
@@ -85,20 +88,34 @@ export class AdelantoRepositoryMySQL implements AdelantoRepository {
     const query = 'update adelantos set saldo_pendiente = ?, estado = ? where id_adelanto = ?';
     await connector.query(query, [nuevoSaldo, nuevoEstado, id]);
   }
-  // Igual que actividad.repository.mysql.ts -> actualizarActividad: transacción que
-  // deja el estado y la bitácora consistentes (o ninguno de los dos si algo falla).
-  async anular(id: number, idUsuario: number, motivo: string, fechaAnulacion: string): Promise<void> {
+  // Transacción que deja el estado y la bitácora consistentes (o ninguno de los dos si algo
+  // falla). La fecha de la anulación la sella la BD al insertar en la bitácora.
+  async anular(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     const conexion = await connector.getConnection();
     try {
       await conexion.beginTransaction();
 
+      const [filas]: any = await conexion.query(
+        `select a.estado, a.monto_total, e.nombre, e.apellido
+         from adelantos a
+         inner join empleados e on e.id_empleado = a.id_empleado
+         where a.id_adelanto = ? for update`,
+        [id],
+      );
+
       await conexion.query("update adelantos set estado = 'anulado' where id_adelanto = ?", [id]);
 
-      await conexion.query(
-        `insert into historial_anulaciones_adelantos (id_adelanto, id_usuario, motivo, fecha_anulacion)
-          values (?, ?, ?, ?)`,
-        [id, idUsuario, motivo, fechaAnulacion],
-      );
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: TABLAS_BITACORA.ADELANTOS,
+        registro_id: id,
+        descripcion_resumen: `Adelanto de ${filas[0].nombre} ${filas[0].apellido} - Q${filas[0].monto_total}`,
+        proceso: PROCESOS_BITACORA.ADELANTOS,
+        accion: 'ANULACION',
+        motivo,
+        datos_anteriores: { estado: filas[0].estado },
+        datos_nuevos: { estado: 'anulado' },
+      });
 
       await conexion.commit();
     } catch (error) {
@@ -109,18 +126,7 @@ export class AdelantoRepositoryMySQL implements AdelantoRepository {
     }
   }
   async obtenerHistorialAnulacion(idAdelanto: number): Promise<HistorialAnulacionAdelanto[]> {
-    // DATE_FORMAT en vez de devolver la columna DATETIME tal cual: mismo motivo de zona
-    // horaria que actividad.repository.mysql.ts -> obtenerHistorialPrecio.
-    const query = `SELECT h.id_historial, h.id_adelanto, h.id_usuario,
-      CONCAT(emp.nombre, ' ', emp.apellido) AS usuario,
-      h.motivo, DATE_FORMAT(h.fecha_anulacion, '%Y-%m-%d %H:%i:%s') AS fecha_anulacion
-      FROM historial_anulaciones_adelantos h
-      INNER JOIN usuarios u ON u.id_usuario = h.id_usuario
-      INNER JOIN empleados emp ON emp.id_empleado = u.id_empleado
-      WHERE h.id_adelanto = ?
-      ORDER BY h.fecha_anulacion DESC, h.id_historial DESC`;
-    const [rows]: any = await connector.query(query, [idAdelanto]);
-    return rows;
+    return await obtenerHistorialDeAnulacion(TABLAS_BITACORA.ADELANTOS, idAdelanto);
   }
   async obtenerAdelantosParaReporte(
     fechaInicio: string,

@@ -3,6 +3,7 @@ import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { CicloEscolar } from './repositories/domain/cicloEscolar';
 import { HistorialAnulacionCiclo } from './repositories/domain/historialAnulacionCiclo';
 import { HistorialFechaFinCiclo } from './repositories/domain/historialFechaFinCiclo';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
 
 // Una columna DATE llega de mysql2 como Date (a medianoche local) o, si ya viene del
 // frontend, como texto: ambas se llevan a 'YYYY-MM-DD' para poder compararlas.
@@ -83,7 +84,7 @@ export class CicloEscolarService implements CicloEscolarServiceInterface {
   // son inmutables: el año lo muestran pagos, planillas, reportes, etc. vía JOIN (cambiarlo
   // reescribiría todos esos registros) y la fecha de inicio define los meses que cubre el
   // ciclo (mesesDelCiclo). Si se creó con un año equivocado, se anula y se crea otro.
-  async actualizarCiclo(id: number, idUsuario: number, ciclo: CicloEscolar, motivo?: string): Promise<void> {
+  async actualizarCiclo(id: number, infoAutor: InfoAutorBitacora, ciclo: CicloEscolar, motivo?: string): Promise<void> {
     if (!id || !ciclo.fecha_fin) {
       throw new Error('Faltan datos para actualizar el ciclo escolar');
     }
@@ -121,7 +122,7 @@ export class CicloEscolarService implements CicloEscolarServiceInterface {
     };
 
     if (fechaFinNueva === fechaFinAnterior) {
-      await this.cicloEscolarRepository.actualizarCiclo(id, cicloActualizado);
+      await this.cicloEscolarRepository.actualizarCiclo(id, cicloActualizado, infoAutor, null);
       return;
     }
 
@@ -140,12 +141,7 @@ export class CicloEscolarService implements CicloEscolarServiceInterface {
       throw new Error('La fecha de fin deja fuera del ciclo meses de mensualidad que ya fueron pagados');
     }
 
-    await this.cicloEscolarRepository.actualizarCiclo(id, cicloActualizado, {
-      idUsuario,
-      fechaFinAnterior,
-      fechaFinNueva,
-      motivo: motivo.trim(),
-    });
+    await this.cicloEscolarRepository.actualizarCiclo(id, cicloActualizado, infoAutor, motivo.trim());
   }
 
   async cerrarCiclo(id: number): Promise<void> {
@@ -177,7 +173,7 @@ export class CicloEscolarService implements CicloEscolarServiceInterface {
     await this.cicloEscolarRepository.reabrirCiclo(id);
   }
 
-  async anularCiclo(id: number, idUsuario: number, motivo: string): Promise<void> {
+  async anularCiclo(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     if (!id) {
       throw new Error('El id del ciclo escolar es requerido');
     }
@@ -201,7 +197,7 @@ export class CicloEscolarService implements CicloEscolarServiceInterface {
           'registros erróneos antes de anular el ciclo.',
       );
     }
-    await this.cicloEscolarRepository.anular(id, idUsuario, motivo.trim());
+    await this.cicloEscolarRepository.anular(id, infoAutor, motivo.trim());
   }
 
   async obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacionCiclo[]> {

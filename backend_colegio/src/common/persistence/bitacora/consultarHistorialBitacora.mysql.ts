@@ -21,3 +21,19 @@ export async function obtenerHistorialDeCampoNumerico(tabla: TablaBitacora, regi
   const [rows]: any = await connector.query(query, [rutaCampo, rutaCampo, tabla, String(registroId), rutaCampo]);
   return rows;
 }
+
+// Quién anuló un registro, cuándo y por qué, leído de la bitácora (acción ANULACION).
+// Devuelve la forma que usa ModalMotivoAnulacion: un registro anulado no se reactiva, así
+// que normalmente hay una sola fila. La fecha es la que selló la BD al anular.
+export async function obtenerHistorialDeAnulacion(tabla: TablaBitacora, registroId: number) {
+  const query = `SELECT h.id_bitacora AS id_historial, h.id_usuario,
+    COALESCE(CONCAT(emp.nombre, ' ', emp.apellido), u.nombre_usuario) AS usuario,
+    h.motivo, DATE_FORMAT(h.creado_en, '%Y-%m-%d %H:%i:%s') AS fecha_anulacion
+    FROM bitacora h
+    INNER JOIN usuarios u ON u.id_usuario = h.id_usuario
+    LEFT JOIN empleados emp ON emp.id_empleado = u.id_empleado
+    WHERE h.tabla_afectada = ? AND h.registro_id = ? AND h.accion = 'ANULACION'
+    ORDER BY h.creado_en DESC, h.id_bitacora DESC`;
+  const [rows]: any = await connector.query(query, [tabla, String(registroId)]);
+  return rows;
+}

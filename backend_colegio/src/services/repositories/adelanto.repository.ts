@@ -1,5 +1,6 @@
 import { Adelanto } from './domain/adelanto';
 import { HistorialAnulacionAdelanto } from './domain/historialAnulacionAdelanto';
+import { InfoAutorBitacora } from './domain/bitacora';
 
 export interface AdelantoRepository {
   crear(adelanto: Adelanto): Promise<number>;
@@ -13,7 +14,7 @@ export interface AdelantoRepository {
     nuevoSaldo: number,
     nuevoEstado: 'pendiente' | 'descontado',
   ): Promise<void>;
-  anular(id: number, idUsuario: number, motivo: string, fechaAnulacion: string): Promise<void>;
+  anular(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
   obtenerHistorialAnulacion(idAdelanto: number): Promise<HistorialAnulacionAdelanto[]>;
   obtenerAdelantosParaReporte(fechaInicio: string, fechaFin: string, idCiclo: number): Promise<Adelanto[]>;
 }

@@ -6,6 +6,7 @@ import { requierePermiso } from '../services/middlewares/autorizacion.middleware
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { AdelantosReporte } from '../services/reportes/reportesFinancieros/reportesAdelantos/adelantos/adelantos.reporte';
 import { fechaEmision } from '../common/utils/fechaEmision';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/adelantos')
 export class AdelantoController {
@@ -103,12 +104,12 @@ export class AdelantoController {
   public async actualizarEstadoAdelanto(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { activo, motivo, fecha_anulacion } = req.body;
+      const { activo, motivo } = req.body;
       if (activo) {
         res.status(400).send({ message: 'Un adelanto anulado no se puede reactivar' });
         return;
       }
-      await this.adelantoService.anularAdelanto(id, req.usuario!.id_usuario, motivo, fecha_anulacion);
+      await this.adelantoService.anularAdelanto(id, obtenerInfoAutorBitacora(req), motivo);
       res.status(200).send({ message: 'Adelanto anulado exitosamente' });
     } catch (error: any) {
       res.status(400).send({ message: mensajeSeguro(error, 'Error al anular el adelanto') });

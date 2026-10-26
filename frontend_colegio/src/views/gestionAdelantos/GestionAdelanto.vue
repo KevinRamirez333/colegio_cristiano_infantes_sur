@@ -24,7 +24,6 @@ import type {
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
-import { fechaHoraLocalAhora } from '@/utils/fechaLocal';
 import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 
 const adelantos = ref<Adelanto[]>([]);
@@ -248,9 +247,6 @@ async function onConfirmarAnular(datos: DatosAnulacionAdelanto) {
     await api.patch(`/adelantos/${adelantoAAnular.value.id_adelanto}/estado`, {
       activo: false,
       motivo: datos.motivo,
-      // Se manda la fecha/hora local del navegador (no la del servidor), igual que
-      // el motivo del cambio de precio en Actividades/Uniformes.
-      fecha_anulacion: fechaHoraLocalAhora(),
     });
     refAnularAdelanto.value?.cerrar();
     await cargarAdelantos();

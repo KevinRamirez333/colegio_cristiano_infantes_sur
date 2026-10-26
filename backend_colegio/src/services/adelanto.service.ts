@@ -1,6 +1,7 @@
 import { AdelantoServiceInterface } from './interfaces/adelanto.service.interface';
 import { DatosReporteAdelantos } from './interfaces/reportes/reportesFinancieros/reportesAdelantos/adelantos/datosReporteAdelantos';
 import { AdelantoRepository } from './repositories/adelanto.repository';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { EmpleadoRepository } from './repositories/empleado.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { Adelanto } from './repositories/domain/adelanto';
@@ -99,7 +100,7 @@ export class AdelantoService implements AdelantoServiceInterface {
     });
   }
 
-  async anularAdelanto(id: number, idUsuario: number, motivo: string, fechaAnulacion: string): Promise<void> {
+  async anularAdelanto(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     if (!id) {
       throw new Error('El id del adelanto es requerido');
     }
@@ -113,7 +114,7 @@ export class AdelantoService implements AdelantoServiceInterface {
     if (existente.estado === 'anulado') {
       throw new Error('Este adelanto ya está anulado');
     }
-    await this.adelantoRepository.anular(id, idUsuario, motivo.trim(), fechaAnulacion);
+    await this.adelantoRepository.anular(id, infoAutor, motivo.trim());
   }
 
   async obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacionAdelanto[]> {

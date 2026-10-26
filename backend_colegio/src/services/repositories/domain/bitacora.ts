@@ -11,6 +11,9 @@ export const TABLAS_BITACORA = {
   NIVEL_EDUCATIVO: 'nivel_educativo',
   PRECIOS_INSCRIPCION: 'precios_inscripcion',
   DESCUENTO_INSCRIPCION: 'descuento_inscripcion',
+  ADELANTOS: 'adelantos',
+  CICLO_ESCOLAR: 'ciclo_escolar',
+  PAGOS_MENSUALIDADES: 'pagos_mensualidades',
 } as const;
 
 export type TablaBitacora = (typeof TABLAS_BITACORA)[keyof typeof TABLAS_BITACORA];
@@ -24,6 +27,9 @@ export const PROCESOS_BITACORA = {
   NIVELES_EDUCATIVOS: 'Niveles Educativos',
   PRECIOS_INSCRIPCION: 'Precios de Inscripción',
   DESCUENTO_INSCRIPCION: 'Descuento de Inscripción',
+  ADELANTOS: 'Adelantos',
+  CICLO_ESCOLAR: 'Ciclo Escolar',
+  PAGOS_MENSUALIDADES: 'Pagos de Mensualidades',
 } as const;
 
 export type ProcesoBitacora = (typeof PROCESOS_BITACORA)[keyof typeof PROCESOS_BITACORA];
@@ -51,10 +57,10 @@ export interface RegistroBitacora {
   id_bitacora: number;
   id_usuario: number;
   usuario: string;
-  tabla_afectada: string;
+  tabla_afectada: TablaBitacora;
   registro_id: string;
   descripcion_resumen: string | null;
-  proceso: string;
+  proceso: ProcesoBitacora;
   accion: AccionBitacora;
   motivo: string | null;
   datos_anteriores: Record<string, unknown> | null;

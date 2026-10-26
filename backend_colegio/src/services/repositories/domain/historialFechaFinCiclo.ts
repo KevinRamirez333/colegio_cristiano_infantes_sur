@@ -12,15 +12,6 @@ export interface HistorialFechaFinCiclo {
   fecha_modificacion: string;
 }
 
-// Datos que el repositorio necesita para dejar la bitácora junto con el cambio de fecha.
-// La fecha y hora del cambio no viaja aquí: la sella la BD (NOW()).
-export interface CambioFechaFinCiclo {
-  idUsuario: number;
-  fechaFinAnterior: string;
-  fechaFinNueva: string;
-  motivo: string;
-}
-
 // Último movimiento vigente capturado en el ciclo: el cambio de fecha de fin no puede
 // dejar pagos/egresos/planillas ni meses de mensualidad pagados fuera del rango.
 export interface UltimoMovimientoCiclo {
