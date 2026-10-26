@@ -1,13 +1,11 @@
 import { UniformeRepository } from '../../uniforme.repository';
 import { Uniforme } from '../../domain/uniforme';
 import { HistorialPrecioUniforme } from '../../domain/historialPrecioUniforme';
-import { InfoAutorBitacora } from '../../domain/bitacora';
+import { InfoAutorBitacora, PROCESOS_BITACORA, TABLAS_BITACORA } from '../../domain/bitacora';
 import connector from '../../../../common/persistence/persistence.mysql';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { obtenerHistorialDeCampoNumerico } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
-
-const PROCESO_UNIFORMES = 'Uniformes';
 
 export class UniformeRepositoryMySQL implements UniformeRepository {
   async crearUniforme(uniforme: Uniforme, infoAutor: InfoAutorBitacora): Promise<number> {
@@ -20,10 +18,10 @@ export class UniformeRepositoryMySQL implements UniformeRepository {
       );
       await registrarBitacoraEnTransaccion(conexion, {
         ...infoAutor,
-        tabla_afectada: 'uniformes',
+        tabla_afectada: TABLAS_BITACORA.UNIFORMES,
         registro_id: result.insertId,
         descripcion_resumen: uniforme.nombre,
-        proceso: PROCESO_UNIFORMES,
+        proceso: PROCESOS_BITACORA.UNIFORMES,
         accion: 'INSERT',
         datos_nuevos: {
           nombre: uniforme.nombre,
@@ -105,10 +103,10 @@ export class UniformeRepositoryMySQL implements UniformeRepository {
       if (huboCambios) {
         await registrarBitacoraEnTransaccion(conexion, {
           ...infoAutor,
-          tabla_afectada: 'uniformes',
+          tabla_afectada: TABLAS_BITACORA.UNIFORMES,
           registro_id: id,
           descripcion_resumen: uniforme.nombre,
-          proceso: PROCESO_UNIFORMES,
+          proceso: PROCESOS_BITACORA.UNIFORMES,
           accion: 'UPDATE',
           motivo,
           datos_anteriores: datosAnteriores,
@@ -138,10 +136,10 @@ export class UniformeRepositoryMySQL implements UniformeRepository {
       await conexion.query('update uniformes set estado = ? where id_uniforme = ?', [activo ? 1 : 0, id]);
       await registrarBitacoraEnTransaccion(conexion, {
         ...infoAutor,
-        tabla_afectada: 'uniformes',
+        tabla_afectada: TABLAS_BITACORA.UNIFORMES,
         registro_id: id,
         descripcion_resumen: filas[0].nombre,
-        proceso: PROCESO_UNIFORMES,
+        proceso: PROCESOS_BITACORA.UNIFORMES,
         accion: 'UPDATE',
         datos_anteriores: { estado: activo ? 'inactivo' : 'activo' },
         datos_nuevos: { estado: activo ? 'activo' : 'inactivo' },
@@ -155,6 +153,6 @@ export class UniformeRepositoryMySQL implements UniformeRepository {
     }
   }
   async obtenerHistorialPrecio(idUniforme: number): Promise<HistorialPrecioUniforme[]> {
-    return await obtenerHistorialDeCampoNumerico('uniformes', idUniforme, 'monto');
+    return await obtenerHistorialDeCampoNumerico(TABLAS_BITACORA.UNIFORMES, idUniforme, 'monto');
   }
 }

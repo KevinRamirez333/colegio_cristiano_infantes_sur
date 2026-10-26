@@ -1,10 +1,11 @@
 import connector from '../persistence.mysql';
+import type { TablaBitacora } from '../../../services/repositories/domain/bitacora';
 
 // Historial de cambios de un campo numérico (ej. 'monto') de UN registro, leído de la
 // bitácora. Devuelve la misma forma que las tablas historial_precio_* para que los modales
 // del frontend no cambien. Solo cuenta los UPDATE que tocaron ese campo: un cambio de nombre
 // o la creación del registro no aparecen aquí (sí en la bitácora general).
-export async function obtenerHistorialDeCampoNumerico(tabla: string, registroId: number, campo: string) {
+export async function obtenerHistorialDeCampoNumerico(tabla: TablaBitacora, registroId: number, campo: string) {
   const rutaCampo = `$.${campo}`;
   const query = `SELECT h.id_bitacora AS id_historial, h.id_usuario,
     COALESCE(CONCAT(emp.nombre, ' ', emp.apellido), u.nombre_usuario) AS usuario,

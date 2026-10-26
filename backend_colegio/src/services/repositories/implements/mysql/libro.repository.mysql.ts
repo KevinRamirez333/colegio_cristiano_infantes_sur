@@ -3,13 +3,11 @@ import { LibroRepository } from '../../libro.repository';
 import { Libro } from '../../domain/libro';
 import { LibroGrado } from '../../domain/libroGrado';
 import { HistorialPrecioLibro } from '../../domain/historialPrecioLibro';
-import { InfoAutorBitacora } from '../../domain/bitacora';
+import { InfoAutorBitacora, PROCESOS_BITACORA, TABLAS_BITACORA } from '../../domain/bitacora';
 import connector from '../../../../common/persistence/persistence.mysql';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { obtenerHistorialDeCampoNumerico } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
-
-const PROCESO_LIBROS = 'Libros';
 
 export class LibroRepositoryMySQL implements LibroRepository {
   async crearLibro(libro: Libro, infoAutor: InfoAutorBitacora): Promise<number> {
@@ -22,10 +20,10 @@ export class LibroRepositoryMySQL implements LibroRepository {
       );
       await registrarBitacoraEnTransaccion(conexion, {
         ...infoAutor,
-        tabla_afectada: 'libros',
+        tabla_afectada: TABLAS_BITACORA.LIBROS,
         registro_id: result.insertId,
         descripcion_resumen: libro.nombre,
-        proceso: PROCESO_LIBROS,
+        proceso: PROCESOS_BITACORA.LIBROS,
         accion: 'INSERT',
         datos_nuevos: {
           nombre: libro.nombre,
@@ -113,10 +111,10 @@ export class LibroRepositoryMySQL implements LibroRepository {
       if (huboCambios) {
         await registrarBitacoraEnTransaccion(conexion, {
           ...infoAutor,
-          tabla_afectada: 'libros',
+          tabla_afectada: TABLAS_BITACORA.LIBROS,
           registro_id: id,
           descripcion_resumen: libro.nombre,
-          proceso: PROCESO_LIBROS,
+          proceso: PROCESOS_BITACORA.LIBROS,
           accion: 'UPDATE',
           motivo,
           datos_anteriores: datosAnteriores,
@@ -146,10 +144,10 @@ export class LibroRepositoryMySQL implements LibroRepository {
       await conexion.query('update libros set estado = ? where id_libro = ?', [activo ? 1 : 0, id]);
       await registrarBitacoraEnTransaccion(conexion, {
         ...infoAutor,
-        tabla_afectada: 'libros',
+        tabla_afectada: TABLAS_BITACORA.LIBROS,
         registro_id: id,
         descripcion_resumen: filas[0].nombre,
-        proceso: PROCESO_LIBROS,
+        proceso: PROCESOS_BITACORA.LIBROS,
         accion: 'UPDATE',
         datos_anteriores: { estado: activo ? 'inactivo' : 'activo' },
         datos_nuevos: { estado: activo ? 'activo' : 'inactivo' },
@@ -194,10 +192,10 @@ export class LibroRepositoryMySQL implements LibroRepository {
       );
       await registrarBitacoraEnTransaccion(conexion, {
         ...infoAutor,
-        tabla_afectada: 'libro_grado',
+        tabla_afectada: TABLAS_BITACORA.LIBRO_GRADO,
         registro_id: `${idLibro}-${idGrado}`,
         descripcion_resumen: await this.describirVinculoLibroGrado(conexion, idLibro, idGrado),
-        proceso: PROCESO_LIBROS,
+        proceso: PROCESOS_BITACORA.LIBROS,
         accion: vinculoExistente ? 'UPDATE' : 'INSERT',
         datos_anteriores: vinculoExistente ? { estado: 'inactivo' } : null,
         datos_nuevos: { estado: 'activo' },
@@ -229,10 +227,10 @@ export class LibroRepositoryMySQL implements LibroRepository {
       ]);
       await registrarBitacoraEnTransaccion(conexion, {
         ...infoAutor,
-        tabla_afectada: 'libro_grado',
+        tabla_afectada: TABLAS_BITACORA.LIBRO_GRADO,
         registro_id: `${idLibro}-${idGrado}`,
         descripcion_resumen: await this.describirVinculoLibroGrado(conexion, idLibro, idGrado),
-        proceso: PROCESO_LIBROS,
+        proceso: PROCESOS_BITACORA.LIBROS,
         accion: 'UPDATE',
         datos_anteriores: { estado: 'activo' },
         datos_nuevos: { estado: 'inactivo' },
@@ -259,6 +257,6 @@ export class LibroRepositoryMySQL implements LibroRepository {
     return `${filas[0].libro} - ${filas[0].grado}`;
   }
   async obtenerHistorialPrecio(idLibro: number): Promise<HistorialPrecioLibro[]> {
-    return await obtenerHistorialDeCampoNumerico('libros', idLibro, 'monto');
+    return await obtenerHistorialDeCampoNumerico(TABLAS_BITACORA.LIBROS, idLibro, 'monto');
   }
 }

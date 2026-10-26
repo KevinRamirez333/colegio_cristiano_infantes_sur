@@ -1,5 +1,31 @@
 export type AccionBitacora = 'INSERT' | 'UPDATE' | 'DELETE' | 'ANULACION';
 
+// Valores exactos que se guardan en bitacora.tabla_afectada (nombre real de la tabla de la BD).
+// El historial por registro busca por esta misma cadena, por eso no se escribe a mano en cada
+// repositorio. Agregar aquí cada tabla al incluirla en la bitácora.
+export const TABLAS_BITACORA = {
+  LIBROS: 'libros',
+  LIBRO_GRADO: 'libro_grado',
+  ACTIVIDADES: 'actividades',
+  UNIFORMES: 'uniformes',
+  NIVEL_EDUCATIVO: 'nivel_educativo',
+} as const;
+
+export type TablaBitacora = (typeof TABLAS_BITACORA)[keyof typeof TABLAS_BITACORA];
+
+// Valores que se guardan en bitacora.proceso: es el texto que ve el administrador en la
+// pantalla de Bitácora y en su filtro por proceso.
+export const PROCESOS_BITACORA = {
+  LIBROS: 'Libros',
+  ACTIVIDADES: 'Actividades',
+  UNIFORMES: 'Uniformes',
+  NIVELES_EDUCATIVOS: 'Niveles Educativos',
+  PRECIOS_INSCRIPCION: 'Precios de Inscripción',
+  DESCUENTO_INSCRIPCION: 'Descuento de Inscripción',
+} as const;
+
+export type ProcesoBitacora = (typeof PROCESOS_BITACORA)[keyof typeof PROCESOS_BITACORA];
+
 // Quién hizo la acción y desde dónde. Se arma una vez por petición (obtenerInfoAutorBitacora)
 // y se pasa hacia el repositorio, igual que hoy se pasa idUsuario.
 export interface InfoAutorBitacora {
@@ -9,10 +35,10 @@ export interface InfoAutorBitacora {
 }
 //	Lo que se registrara en la bitácora
 export interface EntradaBitacora extends InfoAutorBitacora {
-  tabla_afectada: string;
+  tabla_afectada: TablaBitacora;
   registro_id: string | number;
   descripcion_resumen: string | null;
-  proceso: string;
+  proceso: ProcesoBitacora;
   accion: AccionBitacora;
   motivo?: string | null;
   datos_anteriores?: Record<string, unknown> | null;

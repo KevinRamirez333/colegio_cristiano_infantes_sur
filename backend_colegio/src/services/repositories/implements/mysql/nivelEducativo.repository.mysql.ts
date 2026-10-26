@@ -1,13 +1,11 @@
 import { NivelEducativoRepository } from '../../nivelEducativo.repository';
 import { NivelEducativo } from '../../domain/nivelEducativo';
 import { HistorialPrecioMensualidad } from '../../domain/historialPrecioMensualidad';
-import { InfoAutorBitacora } from '../../domain/bitacora';
+import { InfoAutorBitacora, PROCESOS_BITACORA, TABLAS_BITACORA } from '../../domain/bitacora';
 import connector from '../../../../common/persistence/persistence.mysql';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { obtenerHistorialDeCampoNumerico } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
-
-const PROCESO_NIVELES = 'Niveles Educativos';
 
 export class NivelEducativoRepositoryMySQL implements NivelEducativoRepository {
   async crearNivel(nivel: NivelEducativo, infoAutor: InfoAutorBitacora): Promise<number> {
@@ -20,10 +18,10 @@ export class NivelEducativoRepositoryMySQL implements NivelEducativoRepository {
       );
       await registrarBitacoraEnTransaccion(conexion, {
         ...infoAutor,
-        tabla_afectada: 'nivel_educativo',
+        tabla_afectada: TABLAS_BITACORA.NIVEL_EDUCATIVO,
         registro_id: result.insertId,
         descripcion_resumen: nivel.nombre,
-        proceso: PROCESO_NIVELES,
+        proceso: PROCESOS_BITACORA.NIVELES_EDUCATIVOS,
         accion: 'INSERT',
         datos_nuevos: { nombre: nivel.nombre, monto_mensual: Number(nivel.monto_mensual) },
       });
@@ -97,10 +95,10 @@ export class NivelEducativoRepositoryMySQL implements NivelEducativoRepository {
       if (huboCambios) {
         await registrarBitacoraEnTransaccion(conexion, {
           ...infoAutor,
-          tabla_afectada: 'nivel_educativo',
+          tabla_afectada: TABLAS_BITACORA.NIVEL_EDUCATIVO,
           registro_id: id,
           descripcion_resumen: nivel.nombre,
-          proceso: PROCESO_NIVELES,
+          proceso: PROCESOS_BITACORA.NIVELES_EDUCATIVOS,
           accion: 'UPDATE',
           motivo,
           datos_anteriores: datosAnteriores,
@@ -130,10 +128,10 @@ export class NivelEducativoRepositoryMySQL implements NivelEducativoRepository {
       await conexion.query('update nivel_educativo set estado = ? where id_nivel = ?', [activo ? 1 : 0, id]);
       await registrarBitacoraEnTransaccion(conexion, {
         ...infoAutor,
-        tabla_afectada: 'nivel_educativo',
+        tabla_afectada: TABLAS_BITACORA.NIVEL_EDUCATIVO,
         registro_id: id,
         descripcion_resumen: filas[0].nombre,
-        proceso: PROCESO_NIVELES,
+        proceso: PROCESOS_BITACORA.NIVELES_EDUCATIVOS,
         accion: 'UPDATE',
         datos_anteriores: { estado: activo ? 'inactivo' : 'activo' },
         datos_nuevos: { estado: activo ? 'activo' : 'inactivo' },
@@ -147,6 +145,6 @@ export class NivelEducativoRepositoryMySQL implements NivelEducativoRepository {
     }
   }
   async obtenerHistorialPrecio(idNivel: number): Promise<HistorialPrecioMensualidad[]> {
-    return await obtenerHistorialDeCampoNumerico('nivel_educativo', idNivel, 'monto_mensual');
+    return await obtenerHistorialDeCampoNumerico(TABLAS_BITACORA.NIVEL_EDUCATIVO, idNivel, 'monto_mensual');
   }
 }

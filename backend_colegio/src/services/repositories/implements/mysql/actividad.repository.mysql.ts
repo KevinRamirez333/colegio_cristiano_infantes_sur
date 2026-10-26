@@ -1,13 +1,11 @@
 import { ActividadRepository, FilaActividadParaReporte } from '../../actividad.repository';
 import { Actividad } from '../../domain/actividad';
 import { HistorialPrecioActividad } from '../../domain/historialPrecioActividad';
-import { InfoAutorBitacora } from '../../domain/bitacora';
+import { InfoAutorBitacora, PROCESOS_BITACORA, TABLAS_BITACORA } from '../../domain/bitacora';
 import connector from '../../../../common/persistence/persistence.mysql';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { obtenerHistorialDeCampoNumerico } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
-
-const PROCESO_ACTIVIDADES = 'Actividades';
 
 export class ActividadRepositoryMySQL implements ActividadRepository {
   async crearActividad(actividad: Actividad, infoAutor: InfoAutorBitacora): Promise<number> {
@@ -28,10 +26,10 @@ export class ActividadRepositoryMySQL implements ActividadRepository {
       );
       await registrarBitacoraEnTransaccion(conexion, {
         ...infoAutor,
-        tabla_afectada: 'actividades',
+        tabla_afectada: TABLAS_BITACORA.ACTIVIDADES,
         registro_id: result.insertId,
         descripcion_resumen: actividad.nombre,
-        proceso: PROCESO_ACTIVIDADES,
+        proceso: PROCESOS_BITACORA.ACTIVIDADES,
         accion: 'INSERT',
         datos_nuevos: {
           nombre: actividad.nombre,
@@ -133,10 +131,10 @@ export class ActividadRepositoryMySQL implements ActividadRepository {
       if (huboCambios) {
         await registrarBitacoraEnTransaccion(conexion, {
           ...infoAutor,
-          tabla_afectada: 'actividades',
+          tabla_afectada: TABLAS_BITACORA.ACTIVIDADES,
           registro_id: id,
           descripcion_resumen: actividad.nombre,
-          proceso: PROCESO_ACTIVIDADES,
+          proceso: PROCESOS_BITACORA.ACTIVIDADES,
           accion: 'UPDATE',
           motivo,
           datos_anteriores: datosAnteriores,
@@ -174,10 +172,10 @@ export class ActividadRepositoryMySQL implements ActividadRepository {
       await conexion.query('update actividades set estado = ? where id_actividad = ?', [estadoNuevo, id]);
       await registrarBitacoraEnTransaccion(conexion, {
         ...infoAutor,
-        tabla_afectada: 'actividades',
+        tabla_afectada: TABLAS_BITACORA.ACTIVIDADES,
         registro_id: id,
         descripcion_resumen: filas[0].nombre,
-        proceso: PROCESO_ACTIVIDADES,
+        proceso: PROCESOS_BITACORA.ACTIVIDADES,
         accion: 'UPDATE',
         datos_anteriores: { estado: filas[0].estado },
         datos_nuevos: { estado: estadoNuevo },
@@ -204,6 +202,6 @@ export class ActividadRepositoryMySQL implements ActividadRepository {
     return rows;
   }
   async obtenerHistorialPrecio(idActividad: number): Promise<HistorialPrecioActividad[]> {
-    return await obtenerHistorialDeCampoNumerico('actividades', idActividad, 'monto');
+    return await obtenerHistorialDeCampoNumerico(TABLAS_BITACORA.ACTIVIDADES, idActividad, 'monto');
   }
 }
