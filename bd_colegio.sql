@@ -3617,3 +3617,5 @@ WHERE r.nombre = 'ADMINISTRADOR';
  DROP TABLE historial_anulaciones_ciclos;
  DROP TABLE historial_fecha_fin_ciclos;
  DROP TABLE historial_anulaciones_mensualidades;
+
+
