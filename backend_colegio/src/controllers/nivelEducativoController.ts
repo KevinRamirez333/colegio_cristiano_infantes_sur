@@ -4,6 +4,7 @@ import { NivelEducativoServiceInterface } from '../services/interfaces/nivelEduc
 import { NivelEducativo } from '../services/repositories/domain/nivelEducativo';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/niveles-educativos')
 export class NivelEducativoController {
@@ -42,10 +43,13 @@ export class NivelEducativoController {
   public async crearNivel(req: Request, res: Response) {
     try {
       const { nombre, monto_mensual } = req.body;
-      const id = await this.nivelEducativoService.crearNivel({
-        nombre,
-        monto_mensual,
-      } as NivelEducativo);
+      const id = await this.nivelEducativoService.crearNivel(
+        {
+          nombre,
+          monto_mensual,
+        } as NivelEducativo,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(201).send({ id_nivel: id, message: 'Nivel educativo creado exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -58,13 +62,12 @@ export class NivelEducativoController {
   public async actualizarNivel(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { nombre, monto_mensual, motivo, fecha_modificacion } = req.body;
+      const { nombre, monto_mensual, motivo } = req.body;
       await this.nivelEducativoService.actualizarNivel(
         id,
         { nombre, monto_mensual } as NivelEducativo,
-        req.usuario!.id_usuario,
+        obtenerInfoAutorBitacora(req),
         motivo ?? null,
-        fecha_modificacion ?? null,
       );
       res.status(200).send({ message: 'Nivel educativo actualizado exitosamente' });
     } catch (error) {
@@ -94,10 +97,10 @@ export class NivelEducativoController {
       const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       if (activo) {
-        await this.nivelEducativoService.activarNivel(id);
+        await this.nivelEducativoService.activarNivel(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Nivel educativo activado exitosamente' });
       } else {
-        await this.nivelEducativoService.desactivarNivel(id);
+        await this.nivelEducativoService.desactivarNivel(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Nivel educativo desactivado exitosamente' });
       }
     } catch (error) {

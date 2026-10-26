@@ -18,7 +18,6 @@ import type {
   HistorialPrecioUniforme as HistorialPrecio,
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
-import { fechaHoraLocalAhora } from '@/utils/fechaLocal';
 
 const uniformes = ref<Uniforme[]>([]);
 const cargando = ref(false);
@@ -118,9 +117,6 @@ async function onEditarUniforme(datos: DatosEdicionUniforme) {
       descripcion: datos.descripcion,
       monto: datos.monto,
       motivo: datos.motivo,
-      // Solo se manda fecha_modificacion cuando hay motivo (o sea, cuando el monto
-      // cambió): si no cambió, el backend no escribe historial y este campo se ignora.
-      fecha_modificacion: datos.motivo ? fechaHoraLocalAhora() : undefined,
     });
     refEditarUniforme.value?.cerrar();
     await cargarUniformes();

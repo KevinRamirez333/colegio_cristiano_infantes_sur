@@ -4,6 +4,7 @@ import { UniformeServiceInterface } from '../services/interfaces/uniforme.servic
 import { Uniforme } from '../services/repositories/domain/uniforme';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/uniformes')
 export class UniformeController {
@@ -41,7 +42,10 @@ export class UniformeController {
   public async crearUniforme(req: Request, res: Response) {
     try {
       const { nombre, descripcion, monto } = req.body;
-      const id = await this.uniformeService.crearUniforme({ nombre, descripcion, monto } as Uniforme);
+      const id = await this.uniformeService.crearUniforme(
+        { nombre, descripcion, monto } as Uniforme,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(201).send({ id_uniforme: id, message: 'Uniforme creado exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -54,13 +58,12 @@ export class UniformeController {
   public async actualizarUniforme(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { nombre, descripcion, monto, motivo, fecha_modificacion } = req.body;
+      const { nombre, descripcion, monto, motivo } = req.body;
       await this.uniformeService.actualizarUniforme(
         id,
         { nombre, descripcion, monto } as Uniforme,
-        req.usuario!.id_usuario,
+        obtenerInfoAutorBitacora(req),
         motivo ?? null,
-        fecha_modificacion,
       );
       res.status(200).send({ message: 'Uniforme actualizado exitosamente' });
     } catch (error) {
@@ -76,10 +79,10 @@ export class UniformeController {
       const id = parseInt(String(req.params.id));
       const { activo } = req.body;
       if (activo) {
-        await this.uniformeService.activarUniforme(id);
+        await this.uniformeService.activarUniforme(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Uniforme activado exitosamente' });
       } else {
-        await this.uniformeService.desactivarUniforme(id);
+        await this.uniformeService.desactivarUniforme(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Uniforme desactivado exitosamente' });
       }
     } catch (error) {

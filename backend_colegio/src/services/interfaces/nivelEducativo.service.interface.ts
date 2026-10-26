@@ -1,20 +1,14 @@
 import { NivelEducativo } from '../repositories/domain/nivelEducativo';
 import { HistorialPrecioMensualidad } from '../repositories/domain/historialPrecioMensualidad';
+import { InfoAutorBitacora } from '../repositories/domain/bitacora';
 
 export interface NivelEducativoServiceInterface {
-  crearNivel(nivel: NivelEducativo): Promise<number>;
+  crearNivel(nivel: NivelEducativo, infoAutor: InfoAutorBitacora): Promise<number>;
   obtenerNiveles(): Promise<NivelEducativo[]>;
   obtenerNivelPorId(id: number): Promise<NivelEducativo | null>;
-  // motivo/fechaModificacion solo son obligatorios cuando cambia monto_mensual respecto
-  // al valor guardado; en ese caso se audita en historial_precio_mensualidad.
-  actualizarNivel(
-    id: number,
-    nivel: NivelEducativo,
-    idUsuario: number,
-    motivo: string | null,
-    fechaModificacion: string | null,
-  ): Promise<void>;
-  activarNivel(id: number): Promise<void>;
-  desactivarNivel(id: number): Promise<void>;
+  // motivo solo es obligatorio cuando cambia monto_mensual respecto al valor guardado.
+  actualizarNivel(id: number, nivel: NivelEducativo, infoAutor: InfoAutorBitacora, motivo: string | null): Promise<void>;
+  activarNivel(id: number, infoAutor: InfoAutorBitacora): Promise<void>;
+  desactivarNivel(id: number, infoAutor: InfoAutorBitacora): Promise<void>;
   obtenerHistorialPrecio(idNivel: number): Promise<HistorialPrecioMensualidad[]>;
 }

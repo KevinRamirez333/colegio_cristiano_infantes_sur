@@ -12,15 +12,14 @@ export interface DatosNuevoNivel {
   monto_mensual: number;
 }
 
-/** Datos que emite el modal de edición (EditarNivelEducativo.vue). motivo/
- *  fecha_modificacion solo van cuando monto_mensual realmente cambió: el
- *  backend los exige en ese caso para dejar constancia en el historial. */
+/** Datos que emite el modal de edición (EditarNivelEducativo.vue). motivo solo va
+ *  cuando monto_mensual realmente cambió: el backend lo exige en ese caso para
+ *  dejar constancia en la bitácora. */
 export interface DatosEdicionNivel {
   id_nivel: number;
   nombre: string;
   monto_mensual: number;
   motivo?: string | null;
-  fecha_modificacion?: string | null;
 }
 
 /** Fila del historial de cambios de precio de un nivel educativo

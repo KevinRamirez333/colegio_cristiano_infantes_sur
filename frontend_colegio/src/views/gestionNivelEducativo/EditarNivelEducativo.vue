@@ -3,7 +3,6 @@ import { computed, onMounted, onUnmounted, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { NivelEducativo, DatosEdicionNivel } from './tipos';
 import { cerrarModal } from '@/utils/modal';
-import { fechaHoraLocalAhora } from '@/utils/fechaLocal';
 
 const props = withDefaults(
   defineProps<{
@@ -71,7 +70,6 @@ function guardar() {
     nombre: form.nombre,
     monto_mensual: form.montoMensual,
     motivo: montoCambio.value ? form.motivo.trim() : null,
-    fecha_modificacion: montoCambio.value ? fechaHoraLocalAhora() : null,
   });
 }
 

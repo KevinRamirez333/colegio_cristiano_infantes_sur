@@ -114,7 +114,6 @@ async function onEditarNivel(datos: DatosEdicionNivel) {
       nombre: datos.nombre,
       monto_mensual: datos.monto_mensual,
       motivo: datos.motivo ?? null,
-      fecha_modificacion: datos.fecha_modificacion ?? null,
     });
     refEditarNivel.value?.cerrar();
     await cargarNiveles();

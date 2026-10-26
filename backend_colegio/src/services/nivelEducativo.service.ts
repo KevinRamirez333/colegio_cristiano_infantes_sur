@@ -2,11 +2,12 @@ import { NivelEducativoServiceInterface } from './interfaces/nivelEducativo.serv
 import { NivelEducativoRepository } from './repositories/nivelEducativo.repository';
 import { NivelEducativo } from './repositories/domain/nivelEducativo';
 import { HistorialPrecioMensualidad } from './repositories/domain/historialPrecioMensualidad';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
 
 export class NivelEducativoService implements NivelEducativoServiceInterface {
   constructor(private nivelEducativoRepository: NivelEducativoRepository) {}
 
-  async crearNivel(nivel: NivelEducativo): Promise<number> {
+  async crearNivel(nivel: NivelEducativo, infoAutor: InfoAutorBitacora): Promise<number> {
     if (!nivel.nombre || nivel.monto_mensual === undefined || nivel.monto_mensual === null) {
       throw new Error('El nombre y el monto mensual del nivel educativo son requeridos');
     }
@@ -18,7 +19,7 @@ export class NivelEducativoService implements NivelEducativoServiceInterface {
     if (nivelExistente) {
       throw new Error('Ya existe un nivel educativo con ese nombre');
     }
-    return await this.nivelEducativoRepository.crearNivel({ ...nivel, nombre });
+    return await this.nivelEducativoRepository.crearNivel({ ...nivel, nombre }, infoAutor);
   }
   async obtenerNiveles(): Promise<NivelEducativo[]> {
     return await this.nivelEducativoRepository.obtenerNiveles();
@@ -32,9 +33,8 @@ export class NivelEducativoService implements NivelEducativoServiceInterface {
   async actualizarNivel(
     id: number,
     nivel: NivelEducativo,
-    idUsuario: number,
+    infoAutor: InfoAutorBitacora,
     motivo: string | null,
-    fechaModificacion: string | null,
   ): Promise<void> {
     if (!id || !nivel.nombre || nivel.monto_mensual === undefined || nivel.monto_mensual === null) {
       throw new Error('Faltan datos para actualizar el nivel educativo');
@@ -51,28 +51,9 @@ export class NivelEducativoService implements NivelEducativoServiceInterface {
     if (nivelConMismoNombre && nivelConMismoNombre.id_nivel !== id) {
       throw new Error('Ya existe un nivel educativo con ese nombre');
     }
-
-    const montoCambio = Number(nivelExistente.monto_mensual) !== Number(nivel.monto_mensual);
-    if (montoCambio) {
-      if (!motivo?.trim()) {
-        throw new Error('Debes indicar el motivo para modificar el monto mensual de un nivel educativo');
-      }
-      if (!fechaModificacion) {
-        throw new Error('La fecha de modificación es requerida');
-      }
-      await this.nivelEducativoRepository.actualizarNivelConHistorial(
-        id,
-        { ...nivel, nombre },
-        idUsuario,
-        Number(nivelExistente.monto_mensual),
-        motivo.trim(),
-        fechaModificacion,
-      );
-    } else {
-      await this.nivelEducativoRepository.actualizarNivel(id, { ...nivel, nombre });
-    }
+    await this.nivelEducativoRepository.actualizarNivel(id, { ...nivel, nombre }, infoAutor, motivo);
   }
-  async activarNivel(id: number): Promise<void> {
+  async activarNivel(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {
       throw new Error('El id del nivel educativo es requerido');
     }
@@ -80,9 +61,9 @@ export class NivelEducativoService implements NivelEducativoServiceInterface {
     if (!nivelExistente) {
       throw new Error('Nivel educativo no encontrado');
     }
-    await this.nivelEducativoRepository.activarNivel(id);
+    await this.nivelEducativoRepository.activarNivel(id, infoAutor);
   }
-  async desactivarNivel(id: number): Promise<void> {
+  async desactivarNivel(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {
       throw new Error('El id del nivel educativo es requerido');
     }
@@ -90,7 +71,7 @@ export class NivelEducativoService implements NivelEducativoServiceInterface {
     if (!nivelExistente) {
       throw new Error('Nivel educativo no encontrado');
     }
-    await this.nivelEducativoRepository.desactivarNivel(id);
+    await this.nivelEducativoRepository.desactivarNivel(id, infoAutor);
   }
   async obtenerHistorialPrecio(idNivel: number): Promise<HistorialPrecioMensualidad[]> {
     if (!idNivel) {

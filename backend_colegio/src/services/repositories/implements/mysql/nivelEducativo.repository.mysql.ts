@@ -1,13 +1,40 @@
 import { NivelEducativoRepository } from '../../nivelEducativo.repository';
 import { NivelEducativo } from '../../domain/nivelEducativo';
 import { HistorialPrecioMensualidad } from '../../domain/historialPrecioMensualidad';
+import { InfoAutorBitacora } from '../../domain/bitacora';
 import connector from '../../../../common/persistence/persistence.mysql';
+import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
+import { obtenerHistorialDeCampoNumerico } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
+import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+
+const PROCESO_NIVELES = 'Niveles Educativos';
 
 export class NivelEducativoRepositoryMySQL implements NivelEducativoRepository {
-  async crearNivel(nivel: NivelEducativo): Promise<number> {
-    const query = 'insert into nivel_educativo (nombre, monto_mensual) values (?, ?)';
-    const [result]: any = await connector.query(query, [nivel.nombre, nivel.monto_mensual]);
-    return result.insertId;
+  async crearNivel(nivel: NivelEducativo, infoAutor: InfoAutorBitacora): Promise<number> {
+    const conexion = await connector.getConnection();
+    try {
+      await conexion.beginTransaction();
+      const [result]: any = await conexion.query(
+        'insert into nivel_educativo (nombre, monto_mensual) values (?, ?)',
+        [nivel.nombre, nivel.monto_mensual],
+      );
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: 'nivel_educativo',
+        registro_id: result.insertId,
+        descripcion_resumen: nivel.nombre,
+        proceso: PROCESO_NIVELES,
+        accion: 'INSERT',
+        datos_nuevos: { nombre: nivel.nombre, monto_mensual: Number(nivel.monto_mensual) },
+      });
+      await conexion.commit();
+      return result.insertId;
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
   }
   async obtenerNiveles(): Promise<NivelEducativo[]> {
     const query = `SELECT id_nivel, nombre, monto_mensual,
@@ -36,32 +63,51 @@ export class NivelEducativoRepositoryMySQL implements NivelEducativoRepository {
     }
     return rows[0] as NivelEducativo;
   }
-  async actualizarNivel(id: number, nivel: NivelEducativo): Promise<void> {
-    const query = 'update nivel_educativo set nombre = ?, monto_mensual = ? where id_nivel = ?';
-    await connector.query(query, [nivel.nombre, nivel.monto_mensual, id]);
-  }
-  async actualizarNivelConHistorial(
+  // Audita solo los campos que cambiaron. Si monto_mensual cambia, exige motivo; si solo
+  // cambia el nombre, se permite sin justificar.
+  async actualizarNivel(
     id: number,
     nivel: NivelEducativo,
-    idUsuario: number,
-    montoAnterior: number,
-    motivo: string,
-    fechaModificacion: string,
+    infoAutor: InfoAutorBitacora,
+    motivo: string | null,
   ): Promise<void> {
     const conexion = await connector.getConnection();
     try {
       await conexion.beginTransaction();
+
+      const [filas]: any = await conexion.query(
+        'select nombre, monto_mensual from nivel_educativo where id_nivel = ? for update',
+        [id],
+      );
+      const { datosAnteriores, datosNuevos, huboCambios } = calcularCambios(
+        { ...filas[0], monto_mensual: Number(filas[0].monto_mensual) },
+        { nombre: nivel.nombre, monto_mensual: Number(nivel.monto_mensual) },
+      );
+
+      if ('monto_mensual' in datosNuevos && !motivo?.trim()) {
+        throw new Error('Debes indicar el motivo para modificar el monto mensual de un nivel educativo');
+      }
+
       await conexion.query('update nivel_educativo set nombre = ?, monto_mensual = ? where id_nivel = ?', [
         nivel.nombre,
         nivel.monto_mensual,
         id,
       ]);
-      await conexion.query(
-        `insert into historial_precio_mensualidad
-          (id_nivel, id_usuario, monto_anterior, monto_nuevo, motivo, fecha_modificacion)
-          values (?, ?, ?, ?, ?, ?)`,
-        [id, idUsuario, montoAnterior, nivel.monto_mensual, motivo, fechaModificacion],
-      );
+
+      if (huboCambios) {
+        await registrarBitacoraEnTransaccion(conexion, {
+          ...infoAutor,
+          tabla_afectada: 'nivel_educativo',
+          registro_id: id,
+          descripcion_resumen: nivel.nombre,
+          proceso: PROCESO_NIVELES,
+          accion: 'UPDATE',
+          motivo,
+          datos_anteriores: datosAnteriores,
+          datos_nuevos: datosNuevos,
+        });
+      }
+
       await conexion.commit();
     } catch (error) {
       await conexion.rollback();
@@ -70,28 +116,37 @@ export class NivelEducativoRepositoryMySQL implements NivelEducativoRepository {
       conexion.release();
     }
   }
-  async activarNivel(id: number): Promise<void> {
-    const query = 'update nivel_educativo set estado = 1 where id_nivel = ?';
-    await connector.query(query, [id]);
+  async activarNivel(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
+    await this.cambiarEstadoNivel(id, true, infoAutor);
   }
-  async desactivarNivel(id: number): Promise<void> {
-    const query = 'update nivel_educativo set estado = 0 where id_nivel = ?';
-    await connector.query(query, [id]);
+  async desactivarNivel(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
+    await this.cambiarEstadoNivel(id, false, infoAutor);
+  }
+  private async cambiarEstadoNivel(id: number, activo: boolean, infoAutor: InfoAutorBitacora): Promise<void> {
+    const conexion = await connector.getConnection();
+    try {
+      await conexion.beginTransaction();
+      const [filas]: any = await conexion.query('select nombre from nivel_educativo where id_nivel = ? for update', [id]);
+      await conexion.query('update nivel_educativo set estado = ? where id_nivel = ?', [activo ? 1 : 0, id]);
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: 'nivel_educativo',
+        registro_id: id,
+        descripcion_resumen: filas[0].nombre,
+        proceso: PROCESO_NIVELES,
+        accion: 'UPDATE',
+        datos_anteriores: { estado: activo ? 'inactivo' : 'activo' },
+        datos_nuevos: { estado: activo ? 'activo' : 'inactivo' },
+      });
+      await conexion.commit();
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
   }
   async obtenerHistorialPrecio(idNivel: number): Promise<HistorialPrecioMensualidad[]> {
-    // DATE_FORMAT en vez de la columna DATETIME cruda: mismo motivo que en el
-    // historial de precios de inscripción/libros, evita el corrimiento de zona
-    // horaria al serializar un objeto Date de JS.
-    const query = `SELECT h.id_historial, h.id_nivel, h.id_usuario,
-      CONCAT(emp.nombre, ' ', emp.apellido) AS usuario,
-      h.monto_anterior, h.monto_nuevo, h.motivo,
-      DATE_FORMAT(h.fecha_modificacion, '%Y-%m-%d %H:%i:%s') AS fecha_modificacion
-      FROM historial_precio_mensualidad h
-      INNER JOIN usuarios u ON u.id_usuario = h.id_usuario
-      INNER JOIN empleados emp ON emp.id_empleado = u.id_empleado
-      WHERE h.id_nivel = ?
-      ORDER BY h.fecha_modificacion DESC, h.id_historial DESC`;
-    const [rows]: any = await connector.query(query, [idNivel]);
-    return rows;
+    return await obtenerHistorialDeCampoNumerico('nivel_educativo', idNivel, 'monto_mensual');
   }
 }

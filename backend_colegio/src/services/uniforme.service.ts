@@ -2,11 +2,12 @@ import { UniformeServiceInterface } from './interfaces/uniforme.service.interfac
 import { UniformeRepository } from './repositories/uniforme.repository';
 import { Uniforme } from './repositories/domain/uniforme';
 import { HistorialPrecioUniforme } from './repositories/domain/historialPrecioUniforme';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
 
 export class UniformeService implements UniformeServiceInterface {
   constructor(private uniformeRepository: UniformeRepository) {}
 
-  async crearUniforme(uniforme: Uniforme): Promise<number> {
+  async crearUniforme(uniforme: Uniforme, infoAutor: InfoAutorBitacora): Promise<number> {
     if (!uniforme.nombre) {
       throw new Error('El nombre del uniforme es requerido');
     }
@@ -24,7 +25,7 @@ export class UniformeService implements UniformeServiceInterface {
     if (uniformeExistente) {
       throw new Error('Ya existe un uniforme con ese nombre');
     }
-    return await this.uniformeRepository.crearUniforme({ ...uniforme, nombre });
+    return await this.uniformeRepository.crearUniforme({ ...uniforme, nombre }, infoAutor);
   }
   async obtenerUniformes(): Promise<Uniforme[]> {
     return await this.uniformeRepository.obtenerUniformes();
@@ -38,9 +39,8 @@ export class UniformeService implements UniformeServiceInterface {
   async actualizarUniforme(
     id: number,
     uniforme: Uniforme,
-    idUsuario: number,
+    infoAutor: InfoAutorBitacora,
     motivo: string | null,
-    fechaModificacion: string,
   ): Promise<void> {
     if (!id || !uniforme.nombre) {
       throw new Error('Faltan datos para actualizar el uniforme');
@@ -63,9 +63,9 @@ export class UniformeService implements UniformeServiceInterface {
     if (uniformeConMismoNombre && uniformeConMismoNombre.id_uniforme !== id) {
       throw new Error('Ya existe un uniforme con ese nombre');
     }
-    await this.uniformeRepository.actualizarUniforme(id, { ...uniforme, nombre }, idUsuario, motivo, fechaModificacion);
+    await this.uniformeRepository.actualizarUniforme(id, { ...uniforme, nombre }, infoAutor, motivo);
   }
-  async activarUniforme(id: number): Promise<void> {
+  async activarUniforme(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {
       throw new Error('El id del uniforme es requerido');
     }
@@ -73,9 +73,9 @@ export class UniformeService implements UniformeServiceInterface {
     if (!uniformeExistente) {
       throw new Error('Uniforme no encontrado');
     }
-    await this.uniformeRepository.activarUniforme(id);
+    await this.uniformeRepository.activarUniforme(id, infoAutor);
   }
-  async desactivarUniforme(id: number): Promise<void> {
+  async desactivarUniforme(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {
       throw new Error('El id del uniforme es requerido');
     }
@@ -83,7 +83,7 @@ export class UniformeService implements UniformeServiceInterface {
     if (!uniformeExistente) {
       throw new Error('Uniforme no encontrado');
     }
-    await this.uniformeRepository.desactivarUniforme(id);
+    await this.uniformeRepository.desactivarUniforme(id, infoAutor);
   }
   async obtenerHistorialPrecio(idUniforme: number): Promise<HistorialPrecioUniforme[]> {
     if (!idUniforme) {
