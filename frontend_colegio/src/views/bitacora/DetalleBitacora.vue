@@ -64,7 +64,6 @@ const cambios = computed<CambioBitacora[]>(() => {
         <div class="col-12">
           <div class="small text-secondary">Registro afectado</div>
           <div class="fw-semibold text-dark">{{ registro.descripcion_resumen || '—' }}</div>
-          <div class="small text-secondary">{{ registro.tabla_afectada }} · {{ registro.registro_id }}</div>
         </div>
         <div v-if="registro.motivo" class="col-12">
           <div class="small text-secondary">Motivo</div>

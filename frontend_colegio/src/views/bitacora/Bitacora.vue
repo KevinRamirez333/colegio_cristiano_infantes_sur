@@ -205,7 +205,6 @@ function abrirDetalle(registro: RegistroBitacora) {
               </td>
               <td>
                 <div>{{ registro.descripcion_resumen || '—' }}</div>
-                <div class="small text-secondary">{{ registro.tabla_afectada }} · {{ registro.registro_id }}</div>
               </td>
               <td class="text-secondary small">{{ registro.motivo || '—' }}</td>
               <td class="text-center">

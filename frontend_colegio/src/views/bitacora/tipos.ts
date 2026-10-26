@@ -6,8 +6,6 @@ export interface RegistroBitacora {
   id_bitacora: number;
   id_usuario: number;
   usuario: string;
-  tabla_afectada: string;
-  registro_id: string;
   descripcion_resumen: string | null;
   proceso: string;
   accion: AccionBitacora;

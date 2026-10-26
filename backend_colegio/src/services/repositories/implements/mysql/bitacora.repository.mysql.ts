@@ -36,9 +36,8 @@ function armarCondiciones(filtros: FiltrosBitacora, incluirAccion: boolean) {
   if (filtros.texto) {
     const patron = `%${escaparCaracteresLike(filtros.texto)}%`;
     condiciones.push(`(b.descripcion_resumen LIKE ? OR b.proceso LIKE ? OR b.motivo LIKE ?
-      OR b.tabla_afectada LIKE ? OR b.registro_id LIKE ? OR u.nombre_usuario LIKE ?
-      OR CONCAT(emp.nombre, ' ', emp.apellido) LIKE ?)`);
-    parametros.push(patron, patron, patron, patron, patron, patron, patron);
+      OR u.nombre_usuario LIKE ? OR CONCAT(emp.nombre, ' ', emp.apellido) LIKE ?)`);
+    parametros.push(patron, patron, patron, patron, patron);
   }
 
   const where = condiciones.length > 0 ? `WHERE ${condiciones.join(' AND ')}` : '';
@@ -52,7 +51,7 @@ export class BitacoraRepositoryMySQL implements BitacoraRepository {
     // el resto de repositorios con fechas.
     const query = `SELECT b.id_bitacora, b.id_usuario,
       COALESCE(CONCAT(emp.nombre, ' ', emp.apellido), u.nombre_usuario) AS usuario,
-      b.tabla_afectada, b.registro_id, b.descripcion_resumen, b.proceso, b.accion, b.motivo,
+      b.descripcion_resumen, b.proceso, b.accion, b.motivo,
       b.datos_anteriores, b.datos_nuevos, b.direccion_ip, b.dispositivo,
       DATE_FORMAT(b.creado_en, '%Y-%m-%d %H:%i:%s') AS creado_en
       ${DESDE_BITACORA} ${where}
