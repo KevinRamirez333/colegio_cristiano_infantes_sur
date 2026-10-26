@@ -110,6 +110,7 @@ const rutaPorClave: Record<string, string> = {
   usuarios: 'gestion-usuarios',
   roles: 'gestion-roles',
   permisos: 'gestion-permisos',
+  bitacora: 'bitacora',
   cargos: 'gestion-cargos',
   'tipos-empleado': 'gestion-tipos-empleado',
   empleados: 'gestion-empleados',
@@ -361,6 +362,7 @@ const seccionesMenu: SeccionMenu[] = [
       { clave: 'usuarios', texto: 'Usuarios', icono: 'bi-person' },
       { clave: 'roles', texto: 'Roles', icono: 'bi-shield-check' },
       { clave: 'permisos', texto: 'Permisos', icono: 'bi-key' },
+      { clave: 'bitacora', texto: 'Bitácora', icono: 'bi-journal-text' },
     ],
   },
   {

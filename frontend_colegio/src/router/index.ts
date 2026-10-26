@@ -19,6 +19,7 @@ import GestionSeccionesDeGrados from '@/views/gestionSeccionesDeGrados/GestionSe
 import GestionHorario from '@/views/gestionHorarios/GestionHorario.vue';
 import GestionActividad from '@/views/gestionActividades/GestionActividad.vue';
 import GestionLibro from '@/views/gestionLibros/GestionLibro.vue';
+import Bitacora from '@/views/bitacora/Bitacora.vue';
 import GestionUniforme from '@/views/gestionUniformes/GestionUniforme.vue';
 import GestionTalla from '@/views/gestionTallas/GestionTalla.vue';
 import GestionEditorial from '@/views/gestionEditoriales/GestionEditorial.vue';
@@ -89,6 +90,12 @@ const router = createRouter({
           name: 'gestion-permisos',
           component: GestionPermiso,
           meta: { clave: 'permisos', permisoModulo: 'permisos' },
+        },
+        {
+          path: 'bitacora',
+          name: 'bitacora',
+          component: Bitacora,
+          meta: { clave: 'bitacora', permisoModulo: 'bitacora' },
         },
         {
           path: 'gestion-cargos',
