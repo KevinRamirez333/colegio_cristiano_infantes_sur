@@ -3,7 +3,11 @@ import { PagoLibro, PagoLibroConDetalle } from '../../domain/pagoLibro';
 import { DetallePagoLibro } from '../../domain/detallePagoLibro';
 import { ResumenLibroVendido } from '../../../interfaces/reportes/reportesFinancieros/reportesPagoLibro/ingresoVentaLibro/resumenLibroVendido';
 import { ResumenPaqueteVendido } from '../../../interfaces/reportes/reportesFinancieros/reportesPagoLibro/ingresoVentaLibro/resumenPaqueteVendido';
+import { InfoAutorBitacora, PROCESOS_BITACORA, TABLAS_BITACORA } from '../../domain/bitacora';
+import { HistorialAnulacion } from '../../domain/historialAnulacion';
 import connector from '../../../../common/persistence/persistence.mysql';
+import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
+import { obtenerHistorialDeAnulacion } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
 
 // alumnos: mismo patrón de subconsulta GROUP_CONCAT que ya usa pagoInscripcion.
 const QUERY_CABECERA = `SELECT p.id_pago_libro, p.id_encargado, p.id_ciclo, p.fecha, p.total,
@@ -231,10 +235,19 @@ export class PagoLibroRepositoryMySQL implements PagoLibroRepository {
     }));
   }
 
-  async anularPago(id: number): Promise<void> {
+  async anularPago(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     const conexion = await connector.getConnection();
     try {
       await conexion.beginTransaction();
+
+      const [cabecera]: any = await conexion.query(
+        `select concat(e.nombre, ' ', e.apellido) as encargado, p.total, c.anio
+         from pagos_libros p
+         inner join encargados e on e.id_encargado = p.id_encargado
+         inner join ciclo_escolar c on c.id_ciclo = p.id_ciclo
+         where p.id_pago_libro = ? for update`,
+        [id],
+      );
 
       const [lineas]: any = await conexion.query(
         'select tipo, id_libro, id_paquete from detalle_pago_libro where id_pago_libro = ?',
@@ -264,6 +277,20 @@ export class PagoLibroRepositoryMySQL implements PagoLibroRepository {
       }
 
       await conexion.query('update pagos_libros set estado = false where id_pago_libro = ?', [id]);
+
+      // El servicio ya validó que el pago estaba activo, por eso el estado anterior es 'activo'.
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: TABLAS_BITACORA.PAGOS_LIBROS,
+        registro_id: id,
+        descripcion_resumen: `Pago de libros No. ${id} - ${cabecera[0].encargado} - Q${Number(cabecera[0].total).toFixed(2)} - Ciclo ${cabecera[0].anio}`,
+        proceso: PROCESOS_BITACORA.PAGOS_LIBROS,
+        accion: 'ANULACION',
+        motivo,
+        datos_anteriores: { estado: 'activo' },
+        datos_nuevos: { estado: 'anulado' },
+      });
+
       await conexion.commit();
     } catch (error) {
       await conexion.rollback();
@@ -271,5 +298,9 @@ export class PagoLibroRepositoryMySQL implements PagoLibroRepository {
     } finally {
       conexion.release();
     }
+  }
+
+  async obtenerHistorialAnulacion(idPago: number): Promise<HistorialAnulacion[]> {
+    return await obtenerHistorialDeAnulacion(TABLAS_BITACORA.PAGOS_LIBROS, idPago);
   }
 }

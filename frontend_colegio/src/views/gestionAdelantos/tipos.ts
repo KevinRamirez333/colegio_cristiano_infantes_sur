@@ -59,14 +59,3 @@ export interface FiltrosReporteAdelanto {
 export interface DatosAnulacionAdelanto {
   motivo: string;
 }
-
-/** Forma que expone GET /adelantos/:id/historial-anulacion. A diferencia del historial
- *  de precio de actividades/uniformes/libros (que puede tener varias filas), un adelanto
- *  anulado no vuelve a 'pendiente', así que como máximo hay una fila por adelanto. */
-export interface HistorialAnulacionAdelanto {
-  id_historial: number;
-  id_adelanto: number;
-  usuario: string;
-  motivo: string;
-  fecha_anulacion: string;
-}

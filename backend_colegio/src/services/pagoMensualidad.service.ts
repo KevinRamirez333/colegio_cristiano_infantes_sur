@@ -11,16 +11,14 @@ import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { InscripcionRepository } from './repositories/inscripcion.repository';
 import { PagoMensualidad, PagoMensualidadConDetalle } from './repositories/domain/pagoMensualidad';
 import { ControlMensualidadFila, MesPendiente, SolvenciaMesFila } from './repositories/domain/controlMensualidad';
-import { HistorialAnulacionMensualidad } from './repositories/domain/historialAnulacionMensualidad';
+import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { validarMotivoAnulacion } from '../common/utils/validarMotivoAnulacion';
 
 // a solvencia de
 // mensualidad solo se evalúa de enero a octubre (10 meses), sin importar la fecha_fin
 // real del ciclo escolar seleccionado.
 const MESES_SOLVENCIA_MENSUALIDAD = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-
-// Mismo largo que historial_anulaciones_mensualidades.motivo (VARCHAR(500)).
-const LONGITUD_MAXIMA_MOTIVO_ANULACION = 500;
 
 export class PagoMensualidadService implements PagoMensualidadServiceInterface {
   constructor(
@@ -144,12 +142,7 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
     if (!id) {
       throw new Error('El id del pago es requerido');
     }
-    if (!motivo?.trim()) {
-      throw new Error('Debes indicar el motivo de la anulación');
-    }
-    if (motivo.trim().length > LONGITUD_MAXIMA_MOTIVO_ANULACION) {
-      throw new Error(`El motivo no puede superar los ${LONGITUD_MAXIMA_MOTIVO_ANULACION} caracteres`);
-    }
+    const motivoLimpio = validarMotivoAnulacion(motivo);
     const pagoExistente = await this.pagoMensualidadRepository.obtenerPagoPorId(id);
     if (!pagoExistente) {
       throw new Error('Pago no encontrado');
@@ -157,10 +150,10 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
     if (pagoExistente.estado !== 'activo') {
       throw new Error('Este pago ya fue anulado.');
     }
-    await this.pagoMensualidadRepository.anularPago(id, infoAutor, motivo.trim());
+    await this.pagoMensualidadRepository.anularPago(id, infoAutor, motivoLimpio);
   }
 
-  async obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacionMensualidad[]> {
+  async obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacion[]> {
     if (!id) {
       throw new Error('El id del pago es requerido');
     }

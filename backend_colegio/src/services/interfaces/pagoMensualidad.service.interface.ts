@@ -1,6 +1,6 @@
 import { PagoMensualidad, PagoMensualidadConDetalle } from '../repositories/domain/pagoMensualidad';
 import { ControlMensualidadFila, MesPendiente } from '../repositories/domain/controlMensualidad';
-import { HistorialAnulacionMensualidad } from '../repositories/domain/historialAnulacionMensualidad';
+import { HistorialAnulacion } from '../repositories/domain/historialAnulacion';
 import { InfoAutorBitacora } from '../repositories/domain/bitacora';
 import { DatosReportePagosMensualidades } from './reportes/reportesFinancieros/reportesPagoMensualidad/ingresoMensualidad/datosReportePagosMensualidades';
 import { DatosReporteSolvenciaMensualidadAlumno } from './reportes/reportesFinancieros/reportesPagoMensualidad/solvenciaMensualidadAlumno/datosReporteSolvenciaMensualidadAlumno';
@@ -21,7 +21,7 @@ export interface PagoMensualidadServiceInterface {
   obtenerPagos(): Promise<PagoMensualidad[]>;
   obtenerPagoConDetalle(id: number): Promise<PagoMensualidadConDetalle | null>;
   anularPago(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
-  obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacionMensualidad[]>;
+  obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacion[]>;
   obtenerMesesPendientes(idInscripcion: number): Promise<MesPendiente[]>;
   obtenerControlMensualidades(
     mes: number,

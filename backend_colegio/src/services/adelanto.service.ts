@@ -5,7 +5,7 @@ import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { EmpleadoRepository } from './repositories/empleado.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { Adelanto } from './repositories/domain/adelanto';
-import { HistorialAnulacionAdelanto } from './repositories/domain/historialAnulacionAdelanto';
+import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
 
 export class AdelantoService implements AdelantoServiceInterface {
   constructor(
@@ -117,7 +117,7 @@ export class AdelantoService implements AdelantoServiceInterface {
     await this.adelantoRepository.anular(id, infoAutor, motivo.trim());
   }
 
-  async obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacionAdelanto[]> {
+  async obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacion[]> {
     if (!id) {
       throw new Error('El id del adelanto es requerido');
     }

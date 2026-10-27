@@ -1,6 +1,6 @@
 import { CicloEscolarRepository } from '../../cicloEscolar.repository';
 import { CicloEscolar } from '../../domain/cicloEscolar';
-import { HistorialAnulacionCiclo } from '../../domain/historialAnulacionCiclo';
+import { HistorialAnulacion } from '../../domain/historialAnulacion';
 import { HistorialFechaFinCiclo, UltimoMovimientoCiclo } from '../../domain/historialFechaFinCiclo';
 import { InfoAutorBitacora, PROCESOS_BITACORA, TABLAS_BITACORA } from '../../domain/bitacora';
 import connector from '../../../../common/persistence/persistence.mysql';
@@ -240,7 +240,7 @@ export class CicloEscolarRepositoryMySQL implements CicloEscolarRepository {
       conexion.release();
     }
   }
-  async obtenerHistorialAnulacion(idCiclo: number): Promise<HistorialAnulacionCiclo[]> {
+  async obtenerHistorialAnulacion(idCiclo: number): Promise<HistorialAnulacion[]> {
     return await obtenerHistorialDeAnulacion(TABLAS_BITACORA.CICLO_ESCOLAR, idCiclo);
   }
 }

@@ -10,7 +10,8 @@ import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearAdelanto from './CrearAdelanto.vue';
 import EditarAdelanto from './EditarAdelanto.vue';
 import AnularAdelanto from './AnularAdelanto.vue';
-import HistorialAnulacionAdelanto from './HistorialAnulacionAdelanto.vue';
+import ModalMotivoAnulacion from '@/components/modales/ModalMotivoAnulacion.vue';
+import type { FilaHistorialAnulacion } from '@/components/modales/tiposModales';
 import ModalReporteAdelanto from './ModalReporteAdelanto.vue';
 import type {
   Adelanto,
@@ -20,7 +21,6 @@ import type {
   DatosNuevoAdelanto,
   EmpleadoDisponible,
   FiltrosReporteAdelanto,
-  HistorialAnulacionAdelanto as HistorialAnulacion,
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
@@ -99,7 +99,7 @@ const errorAnular = ref<string | null>(null);
 
 // --- Motivo de anulación del adelanto ---
 const adelantoSeleccionadoHistorial = ref<Adelanto | null>(null);
-const historialAnulacion = ref<HistorialAnulacion[]>([]);
+const historialAnulacion = ref<FilaHistorialAnulacion[]>([]);
 const cargandoHistorialAnulacion = ref(false);
 const errorHistorialAnulacion = ref<string | null>(null);
 
@@ -443,8 +443,11 @@ async function abrirHistorialAnulacion(adelanto: Adelanto) {
       @confirmar="onConfirmarAnular"
     />
 
-    <HistorialAnulacionAdelanto
-      :adelanto="adelantoSeleccionadoHistorial ? `${adelantoSeleccionadoHistorial.nombre} ${adelantoSeleccionadoHistorial.apellido}` : null"
+    <ModalMotivoAnulacion
+      id="modalHistorialAnulacionAdelanto"
+      titulo="Motivo de Anulación del Adelanto"
+      :descripcion="adelantoSeleccionadoHistorial ? `${adelantoSeleccionadoHistorial.nombre} ${adelantoSeleccionadoHistorial.apellido}` : null"
+      texto-sin-motivo="Este adelanto no tiene un motivo de anulación registrado."
       :historial="historialAnulacion"
       :cargando="cargandoHistorialAnulacion"
       :error="errorHistorialAnulacion"

@@ -1,7 +1,7 @@
 import { CicloEscolarServiceInterface } from './interfaces/cicloEscolar.service.interface';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { CicloEscolar } from './repositories/domain/cicloEscolar';
-import { HistorialAnulacionCiclo } from './repositories/domain/historialAnulacionCiclo';
+import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
 import { HistorialFechaFinCiclo } from './repositories/domain/historialFechaFinCiclo';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 
@@ -200,7 +200,7 @@ export class CicloEscolarService implements CicloEscolarServiceInterface {
     await this.cicloEscolarRepository.anular(id, infoAutor, motivo.trim());
   }
 
-  async obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacionCiclo[]> {
+  async obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacion[]> {
     if (!id) {
       throw new Error('El id del ciclo escolar es requerido');
     }

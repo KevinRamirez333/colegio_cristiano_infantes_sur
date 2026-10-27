@@ -1,5 +1,5 @@
 import { CicloEscolar } from '../repositories/domain/cicloEscolar';
-import { HistorialAnulacionCiclo } from '../repositories/domain/historialAnulacionCiclo';
+import { HistorialAnulacion } from '../repositories/domain/historialAnulacion';
 import { HistorialFechaFinCiclo } from '../repositories/domain/historialFechaFinCiclo';
 import { InfoAutorBitacora } from '../repositories/domain/bitacora';
 
@@ -12,6 +12,6 @@ export interface CicloEscolarServiceInterface {
   cerrarCiclo(id: number): Promise<void>;
   reabrirCiclo(id: number): Promise<void>;
   anularCiclo(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
-  obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacionCiclo[]>;
+  obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacion[]>;
   obtenerHistorialFechaFin(id: number): Promise<HistorialFechaFinCiclo[]>;
 }

@@ -1,7 +1,11 @@
 import { PagoUniformeRepository } from '../../pagoUniforme.repository';
 import { PagoUniforme, PagoUniformeConDetalle } from '../../domain/pagoUniforme';
 import { DetallePagoUniforme } from '../../domain/detallePagoUniforme';
+import { InfoAutorBitacora, PROCESOS_BITACORA, TABLAS_BITACORA } from '../../domain/bitacora';
+import { HistorialAnulacion } from '../../domain/historialAnulacion';
 import connector from '../../../../common/persistence/persistence.mysql';
+import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
+import { obtenerHistorialDeAnulacion } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
 
 const QUERY_CABECERA = `SELECT p.id_pago, p.id_encargado, p.id_ciclo, p.fecha, p.total,
   CASE WHEN p.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
@@ -153,10 +157,20 @@ export class PagoUniformeRepositoryMySQL implements PagoUniformeRepository {
     }));
   }
 
-  async anularPago(id: number): Promise<void> {
+  async anularPago(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     const conexion = await connector.getConnection();
     try {
       await conexion.beginTransaction();
+
+      const [cabecera]: any = await conexion.query(
+        `select concat(e.nombre, ' ', e.apellido) as encargado, p.total, c.anio
+         from pagos_uniformes p
+         inner join encargados e on e.id_encargado = p.id_encargado
+         inner join ciclo_escolar c on c.id_ciclo = p.id_ciclo
+         where p.id_pago = ? for update`,
+        [id],
+      );
+
       const [lineas]: any = await conexion.query(
         'select id_uniforme_talla, cantidad from detalle_pago_uniforme where id_pago = ?',
         [id],
@@ -168,6 +182,20 @@ export class PagoUniformeRepositoryMySQL implements PagoUniformeRepository {
         );
       }
       await conexion.query('update pagos_uniformes set estado = false where id_pago = ?', [id]);
+
+      // El servicio ya validó que el pago estaba activo, por eso el estado anterior es 'activo'.
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: TABLAS_BITACORA.PAGOS_UNIFORMES,
+        registro_id: id,
+        descripcion_resumen: `Pago de uniformes No. ${id} - ${cabecera[0].encargado} - Q${Number(cabecera[0].total).toFixed(2)} - Ciclo ${cabecera[0].anio}`,
+        proceso: PROCESOS_BITACORA.PAGOS_UNIFORMES,
+        accion: 'ANULACION',
+        motivo,
+        datos_anteriores: { estado: 'activo' },
+        datos_nuevos: { estado: 'anulado' },
+      });
+
       await conexion.commit();
     } catch (error) {
       await conexion.rollback();
@@ -175,5 +203,9 @@ export class PagoUniformeRepositoryMySQL implements PagoUniformeRepository {
     } finally {
       conexion.release();
     }
+  }
+
+  async obtenerHistorialAnulacion(idPago: number): Promise<HistorialAnulacion[]> {
+    return await obtenerHistorialDeAnulacion(TABLAS_BITACORA.PAGOS_UNIFORMES, idPago);
   }
 }

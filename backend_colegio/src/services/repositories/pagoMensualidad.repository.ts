@@ -1,7 +1,7 @@
 import { PagoMensualidad, PagoMensualidadConDetalle } from './domain/pagoMensualidad';
 import { DetallePagoMensualidad } from './domain/detallePagoMensualidad';
 import { ControlMensualidadFila, MesPendiente, PagoMensualidadDeMes } from './domain/controlMensualidad';
-import { HistorialAnulacionMensualidad } from './domain/historialAnulacionMensualidad';
+import { HistorialAnulacion } from './domain/historialAnulacion';
 import { InfoAutorBitacora } from './domain/bitacora';
 
 export interface PagoMensualidadRepository {
@@ -17,7 +17,7 @@ export interface PagoMensualidadRepository {
   // Deja el pago anulado, libera los meses de su detalle (para poder cobrarlos de nuevo) y
   // guarda el motivo en la bitácora; la fecha de anulación la sella el servidor (NOW()).
   anularPago(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
-  obtenerHistorialAnulacion(idPagoMensualidad: number): Promise<HistorialAnulacionMensualidad[]>;
+  obtenerHistorialAnulacion(idPagoMensualidad: number): Promise<HistorialAnulacion[]>;
   obtenerMesesPendientes(idInscripcion: number, idCiclo: number): Promise<MesPendiente[]>;
   obtenerControlMensualidades(
     idCiclo: number,

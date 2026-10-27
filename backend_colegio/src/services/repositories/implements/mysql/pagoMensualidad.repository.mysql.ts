@@ -2,7 +2,7 @@ import { PagoMensualidadRepository } from '../../pagoMensualidad.repository';
 import { PagoMensualidad, PagoMensualidadConDetalle } from '../../domain/pagoMensualidad';
 import { DetallePagoMensualidad } from '../../domain/detallePagoMensualidad';
 import { ControlMensualidadFila, MesPendiente, PagoMensualidadDeMes } from '../../domain/controlMensualidad';
-import { HistorialAnulacionMensualidad } from '../../domain/historialAnulacionMensualidad';
+import { HistorialAnulacion } from '../../domain/historialAnulacion';
 import { InfoAutorBitacora, PROCESOS_BITACORA, TABLAS_BITACORA } from '../../domain/bitacora';
 import connector from '../../../../common/persistence/persistence.mysql';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
@@ -201,7 +201,7 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
     }
   }
 
-  async obtenerHistorialAnulacion(idPagoMensualidad: number): Promise<HistorialAnulacionMensualidad[]> {
+  async obtenerHistorialAnulacion(idPagoMensualidad: number): Promise<HistorialAnulacion[]> {
     return await obtenerHistorialDeAnulacion(TABLAS_BITACORA.PAGOS_MENSUALIDADES, idPagoMensualidad);
   }
 

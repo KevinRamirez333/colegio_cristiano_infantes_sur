@@ -1,5 +1,5 @@
 import { CicloEscolar } from './domain/cicloEscolar';
-import { HistorialAnulacionCiclo } from './domain/historialAnulacionCiclo';
+import { HistorialAnulacion } from './domain/historialAnulacion';
 import { HistorialFechaFinCiclo, UltimoMovimientoCiclo } from './domain/historialFechaFinCiclo';
 import { InfoAutorBitacora } from './domain/bitacora';
 
@@ -26,5 +26,5 @@ export interface CicloEscolarRepository {
   obtenerModulosConRegistrosVigentes(id: number): Promise<string[]>;
   // La fecha y hora de la anulación las sella la BD (NOW()), no el cliente.
   anular(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
-  obtenerHistorialAnulacion(idCiclo: number): Promise<HistorialAnulacionCiclo[]>;
+  obtenerHistorialAnulacion(idCiclo: number): Promise<HistorialAnulacion[]>;
 }

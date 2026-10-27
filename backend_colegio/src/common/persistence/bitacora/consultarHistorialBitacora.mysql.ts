@@ -1,5 +1,6 @@
 import connector from '../persistence.mysql';
 import type { TablaBitacora } from '../../../services/repositories/domain/bitacora';
+import type { HistorialAnulacion } from '../../../services/repositories/domain/historialAnulacion';
 
 // Historial de cambios de un campo numérico (ej. 'monto') de UN registro, leído de la
 // bitácora. Devuelve la misma forma que las tablas historial_precio_* para que los modales
@@ -25,7 +26,10 @@ export async function obtenerHistorialDeCampoNumerico(tabla: TablaBitacora, regi
 // Quién anuló un registro, cuándo y por qué, leído de la bitácora (acción ANULACION).
 // Devuelve la forma que usa ModalMotivoAnulacion: un registro anulado no se reactiva, así
 // que normalmente hay una sola fila. La fecha es la que selló la BD al anular.
-export async function obtenerHistorialDeAnulacion(tabla: TablaBitacora, registroId: number) {
+export async function obtenerHistorialDeAnulacion(
+  tabla: TablaBitacora,
+  registroId: number,
+): Promise<HistorialAnulacion[]> {
   const query = `SELECT h.id_bitacora AS id_historial, h.id_usuario,
     COALESCE(CONCAT(emp.nombre, ' ', emp.apellido), u.nombre_usuario) AS usuario,
     h.motivo, DATE_FORMAT(h.creado_en, '%Y-%m-%d %H:%i:%s') AS fecha_anulacion

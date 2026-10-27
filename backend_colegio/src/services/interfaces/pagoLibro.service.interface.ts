@@ -1,4 +1,6 @@
 import { PagoLibro, PagoLibroConDetalle } from '../repositories/domain/pagoLibro';
+import { InfoAutorBitacora } from '../repositories/domain/bitacora';
+import { HistorialAnulacion } from '../repositories/domain/historialAnulacion';
 import { DatosReportePagosLibros } from './reportes/reportesFinancieros/reportesPagoLibro/ingresoVentaLibro/datosReportePagosLibros';
 
 export interface LineaPagoLibro {
@@ -12,7 +14,8 @@ export interface PagoLibroServiceInterface {
   crearPago(idEncargado: number, idCiclo: number, fecha: string, detalle: LineaPagoLibro[]): Promise<number>;
   obtenerPagos(): Promise<PagoLibro[]>;
   obtenerPagoConDetalle(id: number): Promise<PagoLibroConDetalle | null>;
-  anularPago(id: number): Promise<void>;
+  anularPago(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
+  obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacion[]>;
   generarDatosReporte(
     fechaInicio: string,
     fechaFin: string,

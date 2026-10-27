@@ -1,4 +1,6 @@
 import { PagoUniforme, PagoUniformeConDetalle } from '../repositories/domain/pagoUniforme';
+import { InfoAutorBitacora } from '../repositories/domain/bitacora';
+import { HistorialAnulacion } from '../repositories/domain/historialAnulacion';
 import { DatosReportePagosUniformes } from './reportes/reportesFinancieros/reportesPagoUniforme/ingresoVentaUniforme/datosReportePagosUniformes';
 
 export interface LineaPagoUniforme {
@@ -11,7 +13,8 @@ export interface PagoUniformeServiceInterface {
   crearPago(idEncargado: number, fecha: string, detalle: LineaPagoUniforme[]): Promise<number>;
   obtenerPagos(): Promise<PagoUniforme[]>;
   obtenerPagoConDetalle(id: number): Promise<PagoUniformeConDetalle | null>;
-  anularPago(id: number): Promise<void>;
+  anularPago(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
+  obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacion[]>;
   generarDatosReporte(
     fechaInicio: string,
     fechaFin: string,

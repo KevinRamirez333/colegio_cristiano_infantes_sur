@@ -5,6 +5,7 @@ import { requierePermiso } from '../services/middlewares/autorizacion.middleware
 import { IngresoVentaUniformeReporte } from '../services/reportes/reportesFinancieros/reportesPagoUniforme/ingresoVentaUniforme/ingresoVentaUniforme.reporte';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { fechaEmision } from '../common/utils/fechaEmision';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/pagos-uniformes')
 export class PagoUniformeController {
@@ -80,8 +81,22 @@ export class PagoUniformeController {
   public async anularPago(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      await this.pagoUniformeService.anularPago(id);
+      const { motivo } = req.body;
+      await this.pagoUniformeService.anularPago(id, obtenerInfoAutorBitacora(req), motivo);
       res.status(200).send({ message: 'Pago anulado exitosamente' });
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: mensajeSeguro(err) });
+    }
+  }
+  @route('/:id/historial-anulacion')
+  @GET()
+  @before(requierePermiso('Pago-Uniformes', 'ver'))
+  public async obtenerHistorialAnulacion(req: Request, res: Response) {
+    try {
+      const id = parseInt(String(req.params.id));
+      const historial = await this.pagoUniformeService.obtenerHistorialAnulacion(id);
+      res.status(200).send(historial);
     } catch (error) {
       const err = error as Error;
       res.status(400).send({ message: mensajeSeguro(err) });

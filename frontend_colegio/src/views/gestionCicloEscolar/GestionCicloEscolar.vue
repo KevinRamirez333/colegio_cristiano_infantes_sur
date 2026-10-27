@@ -11,14 +11,14 @@ import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearCicloEscolar from './CrearCicloEscolar.vue';
 import EditarCicloEscolar from './EditarCicloEscolar.vue';
 import AnularCicloEscolar from './AnularCicloEscolar.vue';
-import HistorialAnulacionCicloEscolar from './HistorialAnulacionCicloEscolar.vue';
+import ModalMotivoAnulacion from '@/components/modales/ModalMotivoAnulacion.vue';
+import type { FilaHistorialAnulacion } from '@/components/modales/tiposModales';
 import HistorialFechaFinCicloEscolar from './HistorialFechaFinCicloEscolar.vue';
 import type {
   CicloEscolar,
   DatosAnulacionCicloEscolar,
   DatosEdicionCicloEscolar,
   DatosNuevoCicloEscolar,
-  HistorialAnulacionCiclo,
   HistorialFechaFinCiclo,
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
@@ -69,7 +69,7 @@ const anulando = ref(false);
 const errorAnular = ref<string | null>(null);
 
 const cicloHistorialAnulacion = ref<CicloEscolar | null>(null);
-const historialAnulacion = ref<HistorialAnulacionCiclo[]>([]);
+const historialAnulacion = ref<FilaHistorialAnulacion[]>([]);
 const cargandoHistorialAnulacion = ref(false);
 const errorHistorialAnulacion = ref<string | null>(null);
 
@@ -420,8 +420,11 @@ async function abrirHistorialFechaFin(ciclo: CicloEscolar) {
       @confirmar="onConfirmarAnular"
     />
 
-    <HistorialAnulacionCicloEscolar
-      :ciclo="cicloHistorialAnulacion ? `Ciclo escolar ${cicloHistorialAnulacion.anio}` : null"
+    <ModalMotivoAnulacion
+      id="modalHistorialAnulacionCicloEscolar"
+      titulo="Motivo de Anulación del Ciclo Escolar"
+      :descripcion="cicloHistorialAnulacion ? `Ciclo escolar ${cicloHistorialAnulacion.anio}` : null"
+      texto-sin-motivo="Este ciclo escolar no tiene un motivo de anulación registrado."
       :historial="historialAnulacion"
       :cargando="cargandoHistorialAnulacion"
       :error="errorHistorialAnulacion"

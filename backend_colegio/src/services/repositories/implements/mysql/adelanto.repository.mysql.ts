@@ -1,6 +1,6 @@
 import { AdelantoRepository } from '../../adelanto.repository';
 import { Adelanto } from '../../domain/adelanto';
-import { HistorialAnulacionAdelanto } from '../../domain/historialAnulacionAdelanto';
+import { HistorialAnulacion } from '../../domain/historialAnulacion';
 import { InfoAutorBitacora, PROCESOS_BITACORA, TABLAS_BITACORA } from '../../domain/bitacora';
 import connector from '../../../../common/persistence/persistence.mysql';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
@@ -125,7 +125,7 @@ export class AdelantoRepositoryMySQL implements AdelantoRepository {
       conexion.release();
     }
   }
-  async obtenerHistorialAnulacion(idAdelanto: number): Promise<HistorialAnulacionAdelanto[]> {
+  async obtenerHistorialAnulacion(idAdelanto: number): Promise<HistorialAnulacion[]> {
     return await obtenerHistorialDeAnulacion(TABLAS_BITACORA.ADELANTOS, idAdelanto);
   }
   async obtenerAdelantosParaReporte(

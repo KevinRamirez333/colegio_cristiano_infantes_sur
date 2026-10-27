@@ -35,17 +35,6 @@ export interface DatosAnulacionCicloEscolar {
   motivo: string;
 }
 
-/** Forma que expone GET /ciclo-escolar/:id/historial-anulacion. Un ciclo anulado no se
- *  reactiva, así que como máximo hay una fila por ciclo. */
-export interface HistorialAnulacionCiclo {
-  id_historial: number;
-  id_ciclo: number;
-  id_usuario: number;
-  usuario: string;
-  motivo: string;
-  fecha_anulacion: string;
-}
-
 /** Forma que expone GET /ciclo-escolar/:id/historial-fecha-fin: una fila por cada cambio
  *  de la fecha de fin del ciclo. */
 export interface HistorialFechaFinCiclo {

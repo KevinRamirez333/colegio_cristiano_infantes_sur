@@ -10,6 +10,9 @@ import { ExistenciaUniformeRepository } from './repositories/existenciaUniforme.
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { PagoUniforme, PagoUniformeConDetalle } from './repositories/domain/pagoUniforme';
 import { ExistenciaUniforme } from './repositories/domain/existenciaUniforme';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
+import { validarMotivoAnulacion } from '../common/utils/validarMotivoAnulacion';
 
 export class PagoUniformeService implements PagoUniformeServiceInterface {
   constructor(
@@ -128,10 +131,11 @@ export class PagoUniformeService implements PagoUniformeServiceInterface {
     return await this.pagoUniformeRepository.obtenerPagoConDetalle(id);
   }
 
-  async anularPago(id: number): Promise<void> {
+  async anularPago(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     if (!id) {
       throw new Error('El id del pago es requerido');
     }
+    const motivoLimpio = validarMotivoAnulacion(motivo);
     const pagoExistente = await this.pagoUniformeRepository.obtenerPagoPorId(id);
     if (!pagoExistente) {
       throw new Error('Pago no encontrado');
@@ -139,7 +143,18 @@ export class PagoUniformeService implements PagoUniformeServiceInterface {
     if (pagoExistente.estado !== 'activo') {
       throw new Error('Este pago ya fue anulado.');
     }
-    await this.pagoUniformeRepository.anularPago(id);
+    await this.pagoUniformeRepository.anularPago(id, infoAutor, motivoLimpio);
+  }
+
+  async obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacion[]> {
+    if (!id) {
+      throw new Error('El id del pago es requerido');
+    }
+    const pagoExistente = await this.pagoUniformeRepository.obtenerPagoPorId(id);
+    if (!pagoExistente) {
+      throw new Error('Pago no encontrado');
+    }
+    return await this.pagoUniformeRepository.obtenerHistorialAnulacion(id);
   }
 
   async generarDatosReporte(
