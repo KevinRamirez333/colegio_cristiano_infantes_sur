@@ -6,6 +6,7 @@ import { requierePermiso } from '../services/middlewares/autorizacion.middleware
 import { EgresosReporte } from '../services/reportes/reportesFinancieros/reportesEgresos/egresos/egresos.reporte';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { fechaEmision } from '../common/utils/fechaEmision';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/egresos')
 export class EgresoController {
@@ -86,8 +87,22 @@ export class EgresoController {
   public async anularEgreso(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      await this.egresoService.anularEgreso(id);
+      const { motivo } = req.body;
+      await this.egresoService.anularEgreso(id, obtenerInfoAutorBitacora(req), motivo);
       res.status(200).send({ message: 'Egreso anulado exitosamente' });
+    } catch (error) {
+      const err = error as Error;
+      res.status(400).send({ message: mensajeSeguro(err) });
+    }
+  }
+  @route('/:id/historial-anulacion')
+  @GET()
+  @before(requierePermiso('Egresos', 'ver'))
+  public async obtenerHistorialAnulacion(req: Request, res: Response) {
+    try {
+      const id = parseInt(String(req.params.id));
+      const historial = await this.egresoService.obtenerHistorialAnulacion(id);
+      res.status(200).send(historial);
     } catch (error) {
       const err = error as Error;
       res.status(400).send({ message: mensajeSeguro(err) });

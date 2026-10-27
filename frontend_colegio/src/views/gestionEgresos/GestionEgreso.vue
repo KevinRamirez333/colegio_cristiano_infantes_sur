@@ -7,7 +7,10 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
+import ModalMotivoAnulacion from '@/components/modales/ModalMotivoAnulacion.vue';
+import type { HistorialAnulacion } from '@/components/modales/tiposModales';
+import { capitalizarTexto } from '@/utils/capitalizarTexto';
 import CrearEgreso from './CrearEgreso.vue';
 import ModalReporteEgreso from './ModalReporteEgreso.vue';
 import type { CicloOpcion, DatosNuevoEgreso, Egreso, FiltrosReporteEgreso, TipoEgresoOpcion } from './tipos';
@@ -162,27 +165,54 @@ async function generarReporteEgresos(filtros: FiltrosReporteEgreso) {
 
 const egresoParaAnular = ref<Egreso | null>(null);
 const anulando = ref(false);
-const refConfirmarAnulacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const errorAnulacion = ref<string | null>(null);
+const refAnularEgreso = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
 
 function solicitarAnulacion(egreso: Egreso) {
+  errorAnulacion.value = null;
   egresoParaAnular.value = egreso;
-  abrirModal('modalConfirmarAnulacionEgreso');
+  abrirModal('modalAnularEgreso');
 }
 
-async function confirmarAnulacion() {
+// El backend exige el motivo y lo guarda en la bitácora junto con el usuario y la fecha
+// (el servidor sella la fecha).
+async function confirmarAnulacion(datos: { motivo: string }) {
   if (!egresoParaAnular.value) return;
 
   anulando.value = true;
-  error.value = '';
+  errorAnulacion.value = null;
   try {
-    await api.patch(`/egresos/${egresoParaAnular.value.id_egreso}/anular`);
+    await api.patch(`/egresos/${egresoParaAnular.value.id_egreso}/anular`, { motivo: datos.motivo });
     await cargarEgresos();
     refAvisoExito.value?.mostrar('Egreso anulado correctamente');
-    refConfirmarAnulacion.value?.cerrar();
-  } catch (err) {
-    error.value = 'No se pudo anular el egreso';
+    refAnularEgreso.value?.cerrar();
+  } catch (err: any) {
+    errorAnulacion.value = err.response?.data?.message ?? 'No se pudo anular el egreso';
   } finally {
     anulando.value = false;
+  }
+}
+
+// --- Motivo de anulación del egreso ---
+const egresoSeleccionadoMotivo = ref<Egreso | null>(null);
+const historialAnulacion = ref<HistorialAnulacion[]>([]);
+const cargandoHistorialAnulacion = ref(false);
+const errorHistorialAnulacion = ref<string | null>(null);
+
+async function abrirMotivoAnulacion(egreso: Egreso) {
+  egresoSeleccionadoMotivo.value = egreso;
+  historialAnulacion.value = [];
+  errorHistorialAnulacion.value = null;
+  cargandoHistorialAnulacion.value = true;
+  abrirModal('modalMotivoAnulacionEgreso');
+
+  try {
+    const response = await api.get(`/egresos/${egreso.id_egreso}/historial-anulacion`);
+    historialAnulacion.value = response.data;
+  } catch (err) {
+    errorHistorialAnulacion.value = 'No se pudo cargar el motivo de anulación de este egreso';
+  } finally {
+    cargandoHistorialAnulacion.value = false;
   }
 }
 </script>
@@ -286,6 +316,15 @@ async function confirmarAnulacion() {
                 >
                   <i class="bi bi-slash-circle"></i>
                 </button>
+                <button
+                  v-if="egreso.estado === 'inactivo' && permisosService.puede(MODULO, 'ver')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Ver motivo de anulación"
+                  @click="abrirMotivoAnulacion(egreso)"
+                >
+                  <i class="bi bi-clock-history"></i>
+                </button>
               </div>
             </td>
           </tr>
@@ -310,17 +349,31 @@ async function confirmarAnulacion() {
       @generar="generarReporteEgresos"
     />
 
-    <ModalConfirmacion
-      id="modalConfirmarAnulacionEgreso"
-      ref="refConfirmarAnulacion"
-      icono="bi-slash-circle"
+    <ModalAnularConMotivo
+      id="modalAnularEgreso"
+      ref="refAnularEgreso"
       titulo="Anular Egreso"
-      :mensaje="`¿Deseas anular el egreso de &quot;${egresoParaAnular?.tipo_egreso ?? ''}&quot; por Q${Number(egresoParaAnular?.monto ?? 0).toFixed(2)}? Esta acción no se puede deshacer.`"
-      texto-confirmar="Anular Egreso"
-      texto-confirmando="Anulando…"
-      variante="peligro"
-      :confirmando="anulando"
+      texto-anular="Anular Egreso"
+      placeholder-motivo="Ej. el egreso se registró con un monto equivocado"
+      ayuda-motivo="Queda registro de este motivo y de quién anuló el egreso."
+      :guardando="anulando"
+      :error="errorAnulacion"
       @confirmar="confirmarAnulacion"
+    >
+      <p v-if="egresoParaAnular" class="mb-0">
+        ¿Deseas anular el egreso de <strong class="text-capitalize">{{ egresoParaAnular.tipo_egreso }}</strong> por
+        <strong>Q{{ Number(egresoParaAnular.monto).toFixed(2) }}</strong>? Esta acción no se puede deshacer.
+      </p>
+    </ModalAnularConMotivo>
+
+    <ModalMotivoAnulacion
+      id="modalMotivoAnulacionEgreso"
+      titulo="Motivo de Anulación del Egreso"
+      :descripcion="egresoSeleccionadoMotivo ? `${capitalizarTexto(egresoSeleccionadoMotivo.tipo_egreso)} · Q${Number(egresoSeleccionadoMotivo.monto).toFixed(2)}` : null"
+      texto-sin-motivo="Este egreso no tiene un motivo de anulación registrado."
+      :historial="historialAnulacion"
+      :cargando="cargandoHistorialAnulacion"
+      :error="errorHistorialAnulacion"
     />
   </div>
 </template>
