@@ -9,7 +9,7 @@ import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import ModalMotivoAnulacion from '@/components/modales/ModalMotivoAnulacion.vue';
-import type { FilaHistorialAnulacion } from '@/components/modales/tiposModales';
+import type { HistorialAnulacion } from '@/components/modales/tiposModales';
 import CrearPagoMensualidad from './CrearPagoMensualidad.vue';
 import DetallePagoMensualidad from './DetallePagoMensualidad.vue';
 import ModalReporteIngresoMensualidad from './ModalReporteIngresoMensualidad.vue';
@@ -278,7 +278,7 @@ async function confirmarAnulacion(datos: { motivo: string }) {
 
 // --- Motivo de anulación del pago ---
 const pagoSeleccionadoMotivo = ref<PagoMensualidad | null>(null);
-const historialAnulacion = ref<FilaHistorialAnulacion[]>([]);
+const historialAnulacion = ref<HistorialAnulacion[]>([]);
 const cargandoHistorialAnulacion = ref(false);
 const errorHistorialAnulacion = ref<string | null>(null);
 

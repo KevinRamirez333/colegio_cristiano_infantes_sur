@@ -1,17 +1,12 @@
 <script setup lang="ts">
 import ModalBase from '@/components/modales/ModalBase.vue';
 import { formatearFechaHora } from '@/utils/formatearFecha';
+import type { HistorialAnulacion } from '@/components/modales/tiposModales';
 
 // Modal reutilizable que muestra quién anuló un registro, cuándo y por qué (pagos,
 // adelantos, ciclos, etc.). Es de solo lectura: quien lo usa carga el historial desde su
 // endpoint /historial-anulacion y se lo pasa por `historial`. Un registro anulado no se
 // reactiva, así que normalmente hay una sola fila.
-interface FilaMotivoAnulacion {
-  id_historial: number;
-  usuario?: string;
-  motivo: string;
-  fecha_anulacion: string;
-}
 
 withDefaults(
   defineProps<{
@@ -22,7 +17,7 @@ withDefaults(
     descripcion: string | null;
     // Texto cuando no hay motivo guardado (ej. anulaciones anteriores a esta bitácora).
     textoSinMotivo: string;
-    historial: FilaMotivoAnulacion[];
+    historial: HistorialAnulacion[];
     cargando?: boolean;
     error?: string | null;
   }>(),

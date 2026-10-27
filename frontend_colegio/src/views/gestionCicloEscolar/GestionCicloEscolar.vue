@@ -10,9 +10,9 @@ import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearCicloEscolar from './CrearCicloEscolar.vue';
 import EditarCicloEscolar from './EditarCicloEscolar.vue';
-import AnularCicloEscolar from './AnularCicloEscolar.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import ModalMotivoAnulacion from '@/components/modales/ModalMotivoAnulacion.vue';
-import type { FilaHistorialAnulacion } from '@/components/modales/tiposModales';
+import type { HistorialAnulacion } from '@/components/modales/tiposModales';
 import HistorialFechaFinCicloEscolar from './HistorialFechaFinCicloEscolar.vue';
 import type {
   CicloEscolar,
@@ -64,12 +64,12 @@ const refConfirmarCierre = ref<InstanceType<typeof ModalConfirmacion> | null>(nu
 const confirmandoCierre = ref(false);
 
 const cicloAAnular = ref<CicloEscolar | null>(null);
-const refAnularCicloEscolar = ref<InstanceType<typeof AnularCicloEscolar> | null>(null);
+const refAnularCicloEscolar = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
 const anulando = ref(false);
 const errorAnular = ref<string | null>(null);
 
 const cicloHistorialAnulacion = ref<CicloEscolar | null>(null);
-const historialAnulacion = ref<FilaHistorialAnulacion[]>([]);
+const historialAnulacion = ref<HistorialAnulacion[]>([]);
 const cargandoHistorialAnulacion = ref(false);
 const errorHistorialAnulacion = ref<string | null>(null);
 
@@ -412,13 +412,24 @@ async function abrirHistorialFechaFin(ciclo: CicloEscolar) {
       @guardar="onEditarCicloEscolar"
     />
 
-    <AnularCicloEscolar
+    <ModalAnularConMotivo
+      id="modalAnularCicloEscolar"
       ref="refAnularCicloEscolar"
-      :ciclo="cicloAAnular"
+      titulo="Anular Ciclo Escolar"
+      texto-anular="Anular Ciclo"
+      placeholder-motivo="Ej. creado por error tipográfico en el año"
+      ayuda-motivo="Queda registro de este motivo y quién anuló el ciclo."
       :guardando="anulando"
       :error="errorAnular"
       @confirmar="onConfirmarAnular"
-    />
+    >
+      <p v-if="cicloAAnular" class="mb-0">
+        ¿Confirmas anular el ciclo escolar <strong>{{ cicloAAnular.anio }}</strong
+        >? Esta acción no se puede deshacer: un ciclo anulado no se puede reactivar y habrá que crear otro. Solo
+        se puede anular si no tiene información vigente (pagos, egresos, planillas, inscripciones, etc.); si la
+        tiene, primero anula esos registros desde su módulo.
+      </p>
+    </ModalAnularConMotivo>
 
     <ModalMotivoAnulacion
       id="modalHistorialAnulacionCicloEscolar"

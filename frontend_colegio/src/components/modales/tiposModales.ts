@@ -1,6 +1,6 @@
 /** Forma que devuelve cualquier GET …/historial-anulacion (leído de la bitácora): quién
- *  anuló un registro, cuándo y por qué. Es la fila que muestra ModalMotivoAnulacion.vue. */
-export interface FilaHistorialAnulacion {
+ *  anuló un registro, cuándo y por qué. Es lo que muestra ModalMotivoAnulacion.vue. */
+export interface HistorialAnulacion {
   id_historial: number;
   usuario?: string;
   motivo: string;

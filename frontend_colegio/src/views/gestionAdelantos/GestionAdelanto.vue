@@ -9,9 +9,9 @@ import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearAdelanto from './CrearAdelanto.vue';
 import EditarAdelanto from './EditarAdelanto.vue';
-import AnularAdelanto from './AnularAdelanto.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import ModalMotivoAnulacion from '@/components/modales/ModalMotivoAnulacion.vue';
-import type { FilaHistorialAnulacion } from '@/components/modales/tiposModales';
+import type { HistorialAnulacion } from '@/components/modales/tiposModales';
 import ModalReporteAdelanto from './ModalReporteAdelanto.vue';
 import type {
   Adelanto,
@@ -93,13 +93,13 @@ const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 
 const adelantoAAnular = ref<Adelanto | null>(null);
-const refAnularAdelanto = ref<InstanceType<typeof AnularAdelanto> | null>(null);
+const refAnularAdelanto = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
 const anulando = ref(false);
 const errorAnular = ref<string | null>(null);
 
 // --- Motivo de anulación del adelanto ---
 const adelantoSeleccionadoHistorial = ref<Adelanto | null>(null);
-const historialAnulacion = ref<FilaHistorialAnulacion[]>([]);
+const historialAnulacion = ref<HistorialAnulacion[]>([]);
 const cargandoHistorialAnulacion = ref(false);
 const errorHistorialAnulacion = ref<string | null>(null);
 
@@ -435,13 +435,26 @@ async function abrirHistorialAnulacion(adelanto: Adelanto) {
       @guardar="onEditarAdelanto"
     />
 
-    <AnularAdelanto
+    <ModalAnularConMotivo
+      id="modalAnularAdelanto"
       ref="refAnularAdelanto"
-      :adelanto="adelantoAAnular"
+      titulo="Anular Adelanto"
+      texto-anular="Anular Adelanto"
+      placeholder-motivo="Ej. el empleado ya no lo necesita"
+      ayuda-motivo="Queda registro de este motivo y quién anuló el adelanto."
       :guardando="anulando"
       :error="errorAnular"
       @confirmar="onConfirmarAnular"
-    />
+    >
+      <p v-if="adelantoAAnular" class="mb-0">
+        ¿Confirmas anular el adelanto de
+        <strong>Q{{ Number(adelantoAAnular.monto_total).toFixed(2) }}</strong>
+        de <strong>{{ adelantoAAnular.nombre }} {{ adelantoAAnular.apellido }}</strong>? Esta acción no se puede
+        deshacer. Si todavía tiene saldo pendiente
+        (Q{{ Number(adelantoAAnular.saldo_pendiente).toFixed(2) }}), dejará de descontarse en las próximas
+        planillas.
+      </p>
+    </ModalAnularConMotivo>
 
     <ModalMotivoAnulacion
       id="modalHistorialAnulacionAdelanto"

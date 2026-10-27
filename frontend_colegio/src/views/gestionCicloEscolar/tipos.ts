@@ -29,7 +29,7 @@ export interface DatosEdicionCicloEscolar {
   motivo: string | null;
 }
 
-/** Motivo que emite AnularCicloEscolar.vue al confirmar la anulación. La fecha y hora
+/** Motivo que emite ModalAnularConMotivo.vue al confirmar la anulación. La fecha y hora
  * las sella el servidor. */
 export interface DatosAnulacionCicloEscolar {
   motivo: string;

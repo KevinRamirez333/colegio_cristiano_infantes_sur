@@ -55,7 +55,7 @@ export interface FiltrosReporteAdelanto {
   fechaFin: string;
 }
 
-/** Motivo que emite AnularAdelanto.vue al confirmar la anulación. */
+/** Motivo que emite ModalAnularConMotivo.vue al confirmar la anulación. */
 export interface DatosAnulacionAdelanto {
   motivo: string;
 }
