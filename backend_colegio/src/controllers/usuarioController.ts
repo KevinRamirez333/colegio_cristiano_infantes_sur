@@ -17,9 +17,11 @@ import {
   validacionParametrosUsuario,
   validacionPermisoEspecial,
   validacionResetearPassword,
+  validacionSoloMotivo,
 } from '../common/validaciones/usuario.validacion';
 import { registrarCambioDeAcceso } from '../common/utils/registrarCambioDeAcceso';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/usuarios')
 export class UsuarioController {
@@ -35,6 +37,7 @@ export class UsuarioController {
         id_empleado,
         email,
         id_rol,
+        obtenerInfoAutorBitacora(req),
       );
       res.status(201).send({ id_usuario: id, message: 'Usuario creado exitosamente' });
     } catch (error: any) {
@@ -78,18 +81,18 @@ export class UsuarioController {
   public async actualizarEstadoUsuario(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
-      const { activo } = req.body;
+      const { activo, motivo } = req.body;
       if (activo) {
-        await this.usuarioService.activarUsuario(id);
+        await this.usuarioService.activarUsuario(id, obtenerInfoAutorBitacora(req));
         registrarCambioDeAcceso(req, 'ACTIVAR_USUARIO', { tipo: 'usuario', id });
         res.status(200).send({ message: 'Usuario activado exitosamente' });
       } else {
-        await this.usuarioService.desactivarUsuario(id);
+        await this.usuarioService.desactivarUsuario(id, obtenerInfoAutorBitacora(req), motivo);
         registrarCambioDeAcceso(req, 'DESACTIVAR_USUARIO', { tipo: 'usuario', id });
         res.status(200).send({ message: 'Usuario desactivado exitosamente' });
       }
     } catch (error: any) {
-      res.status(500).send('Error al actualizar el estado del usuario');
+      res.status(500).send({ message: mensajeSeguro(error, 'Error al actualizar el estado del usuario') });
     }
   }
   @PATCH()
@@ -103,7 +106,7 @@ export class UsuarioController {
     try {
       const id = Number(req.params.id);
       const { nombre } = req.body;
-      await this.usuarioService.actualizarNombreUsuario(nombre, id);
+      await this.usuarioService.actualizarNombreUsuario(nombre, id, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Nombre del usuario actualizado exitosamente' });
     } catch (error: any) {
       res.status(500).send({ message: mensajeSeguro(error, 'Error al actualizar el nombre del usuario') });
@@ -120,7 +123,7 @@ export class UsuarioController {
     try {
       const id = Number(req.params.id);
       const { email } = req.body;
-      await this.usuarioService.actualizarEmailUsuario(email, id);
+      await this.usuarioService.actualizarEmailUsuario(email, id, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Correo electrónico actualizado exitosamente' });
     } catch (error: any) {
       res.status(500).send({ message: mensajeSeguro(error, 'Error al actualizar el correo del usuario') });
@@ -137,12 +140,12 @@ export class UsuarioController {
   public async actualizarRolUsuario(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
-      const { id_rol } = req.body;
-      await this.usuarioService.asignarRolUsuario(id, id_rol);
+      const { id_rol, motivo } = req.body;
+      await this.usuarioService.asignarRolUsuario(id, id_rol, obtenerInfoAutorBitacora(req), motivo);
       registrarCambioDeAcceso(req, 'ASIGNAR_ROL', { tipo: 'usuario', id }, { id_rol });
       res.status(200).send({ message: 'Rol del usuario actualizado exitosamente' });
     } catch (error: any) {
-      res.status(500).send('Error al actualizar el rol del usuario');
+      res.status(500).send({ message: mensajeSeguro(error, 'Error al actualizar el rol del usuario') });
     }
   }
   @route('/:id/password')
@@ -156,9 +159,14 @@ export class UsuarioController {
   public async resetPassword(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
-      const { password: nuevaPassword } = req.body;
+      const { password: nuevaPassword, motivo } = req.body;
 
-      const result = await this.usuarioService.resetPassword(id, nuevaPassword);
+      const result = await this.usuarioService.resetPassword(
+        id,
+        nuevaPassword,
+        obtenerInfoAutorBitacora(req),
+        motivo,
+      );
       registrarCambioDeAcceso(req, 'RESETEAR_PASSWORD', { tipo: 'usuario', id });
 
       res.send(result);
@@ -206,12 +214,18 @@ export class UsuarioController {
     try {
       const id = Number(req.params.id);
       const idPermiso = Number(req.params.idPermiso);
-      const { permitido } = req.body;
-      await this.usuarioService.asignarPermisoEspecial(id, idPermiso, permitido);
+      const { permitido, motivo } = req.body;
+      await this.usuarioService.asignarPermisoEspecial(
+        id,
+        idPermiso,
+        permitido,
+        obtenerInfoAutorBitacora(req),
+        motivo,
+      );
       registrarCambioDeAcceso(req, 'ASIGNAR_PERMISO_ESPECIAL', { tipo: 'usuario', id }, { idPermiso, permitido });
       res.status(200).send({ message: 'Permiso especial asignado correctamente' });
     } catch (error) {
-      res.status(500).send('Error al asignar el permiso especial');
+      res.status(500).send({ message: mensajeSeguro(error, 'Error al asignar el permiso especial') });
     }
   }
   @PATCH()
@@ -219,17 +233,19 @@ export class UsuarioController {
   @before([
     requierePermiso('usuarios', 'gestionar-permisos'),
     validarParametros(validacionParametrosUsuario),
+    validarCuerpo(validacionSoloMotivo),
     noSobreSiMismo(),
   ])
   public async desactivarPermisoEspecial(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
       const idPermiso = Number(req.params.idPermiso);
-      await this.usuarioService.desactivarPermisoEspecial(id, idPermiso);
+      const { motivo } = req.body;
+      await this.usuarioService.desactivarPermisoEspecial(id, idPermiso, obtenerInfoAutorBitacora(req), motivo);
       registrarCambioDeAcceso(req, 'DESACTIVAR_PERMISO_ESPECIAL', { tipo: 'usuario', id }, { idPermiso });
       res.status(200).send({ message: 'Permiso especial desactivado correctamente' });
     } catch (error) {
-      res.status(500).send('Error al desactivar el permiso especial');
+      res.status(500).send({ message: mensajeSeguro(error, 'Error al desactivar el permiso especial') });
     }
   }
   // Sin permiso de módulo ni :id en la ruta: es el usuario cambiando su propia
@@ -255,6 +271,7 @@ export class UsuarioController {
         usuarioId,
         PasswordActual,
         nuevaPassword,
+        obtenerInfoAutorBitacora(req),
       );
 
       res.send(resultado);

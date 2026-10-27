@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, reactive, watch } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { DatosEdicionUsuario, RolDisponible, Usuario } from './tipos';
 import { cerrarModal } from '@/utils/modal';
@@ -26,13 +26,18 @@ const form = reactive({
   nombreUsuario: '',
   email: '',
   idRol: null as number | null,
+  motivoCambioRol: '',
 });
 
 function cargarFormulario(usuario: Usuario | null) {
   form.nombreUsuario = usuario?.nombre_usuario ?? '';
   form.email = usuario?.email ?? '';
   form.idRol = usuario?.id_rol ?? null;
+  form.motivoCambioRol = '';
 }
+
+// Cambiar el rol de un usuario exige justificarlo; el resto de campos no.
+const rolCambio = computed(() => (props.usuario?.id_rol ?? null) !== form.idRol);
 
 // Precarga el formulario cada vez que se selecciona un usuario distinto para editar.
 watch(() => props.usuario, cargarFormulario, { immediate: true });
@@ -61,6 +66,7 @@ function guardar() {
     nombre_usuario: form.nombreUsuario,
     email: form.email,
     id_rol: form.idRol,
+    motivo_cambio_rol: rolCambio.value ? form.motivoCambioRol.trim() : undefined,
   });
 }
 
@@ -79,6 +85,7 @@ defineExpose({ cerrar });
     texto-guardar="Guardar Cambios"
     :error="error"
     :guardando="guardando"
+    :deshabilitar-guardar="rolCambio && !form.motivoCambioRol.trim()"
     @guardar="guardar"
   >
     <div class="mb-3">
@@ -99,6 +106,19 @@ defineExpose({ cerrar });
           {{ rol.nombre }}
         </option>
       </select>
+    </div>
+
+    <div v-if="rolCambio" class="mb-0">
+      <label class="etiqueta-campo form-label">Motivo del cambio de rol <span class="text-danger">*</span></label>
+      <textarea
+        v-model="form.motivoCambioRol"
+        class="form-control"
+        rows="2"
+        maxlength="500"
+        placeholder="Ej. el empleado fue promovido a coordinador"
+        autocomplete="off"
+      ></textarea>
+      <div class="form-text">Queda registro de este motivo y de quién cambió el rol.</div>
     </div>
   </ModalBase>
 </template>

@@ -38,12 +38,15 @@ export interface DatosEdicionUsuario {
   nombre_usuario: string;
   email: string;
   id_rol: number | null;
+  /** Solo se envía (y es obligatorio) cuando el rol cambió. */
+  motivo_cambio_rol?: string;
 }
 
 /** Datos que emite el modal de restablecer contraseña (RestablecerContraseñaUsuarios.vue). */
 export interface DatosRestablecerContrasena {
   id_usuario: number;
   password: string;
+  motivo: string;
 }
 
 /** Datos que emite el modal de cambio de contraseña propia (CambiarContraseñaUsuario.vue). */
@@ -81,10 +84,12 @@ export interface DatosAsignarPermisoEspecial {
   id_usuario: number;
   id_permiso: number;
   permitido: boolean;
+  motivo: string;
 }
 
 /** Datos que emite PermisosEspecialesUsuario.vue al desactivar una excepción (no la borra, solo cambia su estado). */
 export interface DatosDesactivarPermisoEspecial {
   id_usuario: number;
   id_permiso: number;
+  motivo: string;
 }

@@ -22,13 +22,15 @@ const emit = defineEmits<{
 
 const form = reactive({
   password: '',
+  motivo: '',
 });
 
-// Limpia la contraseña escrita cada vez que se selecciona un usuario distinto.
+// Limpia lo escrito cada vez que se selecciona un usuario distinto.
 watch(
   () => props.usuario,
   () => {
     form.password = '';
+    form.motivo = '';
   },
 );
 
@@ -39,12 +41,14 @@ function guardar() {
   emit('guardar', {
     id_usuario: props.usuario.id_usuario,
     password: form.password,
+    motivo: form.motivo.trim(),
   });
 }
 
 function cerrar() {
   cerrarModal('modalRestablecerContrasena');
   form.password = '';
+  form.motivo = '';
 }
 
 defineExpose({ cerrar });
@@ -59,6 +63,7 @@ defineExpose({ cerrar });
     texto-guardando="Actualizando…"
     :error="error"
     :guardando="guardando"
+    :deshabilitar-guardar="!form.password || !form.motivo.trim()"
     @guardar="guardar"
   >
     <div class="mb-3">
@@ -67,7 +72,7 @@ defineExpose({ cerrar });
         {{ usuario?.nombre_usuario }} ({{ usuario?.nombre }} {{ usuario?.apellido }})
       </p>
     </div>
-    <div>
+    <div class="mb-3">
       <label class="etiqueta-campo form-label">Nueva Contraseña</label>
       <input
         v-model="form.password"
@@ -75,6 +80,18 @@ defineExpose({ cerrar });
         class="form-control"
         placeholder="Nueva contraseña (mínimo 12 caracteres)"
       />
+    </div>
+    <div class="mb-0">
+      <label class="etiqueta-campo form-label">Motivo del restablecimiento <span class="text-danger">*</span></label>
+      <textarea
+        v-model="form.motivo"
+        class="form-control"
+        rows="2"
+        maxlength="500"
+        placeholder="Ej. el usuario olvidó su contraseña"
+        autocomplete="off"
+      ></textarea>
+      <div class="form-text">Queda registro de este motivo y de quién restableció la contraseña.</div>
     </div>
   </ModalBase>
 </template>

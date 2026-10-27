@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type {
   DatosAsignarPermisoEspecial,
@@ -65,8 +65,12 @@ const {
   limpiar: limpiarBusquedaPermiso,
 } = crearBuscadorListado(catalogoDisponible, (p) => p.id_permiso, textoDePermiso);
 
+// Motivo compartido por las dos acciones (otorgar y revocar un permiso especial): ambas
+// exigen justificarse. Se limpia después de cada cambio y cada vez que se abre el modal.
+const motivoDelCambio = ref('');
+
 function asignar() {
-  if (!props.usuario || !idPermisoElegido.value) {
+  if (!props.usuario || !idPermisoElegido.value || !motivoDelCambio.value.trim()) {
     return;
   }
   // Agregar una excepción siempre otorga (permitido=true) — decisión explícita del
@@ -76,15 +80,27 @@ function asignar() {
     id_usuario: props.usuario.id_usuario,
     id_permiso: idPermisoElegido.value,
     permitido: true,
+    motivo: motivoDelCambio.value.trim(),
   });
   limpiarBusquedaPermiso();
+  motivoDelCambio.value = '';
 }
 
 function desactivar(idPermiso: number) {
-  if (!props.usuario) {
+  if (!props.usuario || !motivoDelCambio.value.trim()) {
     return;
   }
-  emit('desactivar', { id_usuario: props.usuario.id_usuario, id_permiso: idPermiso });
+  emit('desactivar', {
+    id_usuario: props.usuario.id_usuario,
+    id_permiso: idPermiso,
+    motivo: motivoDelCambio.value.trim(),
+  });
+  motivoDelCambio.value = '';
+}
+
+function limpiarFormulario() {
+  limpiarBusquedaPermiso();
+  motivoDelCambio.value = '';
 }
 
 function cerrar() {
@@ -96,10 +112,10 @@ function cerrar() {
 let elementoModal: HTMLElement | null = null;
 onMounted(() => {
   elementoModal = document.getElementById('modalPermisosEspecialesUsuario');
-  elementoModal?.addEventListener('show.bs.modal', limpiarBusquedaPermiso);
+  elementoModal?.addEventListener('show.bs.modal', limpiarFormulario);
 });
 onUnmounted(() => {
-  elementoModal?.removeEventListener('show.bs.modal', limpiarBusquedaPermiso);
+  elementoModal?.removeEventListener('show.bs.modal', limpiarFormulario);
 });
 
 defineExpose({ cerrar });
@@ -123,6 +139,21 @@ defineExpose({ cerrar });
 
     <div v-if="cargando" class="text-center text-secondary py-4">Cargando permisos especiales…</div>
     <template v-else>
+      <div class="mb-3">
+        <label class="etiqueta-campo form-label">Motivo del cambio <span class="text-danger">*</span></label>
+        <input
+          v-model="motivoDelCambio"
+          type="text"
+          class="form-control"
+          maxlength="500"
+          placeholder="Ej. cubrirá temporalmente las funciones de caja"
+          autocomplete="off"
+        />
+        <div class="form-text">
+          Obligatorio para otorgar o revocar un permiso. Queda registro de este motivo y de quién hizo el cambio.
+        </div>
+      </div>
+
       <div class="table-responsive mb-4">
         <table class="table table-sm table-hover align-middle mb-0">
           <thead>
@@ -157,7 +188,7 @@ defineExpose({ cerrar });
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   title="Revocar"
-                  :disabled="idDesactivando === permiso.id_permiso"
+                  :disabled="idDesactivando === permiso.id_permiso || !motivoDelCambio.trim()"
                   @click="desactivar(permiso.id_permiso)"
                 >
                   <i class="bi bi-slash-circle"></i>
@@ -184,7 +215,7 @@ defineExpose({ cerrar });
             <button
               type="button"
               class="btn btn-primary w-100"
-              :disabled="!idPermisoElegido || guardando"
+              :disabled="!idPermisoElegido || guardando || !motivoDelCambio.trim()"
               @click="asignar"
             >
               {{ guardando ? 'Asignando…' : 'Asignar' }}

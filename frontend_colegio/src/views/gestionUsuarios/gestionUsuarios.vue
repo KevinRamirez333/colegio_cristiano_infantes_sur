@@ -7,7 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import CrearUsuario from './CrearUsuario.vue';
 import EditarUsuario from './EditarUsuario.vue';
 import RestablecerContraseñaUsuarios from './RestablecerContraseñaUsuarios.vue';
@@ -86,8 +86,9 @@ const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
 const usuarioParaDesactivar = ref<Usuario | null>(null);
-const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
 const confirmandoDesactivacion = ref(false);
+const errorDesactivacion = ref<string | null>(null);
 const usuarioParaRestablecer = ref<Usuario | null>(null);
 const refRestablecerContrasena = ref<InstanceType<typeof RestablecerContraseñaUsuarios> | null>(null);
 const guardandoRestablecer = ref(false);
@@ -176,10 +177,11 @@ async function onAsignarPermisoEspecial(datos: DatosAsignarPermisoEspecial) {
   try {
     await api.put(`/usuarios/${datos.id_usuario}/permisos/${datos.id_permiso}`, {
       permitido: datos.permitido,
+      motivo: datos.motivo,
     });
     await cargarPermisosEspeciales(datos.id_usuario);
-  } catch (err) {
-    errorPermisosEspeciales.value = 'No se pudo asignar el permiso especial';
+  } catch (err: any) {
+    errorPermisosEspeciales.value = err.response?.data?.message ?? 'No se pudo asignar el permiso especial';
   } finally {
     guardandoPermisoEspecial.value = false;
   }
@@ -190,10 +192,12 @@ async function onDesactivarPermisoEspecial(datos: DatosDesactivarPermisoEspecial
   errorPermisosEspeciales.value = null;
 
   try {
-    await api.patch(`/usuarios/${datos.id_usuario}/permisos/${datos.id_permiso}/estado`);
+    await api.patch(`/usuarios/${datos.id_usuario}/permisos/${datos.id_permiso}/estado`, {
+      motivo: datos.motivo,
+    });
     await cargarPermisosEspeciales(datos.id_usuario);
-  } catch (err) {
-    errorPermisosEspeciales.value = 'No se pudo desactivar el permiso especial';
+  } catch (err: any) {
+    errorPermisosEspeciales.value = err.response?.data?.message ?? 'No se pudo desactivar el permiso especial';
   } finally {
     idDesactivandoPermisoEspecial.value = null;
   }
@@ -235,6 +239,7 @@ async function onEditarUsuario(datos: DatosEdicionUsuario) {
     if (datos.id_rol) {
       await api.patch(`/usuarios/${datos.id_usuario}/rol`, {
         id_rol: datos.id_rol,
+        motivo: datos.motivo_cambio_rol,
       });
     }
     refEditarUsuario.value?.cerrar();
@@ -247,40 +252,51 @@ async function onEditarUsuario(datos: DatosEdicionUsuario) {
   }
 }
 
-async function alternarEstadoUsuario(usuario: Usuario) {
+async function activarUsuario(usuario: Usuario) {
   idCambiandoEstado.value = usuario.id_usuario;
   error.value = '';
 
   try {
-    const activo = usuario.estado !== 'activo';
-    await api.patch(`/usuarios/${usuario.id_usuario}/estado`, { activo });
+    await api.patch(`/usuarios/${usuario.id_usuario}/estado`, { activo: true });
     await cargarUsuarios();
-  } catch (err) {
-    error.value = 'No se pudo cambiar el estado del usuario';
+  } catch (err: any) {
+    error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado del usuario';
   } finally {
     idCambiandoEstado.value = null;
   }
 }
 
-// Reactivar un usuario no pide confirmación (acción de bajo riesgo); desactivarlo
+// Reactivar un usuario no pide confirmación ni motivo (acción de bajo riesgo); desactivarlo
 // sí, porque le corta el acceso al sistema.
 function solicitarCambioEstado(usuario: Usuario) {
   if (usuario.estado === 'activo') {
+    errorDesactivacion.value = null;
     usuarioParaDesactivar.value = usuario;
     abrirModal('modalConfirmarDesactivacion');
     return;
   }
-  alternarEstadoUsuario(usuario);
+  activarUsuario(usuario);
 }
 
-async function confirmarDesactivacion() {
+// El backend exige el motivo y lo guarda en la bitácora junto con el usuario y la fecha.
+async function confirmarDesactivacion(datos: { motivo: string }) {
   if (!usuarioParaDesactivar.value) {
     return;
   }
   confirmandoDesactivacion.value = true;
-  await alternarEstadoUsuario(usuarioParaDesactivar.value);
-  confirmandoDesactivacion.value = false;
-  refConfirmarDesactivacion.value?.cerrar();
+  errorDesactivacion.value = null;
+  try {
+    await api.patch(`/usuarios/${usuarioParaDesactivar.value.id_usuario}/estado`, {
+      activo: false,
+      motivo: datos.motivo,
+    });
+    await cargarUsuarios();
+    refConfirmarDesactivacion.value?.cerrar();
+  } catch (err: any) {
+    errorDesactivacion.value = err.response?.data?.message ?? 'No se pudo desactivar el usuario';
+  } finally {
+    confirmandoDesactivacion.value = false;
+  }
 }
 
 async function onRestablecerContrasena(datos: DatosRestablecerContrasena) {
@@ -290,6 +306,7 @@ async function onRestablecerContrasena(datos: DatosRestablecerContrasena) {
   try {
     await api.put(`/usuarios/${datos.id_usuario}/password`, {
       password: datos.password,
+      motivo: datos.motivo,
     });
     refRestablecerContrasena.value?.cerrar();
     refAvisoExito.value?.mostrar('Contraseña actualizada correctamente');
@@ -443,18 +460,25 @@ async function onRestablecerContrasena(datos: DatosRestablecerContrasena) {
       @guardar="onEditarUsuario"
     />
 
-    <ModalConfirmacion
+    <ModalAnularConMotivo
       id="modalConfirmarDesactivacion"
       ref="refConfirmarDesactivacion"
       icono="bi-slash-circle"
       titulo="Desactivar Usuario"
-      :mensaje="`¿Deseas desactivar al usuario &quot;${usuarioParaDesactivar?.nombre_usuario ?? ''}&quot;? Podrás reactivarlo más adelante.`"
-      texto-confirmar="Desactivar"
-      texto-confirmando="Desactivando…"
-      variante="peligro"
-      :confirmando="confirmandoDesactivacion"
+      texto-anular="Desactivar"
+      texto-procesando="Desactivando…"
+      etiqueta-motivo="Motivo de la desactivación"
+      placeholder-motivo="Ej. el empleado ya no trabaja en el colegio"
+      ayuda-motivo="Queda registro de este motivo y de quién desactivó al usuario."
+      :guardando="confirmandoDesactivacion"
+      :error="errorDesactivacion"
       @confirmar="confirmarDesactivacion"
-    />
+    >
+      <p v-if="usuarioParaDesactivar" class="mb-0">
+        ¿Deseas desactivar al usuario <strong>{{ usuarioParaDesactivar.nombre_usuario }}</strong
+        >? Se le cortará el acceso al sistema. Podrás reactivarlo más adelante.
+      </p>
+    </ModalAnularConMotivo>
 
     <RestablecerContraseñaUsuarios
       ref="refRestablecerContrasena"

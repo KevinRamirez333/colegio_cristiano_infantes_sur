@@ -6,6 +6,8 @@ import { PermisoUsuario } from './repositories/domain/permisoUsuario';
 import { Permiso } from './repositories/domain/permiso';
 import { RolService } from './rol.service';
 import { EmpleadoServiceInterface } from './interfaces/empleado.service.interface';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { validarMotivo } from '../common/utils/validarMotivo';
 
 // Formato mínimo pedido: algo@algo, sin espacios. No se usa una librería de
 // validación de correos completa a propósito, se mantiene simple.
@@ -29,6 +31,7 @@ export class UsuarioService implements UsuarioServiceInterface {
     id_empleado: number,
     email: string,
     id_rol: number,
+    infoAutor: InfoAutorBitacora,
   ): Promise<number> {
     if (!nombre_usuario || !password || !id_empleado || !email || !id_rol) {
       throw new Error('Faltan datos para crear el usuario');
@@ -61,14 +64,17 @@ export class UsuarioService implements UsuarioServiceInterface {
     }
     const password_hash = await bcrypt.hash(password, 10);
 
-    const id = await this.usuarioRepository.crear({
-      id_empleado,
-      nombre_usuario,
-      password_hash,
-      email: emailNormalizado,
-    });
-    await this.usuarioRepository.asignarRolUsuario(id, id_rol);
-    return id;
+    // El usuario y su rol se crean juntos, en una sola transacción.
+    return await this.usuarioRepository.crear(
+      {
+        id_empleado,
+        nombre_usuario,
+        password_hash,
+        email: emailNormalizado,
+      },
+      id_rol,
+      infoAutor,
+    );
   }
   async obtenerUsuarios(): Promise<Usuario[]> {
     return this.usuarioRepository.obtenerUsuarios();
@@ -93,13 +99,28 @@ export class UsuarioService implements UsuarioServiceInterface {
     }
     return user;
   }
-  async desactivarUsuario(id: number): Promise<void> {
-    return this.usuarioRepository.desactivarUsuario(id);
+  async desactivarUsuario(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
+    if (!id) {
+      throw new Error('El id del usuario es requerido');
+    }
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar al usuario');
+    const usuarioExistente = await this.usuarioRepository.obtenerUsuarioPorId(id);
+    if (!usuarioExistente) {
+      throw new Error('Usuario no encontrado');
+    }
+    await this.usuarioRepository.desactivarUsuario(id, infoAutor, motivoLimpio);
   }
-  async activarUsuario(id: number): Promise<void> {
-    return this.usuarioRepository.activarUsuario(id);
+  async activarUsuario(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
+    if (!id) {
+      throw new Error('El id del usuario es requerido');
+    }
+    const usuarioExistente = await this.usuarioRepository.obtenerUsuarioPorId(id);
+    if (!usuarioExistente) {
+      throw new Error('Usuario no encontrado');
+    }
+    await this.usuarioRepository.activarUsuario(id, infoAutor);
   }
-  async actualizarNombreUsuario(nombre: string, id: number): Promise<void> {
+  async actualizarNombreUsuario(nombre: string, id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!nombre || !id) {
       throw new Error('El nombre y el id del usuario son requeridos');
     }
@@ -113,9 +134,9 @@ export class UsuarioService implements UsuarioServiceInterface {
     if (usuarioConMismoNombre && usuarioConMismoNombre.id_usuario !== id) {
       throw new Error('Ya existe un usuario con ese nombre de usuario');
     }
-    await this.usuarioRepository.actualizarNombreUsuario(nombre, id);
+    await this.usuarioRepository.actualizarNombreUsuario(nombre, id, infoAutor);
   }
-  async actualizarEmailUsuario(email: string, id: number): Promise<void> {
+  async actualizarEmailUsuario(email: string, id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!email || !id) {
       throw new Error('El correo y el id del usuario son requeridos');
     }
@@ -131,9 +152,9 @@ export class UsuarioService implements UsuarioServiceInterface {
     if (usuarioConMismoEmail && usuarioConMismoEmail.id_usuario !== id) {
       throw new Error('Ya existe un usuario con ese correo electrónico');
     }
-    await this.usuarioRepository.actualizarEmailUsuario(emailNormalizado, id);
+    await this.usuarioRepository.actualizarEmailUsuario(emailNormalizado, id, infoAutor);
   }
-  async asignarRolUsuario(id: number, idRol: number): Promise<void> {
+  async asignarRolUsuario(id: number, idRol: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     if (!id || !idRol) {
       throw new Error('El id del usuario y del rol son requeridos');
     }
@@ -141,22 +162,28 @@ export class UsuarioService implements UsuarioServiceInterface {
     if (!usuarioExistente) {
       throw new Error('Usuario no encontrado');
     }
-    await this.usuarioRepository.asignarRolUsuario(id, idRol);
+    // Si el rol no cambia no hay nada que justificar ni que guardar.
+    if (usuarioExistente.id_rol === idRol) {
+      return;
+    }
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para cambiar el rol del usuario');
+    await this.usuarioRepository.asignarRolUsuario(id, idRol, infoAutor, motivoLimpio);
   }
   //Reinicio de contraseña desde usuario admin
-  async resetPassword(id: number, nuevaPassword: string) {
+  async resetPassword(id: number, nuevaPassword: string, infoAutor: InfoAutorBitacora, motivo: string) {
     if (nuevaPassword.length < LONGITUD_MINIMA_PASSWORD) {
       throw new Error(`Contraseña debe tener mínimo ${LONGITUD_MINIMA_PASSWORD} caracteres`);
     }
-
-    const passwordHash = await bcrypt.hash(nuevaPassword, 10);
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para restablecer la contraseña');
 
     const usuarioexiste = await this.usuarioRepository.obtenerUsuarioPorId(id);
     if (!usuarioexiste) {
       throw new Error('Usuario no encontrado');
     }
 
-    await this.usuarioRepository.resetPassword(id, passwordHash);
+    const passwordHash = await bcrypt.hash(nuevaPassword, 10);
+
+    await this.usuarioRepository.resetPassword(id, passwordHash, infoAutor, motivoLimpio);
 
     return {
       message: 'Contraseña reseteada correctamente',
@@ -172,7 +199,13 @@ export class UsuarioService implements UsuarioServiceInterface {
     }
     return this.usuarioRepository.obtenerPermisosEspecialesDeUsuario(id);
   }
-  async asignarPermisoEspecial(id: number, idPermiso: number, permitido: boolean): Promise<void> {
+  async asignarPermisoEspecial(
+    id: number,
+    idPermiso: number,
+    permitido: boolean,
+    infoAutor: InfoAutorBitacora,
+    motivo: string,
+  ): Promise<void> {
     if (!id || !idPermiso) {
       throw new Error('El id del usuario y del permiso son requeridos');
     }
@@ -183,9 +216,15 @@ export class UsuarioService implements UsuarioServiceInterface {
     if (!usuarioExistente) {
       throw new Error('Usuario no encontrado');
     }
-    await this.usuarioRepository.asignarPermisoEspecial(id, idPermiso, permitido);
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para modificar los permisos del usuario');
+    await this.usuarioRepository.asignarPermisoEspecial(id, idPermiso, permitido, infoAutor, motivoLimpio);
   }
-  async desactivarPermisoEspecial(id: number, idPermiso: number): Promise<void> {
+  async desactivarPermisoEspecial(
+    id: number,
+    idPermiso: number,
+    infoAutor: InfoAutorBitacora,
+    motivo: string,
+  ): Promise<void> {
     if (!id || !idPermiso) {
       throw new Error('El id del usuario y del permiso son requeridos');
     }
@@ -193,7 +232,8 @@ export class UsuarioService implements UsuarioServiceInterface {
     if (!usuarioExistente) {
       throw new Error('Usuario no encontrado');
     }
-    await this.usuarioRepository.desactivarPermisoEspecial(id, idPermiso);
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para modificar los permisos del usuario');
+    await this.usuarioRepository.desactivarPermisoEspecial(id, idPermiso, infoAutor, motivoLimpio);
   }
   // Permisos del rol del usuario, con las excepciones (usuario_permiso) aplicadas encima:
   // una excepción otorgada agrega el permiso aunque el rol no lo tenga, una revocada lo
@@ -240,7 +280,8 @@ export class UsuarioService implements UsuarioServiceInterface {
   async cambiarPassword(
   id:number,
   passwordActual:string,
-  nuevaPassword:string
+  nuevaPassword:string,
+  infoAutor: InfoAutorBitacora,
 ){
 
 if(nuevaPassword.length < LONGITUD_MINIMA_PASSWORD){
@@ -266,7 +307,8 @@ const passwordHash = await bcrypt.hash(nuevaPassword,10)
 
 await this.usuarioRepository.actualizarPassword(
   id,
-  passwordHash
+  passwordHash,
+  infoAutor,
 )
 
 return{

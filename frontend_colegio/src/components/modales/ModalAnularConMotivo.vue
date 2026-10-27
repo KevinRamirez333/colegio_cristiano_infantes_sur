@@ -18,12 +18,20 @@ const props = withDefaults(
     placeholderMotivo?: string;
     // Texto de ayuda bajo el campo, ej. "Queda registro de este motivo y quién anuló el pago."
     ayudaMotivo?: string;
+    // Permiten reutilizar el modal para otras acciones que también piden motivo (ej.
+    // desactivar): por defecto conserva los textos de una anulación.
+    etiquetaMotivo?: string;
+    textoProcesando?: string;
+    icono?: string;
   }>(),
   {
     guardando: false,
     error: null,
     placeholderMotivo: 'Ej. el comprobante se registró por error',
     ayudaMotivo: 'Queda registro de este motivo y de quién realizó la anulación.',
+    etiquetaMotivo: 'Motivo de la anulación',
+    textoProcesando: 'Anulando…',
+    icono: 'bi-exclamation-triangle',
   },
 );
 
@@ -65,10 +73,10 @@ defineExpose({ cerrar });
 <template>
   <ModalBase
     :id="id"
-    icono="bi-exclamation-triangle"
+    :icono="icono"
     :titulo="titulo"
     :texto-guardar="textoAnular"
-    texto-guardando="Anulando…"
+    :texto-guardando="textoProcesando"
     :error="error"
     :guardando="guardando"
     :deshabilitar-guardar="!formulario.motivo.trim()"
@@ -79,7 +87,7 @@ defineExpose({ cerrar });
     </div>
 
     <div class="mb-0">
-      <label class="etiqueta-campo form-label">Motivo de la anulación <span class="text-danger">*</span></label>
+      <label class="etiqueta-campo form-label">{{ etiquetaMotivo }} <span class="text-danger">*</span></label>
       <textarea
         v-model="formulario.motivo"
         class="form-control"

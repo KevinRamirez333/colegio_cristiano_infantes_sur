@@ -23,6 +23,14 @@ const passwordObligatoria = (campo: string) =>
 const idPositivo = (campo: string) =>
   z.number({ message: `${campo} debe ser un número` }).int(`${campo} debe ser entero`).positive(`${campo} no es válido`);
 
+// El motivo es opcional en la forma de la petición; el servicio decide cuándo es obligatorio
+// (al desactivar, cambiar de rol, restablecer contraseña o modificar permisos).
+const motivoDelCambio = z
+  .string({ message: 'El motivo debe ser texto' })
+  .trim()
+  .max(500, 'El motivo no puede tener más de 500 caracteres')
+  .optional();
+
 export const validacionLogin = z.object({
   nombre_usuario: textoObligatorio('El usuario', 50),
   password: passwordObligatoria('La contraseña'),
@@ -48,14 +56,17 @@ export const validacionActualizarEmailUsuario = z.object({
 
 export const validacionAsignarRolUsuario = z.object({
   id_rol: idPositivo('El rol'),
+  motivo: motivoDelCambio,
 });
 
 export const validacionActualizarEstado = z.object({
   activo: z.boolean({ message: 'El campo activo debe ser verdadero o falso' }),
+  motivo: motivoDelCambio,
 });
 
 export const validacionResetearPassword = z.object({
   password: passwordObligatoria('La contraseña'),
+  motivo: motivoDelCambio,
 });
 
 export const validacionCambiarPassword = z.object({
@@ -65,6 +76,12 @@ export const validacionCambiarPassword = z.object({
 
 export const validacionPermisoEspecial = z.object({
   permitido: z.boolean({ message: 'El campo permitido debe ser verdadero o falso' }),
+  motivo: motivoDelCambio,
+});
+
+// Para acciones sin otro dato en el cuerpo que el motivo (ej. quitar una excepción).
+export const validacionSoloMotivo = z.object({
+  motivo: motivoDelCambio,
 });
 
 // Los ":id" de la ruta llegan como texto; deben ser enteros positivos.
