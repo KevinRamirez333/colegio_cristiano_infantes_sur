@@ -10,6 +10,9 @@ import { ActividadRepository } from './repositories/actividad.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { PagoActividad, PagoActividadConDetalle } from './repositories/domain/pagoActividad';
 import { Actividad } from './repositories/domain/actividad';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
+import { validarMotivoAnulacion } from '../common/utils/validarMotivoAnulacion';
 
 export class PagoActividadService implements PagoActividadServiceInterface {
   constructor(
@@ -117,10 +120,11 @@ export class PagoActividadService implements PagoActividadServiceInterface {
     return await this.pagoActividadRepository.obtenerPagoConDetalle(id);
   }
 
-  async anularPago(id: number): Promise<void> {
+  async anularPago(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     if (!id) {
       throw new Error('El id del pago es requerido');
     }
+    const motivoLimpio = validarMotivoAnulacion(motivo);
     const pagoExistente = await this.pagoActividadRepository.obtenerPagoPorId(id);
     if (!pagoExistente) {
       throw new Error('Pago no encontrado');
@@ -128,7 +132,18 @@ export class PagoActividadService implements PagoActividadServiceInterface {
     if (pagoExistente.estado !== 'activo') {
       throw new Error('Este pago ya fue anulado.');
     }
-    await this.pagoActividadRepository.anularPago(id);
+    await this.pagoActividadRepository.anularPago(id, infoAutor, motivoLimpio);
+  }
+
+  async obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacion[]> {
+    if (!id) {
+      throw new Error('El id del pago es requerido');
+    }
+    const pagoExistente = await this.pagoActividadRepository.obtenerPagoPorId(id);
+    if (!pagoExistente) {
+      throw new Error('Pago no encontrado');
+    }
+    return await this.pagoActividadRepository.obtenerHistorialAnulacion(id);
   }
 
   async generarDatosReporte(

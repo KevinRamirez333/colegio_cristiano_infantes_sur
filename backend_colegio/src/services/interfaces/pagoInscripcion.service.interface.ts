@@ -1,4 +1,6 @@
 import { PagoInscripcion, PagoInscripcionConDetalle } from '../repositories/domain/pagoInscripcion';
+import { InfoAutorBitacora } from '../repositories/domain/bitacora';
+import { HistorialAnulacion } from '../repositories/domain/historialAnulacion';
 import { DatosReportePagosInscripcion } from './reportes/reportesFinancieros/reportesPagoInscripcion/ingresoInscripcion/datosReportePagosInscripcion';
 
 export interface LineaPagoInscripcion {
@@ -20,7 +22,8 @@ export interface PagoInscripcionServiceInterface {
   ): Promise<number>;
   obtenerPagos(): Promise<PagoInscripcion[]>;
   obtenerPagoConDetalle(id: number): Promise<PagoInscripcionConDetalle | null>;
-  anularPago(id: number): Promise<void>;
+  anularPago(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
+  obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacion[]>;
   generarDatosReporte(
     fechaInicio: string,
     fechaFin: string,

@@ -1,7 +1,11 @@
 import { PagoActividadRepository } from '../../pagoActividad.repository';
 import { PagoActividad, PagoActividadConDetalle } from '../../domain/pagoActividad';
 import { DetallePagoActividad } from '../../domain/detallePagoActividad';
+import { InfoAutorBitacora, PROCESOS_BITACORA, TABLAS_BITACORA } from '../../domain/bitacora';
+import { HistorialAnulacion } from '../../domain/historialAnulacion';
 import connector from '../../../../common/persistence/persistence.mysql';
+import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
+import { obtenerHistorialDeAnulacion } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
 
 const QUERY_CABECERA = `SELECT p.id_pago, p.id_encargado, p.id_ciclo, p.fecha, p.total,
   CASE WHEN p.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
@@ -91,11 +95,35 @@ export class PagoActividadRepositoryMySQL implements PagoActividadRepository {
     return { ...(filasCabecera[0] as PagoActividad), detalle };
   }
 
-  async anularPago(id: number): Promise<void> {
+  async anularPago(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     const conexion = await connector.getConnection();
     try {
       await conexion.beginTransaction();
+
+      const [cabecera]: any = await conexion.query(
+        `select concat(e.nombre, ' ', e.apellido) as encargado, p.total, c.anio
+         from pagos_actividades p
+         inner join encargados e on e.id_encargado = p.id_encargado
+         inner join ciclo_escolar c on c.id_ciclo = p.id_ciclo
+         where p.id_pago = ? for update`,
+        [id],
+      );
+
       await conexion.query('update pagos_actividades set estado = false where id_pago = ?', [id]);
+
+      // El servicio ya validó que el pago estaba activo, por eso el estado anterior es 'activo'.
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: TABLAS_BITACORA.PAGOS_ACTIVIDADES,
+        registro_id: id,
+        descripcion_resumen: `Pago de actividades No. ${id} - ${cabecera[0].encargado} - Q${Number(cabecera[0].total).toFixed(2)} - Ciclo ${cabecera[0].anio}`,
+        proceso: PROCESOS_BITACORA.PAGOS_ACTIVIDADES,
+        accion: 'ANULACION',
+        motivo,
+        datos_anteriores: { estado: 'activo' },
+        datos_nuevos: { estado: 'anulado' },
+      });
+
       await conexion.commit();
     } catch (error) {
       await conexion.rollback();
@@ -103,6 +131,10 @@ export class PagoActividadRepositoryMySQL implements PagoActividadRepository {
     } finally {
       conexion.release();
     }
+  }
+
+  async obtenerHistorialAnulacion(idPago: number): Promise<HistorialAnulacion[]> {
+    return await obtenerHistorialDeAnulacion(TABLAS_BITACORA.PAGOS_ACTIVIDADES, idPago);
   }
 
   async existePagoActivoParaAlumnoYActividad(idAlumno: string, idActividad: number): Promise<boolean> {

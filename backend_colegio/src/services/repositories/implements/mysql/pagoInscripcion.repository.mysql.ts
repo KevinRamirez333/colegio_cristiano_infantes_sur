@@ -1,7 +1,11 @@
 import { PagoInscripcionRepository } from '../../pagoInscripcion.repository';
 import { PagoInscripcion, PagoInscripcionConDetalle } from '../../domain/pagoInscripcion';
 import { DetallePagoInscripcion } from '../../domain/detallePagoInscripcion';
+import { InfoAutorBitacora, PROCESOS_BITACORA, TABLAS_BITACORA } from '../../domain/bitacora';
+import { HistorialAnulacion } from '../../domain/historialAnulacion';
 import connector from '../../../../common/persistence/persistence.mysql';
+import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
+import { obtenerHistorialDeAnulacion } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
 
 // alumnos: mismo patrón de subconsulta GROUP_CONCAT que ya usan alumnos.encargados
 // y encargados.alumnos, para mostrar "a quién se le cobró" en el listado sin tener
@@ -132,11 +136,35 @@ export class PagoInscripcionRepositoryMySQL implements PagoInscripcionRepository
     return { ...(filasCabecera[0] as PagoInscripcion), detalle };
   }
 
-  async anularPago(id: number): Promise<void> {
+  async anularPago(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     const conexion = await connector.getConnection();
     try {
       await conexion.beginTransaction();
+
+      const [cabecera]: any = await conexion.query(
+        `select concat(e.nombre, ' ', e.apellido) as encargado, p.total, p.numero_comprobante, c.anio
+         from pago_inscripciones p
+         inner join encargados e on e.id_encargado = p.id_encargado
+         inner join ciclo_escolar c on c.id_ciclo = p.id_ciclo
+         where p.id_pago = ? for update`,
+        [id],
+      );
+
       await conexion.query('update pago_inscripciones set estado = false where id_pago = ?', [id]);
+
+      // El servicio ya validó que el pago estaba activo, por eso el estado anterior es 'activo'.
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: TABLAS_BITACORA.PAGO_INSCRIPCIONES,
+        registro_id: id,
+        descripcion_resumen: `Pago de inscripción No. ${id} - Comprobante ${cabecera[0].numero_comprobante} - ${cabecera[0].encargado} - Q${Number(cabecera[0].total).toFixed(2)} - Ciclo ${cabecera[0].anio}`,
+        proceso: PROCESOS_BITACORA.PAGOS_INSCRIPCION,
+        accion: 'ANULACION',
+        motivo,
+        datos_anteriores: { estado: 'activo' },
+        datos_nuevos: { estado: 'anulado' },
+      });
+
       await conexion.commit();
     } catch (error) {
       await conexion.rollback();
@@ -144,6 +172,10 @@ export class PagoInscripcionRepositoryMySQL implements PagoInscripcionRepository
     } finally {
       conexion.release();
     }
+  }
+
+  async obtenerHistorialAnulacion(idPago: number): Promise<HistorialAnulacion[]> {
+    return await obtenerHistorialDeAnulacion(TABLAS_BITACORA.PAGO_INSCRIPCIONES, idPago);
   }
 
   async existeComprobanteEnCiclo(numeroComprobante: string, idCiclo: number): Promise<boolean> {

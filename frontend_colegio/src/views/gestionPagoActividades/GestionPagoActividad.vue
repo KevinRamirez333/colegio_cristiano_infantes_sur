@@ -7,7 +7,9 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
+import ModalMotivoAnulacion from '@/components/modales/ModalMotivoAnulacion.vue';
+import type { HistorialAnulacion } from '@/components/modales/tiposModales';
 import CrearPagoActividad from './CrearPagoActividad.vue';
 import DetallePagoActividad from './DetallePagoActividad.vue';
 import ModalReporteIngresoActividad from './ModalReporteIngresoActividad.vue';
@@ -204,27 +206,54 @@ async function verDetalle(pago: PagoActividad) {
 
 const pagoParaAnular = ref<PagoActividad | null>(null);
 const anulando = ref(false);
-const refConfirmarAnulacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const errorAnulacion = ref<string | null>(null);
+const refAnularPago = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
 
 function solicitarAnulacion(pago: PagoActividad) {
+  errorAnulacion.value = null;
   pagoParaAnular.value = pago;
-  abrirModal('modalConfirmarAnulacionPagoActividad');
+  abrirModal('modalAnularPagoActividad');
 }
 
-async function confirmarAnulacion() {
+// El backend exige el motivo y lo guarda en la bitácora junto con el usuario y la fecha
+// (el servidor sella la fecha).
+async function confirmarAnulacion(datos: { motivo: string }) {
   if (!pagoParaAnular.value) return;
 
   anulando.value = true;
-  error.value = '';
+  errorAnulacion.value = null;
   try {
-    await api.patch(`/pagos-actividades/${pagoParaAnular.value.id_pago}/anular`);
+    await api.patch(`/pagos-actividades/${pagoParaAnular.value.id_pago}/anular`, { motivo: datos.motivo });
     await Promise.all([cargarPagos(), cargarCatalogoActividades()]);
     refAvisoExito.value?.mostrar('Pago anulado correctamente');
-    refConfirmarAnulacion.value?.cerrar();
-  } catch (err) {
-    error.value = 'No se pudo anular el pago';
+    refAnularPago.value?.cerrar();
+  } catch (err: any) {
+    errorAnulacion.value = err.response?.data?.message ?? 'No se pudo anular el pago';
   } finally {
     anulando.value = false;
+  }
+}
+
+// --- Motivo de anulación del pago ---
+const pagoSeleccionadoMotivo = ref<PagoActividad | null>(null);
+const historialAnulacion = ref<HistorialAnulacion[]>([]);
+const cargandoHistorialAnulacion = ref(false);
+const errorHistorialAnulacion = ref<string | null>(null);
+
+async function abrirMotivoAnulacion(pago: PagoActividad) {
+  pagoSeleccionadoMotivo.value = pago;
+  historialAnulacion.value = [];
+  errorHistorialAnulacion.value = null;
+  cargandoHistorialAnulacion.value = true;
+  abrirModal('modalMotivoAnulacionPagoActividad');
+
+  try {
+    const response = await api.get(`/pagos-actividades/${pago.id_pago}/historial-anulacion`);
+    historialAnulacion.value = response.data;
+  } catch (err) {
+    errorHistorialAnulacion.value = 'No se pudo cargar el motivo de anulación de este pago';
+  } finally {
+    cargandoHistorialAnulacion.value = false;
   }
 }
 </script>
@@ -329,6 +358,15 @@ async function confirmarAnulacion() {
                 >
                   <i class="bi bi-slash-circle"></i>
                 </button>
+                <button
+                  v-if="pago.estado === 'inactivo' && permisosService.puede(MODULO, 'ver')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Ver motivo de anulación"
+                  @click="abrirMotivoAnulacion(pago)"
+                >
+                  <i class="bi bi-clock-history"></i>
+                </button>
               </div>
             </td>
           </tr>
@@ -356,17 +394,31 @@ async function confirmarAnulacion() {
       @generar="generarReporteActividades"
     />
 
-    <ModalConfirmacion
-      id="modalConfirmarAnulacionPagoActividad"
-      ref="refConfirmarAnulacion"
-      icono="bi-slash-circle"
+    <ModalAnularConMotivo
+      id="modalAnularPagoActividad"
+      ref="refAnularPago"
       titulo="Anular Pago de Actividades"
-      :mensaje="`¿Deseas anular el pago de &quot;${pagoParaAnular?.encargado ?? ''}&quot; por Q${Number(pagoParaAnular?.total ?? 0).toFixed(2)}? Esta acción no se puede deshacer.`"
-      texto-confirmar="Anular Pago"
-      texto-confirmando="Anulando…"
-      variante="peligro"
-      :confirmando="anulando"
+      texto-anular="Anular Pago"
+      placeholder-motivo="Ej. el pago se registró con un monto equivocado"
+      ayuda-motivo="Queda registro de este motivo y de quién anuló el pago."
+      :guardando="anulando"
+      :error="errorAnulacion"
       @confirmar="confirmarAnulacion"
+    >
+      <p v-if="pagoParaAnular" class="mb-0">
+        ¿Deseas anular el pago de <strong>{{ pagoParaAnular.encargado }}</strong> por
+        <strong>Q{{ Number(pagoParaAnular.total).toFixed(2) }}</strong>? Esta acción no se puede deshacer.
+      </p>
+    </ModalAnularConMotivo>
+
+    <ModalMotivoAnulacion
+      id="modalMotivoAnulacionPagoActividad"
+      titulo="Motivo de Anulación del Pago"
+      :descripcion="pagoSeleccionadoMotivo ? `${pagoSeleccionadoMotivo.encargado} · Q${Number(pagoSeleccionadoMotivo.total).toFixed(2)}` : null"
+      texto-sin-motivo="Este pago no tiene un motivo de anulación registrado."
+      :historial="historialAnulacion"
+      :cargando="cargandoHistorialAnulacion"
+      :error="errorHistorialAnulacion"
     />
   </div>
 </template>

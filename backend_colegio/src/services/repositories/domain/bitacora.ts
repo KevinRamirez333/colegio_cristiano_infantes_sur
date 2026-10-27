@@ -17,6 +17,8 @@ export const TABLAS_BITACORA = {
   CALIFICACIONES: 'calificaciones',
   PAGOS_LIBROS: 'pagos_libros',
   PAGOS_UNIFORMES: 'pagos_uniformes',
+  PAGO_INSCRIPCIONES: 'pago_inscripciones',
+  PAGOS_ACTIVIDADES: 'pagos_actividades',
 } as const;
 
 export type TablaBitacora = (typeof TABLAS_BITACORA)[keyof typeof TABLAS_BITACORA];
@@ -36,6 +38,8 @@ export const PROCESOS_BITACORA = {
   CALIFICACIONES: 'Calificaciones',
   PAGOS_LIBROS: 'Pagos de Libros',
   PAGOS_UNIFORMES: 'Pagos de Uniformes',
+  PAGOS_INSCRIPCION: 'Pagos de Inscripción',
+  PAGOS_ACTIVIDADES: 'Pagos de Actividades',
 } as const;
 
 export type ProcesoBitacora = (typeof PROCESOS_BITACORA)[keyof typeof PROCESOS_BITACORA];

@@ -1,12 +1,15 @@
 import { PagoInscripcion, PagoInscripcionConDetalle } from './domain/pagoInscripcion';
 import { DetallePagoInscripcion } from './domain/detallePagoInscripcion';
+import { InfoAutorBitacora } from './domain/bitacora';
+import { HistorialAnulacion } from './domain/historialAnulacion';
 
 export interface PagoInscripcionRepository {
   crearPagoConDetalle(pago: PagoInscripcion, lineas: DetallePagoInscripcion[]): Promise<number>;
   obtenerPagosPorCiclo(idCiclo: number): Promise<PagoInscripcion[]>;
   obtenerPagoPorId(id: number): Promise<PagoInscripcion | null>;
   obtenerPagoConDetalle(id: number): Promise<PagoInscripcionConDetalle | null>;
-  anularPago(id: number): Promise<void>;
+  anularPago(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
+  obtenerHistorialAnulacion(idPago: number): Promise<HistorialAnulacion[]>;
   // Valida, antes de crear el pago, que el número de comprobante no se haya usado
   // ya en el mismo ciclo escolar.
   existeComprobanteEnCiclo(numeroComprobante: string, idCiclo: number): Promise<boolean>;
