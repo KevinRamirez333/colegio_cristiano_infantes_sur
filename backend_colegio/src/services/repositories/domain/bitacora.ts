@@ -22,6 +22,8 @@ export const TABLAS_BITACORA = {
   EGRESOS: 'egresos',
   USUARIOS: 'usuarios',
   USUARIO_PERMISO: 'usuario_permiso',
+  ROLES: 'roles',
+  ROL_PERMISO: 'rol_permiso',
 } as const;
 
 export type TablaBitacora = (typeof TABLAS_BITACORA)[keyof typeof TABLAS_BITACORA];
@@ -45,6 +47,7 @@ export const PROCESOS_BITACORA = {
   PAGOS_ACTIVIDADES: 'Pagos de Actividades',
   EGRESOS: 'Egresos',
   USUARIOS: 'Usuarios',
+  ROLES: 'Roles',
 } as const;
 
 export type ProcesoBitacora = (typeof PROCESOS_BITACORA)[keyof typeof PROCESOS_BITACORA];

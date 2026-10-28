@@ -32,6 +32,7 @@ export function formatearValorBitacora(campo: string, valor: unknown): string {
   if (typeof valor === 'number' && campo.includes('monto')) return `Q${valor.toFixed(2)}`;
   if (typeof valor === 'string' && FORMATO_FECHA.test(valor)) return formatearFecha(valor);
   if (campo === 'estado' && typeof valor === 'string') return capitalizarTexto(valor);
+  if (Array.isArray(valor)) return valor.length === 0 ? '—' : valor.join(', ');
   if (typeof valor === 'object') return JSON.stringify(valor);
   return String(valor);
 }

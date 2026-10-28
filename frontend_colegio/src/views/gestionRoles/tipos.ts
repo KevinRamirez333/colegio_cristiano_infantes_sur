@@ -35,4 +35,5 @@ export interface Permiso {
 export interface DatosPermisosRol {
   id_rol: number;
   idsPermiso: number[];
+  motivo: string;
 }

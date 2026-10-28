@@ -25,6 +25,8 @@ const emit = defineEmits<{
 }>();
 
 const seleccionados = ref<Set<number>>(new Set());
+// Obligatorio: el backend lo guarda en la bitácora junto con quién modificó los permisos.
+const motivoDelCambio = ref('');
 
 // Cada vez que se cargan los permisos ya asignados de un rol (al abrir el modal), se
 // reinicia la selección con esos ids. El PUT manda el arreglo completo, así que la
@@ -33,6 +35,7 @@ watch(
   () => props.asignados,
   (nuevos) => {
     seleccionados.value = new Set(nuevos.map((permiso) => permiso.id_permiso));
+    motivoDelCambio.value = '';
   },
 );
 
@@ -88,12 +91,13 @@ function marcarODesmarcarTodos() {
 }
 
 function guardar() {
-  if (!props.rol) {
+  if (!props.rol || !motivoDelCambio.value.trim()) {
     return;
   }
   emit('guardar', {
     id_rol: props.rol.id_rol,
     idsPermiso: Array.from(seleccionados.value),
+    motivo: motivoDelCambio.value.trim(),
   });
 }
 
@@ -113,7 +117,7 @@ defineExpose({ cerrar });
     texto-guardar="Guardar Permisos"
     :error="error"
     :guardando="guardando"
-    :deshabilitar-guardar="cargando"
+    :deshabilitar-guardar="cargando || !motivoDelCambio.trim()"
     @guardar="guardar"
   >
     <div class="mb-3">
@@ -126,6 +130,21 @@ defineExpose({ cerrar });
       No hay permisos activos en el catálogo.
     </div>
     <div v-else>
+      <div class="mb-3">
+        <label class="etiqueta-campo form-label">Motivo del cambio <span class="text-danger">*</span></label>
+        <input
+          v-model="motivoDelCambio"
+          type="text"
+          class="form-control"
+          maxlength="500"
+          placeholder="Ej. el rol ahora también atenderá la caja"
+          autocomplete="off"
+        />
+        <div class="form-text">
+          Obligatorio para guardar. Queda registro de este motivo y de quién modificó los permisos del rol.
+        </div>
+      </div>
+
       <div class="form-check mb-3">
         <input
           id="permiso-rol-todos"

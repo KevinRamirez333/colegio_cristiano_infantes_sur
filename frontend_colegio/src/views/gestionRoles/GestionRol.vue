@@ -7,7 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import CrearRol from './CrearRol.vue';
 import EditarRol from './EditarRol.vue';
 import PermisosRol from './PermisosRol.vue';
@@ -49,8 +49,9 @@ const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
 const rolParaDesactivar = ref<Rol | null>(null);
-const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
 const confirmandoDesactivacion = ref(false);
+const errorDesactivacion = ref<string | null>(null);
 const rolParaPermisos = ref<Rol | null>(null);
 const refPermisosRol = ref<InstanceType<typeof PermisosRol> | null>(null);
 const catalogoPermisos = ref<Permiso[]>([]);
@@ -103,7 +104,7 @@ async function onGuardarRol(datos: DatosNuevoRol) {
     await cargarRoles();
     refAvisoExito.value?.mostrar('Rol creado correctamente');
   } catch (err) {
-    errorCreacion.value = 'No se pudo guardar el rol';
+    errorCreacion.value = (err as any).response?.data?.message ?? 'No se pudo guardar el rol';
   } finally {
     guardandoCreacion.value = false;
   }
@@ -122,46 +123,57 @@ async function onEditarRol(datos: DatosEdicionRol) {
     await cargarRoles();
     refAvisoExito.value?.mostrar('Rol actualizado correctamente');
   } catch (err) {
-    errorEdicion.value = 'No se pudo actualizar el rol';
+    errorEdicion.value = (err as any).response?.data?.message ?? 'No se pudo actualizar el rol';
   } finally {
     guardandoEdicion.value = false;
   }
 }
 
-async function alternarEstadoRol(rol: Rol) {
+async function activarRol(rol: Rol) {
   idCambiandoEstado.value = rol.id_rol;
   error.value = '';
 
   try {
-    const activo = rol.estado !== 'activo';
-    await api.patch(`/roles/${rol.id_rol}/estado`, { activo });
+    await api.patch(`/roles/${rol.id_rol}/estado`, { activo: true });
     await cargarRoles();
-  } catch (err) {
-    error.value = 'No se pudo cambiar el estado del rol';
+  } catch (err: any) {
+    error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado del rol';
   } finally {
     idCambiandoEstado.value = null;
   }
 }
 
-// Reactivar un rol no pide confirmación (acción de bajo riesgo); desactivarlo
+// Reactivar un rol no pide confirmación ni motivo (acción de bajo riesgo); desactivarlo
 // sí, mismo criterio que gestionUsuarios.vue.
 function solicitarCambioEstadoRol(rol: Rol) {
   if (rol.estado === 'activo') {
+    errorDesactivacion.value = null;
     rolParaDesactivar.value = rol;
     abrirModal('modalConfirmarDesactivarRol');
     return;
   }
-  alternarEstadoRol(rol);
+  activarRol(rol);
 }
 
-async function confirmarDesactivacionRol() {
+// El backend exige el motivo y lo guarda en la bitácora junto con el rol y la fecha.
+async function confirmarDesactivacionRol(datos: { motivo: string }) {
   if (!rolParaDesactivar.value) {
     return;
   }
   confirmandoDesactivacion.value = true;
-  await alternarEstadoRol(rolParaDesactivar.value);
-  confirmandoDesactivacion.value = false;
-  refConfirmarDesactivacion.value?.cerrar();
+  errorDesactivacion.value = null;
+  try {
+    await api.patch(`/roles/${rolParaDesactivar.value.id_rol}/estado`, {
+      activo: false,
+      motivo: datos.motivo,
+    });
+    await cargarRoles();
+    refConfirmarDesactivacion.value?.cerrar();
+  } catch (err: any) {
+    errorDesactivacion.value = err.response?.data?.message ?? 'No se pudo desactivar el rol';
+  } finally {
+    confirmandoDesactivacion.value = false;
+  }
 }
 
 function abrirPermisosRol(rol: Rol) {
@@ -194,11 +206,12 @@ async function onGuardarPermisosRol(datos: DatosPermisosRol) {
   guardandoPermisosRol.value = true;
 
   try {
-    await api.put(`/roles/${datos.id_rol}/permisos`, { idsPermiso: datos.idsPermiso });
+    await api.put(`/roles/${datos.id_rol}/permisos`, { idsPermiso: datos.idsPermiso, motivo: datos.motivo });
     refPermisosRol.value?.cerrar();
     refAvisoExito.value?.mostrar('Permisos del rol actualizados correctamente');
   } catch (err) {
-    errorPermisosRol.value = 'No se pudieron actualizar los permisos del rol';
+    errorPermisosRol.value =
+      (err as any).response?.data?.message ?? 'No se pudieron actualizar los permisos del rol';
   } finally {
     guardandoPermisosRol.value = false;
   }
@@ -336,18 +349,25 @@ async function onGuardarPermisosRol(datos: DatosPermisosRol) {
       @guardar="onGuardarPermisosRol"
     />
 
-    <ModalConfirmacion
+    <ModalAnularConMotivo
       id="modalConfirmarDesactivarRol"
       ref="refConfirmarDesactivacion"
       icono="bi-slash-circle"
       titulo="Desactivar Rol"
-      :mensaje="`¿Deseas desactivar el rol &quot;${rolParaDesactivar?.nombre ?? ''}&quot;? Podrás reactivarlo más adelante.`"
-      texto-confirmar="Desactivar"
-      texto-confirmando="Desactivando…"
-      variante="peligro"
-      :confirmando="confirmandoDesactivacion"
+      texto-anular="Desactivar"
+      texto-procesando="Desactivando…"
+      etiqueta-motivo="Motivo de la desactivación"
+      placeholder-motivo="Ej. el rol ya no se utiliza en el colegio"
+      ayuda-motivo="Queda registro de este motivo y de quién desactivó el rol."
+      :guardando="confirmandoDesactivacion"
+      :error="errorDesactivacion"
       @confirmar="confirmarDesactivacionRol"
-    />
+    >
+      <p v-if="rolParaDesactivar" class="mb-0">
+        ¿Deseas desactivar el rol <strong>{{ rolParaDesactivar.nombre }}</strong
+        >? Podrás reactivarlo más adelante.
+      </p>
+    </ModalAnularConMotivo>
   </div>
 </template>
 

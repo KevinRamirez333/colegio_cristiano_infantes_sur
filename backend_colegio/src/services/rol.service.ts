@@ -1,7 +1,9 @@
 import { RolServiceInterface } from './interfaces/rol.service.interface';
 import { Rol } from './repositories/domain/rol';
 import { Permiso } from './repositories/domain/permiso';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { RolRepository, RolSelector } from './repositories/rol.repository';
+import { validarMotivo } from '../common/utils/validarMotivo';
 
 export class RolService implements RolServiceInterface {
   constructor(private rolRepository: RolRepository) {}
@@ -26,41 +28,42 @@ export class RolService implements RolServiceInterface {
     }
     return rol;
   }
-  async crearRol(rol: Rol): Promise<number> {
+  async crearRol(rol: Rol, infoAutor: InfoAutorBitacora): Promise<number> {
     if (!rol.nombre || !rol.descripcion) {
       throw new Error('Faltan datos para crear el rol');
     }
-    return await this.rolRepository.crearRol(rol);
+    return await this.rolRepository.crearRol(rol, infoAutor);
   }
-  async actualizarRol(id: number,rol: Rol): Promise<void> {
-    if (!id||!rol.nombre || !rol.descripcion) {
+  async actualizarRol(id: number, rol: Rol, infoAutor: InfoAutorBitacora): Promise<void> {
+    if (!id || !rol.nombre || !rol.descripcion) {
       throw new Error('Faltan datos para actualizar el rol');
     }
     const rolExistente = await this.rolRepository.obtenerRolPorId(id);
     if (!rolExistente) {
       throw new Error('Rol no encontrado');
     }
-    await this.rolRepository.actualizarRol(id,rol);
+    await this.rolRepository.actualizarRol(id, rol, infoAutor);
   }
-  async desactivarRol(id: number): Promise<void> {
+  async desactivarRol(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     if (!id) {
       throw new Error('El id del rol es requerido');
     }
-    const usuarioExistente = await this.rolRepository.obtenerRolPorId(id);
-    if (!usuarioExistente) {
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar el rol');
+    const rolExistente = await this.rolRepository.obtenerRolPorId(id);
+    if (!rolExistente) {
       throw new Error('No existe ningun rol asociado a ese id');
     }
-    await this.rolRepository.desactivarRol(id);
+    await this.rolRepository.desactivarRol(id, infoAutor, motivoLimpio);
   }
-  async activarRol(id: number): Promise<void> {
+  async activarRol(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {
       throw new Error('El id del rol es requerido');
     }
-    const usuarioExistente = await this.rolRepository.obtenerRolPorId(id);
-    if (!usuarioExistente) {
+    const rolExistente = await this.rolRepository.obtenerRolPorId(id);
+    if (!rolExistente) {
       throw new Error('No existe ningun rol asociado a ese id');
     }
-    await this.rolRepository.activarRol(id);
+    await this.rolRepository.activarRol(id, infoAutor);
   }
   async obtenerPermisosDeRol(id: number): Promise<Permiso[]> {
     if (!id) {
@@ -72,17 +75,18 @@ export class RolService implements RolServiceInterface {
     }
     return await this.rolRepository.obtenerPermisosDeRol(id);
   }
-  async asignarPermisos(id: number, idsPermiso: number[]): Promise<void> {
+  async asignarPermisos(id: number, idsPermiso: number[], infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     if (!id) {
       throw new Error('El id del rol es requerido');
     }
     if (!Array.isArray(idsPermiso)) {
       throw new Error('La lista de permisos debe ser un arreglo');
     }
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para modificar los permisos del rol');
     const rolExistente = await this.rolRepository.obtenerRolPorId(id);
     if (!rolExistente) {
       throw new Error('Rol no encontrado');
     }
-    await this.rolRepository.asignarPermisos(id, idsPermiso);
+    await this.rolRepository.asignarPermisos(id, idsPermiso, infoAutor, motivoLimpio);
   }
 }

@@ -4,6 +4,8 @@ import { RolService } from '../services/rol.service';
 import { Rol } from '../services/repositories/domain/rol';
 import { noSobreSuPropioRol, requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { registrarCambioDeAcceso } from '../common/utils/registrarCambioDeAcceso';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 @route('/roles')
 export class RolController {
   constructor(private rolService: RolService) {}
@@ -47,11 +49,11 @@ export class RolController {
   @before(requierePermiso('roles', 'crear'))
   public async crearRol(req: Request, res: Response) {
     try {
-      const rol = req.body;
-      const id = await this.rolService.crearRol(rol);
+      const { nombre, descripcion } = req.body;
+      const id = await this.rolService.crearRol({ nombre, descripcion } as Rol, obtenerInfoAutorBitacora(req));
       res.status(201).send({ id });
     } catch (error) {
-      res.status(500).send('Error al crear el rol');
+      res.status(500).send({ message: mensajeSeguro(error, 'Error al crear el rol') });
     }
   }
   @route('/:id')
@@ -61,10 +63,10 @@ export class RolController {
     try {
       const id = parseInt(String(req.params.id));
       const {nombre,descripcion} = req.body;
-      await this.rolService.actualizarRol(id, {nombre,descripcion} as Rol);
+      await this.rolService.actualizarRol(id, { nombre, descripcion } as Rol, obtenerInfoAutorBitacora(req));
       res.status(200).send('Rol actualizado correctamente');
     } catch (error) {
-      res.status(500).send('Error al actualizar el rol');
+      res.status(500).send({ message: mensajeSeguro(error, 'Error al actualizar el rol') });
     }
   }
   @route('/:id/estado')
@@ -73,18 +75,18 @@ export class RolController {
   public async actualizarEstadoRol(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { activo } = req.body;
+      const { activo, motivo } = req.body;
       if (activo) {
-        await this.rolService.activarRol(id);
+        await this.rolService.activarRol(id, obtenerInfoAutorBitacora(req));
         registrarCambioDeAcceso(req, 'ACTIVAR_ROL', { tipo: 'rol', id });
         res.status(200).send('Rol activado correctamente');
       } else {
-        await this.rolService.desactivarRol(id);
+        await this.rolService.desactivarRol(id, obtenerInfoAutorBitacora(req), motivo);
         registrarCambioDeAcceso(req, 'DESACTIVAR_ROL', { tipo: 'rol', id });
         res.status(200).send('Rol desactivado correctamente');
       }
     } catch (error) {
-      res.status(500).send('Error al actualizar el estado del rol');
+      res.status(500).send({ message: mensajeSeguro(error, 'Error al actualizar el estado del rol') });
     }
   }
   @route('/:id/permisos')
@@ -105,12 +107,12 @@ export class RolController {
   public async asignarPermisosARol(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { idsPermiso } = req.body;
-      await this.rolService.asignarPermisos(id, idsPermiso);
+      const { idsPermiso, motivo } = req.body;
+      await this.rolService.asignarPermisos(id, idsPermiso, obtenerInfoAutorBitacora(req), motivo);
       registrarCambioDeAcceso(req, 'ASIGNAR_PERMISOS_A_ROL', { tipo: 'rol', id }, { idsPermiso });
       res.status(200).send('Permisos asignados correctamente al rol');
     } catch (error) {
-      res.status(500).send('Error al asignar los permisos al rol');
+      res.status(500).send({ message: mensajeSeguro(error, 'Error al asignar los permisos al rol') });
     }
   }
 }
