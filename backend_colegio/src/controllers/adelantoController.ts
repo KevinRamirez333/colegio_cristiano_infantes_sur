@@ -68,13 +68,17 @@ export class AdelantoController {
   @before(requierePermiso('adelantos', 'crear'))
   public async crearAdelanto(req: Request, res: Response) {
     try {
-      const { id_empleado, monto_total, fecha, motivo } = req.body;
-      const id = await this.adelantoService.crearAdelanto({
-        id_empleado,
-        monto_total,
-        fecha,
-        motivo,
-      } as Adelanto);
+      const { id_empleado, monto_total, fecha, motivo, motivo_bitacora } = req.body;
+      const id = await this.adelantoService.crearAdelanto(
+        {
+          id_empleado,
+          monto_total,
+          fecha,
+          motivo,
+        } as Adelanto,
+        obtenerInfoAutorBitacora(req),
+        motivo_bitacora,
+      );
       res.status(201).send({ id_adelanto: id, message: 'Adelanto creado exitosamente' });
     } catch (error: any) {
       res.status(400).send({ message: mensajeSeguro(error, 'Error al crear el adelanto') });
@@ -86,13 +90,14 @@ export class AdelantoController {
   public async actualizarAdelanto(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { id_empleado, monto_total, fecha, motivo } = req.body;
-      await this.adelantoService.actualizarAdelanto(id, {
-        id_empleado,
-        monto_total,
-        fecha,
-        motivo,
-      } as Adelanto);
+      // El empleado y la fecha no se editan: si llegan en la petición se ignoran.
+      const { monto_total, motivo, motivo_bitacora } = req.body;
+      await this.adelantoService.actualizarAdelanto(
+        id,
+        { monto_total, motivo },
+        obtenerInfoAutorBitacora(req),
+        motivo_bitacora,
+      );
       res.status(200).send({ message: 'Adelanto actualizado exitosamente' });
     } catch (error: any) {
       res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el adelanto') });

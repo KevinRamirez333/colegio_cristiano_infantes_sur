@@ -4,6 +4,7 @@ import { TipoEgresoServiceInterface } from '../services/interfaces/tipoEgreso.se
 import { TipoEgreso } from '../services/repositories/domain/tipoEgreso';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/tipos-egreso')
 export class TipoEgresoController {
@@ -39,7 +40,7 @@ export class TipoEgresoController {
   public async crearTipoEgreso(req: Request, res: Response) {
     try {
       const { nombre } = req.body;
-      const id = await this.tipoEgresoService.crearTipoEgreso({ nombre } as TipoEgreso);
+      const id = await this.tipoEgresoService.crearTipoEgreso({ nombre } as TipoEgreso, obtenerInfoAutorBitacora(req));
       res.status(201).send({ id_tipo_egreso: id, message: 'Tipo de egreso creado exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -53,7 +54,7 @@ export class TipoEgresoController {
     try {
       const id = parseInt(String(req.params.id));
       const { nombre } = req.body;
-      await this.tipoEgresoService.actualizarTipoEgreso(id, { nombre } as TipoEgreso);
+      await this.tipoEgresoService.actualizarTipoEgreso(id, { nombre } as TipoEgreso, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Tipo de egreso actualizado exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -66,16 +67,16 @@ export class TipoEgresoController {
   public async actualizarEstadoTipoEgreso(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { activo } = req.body;
+      const { activo, motivo } = req.body;
       if (activo) {
-        await this.tipoEgresoService.activarTipoEgreso(id);
+        await this.tipoEgresoService.activarTipoEgreso(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Tipo de egreso activado exitosamente' });
       } else {
-        await this.tipoEgresoService.desactivarTipoEgreso(id);
+        await this.tipoEgresoService.desactivarTipoEgreso(id, obtenerInfoAutorBitacora(req), motivo);
         res.status(200).send({ message: 'Tipo de egreso desactivado exitosamente' });
       }
     } catch (error) {
-      res.status(500).send('Error al actualizar el estado del tipo de egreso');
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el estado del tipo de egreso') });
     }
   }
 }

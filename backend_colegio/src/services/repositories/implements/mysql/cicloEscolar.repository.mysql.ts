@@ -2,8 +2,10 @@ import { CicloEscolarRepository } from '../../cicloEscolar.repository';
 import { CicloEscolar } from '../../domain/cicloEscolar';
 import { HistorialAnulacion } from '../../domain/historialAnulacion';
 import { HistorialFechaFinCiclo, UltimoMovimientoCiclo } from '../../domain/historialFechaFinCiclo';
+import type { PoolConnection } from 'mysql2/promise';
 import { InfoAutorBitacora, PROCESOS_BITACORA, TABLAS_BITACORA } from '../../domain/bitacora';
 import connector from '../../../../common/persistence/persistence.mysql';
+import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { obtenerHistorialDeAnulacion } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
@@ -31,13 +33,65 @@ const TABLAS_CON_REGISTROS_VIGENTES: { modulo: string; tabla: string; condicion:
   { modulo: 'Grados y secciones del ciclo', tabla: 'grado_seccion', condicion: 'estado = 1' },
 ];
 
+// Solo puede haber un ciclo activo: al crear un ciclo o reabrir otro, el que estaba activo se
+// cierra solo. Cada ciclo cerrado así deja su propia entrada en la bitácora (el historial de
+// ese ciclo tiene que mostrar el cierre), con la causa en la descripción y el mismo motivo de
+// la acción que lo provocó (null al crear, porque ahí no se pide motivo).
+async function cerrarCiclosActivosAutomaticamente(
+  conexion: PoolConnection,
+  idCicloExcluido: number,
+  infoAutor: InfoAutorBitacora,
+  motivo: string | null,
+  causa: string,
+): Promise<void> {
+  const [activos]: any = await conexion.query(
+    "select id_ciclo, anio from ciclo_escolar where estado = 'activo' and id_ciclo != ? for update",
+    [idCicloExcluido],
+  );
+  for (const ciclo of activos) {
+    await conexion.query("update ciclo_escolar set estado = 'cerrado' where id_ciclo = ?", [ciclo.id_ciclo]);
+    await registrarBitacoraEnTransaccion(conexion, {
+      ...infoAutor,
+      tabla_afectada: TABLAS_BITACORA.CICLO_ESCOLAR,
+      registro_id: ciclo.id_ciclo,
+      descripcion_resumen: `Ciclo ${ciclo.anio} (cerrado automáticamente ${causa})`,
+      proceso: PROCESOS_BITACORA.CICLO_ESCOLAR,
+      accion: 'UPDATE',
+      motivo,
+      datos_anteriores: { estado: 'activo' },
+      datos_nuevos: { estado: 'cerrado' },
+    });
+  }
+}
+
 export class CicloEscolarRepositoryMySQL implements CicloEscolarRepository {
-  async crear(ciclo: CicloEscolar): Promise<number> {
-    const query =
-      'insert into ciclo_escolar (anio, descripcion, fecha_inicio, fecha_fin) values (?, ?, ?, ?)';
-    const values = [ciclo.anio, ciclo.descripcion ?? null, ciclo.fecha_inicio, ciclo.fecha_fin];
-    const [result]: any = await connector.query(query, values);
-    return result.insertId;
+  async crear(ciclo: CicloEscolar, infoAutor: InfoAutorBitacora): Promise<number> {
+    return await ejecutarEnTransaccion(async (conexion) => {
+      // 0 no es un id válido: no excluye ningún ciclo, se cierran todos los activos.
+      await cerrarCiclosActivosAutomaticamente(conexion, 0, infoAutor, null, `al crear el ciclo ${ciclo.anio}`);
+
+      const query =
+        'insert into ciclo_escolar (anio, descripcion, fecha_inicio, fecha_fin) values (?, ?, ?, ?)';
+      const values = [ciclo.anio, ciclo.descripcion ?? null, ciclo.fecha_inicio, ciclo.fecha_fin];
+      const [result]: any = await conexion.query(query, values);
+      const id = result.insertId as number;
+
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: TABLAS_BITACORA.CICLO_ESCOLAR,
+        registro_id: id,
+        descripcion_resumen: `Ciclo ${ciclo.anio}`,
+        proceso: PROCESOS_BITACORA.CICLO_ESCOLAR,
+        accion: 'INSERT',
+        datos_nuevos: {
+          anio: ciclo.anio,
+          descripcion: ciclo.descripcion ?? null,
+          fecha_inicio: ciclo.fecha_inicio,
+          fecha_fin: ciclo.fecha_fin,
+        },
+      });
+      return id;
+    });
   }
   async obtenerCiclos(): Promise<CicloEscolar[]> {
     const query = `SELECT id_ciclo, anio, descripcion, fecha_inicio, fecha_fin, estado
@@ -176,23 +230,60 @@ export class CicloEscolarRepositoryMySQL implements CicloEscolarRepository {
     const [rows]: any = await connector.query(query, [TABLAS_BITACORA.CICLO_ESCOLAR, String(idCiclo)]);
     return rows;
   }
-  async cerrarCiclo(id: number): Promise<void> {
-    const query = "update ciclo_escolar set estado = 'cerrado' where id_ciclo = ?";
-    await connector.query(query, [id]);
+  async cerrarCiclo(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
+    await ejecutarEnTransaccion(async (conexion) => {
+      const [filas]: any = await conexion.query(
+        'select anio, estado from ciclo_escolar where id_ciclo = ? for update',
+        [id],
+      );
+      // Si ya está cerrado no hay nada que cambiar ni que registrar.
+      if (filas[0].estado === 'cerrado') {
+        return;
+      }
+      await conexion.query("update ciclo_escolar set estado = 'cerrado' where id_ciclo = ?", [id]);
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: TABLAS_BITACORA.CICLO_ESCOLAR,
+        registro_id: id,
+        descripcion_resumen: `Ciclo ${filas[0].anio}`,
+        proceso: PROCESOS_BITACORA.CICLO_ESCOLAR,
+        accion: 'UPDATE',
+        motivo,
+        datos_anteriores: { estado: filas[0].estado },
+        datos_nuevos: { estado: 'cerrado' },
+      });
+    });
   }
-  async reabrirCiclo(id: number): Promise<void> {
-    const query = "update ciclo_escolar set estado = 'activo' where id_ciclo = ?";
-    await connector.query(query, [id]);
-  }
-  async cerrarTodosMenos(id: number | null): Promise<void> {
-    if (id === null) {
-      const query = "update ciclo_escolar set estado = 'cerrado' where estado = 'activo'";
-      await connector.query(query);
-      return;
-    }
-    const query =
-      "update ciclo_escolar set estado = 'cerrado' where estado = 'activo' and id_ciclo != ?";
-    await connector.query(query, [id]);
+  async reabrirCiclo(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
+    await ejecutarEnTransaccion(async (conexion) => {
+      const [filas]: any = await conexion.query(
+        'select anio, estado from ciclo_escolar where id_ciclo = ? for update',
+        [id],
+      );
+      // Si ya está activo no hay nada que cambiar ni que registrar.
+      if (filas[0].estado === 'activo') {
+        return;
+      }
+      await cerrarCiclosActivosAutomaticamente(
+        conexion,
+        id,
+        infoAutor,
+        motivo,
+        `al reabrir el ciclo ${filas[0].anio}`,
+      );
+      await conexion.query("update ciclo_escolar set estado = 'activo' where id_ciclo = ?", [id]);
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: TABLAS_BITACORA.CICLO_ESCOLAR,
+        registro_id: id,
+        descripcion_resumen: `Ciclo ${filas[0].anio}`,
+        proceso: PROCESOS_BITACORA.CICLO_ESCOLAR,
+        accion: 'UPDATE',
+        motivo,
+        datos_anteriores: { estado: filas[0].estado },
+        datos_nuevos: { estado: 'activo' },
+      });
+    });
   }
   async obtenerModulosConRegistrosVigentes(id: number): Promise<string[]> {
     // Una sola consulta con UNION ALL en vez de una por tabla; los nombres de tabla y

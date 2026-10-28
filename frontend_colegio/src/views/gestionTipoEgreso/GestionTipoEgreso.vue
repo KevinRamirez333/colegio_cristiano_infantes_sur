@@ -7,7 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import CrearTipoEgreso from './CrearTipoEgreso.vue';
 import EditarTipoEgreso from './EditarTipoEgreso.vue';
 import type { DatosEdicionTipoEgreso, DatosNuevoTipoEgreso, TipoEgreso } from './tipos';
@@ -50,8 +50,9 @@ const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
 const tipoParaDesactivar = ref<TipoEgreso | null>(null);
-const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
 const confirmandoDesactivacion = ref(false);
+const errorDesactivacion = ref<string | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -119,40 +120,51 @@ async function onEditarTipoEgreso(datos: DatosEdicionTipoEgreso) {
   }
 }
 
-async function alternarEstadoTipoEgreso(tipo: TipoEgreso) {
+async function activarTipoEgreso(tipo: TipoEgreso) {
   idCambiandoEstado.value = tipo.id_tipo_egreso;
   error.value = '';
 
   try {
-    const activo = tipo.estado !== 'activo';
-    await api.patch(`/tipos-egreso/${tipo.id_tipo_egreso}/estado`, { activo });
+    await api.patch(`/tipos-egreso/${tipo.id_tipo_egreso}/estado`, { activo: true });
     await cargarTiposEgreso();
-  } catch (err) {
-    error.value = 'No se pudo cambiar el estado del tipo de egreso';
+  } catch (err: any) {
+    error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado del tipo de egreso';
   } finally {
     idCambiandoEstado.value = null;
   }
 }
 
-// Reactivar un tipo de egreso no pide confirmación (acción de bajo riesgo); desactivarlo
-// sí, mismo criterio que gestionUsuarios.vue.
+// Reactivar un tipo de egreso no pide confirmación ni motivo (acción de bajo riesgo);
+// desactivarlo sí, mismo criterio que gestionUsuarios.vue.
 function solicitarCambioEstadoTipoEgreso(tipo: TipoEgreso) {
   if (tipo.estado === 'activo') {
+    errorDesactivacion.value = null;
     tipoParaDesactivar.value = tipo;
     abrirModal('modalConfirmarDesactivarTipoEgreso');
     return;
   }
-  alternarEstadoTipoEgreso(tipo);
+  activarTipoEgreso(tipo);
 }
 
-async function confirmarDesactivacionTipoEgreso() {
+// El backend exige el motivo y lo guarda en la bitácora junto con el tipo de egreso y la fecha.
+async function confirmarDesactivacionTipoEgreso(datos: { motivo: string }) {
   if (!tipoParaDesactivar.value) {
     return;
   }
   confirmandoDesactivacion.value = true;
-  await alternarEstadoTipoEgreso(tipoParaDesactivar.value);
-  confirmandoDesactivacion.value = false;
-  refConfirmarDesactivacion.value?.cerrar();
+  errorDesactivacion.value = null;
+  try {
+    await api.patch(`/tipos-egreso/${tipoParaDesactivar.value.id_tipo_egreso}/estado`, {
+      activo: false,
+      motivo: datos.motivo,
+    });
+    await cargarTiposEgreso();
+    refConfirmarDesactivacion.value?.cerrar();
+  } catch (err: any) {
+    errorDesactivacion.value = err.response?.data?.message ?? 'No se pudo desactivar el tipo de egreso';
+  } finally {
+    confirmandoDesactivacion.value = false;
+  }
 }
 </script>
 
@@ -265,18 +277,25 @@ async function confirmarDesactivacionTipoEgreso() {
       @guardar="onEditarTipoEgreso"
     />
 
-    <ModalConfirmacion
+    <ModalAnularConMotivo
       id="modalConfirmarDesactivarTipoEgreso"
       ref="refConfirmarDesactivacion"
       icono="bi-slash-circle"
       titulo="Desactivar Tipo de Egreso"
-      :mensaje="`¿Deseas desactivar el tipo de egreso &quot;${tipoParaDesactivar?.nombre ?? ''}&quot;? Podrás reactivarlo más adelante.`"
-      texto-confirmar="Desactivar"
-      texto-confirmando="Desactivando…"
-      variante="peligro"
-      :confirmando="confirmandoDesactivacion"
+      texto-anular="Desactivar"
+      texto-procesando="Desactivando…"
+      etiqueta-motivo="Motivo de la desactivación"
+      placeholder-motivo="Ej. ya no se usa este tipo de gasto"
+      ayuda-motivo="Queda registro de este motivo y de quién desactivó el tipo de egreso."
+      :guardando="confirmandoDesactivacion"
+      :error="errorDesactivacion"
       @confirmar="confirmarDesactivacionTipoEgreso"
-    />
+    >
+      <p v-if="tipoParaDesactivar" class="mb-0">
+        ¿Deseas desactivar el tipo de egreso <strong>{{ tipoParaDesactivar.nombre }}</strong
+        >? Los egresos ya registrados no cambian. Podrás reactivarlo más adelante.
+      </p>
+    </ModalAnularConMotivo>
   </div>
 </template>
 

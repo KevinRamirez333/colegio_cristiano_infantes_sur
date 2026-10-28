@@ -4,6 +4,7 @@ import ModalBase from '@/components/modales/ModalBase.vue';
 import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
 import type { DatosNuevoAdelanto, EmpleadoDisponible } from './tipos';
 import { cerrarModal } from '@/utils/modal';
+import { fechaLocalHaceDias, fechaLocalHoy } from '@/utils/fechaLocal';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
 import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 
@@ -24,11 +25,21 @@ const emit = defineEmits<{
   guardar: [datos: DatosNuevoAdelanto];
 }>();
 
+// La fecha del adelanto es hoy por defecto. Se puede registrar con hasta 3 días de atraso (el
+// backend también lo valida) y, si no es hoy, hay que indicar el motivo, que queda en la
+// bitácora. Nunca se admite una fecha futura.
+const DIAS_HACIA_ATRAS = 3;
+
 const form = reactive({
   montoTotal: null as number | null,
-  fecha: '',
+  fecha: fechaLocalHoy(),
   motivo: '',
+  motivoBitacora: '',
 });
+
+const fechaMinima = computed(() => fechaLocalHaceDias(DIAS_HACIA_ATRAS));
+const fechaMaxima = computed(() => fechaLocalHoy());
+const fechaNoEsHoy = computed(() => !!form.fecha && form.fecha !== fechaLocalHoy());
 
 // El CampoAutocompletado deja escribir y filtrar entre muchos empleados sin
 // necesidad de un componente de búsqueda propio (mismo patrón que CrearUsuario.vue).
@@ -47,8 +58,9 @@ const {
 
 function limpiarFormulario() {
   form.montoTotal = null;
-  form.fecha = '';
+  form.fecha = fechaLocalHoy();
   form.motivo = '';
+  form.motivoBitacora = '';
   limpiarBusquedaEmpleado();
 }
 
@@ -58,6 +70,8 @@ function guardar() {
     monto_total: form.montoTotal,
     fecha: form.fecha,
     motivo: form.motivo.trim(),
+    // Solo se manda cuando la fecha no es hoy; con la fecha de hoy no hace falta.
+    motivo_bitacora: fechaNoEsHoy.value ? form.motivoBitacora.trim() : '',
   });
 }
 
@@ -116,11 +130,27 @@ defineExpose({ cerrar });
 
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Fecha <span class="text-danger">*</span></label>
-      <input v-model="form.fecha" type="date" class="form-control" />
+      <input v-model="form.fecha" type="date" class="form-control" :min="fechaMinima" :max="fechaMaxima" />
+      <div class="form-text">Por defecto es hoy. Solo se admiten hasta {{ DIAS_HACIA_ATRAS }} días de atraso.</div>
+    </div>
+
+    <div v-if="fechaNoEsHoy" class="mb-3">
+      <label class="etiqueta-campo form-label">Motivo de la fecha <span class="text-danger">*</span></label>
+      <input
+        v-model="form.motivoBitacora"
+        type="text"
+        class="form-control"
+        maxlength="500"
+        placeholder="ej: se entregó el viernes y se registró hasta hoy"
+        autocomplete="off"
+      />
+      <div class="form-text">
+        Obligatorio porque la fecha no es la de hoy. Queda registro de este motivo y de quién lo registró.
+      </div>
     </div>
 
     <div class="mb-3">
-      <label class="etiqueta-campo form-label">Motivo <span class="text-danger">*</span></label>
+      <label class="etiqueta-campo form-label">Razón del adelanto <span class="text-danger">*</span></label>
       <textarea
         v-model="form.motivo"
         class="form-control"

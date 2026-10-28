@@ -59,12 +59,15 @@ export class CicloEscolarController {
   public async crearCiclo(req: Request, res: Response) {
     try {
       const { anio, descripcion, fecha_inicio, fecha_fin } = req.body;
-      const id = await this.cicloEscolarService.crearCiclo({
-        anio,
-        descripcion,
-        fecha_inicio,
-        fecha_fin,
-      } as CicloEscolar);
+      const id = await this.cicloEscolarService.crearCiclo(
+        {
+          anio,
+          descripcion,
+          fecha_inicio,
+          fecha_fin,
+        } as CicloEscolar,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(201).send({ id_ciclo: id, message: 'Ciclo escolar creado exitosamente' });
     } catch (error: any) {
       res.status(400).json({ message: mensajeSeguro(error, 'Error al crear el ciclo escolar') });
@@ -94,12 +97,12 @@ export class CicloEscolarController {
   public async actualizarEstadoCiclo(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { activo } = req.body;
+      const { activo, motivo } = req.body;
       if (activo) {
-        await this.cicloEscolarService.reabrirCiclo(id);
+        await this.cicloEscolarService.reabrirCiclo(id, obtenerInfoAutorBitacora(req), motivo);
         res.status(200).send({ message: 'Ciclo escolar reabierto exitosamente' });
       } else {
-        await this.cicloEscolarService.cerrarCiclo(id);
+        await this.cicloEscolarService.cerrarCiclo(id, obtenerInfoAutorBitacora(req), motivo);
         res.status(200).send({ message: 'Ciclo escolar cerrado exitosamente' });
       }
     } catch (error: any) {

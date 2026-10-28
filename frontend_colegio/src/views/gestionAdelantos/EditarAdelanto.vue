@@ -2,20 +2,17 @@
 import { computed, onMounted, onUnmounted, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
-import type { Adelanto, DatosEdicionAdelanto, EmpleadoDisponible } from './tipos';
+import type { Adelanto, DatosEdicionAdelanto } from './tipos';
 import { cerrarModal } from '@/utils/modal';
-import { crearBuscadorListado } from '@/utils/buscadorListado';
-import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
+import { formatearFecha } from '@/utils/formatearFecha';
 
 const props = withDefaults(
   defineProps<{
     adelanto: Adelanto | null;
-    empleados?: EmpleadoDisponible[];
     guardando?: boolean;
     error?: string | null;
   }>(),
   {
-    empleados: () => [],
     guardando: false,
     error: null,
   },
@@ -25,31 +22,23 @@ const emit = defineEmits<{
   guardar: [datos: DatosEdicionAdelanto];
 }>();
 
+// Solo se editan el monto y la razón del adelanto. El empleado y la fecha se muestran pero no
+// cambian: si el empleado está mal se anula el adelanto y se crea otro. Todo cambio exige el
+// motivo (motivoBitacora), que queda registrado en la bitácora.
 const form = reactive({
   montoTotal: null as number | null,
-  fecha: '',
   motivo: '',
+  motivoBitacora: '',
 });
 
-function textoDeEmpleado(empleado: { nombre: string; apellido: string; id_empleado: number }) {
-  return `${empleado.nombre} ${empleado.apellido} — #${empleado.id_empleado}`;
-}
+const nombreEmpleado = computed(() =>
+  props.adelanto ? `${props.adelanto.nombre} ${props.adelanto.apellido}` : '',
+);
 
-const empleadosDisponibles = computed(() => props.empleados);
-
-const {
-  textoBuscado: textoEmpleadoBuscado,
-  idElegido: idEmpleadoElegido,
-  opcionesFiltradas,
-} = crearBuscadorListado(empleadosDisponibles, (e) => e.id_empleado, textoDeEmpleado);
-
-// fecha llega como fecha/hora completa (el driver de MySQL serializa DATE como Date),
-// por eso se recorta a los primeros 10 caracteres (yyyy-MM-dd) que espera <input type="date">.
 function cargarFormulario(adelanto: Adelanto | null) {
   form.montoTotal = adelanto ? Number(adelanto.monto_total) : null;
-  form.fecha = adelanto?.fecha ? String(adelanto.fecha).slice(0, 10) : '';
   form.motivo = adelanto?.motivo ?? '';
-  textoEmpleadoBuscado.value = adelanto ? textoDeEmpleado(adelanto) : '';
+  form.motivoBitacora = '';
 }
 
 // Precarga el formulario cada vez que se selecciona un adelanto distinto para editar.
@@ -71,15 +60,14 @@ onUnmounted(() => {
 });
 
 function guardar() {
-  if (!props.adelanto) {
+  if (!props.adelanto || !form.motivoBitacora.trim()) {
     return;
   }
   emit('guardar', {
     id_adelanto: props.adelanto.id_adelanto,
-    id_empleado: idEmpleadoElegido.value,
     monto_total: form.montoTotal,
-    fecha: form.fecha,
     motivo: form.motivo.trim(),
+    motivo_bitacora: form.motivoBitacora.trim(),
   });
 }
 
@@ -98,19 +86,22 @@ defineExpose({ cerrar });
     texto-guardar="Guardar Cambios"
     :error="error"
     :guardando="guardando"
+    :deshabilitar-guardar="!form.motivoBitacora.trim()"
     @guardar="guardar"
   >
     <EvitarAutoCompletado />
 
-    <div class="mb-3">
-      <label class="etiqueta-campo form-label">Empleado <span class="text-danger">*</span></label>
-      <CampoAutocompletado
-        v-model="textoEmpleadoBuscado"
-        :opciones="opcionesFiltradas"
-        :obtener-texto="textoDeEmpleado"
-        placeholder="Escribe para buscar un empleado…"
-        @seleccionar="textoEmpleadoBuscado = textoDeEmpleado($event)"
-      />
+    <div class="row g-2">
+      <div class="col-md-8 mb-3">
+        <label class="etiqueta-campo form-label">Empleado</label>
+        <p class="form-control-plaintext fw-semibold text-dark mb-0">{{ nombreEmpleado }}</p>
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="etiqueta-campo form-label">Fecha</label>
+        <p class="form-control-plaintext fw-semibold text-dark mb-0">
+          {{ adelanto ? formatearFecha(String(adelanto.fecha)) : '' }}
+        </p>
+      </div>
     </div>
 
     <div class="mb-3">
@@ -126,12 +117,7 @@ defineExpose({ cerrar });
     </div>
 
     <div class="mb-3">
-      <label class="etiqueta-campo form-label">Fecha <span class="text-danger">*</span></label>
-      <input v-model="form.fecha" type="date" class="form-control" />
-    </div>
-
-    <div class="mb-3">
-      <label class="etiqueta-campo form-label">Motivo <span class="text-danger">*</span></label>
+      <label class="etiqueta-campo form-label">Razón del adelanto <span class="text-danger">*</span></label>
       <textarea
         v-model="form.motivo"
         class="form-control"
@@ -140,6 +126,21 @@ defineExpose({ cerrar });
         placeholder="ej: gastos médicos del empleado"
         autocomplete="off"
       ></textarea>
+    </div>
+
+    <div class="mb-3">
+      <label class="etiqueta-campo form-label">Motivo del cambio <span class="text-danger">*</span></label>
+      <input
+        v-model="form.motivoBitacora"
+        type="text"
+        class="form-control"
+        maxlength="500"
+        placeholder="ej: el monto se digitó mal"
+        autocomplete="off"
+      />
+      <div class="form-text">
+        Obligatorio para guardar. Queda registro de este motivo, del monto anterior y de quién hizo el cambio.
+      </div>
     </div>
   </ModalBase>
 </template>

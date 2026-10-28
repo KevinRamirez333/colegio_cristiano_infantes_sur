@@ -4,6 +4,7 @@ import { CicloEscolar } from './repositories/domain/cicloEscolar';
 import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
 import { HistorialFechaFinCiclo } from './repositories/domain/historialFechaFinCiclo';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { validarMotivo } from '../common/utils/validarMotivo';
 
 // Una columna DATE llega de mysql2 como Date (a medianoche local) o, si ya viene del
 // frontend, como texto: ambas se llevan a 'YYYY-MM-DD' para poder compararlas.
@@ -39,7 +40,7 @@ export class CicloEscolarService implements CicloEscolarServiceInterface {
     return Number(texto);
   }
 
-  async crearCiclo(ciclo: CicloEscolar): Promise<number> {
+  async crearCiclo(ciclo: CicloEscolar, infoAutor: InfoAutorBitacora): Promise<number> {
     if (!ciclo.anio || !ciclo.fecha_inicio || !ciclo.fecha_fin) {
       throw new Error('Faltan datos para crear el ciclo escolar');
     }
@@ -55,14 +56,16 @@ export class CicloEscolarService implements CicloEscolarServiceInterface {
       throw new Error(`Ya existe un ciclo escolar para el año ${anio}`);
     }
 
-    await this.cicloEscolarRepository.cerrarTodosMenos(null);
-
-    return await this.cicloEscolarRepository.crear({
-      anio,
-      descripcion: ciclo.descripcion?.trim() || null,
-      fecha_inicio: ciclo.fecha_inicio,
-      fecha_fin: ciclo.fecha_fin,
-    });
+    // El repositorio cierra el ciclo activo y crea el nuevo en una sola transacción.
+    return await this.cicloEscolarRepository.crear(
+      {
+        anio,
+        descripcion: ciclo.descripcion?.trim() || null,
+        fecha_inicio: ciclo.fecha_inicio,
+        fecha_fin: ciclo.fecha_fin,
+      },
+      infoAutor,
+    );
   }
 
   async obtenerCiclos(): Promise<CicloEscolar[]> {
@@ -144,10 +147,11 @@ export class CicloEscolarService implements CicloEscolarServiceInterface {
     await this.cicloEscolarRepository.actualizarCiclo(id, cicloActualizado, infoAutor, motivo.trim());
   }
 
-  async cerrarCiclo(id: number): Promise<void> {
+  async cerrarCiclo(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     if (!id) {
       throw new Error('El id del ciclo escolar es requerido');
     }
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para cerrar el ciclo escolar');
     const cicloExistente = await this.cicloEscolarRepository.obtenerCicloPorId(id);
     if (!cicloExistente) {
       throw new Error('Ciclo escolar no encontrado');
@@ -155,13 +159,14 @@ export class CicloEscolarService implements CicloEscolarServiceInterface {
     if (cicloExistente.estado === 'anulado') {
       throw new Error('Un ciclo escolar anulado no se puede cerrar');
     }
-    await this.cicloEscolarRepository.cerrarCiclo(id);
+    await this.cicloEscolarRepository.cerrarCiclo(id, infoAutor, motivoLimpio);
   }
 
-  async reabrirCiclo(id: number): Promise<void> {
+  async reabrirCiclo(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     if (!id) {
       throw new Error('El id del ciclo escolar es requerido');
     }
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para reabrir el ciclo escolar');
     const cicloExistente = await this.cicloEscolarRepository.obtenerCicloPorId(id);
     if (!cicloExistente) {
       throw new Error('Ciclo escolar no encontrado');
@@ -169,8 +174,8 @@ export class CicloEscolarService implements CicloEscolarServiceInterface {
     if (cicloExistente.estado === 'anulado') {
       throw new Error('Un ciclo escolar anulado no se puede reabrir');
     }
-    await this.cicloEscolarRepository.cerrarTodosMenos(id);
-    await this.cicloEscolarRepository.reabrirCiclo(id);
+    // El repositorio cierra el ciclo que estaba activo y reabre este en una sola transacción.
+    await this.cicloEscolarRepository.reabrirCiclo(id, infoAutor, motivoLimpio);
   }
 
   async anularCiclo(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {

@@ -4,7 +4,8 @@ import { HistorialFechaFinCiclo, UltimoMovimientoCiclo } from './domain/historia
 import { InfoAutorBitacora } from './domain/bitacora';
 
 export interface CicloEscolarRepository {
-  crear(ciclo: CicloEscolar): Promise<number>;
+  // Cierra los ciclos activos y crea el nuevo en una sola transacción (solo hay un ciclo activo).
+  crear(ciclo: CicloEscolar, infoAutor: InfoAutorBitacora): Promise<number>;
   // Catálogo para el resto de pantallas: no incluye los ciclos anulados.
   obtenerCiclos(): Promise<CicloEscolar[]>;
   // Solo para la gestión del ciclo escolar: incluye los anulados para poder mostrarlos
@@ -18,9 +19,10 @@ export interface CicloEscolarRepository {
   actualizarCiclo(id: number, ciclo: CicloEscolar, infoAutor: InfoAutorBitacora, motivo: string | null): Promise<void>;
   obtenerUltimoMovimiento(id: number): Promise<UltimoMovimientoCiclo>;
   obtenerHistorialFechaFin(idCiclo: number): Promise<HistorialFechaFinCiclo[]>;
-  cerrarCiclo(id: number): Promise<void>;
-  reabrirCiclo(id: number): Promise<void>;
-  cerrarTodosMenos(id: number | null): Promise<void>;
+  cerrarCiclo(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
+  // Cierra el ciclo que estaba activo y reabre este en una sola transacción; el cierre
+  // automático queda en la bitácora con el mismo motivo.
+  reabrirCiclo(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
   // Nombres de los módulos donde el ciclo tiene al menos un registro vigente (no anulado).
   // No cuenta cuántos: basta saber que existe, para explicar por qué no se puede anular.
   obtenerModulosConRegistrosVigentes(id: number): Promise<string[]>;

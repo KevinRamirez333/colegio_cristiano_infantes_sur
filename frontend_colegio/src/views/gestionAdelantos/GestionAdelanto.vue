@@ -24,6 +24,7 @@ import type {
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
+import { fechaLocalHoy } from '@/utils/fechaLocal';
 import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 
 const adelantos = ref<Adelanto[]>([]);
@@ -186,7 +187,11 @@ async function onGuardarAdelanto(datos: DatosNuevoAdelanto) {
   errorCreacion.value = null;
 
   if (!datos.id_empleado || !datos.monto_total || datos.monto_total <= 0 || !datos.fecha || !datos.motivo) {
-    errorCreacion.value = 'Completa el empleado, un monto mayor a 0, la fecha y el motivo';
+    errorCreacion.value = 'Completa el empleado, un monto mayor a 0, la fecha y la razón del adelanto';
+    return;
+  }
+  if (datos.fecha !== fechaLocalHoy() && !datos.motivo_bitacora) {
+    errorCreacion.value = 'Indica el motivo de la fecha, porque no es la de hoy';
     return;
   }
 
@@ -198,6 +203,7 @@ async function onGuardarAdelanto(datos: DatosNuevoAdelanto) {
       monto_total: datos.monto_total,
       fecha: datos.fecha,
       motivo: datos.motivo,
+      motivo_bitacora: datos.motivo_bitacora,
     });
     refCrearAdelanto.value?.cerrar();
     await cargarAdelantos();
@@ -212,19 +218,19 @@ async function onGuardarAdelanto(datos: DatosNuevoAdelanto) {
 async function onEditarAdelanto(datos: DatosEdicionAdelanto) {
   errorEdicion.value = null;
 
-  if (!datos.id_empleado || !datos.monto_total || datos.monto_total <= 0 || !datos.fecha || !datos.motivo) {
-    errorEdicion.value = 'Completa el empleado, un monto mayor a 0, la fecha y el motivo';
+  if (!datos.monto_total || datos.monto_total <= 0 || !datos.motivo || !datos.motivo_bitacora) {
+    errorEdicion.value = 'Completa un monto mayor a 0, la razón del adelanto y el motivo del cambio';
     return;
   }
 
   guardandoEdicion.value = true;
 
   try {
+    // El empleado y la fecha no se editan, por eso no se mandan.
     await api.patch(`/adelantos/${datos.id_adelanto}`, {
-      id_empleado: datos.id_empleado,
       monto_total: datos.monto_total,
-      fecha: datos.fecha,
       motivo: datos.motivo,
+      motivo_bitacora: datos.motivo_bitacora,
     });
     refEditarAdelanto.value?.cerrar();
     await cargarAdelantos();
@@ -429,7 +435,6 @@ async function abrirHistorialAnulacion(adelanto: Adelanto) {
     <EditarAdelanto
       ref="refEditarAdelanto"
       :adelanto="adelantoSeleccionado"
-      :empleados="empleadosDisponibles"
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarAdelanto"

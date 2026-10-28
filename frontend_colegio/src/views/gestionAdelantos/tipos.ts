@@ -21,21 +21,24 @@ export interface EmpleadoDisponible {
   apellido: string;
 }
 
-/** Datos que emite el modal de creación (CrearAdelanto.vue). */
+/** Datos que emite el modal de creación (CrearAdelanto.vue). `motivo` es la razón del adelanto;
+ *  `motivo_bitacora` solo se llena cuando la fecha elegida no es la de hoy. */
 export interface DatosNuevoAdelanto {
   id_empleado: number | null;
   monto_total: number | null;
   fecha: string;
   motivo: string;
+  motivo_bitacora: string;
 }
 
-/** Datos que emite el modal de edición (EditarAdelanto.vue). */
+/** Datos que emite el modal de edición (EditarAdelanto.vue). El empleado y la fecha no se
+ *  editan. `motivo` es la razón del adelanto; `motivo_bitacora` es el motivo del cambio y es
+ *  siempre obligatorio. */
 export interface DatosEdicionAdelanto {
   id_adelanto: number;
-  id_empleado: number | null;
   monto_total: number | null;
-  fecha: string;
   motivo: string;
+  motivo_bitacora: string;
 }
 
 /** Ciclo escolar (GET /ciclo-escolar), usado para elegir el ciclo del reporte de

@@ -7,7 +7,6 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearCicloEscolar from './CrearCicloEscolar.vue';
 import EditarCicloEscolar from './EditarCicloEscolar.vue';
 import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
@@ -59,9 +58,22 @@ const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
-const cicloParaCerrar = ref<CicloEscolar | null>(null);
-const refConfirmarCierre = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
-const confirmandoCierre = ref(false);
+// Cerrar y reabrir comparten un solo modal: ambos exigen el motivo, que queda en la bitácora.
+const cicloCambioEstado = ref<CicloEscolar | null>(null);
+const refCambioEstado = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
+const cambiandoEstado = ref(false);
+const errorCambioEstado = ref<string | null>(null);
+
+const esCierre = computed(() => cicloCambioEstado.value?.estado === 'activo');
+
+// Al reabrir un ciclo, el que esté activo se cierra solo: se avisa antes de confirmar.
+const cicloQueSeCerraraAlReabrir = computed(() => {
+  if (!cicloCambioEstado.value || esCierre.value) {
+    return null;
+  }
+  const idReabierto = cicloCambioEstado.value.id_ciclo;
+  return ciclos.value.find((c) => c.estado === 'activo' && c.id_ciclo !== idReabierto) ?? null;
+});
 
 const cicloAAnular = ref<CicloEscolar | null>(null);
 const refAnularCicloEscolar = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
@@ -155,45 +167,37 @@ async function onEditarCicloEscolar(datos: DatosEdicionCicloEscolar) {
   }
 }
 
-// Si se reabre un ciclo estando otro activo, el backend cierra el otro automáticamente:
-// se refresca el listado completo (no solo la fila) para reflejar el cambio en ambas filas.
-async function alternarEstadoCiclo(ciclo: CicloEscolar) {
-  idCambiandoEstado.value = ciclo.id_ciclo;
-  error.value = '';
+function solicitarCambioEstadoCiclo(ciclo: CicloEscolar) {
+  errorCambioEstado.value = null;
+  cicloCambioEstado.value = ciclo;
+  abrirModal('modalCambiarEstadoCiclo');
+}
+
+// Si se reabre un ciclo estando otro activo, el backend cierra el otro automáticamente (con el
+// mismo motivo): se refresca el listado completo (no solo la fila) para reflejar ambos cambios.
+async function confirmarCambioEstadoCiclo(datos: { motivo: string }) {
+  if (!cicloCambioEstado.value) {
+    return;
+  }
+  const ciclo = cicloCambioEstado.value;
+  cambiandoEstado.value = true;
+  errorCambioEstado.value = null;
 
   try {
-    const activo = ciclo.estado !== 'activo';
-    await api.patch(`/ciclo-escolar/${ciclo.id_ciclo}/estado`, { activo });
+    await api.patch(`/ciclo-escolar/${ciclo.id_ciclo}/estado`, {
+      activo: ciclo.estado !== 'activo',
+      motivo: datos.motivo,
+    });
     await cargarCiclos();
     // Avisa a menu.vue para que refresque el año que muestra en la barra superior
     // (ver utils/cicloActivoActualizado.ts): reabrir este cierra el otro automático.
     notificarCambioCicloActivo();
+    refCambioEstado.value?.cerrar();
   } catch (err: any) {
-    error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado del ciclo escolar';
+    errorCambioEstado.value = err.response?.data?.message ?? 'No se pudo cambiar el estado del ciclo escolar';
   } finally {
-    idCambiandoEstado.value = null;
+    cambiandoEstado.value = false;
   }
-}
-
-// Reabrir un ciclo no pide confirmación (acción de bajo riesgo); cerrarlo
-// sí, mismo criterio que gestionUsuarios.vue.
-function solicitarCambioEstadoCiclo(ciclo: CicloEscolar) {
-  if (ciclo.estado === 'activo') {
-    cicloParaCerrar.value = ciclo;
-    abrirModal('modalConfirmarCerrarCiclo');
-    return;
-  }
-  alternarEstadoCiclo(ciclo);
-}
-
-async function confirmarCierreCiclo() {
-  if (!cicloParaCerrar.value) {
-    return;
-  }
-  confirmandoCierre.value = true;
-  await alternarEstadoCiclo(cicloParaCerrar.value);
-  confirmandoCierre.value = false;
-  refConfirmarCierre.value?.cerrar();
 }
 
 function abrirAnular(ciclo: CicloEscolar) {
@@ -448,18 +452,36 @@ async function abrirHistorialFechaFin(ciclo: CicloEscolar) {
       :error="errorHistorialFechaFin"
     />
 
-    <ModalConfirmacion
-      id="modalConfirmarCerrarCiclo"
-      ref="refConfirmarCierre"
-      icono="bi-slash-circle"
-      titulo="Cerrar Ciclo Escolar"
-      :mensaje="`¿Deseas cerrar el ciclo escolar &quot;${cicloParaCerrar?.anio ?? ''}&quot;? Podrás reabrirlo más adelante.`"
-      texto-confirmar="Cerrar ciclo"
-      texto-confirmando="Cerrando…"
-      variante="peligro"
-      :confirmando="confirmandoCierre"
-      @confirmar="confirmarCierreCiclo"
-    />
+    <ModalAnularConMotivo
+      id="modalCambiarEstadoCiclo"
+      ref="refCambioEstado"
+      :icono="esCierre ? 'bi-slash-circle' : 'bi-check-circle'"
+      :titulo="esCierre ? 'Cerrar Ciclo Escolar' : 'Reabrir Ciclo Escolar'"
+      :texto-anular="esCierre ? 'Cerrar ciclo' : 'Reabrir ciclo'"
+      :texto-procesando="esCierre ? 'Cerrando…' : 'Reabriendo…'"
+      :etiqueta-motivo="esCierre ? 'Motivo del cierre' : 'Motivo de la reapertura'"
+      :placeholder-motivo="esCierre ? 'Ej. terminó el año escolar' : 'Ej. hay pagos por corregir de este ciclo'"
+      :ayuda-motivo="`Queda registro de este motivo y de quién ${esCierre ? 'cerró' : 'reabrió'} el ciclo.`"
+      :guardando="cambiandoEstado"
+      :error="errorCambioEstado"
+      @confirmar="confirmarCambioEstadoCiclo"
+    >
+      <p v-if="cicloCambioEstado && esCierre" class="mb-0">
+        ¿Deseas cerrar el ciclo escolar <strong>{{ cicloCambioEstado.anio }}</strong
+        >? Podrás reabrirlo más adelante.
+      </p>
+      <template v-else-if="cicloCambioEstado">
+        <p class="mb-2">
+          ¿Deseas reabrir el ciclo escolar <strong>{{ cicloCambioEstado.anio }}</strong
+          >?
+        </p>
+        <p v-if="cicloQueSeCerraraAlReabrir" class="mb-0 text-warning-emphasis">
+          <i class="bi bi-exclamation-triangle me-1"></i>
+          Solo puede haber un ciclo activo: el ciclo <strong>{{ cicloQueSeCerraraAlReabrir.anio }}</strong> se
+          cerrará automáticamente con este mismo motivo.
+        </p>
+      </template>
+    </ModalAnularConMotivo>
   </div>
 </template>
 
