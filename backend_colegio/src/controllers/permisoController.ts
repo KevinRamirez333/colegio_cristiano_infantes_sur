@@ -1,8 +1,9 @@
 import { Request, Response } from 'express';
-import { GET, PATCH, POST, before, route } from 'awilix-express';
+import { GET, PATCH, before, route } from 'awilix-express';
 import { PermisoService } from '../services/permiso.service';
-import { Permiso } from '../services/repositories/domain/permiso';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
+import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 @route('/permisos')
 export class PermisoController {
   constructor(private permisoService: PermisoService) {}
@@ -43,39 +44,20 @@ export class PermisoController {
       res.status(500).send('Error al obtener el permiso');
     }
   }
-  @POST()
-  @before(requierePermiso('permisos', 'crear'))
-  public async crearPermiso(req: Request, res: Response) {
-    try {
-      const { codigo, modulo, accion, nombre, descripcion } = req.body;
-      const id = await this.permisoService.crearPermiso({
-        codigo,
-        modulo,
-        accion,
-        nombre,
-        descripcion,
-      } as Permiso);
-      res.status(201).send({ id });
-    } catch (error) {
-      res.status(500).send('Error al crear el permiso');
-    }
-  }
+  // Los permisos no se crean desde la API: cada uno nace junto con la ruta que protege
+  // (requierePermiso en el código), así que se da de alta por SQL al desarrollar. Tampoco se
+  // aceptan código, módulo ni acción al editar: el control de acceso decide con ese par.
   @route('/:id')
   @PATCH()
   @before(requierePermiso('permisos', 'editar'))
   public async actualizarPermiso(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { modulo, accion, nombre, descripcion } = req.body;
-      await this.permisoService.actualizarPermiso(id, {
-        modulo,
-        accion,
-        nombre,
-        descripcion,
-      } as Permiso);
+      const { nombre, descripcion } = req.body;
+      await this.permisoService.actualizarPermiso(id, { nombre, descripcion }, obtenerInfoAutorBitacora(req));
       res.status(200).send('Permiso actualizado correctamente');
     } catch (error) {
-      res.status(500).send('Error al actualizar el permiso');
+      res.status(500).send({ message: mensajeSeguro(error, 'Error al actualizar el permiso') });
     }
   }
   @route('/:id/estado')
@@ -84,16 +66,16 @@ export class PermisoController {
   public async actualizarEstadoPermiso(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { activo } = req.body;
+      const { activo, motivo } = req.body;
       if (activo) {
-        await this.permisoService.activarPermiso(id);
+        await this.permisoService.activarPermiso(id, obtenerInfoAutorBitacora(req));
         res.status(200).send('Permiso activado correctamente');
       } else {
-        await this.permisoService.desactivarPermiso(id);
+        await this.permisoService.desactivarPermiso(id, obtenerInfoAutorBitacora(req), motivo);
         res.status(200).send('Permiso desactivado correctamente');
       }
     } catch (error) {
-      res.status(500).send('Error al actualizar el estado del permiso');
+      res.status(500).send({ message: mensajeSeguro(error, 'Error al actualizar el estado del permiso') });
     }
   }
 }

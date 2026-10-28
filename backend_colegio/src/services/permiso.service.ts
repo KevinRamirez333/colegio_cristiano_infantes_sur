@@ -1,6 +1,8 @@
 import { PermisoServiceInterface } from './interfaces/permiso.service.interface';
 import { Permiso } from './repositories/domain/permiso';
-import { PermisoRepository, PermisoSelector } from './repositories/permiso.repository';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { DatosEditablesPermiso, PermisoRepository, PermisoSelector } from './repositories/permiso.repository';
+import { validarMotivo } from '../common/utils/validarMotivo';
 
 export class PermisoService implements PermisoServiceInterface {
   constructor(private permisoRepository: PermisoRepository) {}
@@ -25,27 +27,28 @@ export class PermisoService implements PermisoServiceInterface {
     }
     return permiso;
   }
-  async crearPermiso(permiso: Permiso): Promise<number> {
-    if (!permiso.codigo || !permiso.nombre || !permiso.modulo || !permiso.accion) {
-      throw new Error('Faltan datos para crear el permiso');
-    }
-    const permisoExistente = await this.permisoRepository.obtenerPermisoPorCodigo(permiso.codigo);
-    if (permisoExistente) {
-      throw new Error('Ya existe un permiso con ese código');
-    }
-    return await this.permisoRepository.crearPermiso(permiso);
-  }
-  async actualizarPermiso(id: number, permiso: Permiso): Promise<void> {
-    if (!id || !permiso.nombre || !permiso.modulo || !permiso.accion) {
+  async actualizarPermiso(id: number, datos: DatosEditablesPermiso, infoAutor: InfoAutorBitacora): Promise<void> {
+    if (!id || !datos.nombre) {
       throw new Error('Faltan datos para actualizar el permiso');
     }
     const permisoExistente = await this.permisoRepository.obtenerPermisoPorId(id);
     if (!permisoExistente) {
       throw new Error('Permiso no encontrado');
     }
-    await this.permisoRepository.actualizarPermiso(id, permiso);
+    await this.permisoRepository.actualizarPermiso(id, datos, infoAutor);
   }
-  async desactivarPermiso(id: number): Promise<void> {
+  async desactivarPermiso(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
+    if (!id) {
+      throw new Error('El id del permiso es requerido');
+    }
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar el permiso');
+    const permisoExistente = await this.permisoRepository.obtenerPermisoPorId(id);
+    if (!permisoExistente) {
+      throw new Error('No existe ningún permiso asociado a ese id');
+    }
+    await this.permisoRepository.desactivarPermiso(id, infoAutor, motivoLimpio);
+  }
+  async activarPermiso(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {
       throw new Error('El id del permiso es requerido');
     }
@@ -53,16 +56,6 @@ export class PermisoService implements PermisoServiceInterface {
     if (!permisoExistente) {
       throw new Error('No existe ningún permiso asociado a ese id');
     }
-    await this.permisoRepository.desactivarPermiso(id);
-  }
-  async activarPermiso(id: number): Promise<void> {
-    if (!id) {
-      throw new Error('El id del permiso es requerido');
-    }
-    const permisoExistente = await this.permisoRepository.obtenerPermisoPorId(id);
-    if (!permisoExistente) {
-      throw new Error('No existe ningún permiso asociado a ese id');
-    }
-    await this.permisoRepository.activarPermiso(id);
+    await this.permisoRepository.activarPermiso(id, infoAutor);
   }
 }

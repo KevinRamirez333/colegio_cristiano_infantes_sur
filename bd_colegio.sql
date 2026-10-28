@@ -3617,5 +3617,12 @@ WHERE r.nombre = 'ADMINISTRADOR';
  DROP TABLE historial_anulaciones_ciclos;
  DROP TABLE historial_fecha_fin_ciclos;
  DROP TABLE historial_anulaciones_mensualidades;
-
+-- ----------------------------------------------------
+-- ELIMINACION DE PERMISOS.CREAR
+-- ----------------------------------------------------
+SELECT id_permiso, codigo FROM permisos WHERE modulo = 'permisos' AND accion = 'crear';
+-- luego, con el id resultante
+ DELETE FROM rol_permiso WHERE id_permiso = 13;
+ DELETE FROM usuario_permiso WHERE id_permiso = 13;
+ DELETE FROM permisos WHERE id_permiso = 13;
 

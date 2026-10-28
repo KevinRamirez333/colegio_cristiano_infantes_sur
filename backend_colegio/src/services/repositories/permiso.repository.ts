@@ -1,4 +1,5 @@
 import { Permiso } from './domain/permiso';
+import { InfoAutorBitacora } from './domain/bitacora';
 
 // Fila para el selector de permisos (/permisos/selector): lo que necesitan la matriz
 // Rol-Permiso y las excepciones por Usuario para armar su checklist (modulo/accion sí
@@ -13,13 +14,15 @@ export interface PermisoSelector {
   descripcion?: string;
 }
 
+// Lo único que se puede editar de un permiso: código, módulo y acción son inmutables
+// porque el control de acceso decide con el par módulo + acción escrito en el código.
+export type DatosEditablesPermiso = Pick<Permiso, 'nombre' | 'descripcion'>;
+
 export interface PermisoRepository {
   obtenerTodosPermisos(): Promise<Permiso[]>;
   obtenerPermisosSelector(): Promise<PermisoSelector[]>;
   obtenerPermisoPorId(id: number): Promise<Permiso | null>;
-  obtenerPermisoPorCodigo(codigo: string): Promise<Permiso | null>;
-  crearPermiso(permiso: Permiso): Promise<number>;
-  actualizarPermiso(id: number, permiso: Permiso): Promise<void>;
-  desactivarPermiso(id: number): Promise<void>;
-  activarPermiso(id: number): Promise<void>;
+  actualizarPermiso(id: number, datos: DatosEditablesPermiso, infoAutor: InfoAutorBitacora): Promise<void>;
+  desactivarPermiso(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
+  activarPermiso(id: number, infoAutor: InfoAutorBitacora): Promise<void>;
 }

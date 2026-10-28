@@ -1,6 +1,35 @@
+import type { PoolConnection } from 'mysql2/promise';
 import { Permiso } from '../../domain/permiso';
-import { PermisoRepository, PermisoSelector } from '../../permiso.repository';
+import { InfoAutorBitacora, PROCESOS_BITACORA, TABLAS_BITACORA } from '../../domain/bitacora';
+import { DatosEditablesPermiso, PermisoRepository, PermisoSelector } from '../../permiso.repository';
 import connector from '../../../../common/persistence/persistence.mysql';
+import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
+import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
+import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+
+interface PermisoParaBitacora {
+  codigo: string;
+  nombre: string;
+  descripcion: string | null;
+  estado: number;
+}
+
+// Lee los datos del permiso necesarios para armar la bitácora y bloquea su fila hasta que
+// termine la transacción.
+async function leerPermisoParaBitacora(conexion: PoolConnection, id: number): Promise<PermisoParaBitacora> {
+  const [filas]: any = await conexion.query(
+    'select codigo, nombre, descripcion, estado from permisos where id_permiso = ? for update',
+    [id],
+  );
+  if (filas.length === 0) {
+    throw new Error('Permiso no encontrado');
+  }
+  return filas[0] as PermisoParaBitacora;
+}
+
+function describirPermiso(permiso: PermisoParaBitacora): string {
+  return `Permiso ${permiso.codigo}`;
+}
 
 export class PermisoRepositoryMySQL implements PermisoRepository {
   async obtenerTodosPermisos(): Promise<Permiso[]> {
@@ -28,41 +57,64 @@ export class PermisoRepositoryMySQL implements PermisoRepository {
     }
     return rows[0] as Permiso;
   }
-  async obtenerPermisoPorCodigo(codigo: string): Promise<Permiso | null> {
-    const query = `SELECT id_permiso, codigo, modulo, accion, nombre, descripcion,
-      CASE WHEN estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
-      FROM permisos WHERE codigo = ?`;
-    const [rows]: any = await connector.query(query, [codigo]);
-    if (rows.length === 0) {
-      return null;
-    }
-    return rows[0] as Permiso;
+  async actualizarPermiso(id: number, datos: DatosEditablesPermiso, infoAutor: InfoAutorBitacora): Promise<void> {
+    await ejecutarEnTransaccion(async (conexion) => {
+      const actual = await leerPermisoParaBitacora(conexion, id);
+      const { datosAnteriores, datosNuevos, huboCambios } = calcularCambios(
+        { nombre: actual.nombre, descripcion: actual.descripcion },
+        { nombre: datos.nombre, descripcion: datos.descripcion },
+      );
+      // Si no cambió nada no hay nada que guardar ni que registrar.
+      if (!huboCambios) {
+        return;
+      }
+      await conexion.query('update permisos set nombre = ?, descripcion = ? where id_permiso = ?', [
+        datos.nombre,
+        datos.descripcion,
+        id,
+      ]);
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: TABLAS_BITACORA.PERMISOS,
+        registro_id: id,
+        descripcion_resumen: describirPermiso(actual),
+        proceso: PROCESOS_BITACORA.PERMISOS,
+        accion: 'UPDATE',
+        datos_anteriores: datosAnteriores,
+        datos_nuevos: datosNuevos,
+      });
+    });
   }
-  async crearPermiso(permiso: Permiso): Promise<number> {
-    const query =
-      'insert into permisos (codigo, modulo, accion, nombre, descripcion) values (?,?,?,?,?)';
-    const values = [
-      permiso.codigo,
-      permiso.modulo,
-      permiso.accion,
-      permiso.nombre,
-      permiso.descripcion,
-    ];
-    const [result]: any = await connector.query(query, values);
-    return result.insertId;
+  async desactivarPermiso(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
+    await this.cambiarEstado(id, false, infoAutor, motivo);
   }
-  async actualizarPermiso(id: number, permiso: Permiso): Promise<void> {
-    const query =
-      'update permisos set modulo = ?, accion = ?, nombre = ?, descripcion = ? where id_permiso = ?';
-    const values = [permiso.modulo, permiso.accion, permiso.nombre, permiso.descripcion, id];
-    await connector.query(query, values);
+  async activarPermiso(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
+    await this.cambiarEstado(id, true, infoAutor, null);
   }
-  async desactivarPermiso(id: number): Promise<void> {
-    const query = 'update permisos set estado = 0 where id_permiso = ?';
-    await connector.query(query, [id]);
-  }
-  async activarPermiso(id: number): Promise<void> {
-    const query = 'update permisos set estado = 1 where id_permiso = ?';
-    await connector.query(query, [id]);
+  private async cambiarEstado(
+    id: number,
+    activo: boolean,
+    infoAutor: InfoAutorBitacora,
+    motivo: string | null,
+  ): Promise<void> {
+    await ejecutarEnTransaccion(async (conexion) => {
+      const permiso = await leerPermisoParaBitacora(conexion, id);
+      // Si ya está en ese estado no hay nada que cambiar ni que registrar.
+      if (Boolean(permiso.estado) === activo) {
+        return;
+      }
+      await conexion.query('update permisos set estado = ? where id_permiso = ?', [activo ? 1 : 0, id]);
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: TABLAS_BITACORA.PERMISOS,
+        registro_id: id,
+        descripcion_resumen: describirPermiso(permiso),
+        proceso: PROCESOS_BITACORA.PERMISOS,
+        accion: 'UPDATE',
+        motivo,
+        datos_anteriores: { estado: activo ? 'inactivo' : 'activo' },
+        datos_nuevos: { estado: activo ? 'activo' : 'inactivo' },
+      });
+    });
   }
 }

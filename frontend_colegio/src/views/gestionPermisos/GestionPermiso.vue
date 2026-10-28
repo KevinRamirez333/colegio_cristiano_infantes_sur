@@ -7,10 +7,9 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
-import CrearPermiso from './CrearPermiso.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import EditarPermiso from './EditarPermiso.vue';
-import type { DatosEdicionPermiso, DatosNuevoPermiso, Permiso } from './tipos';
+import type { DatosEdicionPermiso, Permiso } from './tipos';
 import { abrirModal } from '@/utils/modal';
 
 const permisos = ref<Permiso[]>([]);
@@ -46,16 +45,14 @@ onMounted(() => {
 const busqueda = ref('');
 const filtroEstado = ref('');
 const permisoSeleccionado = ref<Permiso | null>(null);
-const refCrearPermiso = ref<InstanceType<typeof CrearPermiso> | null>(null);
 const refEditarPermiso = ref<InstanceType<typeof EditarPermiso> | null>(null);
-const guardandoCreacion = ref(false);
-const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
 const permisoParaDesactivar = ref<Permiso | null>(null);
-const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
 const confirmandoDesactivacion = ref(false);
+const errorDesactivacion = ref<string | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -77,94 +74,78 @@ const tarjetasEstadisticas = computed(() => [
   { etiqueta: 'Total de Permisos', valor: permisos.value.length, icono: 'bi-key', clase: 'bg-warning-subtle text-warning-emphasis' },
 ]);
 
-function abrirCreacion() {
-  errorCreacion.value = null;
-  abrirModal('modalCrearPermiso');
-}
-
 function abrirEdicion(permiso: Permiso) {
   errorEdicion.value = null;
   permisoSeleccionado.value = permiso;
   abrirModal('modalEditarPermiso');
 }
 
-async function onGuardarPermiso(datos: DatosNuevoPermiso) {
-  errorCreacion.value = null;
-  guardandoCreacion.value = true;
-
-  try {
-    await api.post('/permisos', {
-      codigo: datos.codigo,
-      modulo: datos.modulo,
-      accion: datos.accion,
-      nombre: datos.nombre,
-      descripcion: datos.descripcion,
-    });
-    refCrearPermiso.value?.cerrar();
-    await cargarPermisos();
-    refAvisoExito.value?.mostrar('Permiso creado correctamente');
-  } catch (err) {
-    errorCreacion.value = 'No se pudo guardar el permiso';
-  } finally {
-    guardandoCreacion.value = false;
-  }
-}
-
+// Solo se editan nombre y descripción: código, módulo y acción son inmutables (el control de
+// acceso decide con el par módulo + acción), y los permisos no se crean desde la pantalla.
 async function onEditarPermiso(datos: DatosEdicionPermiso) {
   errorEdicion.value = null;
   guardandoEdicion.value = true;
 
   try {
     await api.patch(`/permisos/${datos.id_permiso}`, {
-      modulo: datos.modulo,
-      accion: datos.accion,
       nombre: datos.nombre,
       descripcion: datos.descripcion,
     });
     refEditarPermiso.value?.cerrar();
     await cargarPermisos();
     refAvisoExito.value?.mostrar('Permiso actualizado correctamente');
-  } catch (err) {
-    errorEdicion.value = 'No se pudo actualizar el permiso';
+  } catch (err: any) {
+    errorEdicion.value = err.response?.data?.message ?? 'No se pudo actualizar el permiso';
   } finally {
     guardandoEdicion.value = false;
   }
 }
 
-async function alternarEstadoPermiso(permiso: Permiso) {
+async function activarPermiso(permiso: Permiso) {
   idCambiandoEstado.value = permiso.id_permiso;
   error.value = '';
 
   try {
-    const activo = permiso.estado !== 'activo';
-    await api.patch(`/permisos/${permiso.id_permiso}/estado`, { activo });
+    await api.patch(`/permisos/${permiso.id_permiso}/estado`, { activo: true });
     await cargarPermisos();
-  } catch (err) {
-    error.value = 'No se pudo cambiar el estado del permiso';
+  } catch (err: any) {
+    error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado del permiso';
   } finally {
     idCambiandoEstado.value = null;
   }
 }
 
-// Reactivar un permiso no pide confirmación (acción de bajo riesgo); desactivarlo
-// sí, mismo criterio que gestionUsuarios.vue.
+// Reactivar un permiso no pide confirmación ni motivo (acción de bajo riesgo); desactivarlo
+// sí, porque les quita el acceso a todos los roles y usuarios que lo tienen.
 function solicitarCambioEstadoPermiso(permiso: Permiso) {
   if (permiso.estado === 'activo') {
+    errorDesactivacion.value = null;
     permisoParaDesactivar.value = permiso;
     abrirModal('modalConfirmarDesactivarPermiso');
     return;
   }
-  alternarEstadoPermiso(permiso);
+  activarPermiso(permiso);
 }
 
-async function confirmarDesactivacionPermiso() {
+// El backend exige el motivo y lo guarda en la bitácora junto con el permiso y la fecha.
+async function confirmarDesactivacionPermiso(datos: { motivo: string }) {
   if (!permisoParaDesactivar.value) {
     return;
   }
   confirmandoDesactivacion.value = true;
-  await alternarEstadoPermiso(permisoParaDesactivar.value);
-  confirmandoDesactivacion.value = false;
-  refConfirmarDesactivacion.value?.cerrar();
+  errorDesactivacion.value = null;
+  try {
+    await api.patch(`/permisos/${permisoParaDesactivar.value.id_permiso}/estado`, {
+      activo: false,
+      motivo: datos.motivo,
+    });
+    await cargarPermisos();
+    refConfirmarDesactivacion.value?.cerrar();
+  } catch (err: any) {
+    errorDesactivacion.value = err.response?.data?.message ?? 'No se pudo desactivar el permiso';
+  } finally {
+    confirmandoDesactivacion.value = false;
+  }
 }
 </script>
 
@@ -175,7 +156,7 @@ async function confirmarDesactivacionPermiso() {
     <div class="container-fluid p-4">
       <div class="mb-4">
         <h1 class="fuente-marca fs-4 text-dark mb-1">Gestión de Permisos del Sistema</h1>
-        <p class="text-secondary mb-0">Crear, modificar y desactivar los permisos disponibles para los roles.</p>
+        <p class="text-secondary mb-0">Modificar y desactivar los permisos disponibles para los roles.</p>
       </div>
 
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -187,14 +168,6 @@ async function confirmarDesactivacionPermiso() {
             <option value="inactivo">Inactivos</option>
           </select>
         </div>
-        <button
-          v-if="permisosService.puede('permisos', 'crear')"
-          type="button"
-          class="btn btn-primary"
-          @click="abrirCreacion"
-        >
-          <i class="bi bi-plus-lg me-1"></i>Nuevo Permiso
-        </button>
       </div>
 
       <AvisoError :mensaje="error" variante="pagina" />
@@ -268,13 +241,6 @@ async function confirmarDesactivacionPermiso() {
       </template>
     </div>
 
-    <CrearPermiso
-      ref="refCrearPermiso"
-      :guardando="guardandoCreacion"
-      :error="errorCreacion"
-      @guardar="onGuardarPermiso"
-    />
-
     <EditarPermiso
       ref="refEditarPermiso"
       :permiso="permisoSeleccionado"
@@ -283,18 +249,25 @@ async function confirmarDesactivacionPermiso() {
       @guardar="onEditarPermiso"
     />
 
-    <ModalConfirmacion
+    <ModalAnularConMotivo
       id="modalConfirmarDesactivarPermiso"
       ref="refConfirmarDesactivacion"
       icono="bi-slash-circle"
       titulo="Desactivar Permiso"
-      :mensaje="`¿Deseas desactivar el permiso &quot;${permisoParaDesactivar?.nombre ?? ''}&quot;? Podrás reactivarlo más adelante.`"
-      texto-confirmar="Desactivar"
-      texto-confirmando="Desactivando…"
-      variante="peligro"
-      :confirmando="confirmandoDesactivacion"
+      texto-anular="Desactivar"
+      texto-procesando="Desactivando…"
+      etiqueta-motivo="Motivo de la desactivación"
+      placeholder-motivo="Ej. la funcionalidad se retiró del sistema"
+      ayuda-motivo="Queda registro de este motivo y de quién desactivó el permiso."
+      :guardando="confirmandoDesactivacion"
+      :error="errorDesactivacion"
       @confirmar="confirmarDesactivacionPermiso"
-    />
+    >
+      <p v-if="permisoParaDesactivar" class="mb-0">
+        ¿Deseas desactivar el permiso <strong>{{ permisoParaDesactivar.nombre }}</strong
+        >? Los roles y usuarios que lo tienen dejarán de tener ese acceso. Podrás reactivarlo más adelante.
+      </p>
+    </ModalAnularConMotivo>
   </div>
 </template>
 

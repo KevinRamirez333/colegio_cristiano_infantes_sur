@@ -20,16 +20,14 @@ const emit = defineEmits<{
   guardar: [datos: DatosEdicionPermiso];
 }>();
 
+// Código, módulo y acción solo se muestran: no se editan (el control de acceso decide con
+// ese par), así que no forman parte del formulario ni se envían al backend.
 const form = reactive({
-  modulo: '',
-  accion: '',
   nombre: '',
   descripcion: '',
 });
 
 function cargarFormulario(permiso: Permiso | null) {
-  form.modulo = permiso?.modulo ?? '';
-  form.accion = permiso?.accion ?? '';
   form.nombre = permiso?.nombre ?? '';
   form.descripcion = permiso?.descripcion ?? '';
 }
@@ -58,8 +56,6 @@ function guardar() {
   }
   emit('guardar', {
     id_permiso: props.permiso.id_permiso,
-    modulo: form.modulo,
-    accion: form.accion,
     nombre: form.nombre,
     descripcion: form.descripcion,
   });
@@ -84,17 +80,19 @@ defineExpose({ cerrar });
   >
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Código</label>
-      <input :value="permiso?.codigo" type="text" class="form-control" disabled />
+      <p class="form-control-plaintext fw-semibold text-dark mb-0">
+        <code>{{ permiso?.codigo }}</code>
+      </p>
     </div>
 
     <div class="row g-2">
       <div class="col-6 mb-3">
-        <label class="etiqueta-campo form-label">Módulo <span class="text-danger">*</span></label>
-        <input v-model="form.modulo" type="text" class="form-control" placeholder="ej: usuarios" disabled />
+        <label class="etiqueta-campo form-label">Módulo</label>
+        <p class="form-control-plaintext fw-semibold text-dark mb-0">{{ permiso?.modulo }}</p>
       </div>
       <div class="col-6 mb-3">
-        <label class="etiqueta-campo form-label">Acción <span class="text-danger">*</span></label>
-        <input v-model="form.accion" type="text" class="form-control" placeholder="ej: crear" disabled />
+        <label class="etiqueta-campo form-label">Acción</label>
+        <p class="form-control-plaintext fw-semibold text-dark mb-0">{{ permiso?.accion }}</p>
       </div>
     </div>
 
