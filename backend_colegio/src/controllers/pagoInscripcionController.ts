@@ -74,6 +74,7 @@ export class PagoInscripcionController {
         numero_comprobante,
         fecha,
         detalle,
+        obtenerInfoAutorBitacora(req),
       );
       res.status(201).send({ id_pago: id, message: 'Pago de inscripción registrado exitosamente' });
     } catch (error) {

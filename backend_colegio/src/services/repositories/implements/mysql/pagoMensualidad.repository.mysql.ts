@@ -6,6 +6,7 @@ import { HistorialAnulacion } from '../../domain/historialAnulacion';
 import { InfoAutorBitacora, PROCESOS_BITACORA, TABLAS_BITACORA } from '../../domain/bitacora';
 import connector from '../../../../common/persistence/persistence.mysql';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
+import { leerEncargadoYCiclo } from '../../../../common/persistence/bitacora/leerEncargadoYCiclo.mysql';
 import { obtenerHistorialDeAnulacion } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
 import { mesesDelCiclo } from '../../../../common/utils/mesesDelCiclo';
 
@@ -27,7 +28,11 @@ const QUERY_CABECERA = `SELECT p.id_pago_mensualidad, p.id_encargado, p.id_ciclo
   INNER JOIN ciclo_escolar c ON c.id_ciclo = p.id_ciclo`;
 
 export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository {
-  async crearPagoConDetalle(pago: PagoMensualidad, lineas: DetallePagoMensualidad[]): Promise<number> {
+  async crearPagoConDetalle(
+    pago: PagoMensualidad,
+    lineas: DetallePagoMensualidad[],
+    infoAutor: InfoAutorBitacora,
+  ): Promise<number> {
     const conexion = await connector.getConnection();
     try {
       await conexion.beginTransaction();
@@ -96,6 +101,31 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
         }
         throw error;
       }
+
+      const [nombresDetalle]: any = await conexion.query(
+        `select concat(a.nombre, ' ', a.apellido) as alumno, d.mes
+         from detalle_pago_mensualidad d
+         inner join alumnos a on a.id_alumno = d.id_alumno
+         where d.id_pago_mensualidad = ?
+         order by d.mes, a.nombre, a.apellido`,
+        [idPagoMensualidad],
+      );
+      const { encargado, anio } = await leerEncargadoYCiclo(conexion, pago.id_encargado, pago.id_ciclo);
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: TABLAS_BITACORA.PAGOS_MENSUALIDADES,
+        registro_id: idPagoMensualidad,
+        descripcion_resumen: `Pago de mensualidad No. ${idPagoMensualidad} - Ciclo ${anio}`,
+        proceso: PROCESOS_BITACORA.PAGOS_MENSUALIDADES,
+        accion: 'INSERT',
+        datos_nuevos: {
+          encargado,
+          comprobante: pago.numero_comprobante,
+          fecha: pago.fecha,
+          monto_total: total,
+          detalle: nombresDetalle.map((fila: any) => `${fila.alumno} - Mes ${fila.mes}`),
+        },
+      });
 
       await conexion.commit();
       return idPagoMensualidad;

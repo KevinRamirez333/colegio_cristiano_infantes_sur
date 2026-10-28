@@ -69,12 +69,15 @@ export class EgresoController {
   public async crearEgreso(req: Request, res: Response) {
     try {
       const { id_tipo_egreso, fecha, descripcion, monto } = req.body;
-      const id = await this.egresoService.crearEgreso({
-        id_tipo_egreso,
-        fecha,
-        descripcion,
-        monto,
-      } as Egreso);
+      const id = await this.egresoService.crearEgreso(
+        {
+          id_tipo_egreso,
+          fecha,
+          descripcion,
+          monto,
+        } as Egreso,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(201).send({ id_egreso: id, message: 'Egreso registrado exitosamente' });
     } catch (error) {
       const err = error as Error;

@@ -68,7 +68,13 @@ export class PagoLibroController {
   public async crearPago(req: Request, res: Response) {
     try {
       const { id_encargado, id_ciclo, fecha, detalle } = req.body;
-      const id = await this.pagoLibroService.crearPago(id_encargado, id_ciclo, fecha, detalle);
+      const id = await this.pagoLibroService.crearPago(
+        id_encargado,
+        id_ciclo,
+        fecha,
+        detalle,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(201).send({ id_pago_libro: id, message: 'Pago de libros registrado exitosamente' });
     } catch (error) {
       const err = error as Error;

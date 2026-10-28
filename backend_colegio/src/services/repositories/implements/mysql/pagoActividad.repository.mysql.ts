@@ -6,6 +6,8 @@ import { HistorialAnulacion } from '../../domain/historialAnulacion';
 import connector from '../../../../common/persistence/persistence.mysql';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { obtenerHistorialDeAnulacion } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
+import { leerEncargadoYCiclo } from '../../../../common/persistence/bitacora/leerEncargadoYCiclo.mysql';
+import { describirPagoParaBitacora } from '../../../../common/utils/bitacora/describirPago';
 
 const QUERY_CABECERA = `SELECT p.id_pago, p.id_encargado, p.id_ciclo, p.fecha, p.total,
   CASE WHEN p.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
@@ -16,7 +18,11 @@ const QUERY_CABECERA = `SELECT p.id_pago, p.id_encargado, p.id_ciclo, p.fecha, p
   INNER JOIN ciclo_escolar c ON c.id_ciclo = p.id_ciclo`;
 
 export class PagoActividadRepositoryMySQL implements PagoActividadRepository {
-  async crearPagoConDetalle(pago: PagoActividad, lineas: DetallePagoActividad[]): Promise<number> {
+  async crearPagoConDetalle(
+    pago: PagoActividad,
+    lineas: DetallePagoActividad[],
+    infoAutor: InfoAutorBitacora,
+  ): Promise<number> {
     const conexion = await connector.getConnection();
     try {
       await conexion.beginTransaction();
@@ -49,6 +55,30 @@ export class PagoActividadRepositoryMySQL implements PagoActividadRepository {
         (id_pago, id_actividad, id_alumno, precio_unitario, subtotal) values ?`;
       const values = lineasCalculadas.map((l) => [idPago, l.id_actividad, l.id_alumno, l.precio_unitario, l.subtotal]);
       await conexion.query(queryDetalle, [values]);
+
+      const [nombresDetalle]: any = await conexion.query(
+        `select concat(a.nombre, ' ', a.apellido) as alumno, act.nombre as actividad
+         from detalle_pago_actividad d
+         inner join actividades act on act.id_actividad = d.id_actividad
+         inner join alumnos a on a.id_alumno = d.id_alumno
+         where d.id_pago = ?`,
+        [idPago],
+      );
+      const { encargado, anio } = await leerEncargadoYCiclo(conexion, pago.id_encargado, pago.id_ciclo);
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: TABLAS_BITACORA.PAGOS_ACTIVIDADES,
+        registro_id: idPago,
+        descripcion_resumen: describirPagoParaBitacora('Pago de actividades', idPago, encargado, total, anio),
+        proceso: PROCESOS_BITACORA.PAGOS_ACTIVIDADES,
+        accion: 'INSERT',
+        datos_nuevos: {
+          encargado,
+          fecha: pago.fecha,
+          monto_total: total,
+          detalle: nombresDetalle.map((fila: any) => `${fila.alumno} - ${fila.actividad}`),
+        },
+      });
 
       await conexion.commit();
       return idPago;

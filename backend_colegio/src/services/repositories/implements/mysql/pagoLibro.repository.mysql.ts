@@ -8,6 +8,8 @@ import { HistorialAnulacion } from '../../domain/historialAnulacion';
 import connector from '../../../../common/persistence/persistence.mysql';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { obtenerHistorialDeAnulacion } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
+import { leerEncargadoYCiclo } from '../../../../common/persistence/bitacora/leerEncargadoYCiclo.mysql';
+import { describirPagoParaBitacora } from '../../../../common/utils/bitacora/describirPago';
 
 // alumnos: mismo patrón de subconsulta GROUP_CONCAT que ya usa pagoInscripcion.
 const QUERY_CABECERA = `SELECT p.id_pago_libro, p.id_encargado, p.id_ciclo, p.fecha, p.total,
@@ -23,7 +25,11 @@ const QUERY_CABECERA = `SELECT p.id_pago_libro, p.id_encargado, p.id_ciclo, p.fe
   INNER JOIN ciclo_escolar c ON c.id_ciclo = p.id_ciclo`;
 
 export class PagoLibroRepositoryMySQL implements PagoLibroRepository {
-  async crearPagoConDetalle(pago: PagoLibro, lineas: DetallePagoLibro[]): Promise<number> {
+  async crearPagoConDetalle(
+    pago: PagoLibro,
+    lineas: DetallePagoLibro[],
+    infoAutor: InfoAutorBitacora,
+  ): Promise<number> {
     const conexion = await connector.getConnection();
     try {
       await conexion.beginTransaction();
@@ -87,6 +93,31 @@ export class PagoLibroRepositoryMySQL implements PagoLibroRepository {
         l.subtotal,
       ]);
       await conexion.query(queryDetalle, [values]);
+
+      const [nombresDetalle]: any = await conexion.query(
+        `select concat(a.nombre, ' ', a.apellido) as alumno, coalesce(l.nombre, pq.nombre) as item
+         from detalle_pago_libro d
+         inner join alumnos a on a.id_alumno = d.id_alumno
+         left join libros l on l.id_libro = d.id_libro
+         left join paquetes pq on pq.id_paquete = d.id_paquete
+         where d.id_pago_libro = ?`,
+        [idPagoLibro],
+      );
+      const { encargado, anio } = await leerEncargadoYCiclo(conexion, pago.id_encargado, pago.id_ciclo);
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: TABLAS_BITACORA.PAGOS_LIBROS,
+        registro_id: idPagoLibro,
+        descripcion_resumen: describirPagoParaBitacora('Pago de libros', idPagoLibro, encargado, total, anio),
+        proceso: PROCESOS_BITACORA.PAGOS_LIBROS,
+        accion: 'INSERT',
+        datos_nuevos: {
+          encargado,
+          fecha: pago.fecha,
+          monto_total: total,
+          detalle: nombresDetalle.map((fila: any) => `${fila.alumno} - ${fila.item}`),
+        },
+      });
 
       await conexion.commit();
       return idPagoLibro;

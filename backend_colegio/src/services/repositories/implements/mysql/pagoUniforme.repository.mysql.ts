@@ -6,6 +6,8 @@ import { HistorialAnulacion } from '../../domain/historialAnulacion';
 import connector from '../../../../common/persistence/persistence.mysql';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { obtenerHistorialDeAnulacion } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
+import { leerEncargadoYCiclo } from '../../../../common/persistence/bitacora/leerEncargadoYCiclo.mysql';
+import { describirPagoParaBitacora } from '../../../../common/utils/bitacora/describirPago';
 
 const QUERY_CABECERA = `SELECT p.id_pago, p.id_encargado, p.id_ciclo, p.fecha, p.total,
   CASE WHEN p.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
@@ -16,7 +18,11 @@ const QUERY_CABECERA = `SELECT p.id_pago, p.id_encargado, p.id_ciclo, p.fecha, p
   INNER JOIN ciclo_escolar c ON c.id_ciclo = p.id_ciclo`;
 
 export class PagoUniformeRepositoryMySQL implements PagoUniformeRepository {
-  async crearPagoConDetalle(pago: PagoUniforme, lineas: DetallePagoUniforme[]): Promise<number> {
+  async crearPagoConDetalle(
+    pago: PagoUniforme,
+    lineas: DetallePagoUniforme[],
+    infoAutor: InfoAutorBitacora,
+  ): Promise<number> {
     const conexion = await connector.getConnection();
     try {
       await conexion.beginTransaction();
@@ -69,6 +75,34 @@ export class PagoUniformeRepositoryMySQL implements PagoUniformeRepository {
         l.subtotal,
       ]);
       await conexion.query(queryDetalle, [values]);
+
+      const [nombresDetalle]: any = await conexion.query(
+        `select concat(a.nombre, ' ', a.apellido) as alumno, u.nombre as uniforme, t.nombre as talla, d.cantidad
+         from detalle_pago_uniforme d
+         inner join uniforme_talla ut on ut.id_uniforme_talla = d.id_uniforme_talla
+         inner join uniformes u on u.id_uniforme = ut.id_uniforme
+         inner join tallas t on t.id_talla = ut.id_talla
+         inner join alumnos a on a.id_alumno = d.id_alumno
+         where d.id_pago = ?`,
+        [idPago],
+      );
+      const { encargado, anio } = await leerEncargadoYCiclo(conexion, pago.id_encargado, pago.id_ciclo);
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: TABLAS_BITACORA.PAGOS_UNIFORMES,
+        registro_id: idPago,
+        descripcion_resumen: describirPagoParaBitacora('Pago de uniformes', idPago, encargado, total, anio),
+        proceso: PROCESOS_BITACORA.PAGOS_UNIFORMES,
+        accion: 'INSERT',
+        datos_nuevos: {
+          encargado,
+          fecha: pago.fecha,
+          monto_total: total,
+          detalle: nombresDetalle.map(
+            (fila: any) => `${fila.alumno} - ${fila.uniforme} talla ${fila.talla} x${fila.cantidad}`,
+          ),
+        },
+      });
 
       await conexion.commit();
       return idPago;

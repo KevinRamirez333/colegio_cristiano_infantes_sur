@@ -68,7 +68,7 @@ export class PagoUniformeController {
   public async crearPago(req: Request, res: Response) {
     try {
       const { id_encargado, fecha, detalle } = req.body;
-      const id = await this.pagoUniformeService.crearPago(id_encargado, fecha, detalle);
+      const id = await this.pagoUniformeService.crearPago(id_encargado, fecha, detalle, obtenerInfoAutorBitacora(req));
       res.status(201).send({ id_pago: id, message: 'Pago de uniformes registrado exitosamente' });
     } catch (error) {
       const err = error as Error;

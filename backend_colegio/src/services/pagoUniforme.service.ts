@@ -35,6 +35,7 @@ export class PagoUniformeService implements PagoUniformeServiceInterface {
     idEncargado: number,
     fecha: string,
     detalle: LineaPagoUniforme[],
+    infoAutor: InfoAutorBitacora,
   ): Promise<number> {
     if (!idEncargado) {
       throw new Error('El encargado es requerido');
@@ -116,6 +117,7 @@ export class PagoUniformeService implements PagoUniformeServiceInterface {
         id_alumno: linea.id_alumno,
         cantidad: linea.cantidad,
       })),
+      infoAutor,
     );
   }
 

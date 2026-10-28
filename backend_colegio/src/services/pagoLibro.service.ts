@@ -29,6 +29,7 @@ export class PagoLibroService implements PagoLibroServiceInterface {
     idCiclo: number,
     fecha: string,
     detalle: LineaPagoLibro[],
+    infoAutor: InfoAutorBitacora,
   ): Promise<number> {
     if (!idEncargado) throw new Error('El encargado es requerido');
     if (!idCiclo) throw new Error('El ciclo escolar es requerido');
@@ -81,6 +82,7 @@ export class PagoLibroService implements PagoLibroServiceInterface {
         id_libro: linea.tipo === 'libro' ? linea.id_libro : null,
         id_paquete: linea.tipo === 'paquete' ? linea.id_paquete : null,
       })),
+      infoAutor,
     );
   }
 

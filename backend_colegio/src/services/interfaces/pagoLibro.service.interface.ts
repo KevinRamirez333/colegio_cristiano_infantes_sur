@@ -11,7 +11,13 @@ export interface LineaPagoLibro {
 }
 
 export interface PagoLibroServiceInterface {
-  crearPago(idEncargado: number, idCiclo: number, fecha: string, detalle: LineaPagoLibro[]): Promise<number>;
+  crearPago(
+    idEncargado: number,
+    idCiclo: number,
+    fecha: string,
+    detalle: LineaPagoLibro[],
+    infoAutor: InfoAutorBitacora,
+  ): Promise<number>;
   obtenerPagos(): Promise<PagoLibro[]>;
   obtenerPagoConDetalle(id: number): Promise<PagoLibroConDetalle | null>;
   anularPago(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;

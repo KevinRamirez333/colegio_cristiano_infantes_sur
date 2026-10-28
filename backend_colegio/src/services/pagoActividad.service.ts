@@ -31,7 +31,12 @@ export class PagoActividadService implements PagoActividadServiceInterface {
     return cicloActivo;
   }
 
-  async crearPago(idEncargado: number, fecha: string, detalle: LineaPagoActividad[]): Promise<number> {
+  async crearPago(
+    idEncargado: number,
+    fecha: string,
+    detalle: LineaPagoActividad[],
+    infoAutor: InfoAutorBitacora,
+  ): Promise<number> {
     if (!idEncargado) {
       throw new Error('El encargado es requerido');
     }
@@ -105,6 +110,7 @@ export class PagoActividadService implements PagoActividadServiceInterface {
         id_actividad: linea.id_actividad,
         id_alumno: linea.id_alumno,
       })),
+      infoAutor,
     );
   }
 

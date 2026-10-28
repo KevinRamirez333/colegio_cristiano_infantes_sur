@@ -10,7 +10,12 @@ export interface LineaPagoUniforme {
 }
 
 export interface PagoUniformeServiceInterface {
-  crearPago(idEncargado: number, fecha: string, detalle: LineaPagoUniforme[]): Promise<number>;
+  crearPago(
+    idEncargado: number,
+    fecha: string,
+    detalle: LineaPagoUniforme[],
+    infoAutor: InfoAutorBitacora,
+  ): Promise<number>;
   obtenerPagos(): Promise<PagoUniforme[]>;
   obtenerPagoConDetalle(id: number): Promise<PagoUniformeConDetalle | null>;
   anularPago(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;

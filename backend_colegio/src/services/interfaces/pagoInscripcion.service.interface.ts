@@ -19,6 +19,7 @@ export interface PagoInscripcionServiceInterface {
     numeroComprobante: string,
     fecha: string,
     detalle: LineaPagoInscripcion[],
+    infoAutor: InfoAutorBitacora,
   ): Promise<number>;
   obtenerPagos(): Promise<PagoInscripcion[]>;
   obtenerPagoConDetalle(id: number): Promise<PagoInscripcionConDetalle | null>;

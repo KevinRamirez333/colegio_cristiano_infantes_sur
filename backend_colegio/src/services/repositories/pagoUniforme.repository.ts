@@ -4,7 +4,11 @@ import { InfoAutorBitacora } from './domain/bitacora';
 import { HistorialAnulacion } from './domain/historialAnulacion';
 
 export interface PagoUniformeRepository {
-  crearPagoConDetalle(pago: PagoUniforme, lineas: DetallePagoUniforme[]): Promise<number>;
+  crearPagoConDetalle(
+    pago: PagoUniforme,
+    lineas: DetallePagoUniforme[],
+    infoAutor: InfoAutorBitacora,
+  ): Promise<number>;
   obtenerPagosPorCiclo(idCiclo: number): Promise<PagoUniforme[]>;
   obtenerPagoPorId(id: number): Promise<PagoUniforme | null>;
   obtenerPagoConDetalle(id: number): Promise<PagoUniformeConDetalle | null>;

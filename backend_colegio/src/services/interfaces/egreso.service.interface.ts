@@ -4,7 +4,7 @@ import { HistorialAnulacion } from '../repositories/domain/historialAnulacion';
 import { DatosReporteEgresos } from './reportes/reportesFinancieros/reportesEgresos/egresos/datosReporteEgresos';
 
 export interface EgresoServiceInterface {
-  crearEgreso(egreso: Egreso): Promise<number>;
+  crearEgreso(egreso: Egreso, infoAutor: InfoAutorBitacora): Promise<number>;
   obtenerEgresos(): Promise<Egreso[]>;
   obtenerEgresoPorId(id: number): Promise<Egreso | null>;
   anularEgreso(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;

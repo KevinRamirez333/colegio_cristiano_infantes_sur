@@ -33,6 +33,7 @@ export class PagoInscripcionService implements PagoInscripcionServiceInterface {
     numeroComprobante: string,
     fecha: string,
     detalle: LineaPagoInscripcion[],
+    infoAutor: InfoAutorBitacora,
   ): Promise<number> {
     if (!idEncargado) throw new Error('El encargado es requerido');
     if (!idCiclo) throw new Error('El ciclo escolar es requerido');
@@ -95,6 +96,7 @@ export class PagoInscripcionService implements PagoInscripcionServiceInterface {
         descuento_adicional: Number(linea.descuento_adicional ?? 0),
         motivo_descuento: linea.motivo_descuento?.trim() || null,
       })),
+      infoAutor,
     );
   }
 

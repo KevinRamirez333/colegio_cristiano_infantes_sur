@@ -17,6 +17,7 @@ export interface PagoMensualidadServiceInterface {
     numeroComprobante: string,
     fecha: string,
     detalle: LineaPagoMensualidad[],
+    infoAutor: InfoAutorBitacora,
   ): Promise<number>;
   obtenerPagos(): Promise<PagoMensualidad[]>;
   obtenerPagoConDetalle(id: number): Promise<PagoMensualidadConDetalle | null>;

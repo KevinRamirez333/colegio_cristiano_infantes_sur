@@ -25,7 +25,7 @@ export class EgresoService implements EgresoServiceInterface {
     return cicloActivo;
   }
 
-  async crearEgreso(egreso: Egreso): Promise<number> {
+  async crearEgreso(egreso: Egreso, infoAutor: InfoAutorBitacora): Promise<number> {
     if (!egreso.id_tipo_egreso) {
       throw new Error('El tipo de egreso es requerido');
     }
@@ -43,13 +43,16 @@ export class EgresoService implements EgresoServiceInterface {
 
     const cicloActivo = await this.obtenerCicloActivo();
 
-    return await this.egresoRepository.crearEgreso({
-      id_tipo_egreso: egreso.id_tipo_egreso,
-      id_ciclo: cicloActivo.id_ciclo as number,
-      fecha: egreso.fecha,
-      descripcion: egreso.descripcion,
-      monto: egreso.monto,
-    } as Egreso);
+    return await this.egresoRepository.crearEgreso(
+      {
+        id_tipo_egreso: egreso.id_tipo_egreso,
+        id_ciclo: cicloActivo.id_ciclo as number,
+        fecha: egreso.fecha,
+        descripcion: egreso.descripcion,
+        monto: egreso.monto,
+      } as Egreso,
+      infoAutor,
+    );
   }
 
   async obtenerEgresos(): Promise<Egreso[]> {

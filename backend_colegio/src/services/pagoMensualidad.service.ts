@@ -42,6 +42,7 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
     numeroComprobante: string,
     fecha: string,
     detalle: LineaPagoMensualidad[],
+    infoAutor: InfoAutorBitacora,
   ): Promise<number> {
     if (!idEncargado) {
       throw new Error('El encargado es requerido');
@@ -123,6 +124,7 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
         id_inscripcion: linea.id_inscripcion,
         mes: linea.mes,
       })),
+      infoAutor,
     );
   }
 

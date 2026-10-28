@@ -9,7 +9,12 @@ export interface LineaPagoActividad {
 }
 
 export interface PagoActividadServiceInterface {
-  crearPago(idEncargado: number, fecha: string, detalle: LineaPagoActividad[]): Promise<number>;
+  crearPago(
+    idEncargado: number,
+    fecha: string,
+    detalle: LineaPagoActividad[],
+    infoAutor: InfoAutorBitacora,
+  ): Promise<number>;
   obtenerPagos(): Promise<PagoActividad[]>;
   obtenerPagoConDetalle(id: number): Promise<PagoActividadConDetalle | null>;
   anularPago(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
