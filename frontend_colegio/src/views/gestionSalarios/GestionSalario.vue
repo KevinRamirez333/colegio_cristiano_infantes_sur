@@ -186,6 +186,18 @@ async function onGuardarSalario(datos: DatosNuevaPlanilla) {
   }
 }
 
+// Solo se puede anular la última planilla activa del ciclo (la de mayor id): al anularla se
+// devuelven los descuentos a los adelantos, y revertir una intermedia dejaría saldos
+// inconsistentes. El backend lo valida igual; esto solo evita ofrecer un botón que fallaría.
+function esUltimaActivaDelCiclo(planilla: Planilla) {
+  if (planilla.estado !== 'activo') {
+    return false;
+  }
+  return !planillas.value.some(
+    (otra) => otra.estado === 'activo' && otra.id_ciclo === planilla.id_ciclo && otra.id_planilla > planilla.id_planilla,
+  );
+}
+
 // Anular una planilla es definitivo: no existe la opción de reactivarla.
 function solicitarAnulacionPlanilla(planilla: Planilla) {
   planillaParaAnular.value = planilla;
@@ -335,7 +347,7 @@ async function verDetalle(planilla: Planilla) {
                   <i class="bi bi-eye"></i>
                 </button>
                 <button
-                  v-if="planilla.estado === 'activo' && permisosService.puede('salarios', 'desactivar')"
+                  v-if="esUltimaActivaDelCiclo(planilla) && permisosService.puede('salarios', 'desactivar')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   title="Anular"
@@ -384,7 +396,8 @@ async function verDetalle(planilla: Planilla) {
       <p v-if="planillaParaAnular" class="mb-0">
         ¿Confirmas anular la planilla de
         <strong>{{ NOMBRES_MESES[planillaParaAnular.mes - 1] }} {{ planillaParaAnular.ciclo_anio }}</strong>?
-        Esta acción no se puede deshacer y los descuentos aplicados a los adelantos no se revierten.
+        Esta acción no se puede deshacer. Los descuentos que se aplicaron a los adelantos se devuelven a su saldo
+        pendiente (las planillas generadas antes de este registro no se pueden revertir).
       </p>
     </ModalAnularConMotivo>
 

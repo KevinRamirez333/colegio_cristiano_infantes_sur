@@ -29,7 +29,7 @@ const FORMATO_FECHA = /^\d{4}-\d{2}-\d{2}$/;
 export function formatearValorBitacora(campo: string, valor: unknown): string {
   if (valor === null || valor === undefined || valor === '') return '—';
   if (typeof valor === 'boolean') return valor ? 'Sí' : 'No';
-  if (typeof valor === 'number' && campo.includes('monto')) return `Q${valor.toFixed(2)}`;
+  if (typeof valor === 'number' && (campo.includes('monto') || campo.startsWith('total_'))) return `Q${valor.toFixed(2)}`;
   if (typeof valor === 'string' && FORMATO_FECHA.test(valor)) return formatearFecha(valor);
   if (campo === 'estado' && typeof valor === 'string') return capitalizarTexto(valor);
   if (Array.isArray(valor)) return valor.length === 0 ? '—' : valor.join(', ');

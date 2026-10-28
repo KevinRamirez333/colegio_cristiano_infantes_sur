@@ -74,6 +74,13 @@ export class PlanillaRepositoryMySQL implements PlanillaRepository {
               nuevoEstado,
               adelanto.id_adelanto,
             ]);
+            // Desglose por adelanto: es lo que permite revertir el descuento al anular la planilla.
+            if (montoADescontar > 0) {
+              await conexion.query(
+                'insert into planilla_adelanto (id_planilla, id_adelanto, monto_descontado) values (?, ?, ?)',
+                [idPlanilla, adelanto.id_adelanto, montoADescontar],
+              );
+            }
             adelantosDescontados.push(
               `${empleado.nombre} ${empleado.apellido} - Adelanto No. ${adelanto.id_adelanto}: ` +
                 `saldo Q${saldoAnterior.toFixed(2)} a Q${nuevoSaldo.toFixed(2)} (${nuevoEstado})`,
@@ -147,11 +154,15 @@ export class PlanillaRepositoryMySQL implements PlanillaRepository {
   }
   // La anulación no se puede deshacer. El FOR UPDATE hace que, si dos usuarios anulan la misma
   // planilla a la vez, el segundo espere y encuentre que ya está anulada.
+  // Solo se anula la ÚLTIMA planilla activa del ciclo: los descuentos de las siguientes se
+  // calcularon sobre los saldos que dejó esta, y revertirla en desorden dejaría saldos inconsistentes.
+  // Al anular se devuelven a cada adelanto los montos descontados (tabla planilla_adelanto).
   async anular(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     await ejecutarEnTransaccion(async (conexion) => {
       const [filas]: any = await conexion.query(
-        `select p.mes, p.estado, c.anio,
-           (select coalesce(sum(dp.salario_liquido), 0) from detalle_planilla dp where dp.id_planilla = p.id_planilla) as total_liquido
+        `select p.id_ciclo, p.mes, p.estado, c.anio,
+           (select coalesce(sum(dp.salario_liquido), 0) from detalle_planilla dp where dp.id_planilla = p.id_planilla) as total_liquido,
+           (select coalesce(sum(dp.adelantos), 0) from detalle_planilla dp where dp.id_planilla = p.id_planilla) as total_adelantos
          from planillas p
          inner join ciclo_escolar c on c.id_ciclo = p.id_ciclo
          where p.id_planilla = ? for update`,
@@ -165,6 +176,51 @@ export class PlanillaRepositoryMySQL implements PlanillaRepository {
         throw new Error('La planilla ya está anulada');
       }
 
+      const [posteriores]: any = await conexion.query(
+        `select mes from planillas
+         where id_ciclo = ? and estado = 1 and id_planilla > ?
+         order by id_planilla desc limit 1 for update`,
+        [planilla.id_ciclo, id],
+      );
+      if (posteriores.length > 0) {
+        const mesUltima = Number(posteriores[0].mes);
+        throw new Error(
+          `Solo se puede anular la última planilla activa del ciclo. Primero anula la de ${NOMBRES_MESES[mesUltima - 1] ?? `Mes ${mesUltima}`}`,
+        );
+      }
+
+      const [descuentos]: any = await conexion.query(
+        `select pa.id_adelanto, pa.monto_descontado, a.saldo_pendiente, a.estado, e.nombre, e.apellido
+         from planilla_adelanto pa
+         inner join adelantos a on a.id_adelanto = pa.id_adelanto
+         inner join empleados e on e.id_empleado = a.id_empleado
+         where pa.id_planilla = ? for update`,
+        [id],
+      );
+
+      const adelantosRevertidos: string[] = [];
+      for (const descuento of descuentos) {
+        const etiqueta = `${descuento.nombre} ${descuento.apellido} - Adelanto No. ${descuento.id_adelanto}`;
+        const saldoAnterior = Number(descuento.saldo_pendiente);
+        // Un adelanto anulado después de descontarse no vuelve a deber nada.
+        if (descuento.estado === 'anulado') {
+          adelantosRevertidos.push(`${etiqueta}: no se revierte porque el adelanto está anulado`);
+          continue;
+        }
+        const nuevoSaldo = saldoAnterior + Number(descuento.monto_descontado);
+        await conexion.query("update adelantos set saldo_pendiente = ?, estado = 'pendiente' where id_adelanto = ?", [
+          nuevoSaldo,
+          descuento.id_adelanto,
+        ]);
+        adelantosRevertidos.push(
+          `${etiqueta}: saldo Q${saldoAnterior.toFixed(2)} a Q${nuevoSaldo.toFixed(2)} (${descuento.estado} a pendiente)`,
+        );
+      }
+
+      // Planilla generada antes de existir planilla_adelanto: descontó adelantos pero no quedó
+      // el desglose, así que no se puede revertir con exactitud. Se deja constancia.
+      const sinDesglose = descuentos.length === 0 && Number(planilla.total_adelantos) > 0;
+
       await conexion.query('update planillas set estado = 0 where id_planilla = ?', [id]);
 
       await registrarBitacoraEnTransaccion(conexion, {
@@ -176,7 +232,13 @@ export class PlanillaRepositoryMySQL implements PlanillaRepository {
         accion: 'ANULACION',
         motivo,
         datos_anteriores: { estado: 'activo' },
-        datos_nuevos: { estado: 'inactivo' },
+        datos_nuevos: {
+          estado: 'inactivo',
+          ...(adelantosRevertidos.length > 0 && { adelantos_revertidos: adelantosRevertidos }),
+          ...(sinDesglose && {
+            nota: 'Planilla anterior al registro de descuentos: no se revirtieron los descuentos a los adelantos',
+          }),
+        },
       });
     });
   }

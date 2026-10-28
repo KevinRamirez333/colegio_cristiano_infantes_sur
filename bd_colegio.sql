@@ -3637,3 +3637,22 @@ SELECT id_permiso, codigo FROM permisos WHERE codigo = 'SALARIOS.ACTIVAR';
 DELETE FROM rol_permiso WHERE id_permiso = (SELECT id_permiso FROM permisos WHERE codigo = 'SALARIOS.ACTIVAR');
 DELETE FROM usuario_permiso WHERE id_permiso = (SELECT id_permiso FROM permisos WHERE codigo = 'SALARIOS.ACTIVAR');
 DELETE FROM permisos WHERE codigo = 'SALARIOS.ACTIVAR';
+
+-- ----------------------------------------------------
+-- PLANILLA_ADELANTO: descuento aplicado a cada adelanto en cada planilla
+-- ----------------------------------------------------
+-- detalle_planilla solo guarda el TOTAL descontado por empleado, y con eso no se puede saber a
+-- qué adelanto se le descontó cuánto. Esta tabla guarda ese desglose para poder revertir los
+-- descuentos al anular una planilla (solo se permite anular la última planilla activa del ciclo).
+-- Las planillas generadas ANTES de esta tabla no tienen filas aquí: al anularlas no se revierte
+-- nada y la bitácora lo indica. Correr este bloque ANTES de desplegar el backend nuevo.
+CREATE TABLE planilla_adelanto (
+    id_planilla_adelanto INT AUTO_INCREMENT,
+    id_planilla          INT           NOT NULL,
+    id_adelanto          INT           NOT NULL,
+    monto_descontado     DECIMAL(12,2) NOT NULL CHECK (monto_descontado > 0),
+    CONSTRAINT pk_planilla_adelanto PRIMARY KEY (id_planilla_adelanto),
+    CONSTRAINT fk_pa_planilla FOREIGN KEY (id_planilla) REFERENCES planillas(id_planilla),
+    CONSTRAINT fk_pa_adelanto FOREIGN KEY (id_adelanto) REFERENCES adelantos(id_adelanto),
+    CONSTRAINT uq_planilla_adelanto UNIQUE (id_planilla, id_adelanto)
+);
