@@ -10,18 +10,12 @@ export interface AdelantoRepository {
   crear(adelanto: Adelanto, infoAutor: InfoAutorBitacora, motivoBitacora: string | null): Promise<number>;
   obtenerAdelantosPorCiclo(idCiclo: number): Promise<Adelanto[]>;
   obtenerAdelantoPorId(id: number): Promise<Adelanto | null>;
-  obtenerPendientesPorEmpleado(idEmpleado: number): Promise<Adelanto[]>;
   obtenerSaldoPendienteTotalPorEmpleado(idEmpleado: number, excluirId?: number): Promise<number>;
   actualizar(
     id: number,
     datos: DatosEditablesAdelanto,
     infoAutor: InfoAutorBitacora,
     motivoBitacora: string,
-  ): Promise<void>;
-  actualizarSaldo(
-    id: number,
-    nuevoSaldo: number,
-    nuevoEstado: 'pendiente' | 'descontado',
   ): Promise<void>;
   anular(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
   obtenerHistorialAnulacion(idAdelanto: number): Promise<HistorialAnulacion[]>;

@@ -5,15 +5,16 @@ import {
 import { DatosReportePlanillas } from './interfaces/reportes/reportesFinancieros/reportesSalarios/salarios/datosReportePlanillas';
 import { PlanillaRepository } from './repositories/planilla.repository';
 import { EmpleadoRepository } from './repositories/empleado.repository';
-import { AdelantoRepository } from './repositories/adelanto.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { Planilla } from './repositories/domain/planilla';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
+import { validarMotivo } from '../common/utils/validarMotivo';
 
 export class PlanillaService implements PlanillaServiceInterface {
   constructor(
     private planillaRepository: PlanillaRepository,
     private empleadoRepository: EmpleadoRepository,
-    private adelantoRepository: AdelantoRepository,
     private cicloEscolarRepository: CicloEscolarRepository,
   ) {}
 
@@ -26,58 +27,22 @@ export class PlanillaService implements PlanillaServiceInterface {
     return cicloActivo;
   }
 
-  async crearPlanilla(planilla: Planilla): Promise<number> {
+  async crearPlanilla(planilla: Planilla, infoAutor: InfoAutorBitacora): Promise<number> {
     if (!planilla.id_ciclo || !planilla.mes || !planilla.fecha_pago) {
       throw new Error('Faltan datos para generar la planilla');
     }
 
-    let idPlanilla: number;
-    try {
-      idPlanilla = await this.planillaRepository.crear(planilla);
-    } catch (error: any) {
-      if (error?.code === 'ER_DUP_ENTRY') {
-        throw new Error('Ya existe una planilla para ese mes y ciclo');
-      }
-      throw error;
-    }
-
     const empleados = await this.empleadoRepository.obtenerEmpleados();
-    const empleadosActivos = empleados.filter((empleado) => empleado.estado === 'activo');
-
-    for (const empleado of empleadosActivos) {
-      const idEmpleado = empleado.id_empleado as number;
-      const salarioBase = Number(empleado.salario_base);
-      const pendientes = await this.adelantoRepository.obtenerPendientesPorEmpleado(idEmpleado);
-
-      let salarioDisponible = salarioBase;
-      let totalDescontado = 0;
-      for (const adelanto of pendientes) {
-        if (salarioDisponible <= 0) {
-          break;
-        }
-        const saldoPendiente = Number(adelanto.saldo_pendiente);
-        const montoADescontar = Math.min(saldoPendiente, salarioDisponible);
-        const nuevoSaldo = saldoPendiente - montoADescontar;
-        const nuevoEstado = nuevoSaldo <= 0 ? 'descontado' : 'pendiente';
-        await this.adelantoRepository.actualizarSaldo(
-          adelanto.id_adelanto as number,
-          nuevoSaldo,
-          nuevoEstado,
-        );
-        totalDescontado += montoADescontar;
-        salarioDisponible -= montoADescontar;
-      }
-
-      await this.planillaRepository.crearDetalle({
-        id_planilla: idPlanilla,
-        id_empleado: idEmpleado,
+    const empleadosActivos = empleados
+      .filter((empleado) => empleado.estado === 'activo')
+      .map((empleado) => ({
+        id_empleado: empleado.id_empleado as number,
+        nombre: empleado.nombre,
+        apellido: empleado.apellido,
         salario_base: empleado.salario_base,
-        adelantos: totalDescontado,
-        salario_liquido: salarioBase - totalDescontado,
-      });
-    }
+      }));
 
-    return idPlanilla;
+    return await this.planillaRepository.crearConDetalle(planilla, empleadosActivos, infoAutor);
   }
 
   async obtenerPlanillas(): Promise<Planilla[]> {
@@ -97,26 +62,25 @@ export class PlanillaService implements PlanillaServiceInterface {
     return { ...planilla, detalle };
   }
 
-  async activarPlanilla(id: number): Promise<void> {
+  // Anular es definitivo: una planilla anulada no se vuelve a activar. El repositorio rechaza
+  // la anulación si otro usuario ya la anuló.
+  async anularPlanilla(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     if (!id) {
       throw new Error('El id de la planilla es requerido');
     }
-    const planillaExistente = await this.planillaRepository.obtenerPlanillaPorId(id);
-    if (!planillaExistente) {
-      throw new Error('Planilla no encontrada');
-    }
-    await this.planillaRepository.activarPlanilla(id);
+    const motivoValidado = validarMotivo(motivo, 'Debes indicar el motivo de la anulación');
+    await this.planillaRepository.anular(id, infoAutor, motivoValidado);
   }
 
-  async desactivarPlanilla(id: number): Promise<void> {
+  async obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacion[]> {
     if (!id) {
       throw new Error('El id de la planilla es requerido');
     }
-    const planillaExistente = await this.planillaRepository.obtenerPlanillaPorId(id);
-    if (!planillaExistente) {
+    const existente = await this.planillaRepository.obtenerPlanillaPorId(id);
+    if (!existente) {
       throw new Error('Planilla no encontrada');
     }
-    await this.planillaRepository.desactivarPlanilla(id);
+    return await this.planillaRepository.obtenerHistorialAnulacion(id);
   }
 
   async generarDatosReporte(meses: number[], idCiclo: number): Promise<DatosReportePlanillas> {

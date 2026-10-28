@@ -3,6 +3,7 @@ import fs from 'fs';
 import { PlanillaServiceInterface } from '../../../../interfaces/planilla.service.interface';
 import { formatearMoneda } from '../../../../../common/utils/formatearMoneda';
 import { formatearFecha } from '../../../../../common/utils/formatearFecha';
+import { NOMBRES_MESES } from '../../../../../common/utils/nombresMeses';
 import {
   ANCHO_CONTENIDO,
   COLOR_BORDE,
@@ -21,23 +22,6 @@ import {
   resolverRutaLogo,
   sanearParaNombreArchivo,
 } from '../../../../../common/utils/reportePdfBase';
-
-// Nombres de mes en español, igual que src/utils/meses.ts en el frontend
-// (NOMBRES_MESES[0] = Enero, mes = 1 en la BD).
-const NOMBRES_MESES = [
-  'Enero',
-  'Febrero',
-  'Marzo',
-  'Abril',
-  'Mayo',
-  'Junio',
-  'Julio',
-  'Agosto',
-  'Septiembre',
-  'Octubre',
-  'Noviembre',
-  'Diciembre',
-];
 
 export class SalariosReporte {
   constructor(private planillaService: PlanillaServiceInterface) {}

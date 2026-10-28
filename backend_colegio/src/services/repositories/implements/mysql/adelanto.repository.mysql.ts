@@ -80,14 +80,6 @@ export class AdelantoRepositoryMySQL implements AdelantoRepository {
     }
     return rows[0] as Adelanto;
   }
-  async obtenerPendientesPorEmpleado(idEmpleado: number): Promise<Adelanto[]> {
-    const query = `SELECT id_adelanto, id_empleado, id_ciclo, fecha, monto_total, saldo_pendiente, estado
-      FROM adelantos
-      WHERE id_empleado = ? AND estado = 'pendiente'
-      ORDER BY fecha ASC`;
-    const [rows]: any = await connector.query(query, [idEmpleado]);
-    return rows;
-  }
   async obtenerSaldoPendienteTotalPorEmpleado(
     idEmpleado: number,
     excluirId?: number,
@@ -149,14 +141,6 @@ export class AdelantoRepositoryMySQL implements AdelantoRepository {
         datos_nuevos: datosNuevos,
       });
     });
-  }
-  async actualizarSaldo(
-    id: number,
-    nuevoSaldo: number,
-    nuevoEstado: 'pendiente' | 'descontado',
-  ): Promise<void> {
-    const query = 'update adelantos set saldo_pendiente = ?, estado = ? where id_adelanto = ?';
-    await connector.query(query, [nuevoSaldo, nuevoEstado, id]);
   }
   // Transacción que deja el estado y la bitácora consistentes (o ninguno de los dos si algo
   // falla). La fecha de la anulación la sella la BD al insertar en la bitácora.

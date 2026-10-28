@@ -7,7 +7,9 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
+import ModalMotivoAnulacion from '@/components/modales/ModalMotivoAnulacion.vue';
+import type { HistorialAnulacion } from '@/components/modales/tiposModales';
 import CrearSalario from './CrearSalario.vue';
 import DetalleSalario from './DetalleSalario.vue';
 import ModalReporteSalario from './ModalReporteSalario.vue';
@@ -88,10 +90,16 @@ const filtroEstado = ref('');
 const refCrearSalario = ref<InstanceType<typeof CrearSalario> | null>(null);
 const guardandoCreacion = ref(false);
 const errorCreacion = ref<string | null>(null);
-const idCambiandoEstado = ref<number | null>(null);
 const planillaParaAnular = ref<Planilla | null>(null);
-const refConfirmarAnulacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
-const confirmandoAnulacion = ref(false);
+const refAnularPlanilla = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
+const anulando = ref(false);
+const errorAnular = ref<string | null>(null);
+
+// --- Motivo de anulación de la planilla ---
+const planillaSeleccionadaHistorial = ref<Planilla | null>(null);
+const historialAnulacion = ref<HistorialAnulacion[]>([]);
+const cargandoHistorialAnulacion = ref(false);
+const errorHistorialAnulacion = ref<string | null>(null);
 
 const refModalReporteSalario = ref<InstanceType<typeof ModalReporteSalario> | null>(null);
 const generandoReporte = ref(false);
@@ -178,40 +186,47 @@ async function onGuardarSalario(datos: DatosNuevaPlanilla) {
   }
 }
 
-async function alternarEstadoPlanilla(planilla: Planilla) {
-  idCambiandoEstado.value = planilla.id_planilla;
-  error.value = '';
+// Anular una planilla es definitivo: no existe la opción de reactivarla.
+function solicitarAnulacionPlanilla(planilla: Planilla) {
+  planillaParaAnular.value = planilla;
+  errorAnular.value = null;
+  abrirModal('modalAnularPlanilla');
+}
+
+async function abrirHistorialAnulacion(planilla: Planilla) {
+  planillaSeleccionadaHistorial.value = planilla;
+  historialAnulacion.value = [];
+  errorHistorialAnulacion.value = null;
+  cargandoHistorialAnulacion.value = true;
+  abrirModal('modalHistorialAnulacionPlanilla');
 
   try {
-    const activo = planilla.estado !== 'activo';
-    await api.patch(`/planillas/${planilla.id_planilla}/estado`, { activo });
-    await cargarPlanillas();
+    const response = await api.get(`/planillas/${planilla.id_planilla}/historial-anulacion`);
+    historialAnulacion.value = response.data;
   } catch (err) {
-    error.value = 'No se pudo cambiar el estado de la planilla';
+    errorHistorialAnulacion.value = 'No se pudo cargar el motivo de anulación de esta planilla';
   } finally {
-    idCambiandoEstado.value = null;
+    cargandoHistorialAnulacion.value = false;
   }
 }
 
-// Reactivar una planilla no pide confirmación (acción de bajo riesgo); anularla
-// sí, mismo criterio que gestionUsuarios.vue.
-function solicitarCambioEstadoPlanilla(planilla: Planilla) {
-  if (planilla.estado === 'activo') {
-    planillaParaAnular.value = planilla;
-    abrirModal('modalConfirmarAnularPlanilla');
-    return;
-  }
-  alternarEstadoPlanilla(planilla);
-}
-
-async function confirmarAnulacionPlanilla() {
+async function onConfirmarAnular(datos: { motivo: string }) {
   if (!planillaParaAnular.value) {
     return;
   }
-  confirmandoAnulacion.value = true;
-  await alternarEstadoPlanilla(planillaParaAnular.value);
-  confirmandoAnulacion.value = false;
-  refConfirmarAnulacion.value?.cerrar();
+  errorAnular.value = null;
+  anulando.value = true;
+
+  try {
+    await api.patch(`/planillas/${planillaParaAnular.value.id_planilla}/anular`, { motivo: datos.motivo });
+    refAnularPlanilla.value?.cerrar();
+    await cargarPlanillas();
+    refAvisoExito.value?.mostrar('Planilla anulada correctamente');
+  } catch (err: any) {
+    errorAnular.value = err.response?.data?.message ?? 'No se pudo anular la planilla';
+  } finally {
+    anulando.value = false;
+  }
 }
 
 async function verDetalle(planilla: Planilla) {
@@ -320,14 +335,22 @@ async function verDetalle(planilla: Planilla) {
                   <i class="bi bi-eye"></i>
                 </button>
                 <button
-                  v-if="permisosService.puede('salarios', planilla.estado === 'activo' ? 'desactivar' : 'activar')"
+                  v-if="planilla.estado === 'activo' && permisosService.puede('salarios', 'desactivar')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
-                  :title="planilla.estado === 'activo' ? 'Anular' : 'Reactivar'"
-                  :disabled="idCambiandoEstado === planilla.id_planilla"
-                  @click="solicitarCambioEstadoPlanilla(planilla)"
+                  title="Anular"
+                  @click="solicitarAnulacionPlanilla(planilla)"
                 >
-                  <i class="bi" :class="planilla.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
+                  <i class="bi bi-slash-circle"></i>
+                </button>
+                <button
+                  v-if="planilla.estado === 'inactivo' && permisosService.puede('salarios', 'ver')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Ver motivo de anulación"
+                  @click="abrirHistorialAnulacion(planilla)"
+                >
+                  <i class="bi bi-clock-history"></i>
                 </button>
               </div>
             </td>
@@ -347,17 +370,32 @@ async function verDetalle(planilla: Planilla) {
 
     <DetalleSalario :planilla="planillaDetalle" :cargando="cargandoDetalle" :error="errorDetalle" />
 
-    <ModalConfirmacion
-      id="modalConfirmarAnularPlanilla"
-      ref="refConfirmarAnulacion"
-      icono="bi-slash-circle"
+    <ModalAnularConMotivo
+      id="modalAnularPlanilla"
+      ref="refAnularPlanilla"
       titulo="Anular Planilla"
-      :mensaje="`¿Deseas anular la planilla de &quot;${planillaParaAnular ? NOMBRES_MESES[planillaParaAnular.mes - 1] : ''} ${planillaParaAnular?.ciclo_anio ?? ''}&quot;? Podrás reactivarla más adelante.`"
-      texto-confirmar="Anular"
-      texto-confirmando="Anulando…"
-      variante="peligro"
-      :confirmando="confirmandoAnulacion"
-      @confirmar="confirmarAnulacionPlanilla"
+      texto-anular="Anular Planilla"
+      placeholder-motivo="Ej. se generó con el mes equivocado"
+      ayuda-motivo="Queda registro de este motivo y quién anuló la planilla."
+      :guardando="anulando"
+      :error="errorAnular"
+      @confirmar="onConfirmarAnular"
+    >
+      <p v-if="planillaParaAnular" class="mb-0">
+        ¿Confirmas anular la planilla de
+        <strong>{{ NOMBRES_MESES[planillaParaAnular.mes - 1] }} {{ planillaParaAnular.ciclo_anio }}</strong>?
+        Esta acción no se puede deshacer y los descuentos aplicados a los adelantos no se revierten.
+      </p>
+    </ModalAnularConMotivo>
+
+    <ModalMotivoAnulacion
+      id="modalHistorialAnulacionPlanilla"
+      titulo="Motivo de Anulación de la Planilla"
+      :descripcion="planillaSeleccionadaHistorial ? `${NOMBRES_MESES[planillaSeleccionadaHistorial.mes - 1]} ${planillaSeleccionadaHistorial.ciclo_anio}` : null"
+      texto-sin-motivo="Esta planilla no tiene un motivo de anulación registrado."
+      :historial="historialAnulacion"
+      :cargando="cargandoHistorialAnulacion"
+      :error="errorHistorialAnulacion"
     />
 
     <ModalReporteSalario

@@ -1,7 +1,13 @@
-import { PlanillaRepository } from '../../planilla.repository';
+import { EmpleadoParaPlanilla, PlanillaRepository } from '../../planilla.repository';
 import { Planilla } from '../../domain/planilla';
 import { DetallePlanilla } from '../../domain/detallePlanilla';
+import { HistorialAnulacion } from '../../domain/historialAnulacion';
+import { InfoAutorBitacora, PROCESOS_BITACORA, TABLAS_BITACORA } from '../../domain/bitacora';
 import connector from '../../../../common/persistence/persistence.mysql';
+import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
+import { obtenerHistorialDeAnulacion } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
+import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
+import { NOMBRES_MESES } from '../../../../common/utils/nombresMeses';
 
 // El año no se guarda en planillas (sería redundante con id_ciclo): se obtiene
 // con JOIN a ciclo_escolar, mismo patrón que egresos/pagos_actividades/etc.
@@ -11,26 +17,110 @@ const QUERY_CABECERA = `SELECT p.id_planilla, p.id_ciclo, p.mes, p.fecha_pago,
   FROM planillas p
   INNER JOIN ciclo_escolar c ON c.id_ciclo = p.id_ciclo`;
 
+// Una sola definición del texto de la bitácora para que la creación y la anulación de la
+// misma planilla se lean igual. Ej.: "Planilla de Marzo 2026 - Q12500.00".
+function describirPlanilla(mes: number, anio: number, totalLiquido: number): string {
+  return `Planilla de ${NOMBRES_MESES[mes - 1] ?? `Mes ${mes}`} ${anio} - Q${totalLiquido.toFixed(2)}`;
+}
+
 export class PlanillaRepositoryMySQL implements PlanillaRepository {
-  async crear(planilla: Planilla): Promise<number> {
-    const query = 'insert into planillas (id_ciclo, mes, fecha_pago) values (?, ?, ?)';
-    const values = [planilla.id_ciclo, planilla.mes, planilla.fecha_pago];
-    const [result]: any = await connector.query(query, values);
-    return result.insertId;
-  }
-  async crearDetalle(detalle: DetallePlanilla): Promise<number> {
-    const query = `insert into detalle_planilla
-      (id_planilla, id_empleado, salario_base, adelantos, salario_liquido)
-      values (?, ?, ?, ?, ?)`;
-    const values = [
-      detalle.id_planilla,
-      detalle.id_empleado,
-      detalle.salario_base,
-      detalle.adelantos,
-      detalle.salario_liquido,
-    ];
-    const [result]: any = await connector.query(query, values);
-    return result.insertId;
+  async crearConDetalle(
+    planilla: Planilla,
+    empleados: EmpleadoParaPlanilla[],
+    infoAutor: InfoAutorBitacora,
+  ): Promise<number> {
+    try {
+      return await ejecutarEnTransaccion(async (conexion) => {
+        const [resultado]: any = await conexion.query(
+          'insert into planillas (id_ciclo, mes, fecha_pago) values (?, ?, ?)',
+          [planilla.id_ciclo, planilla.mes, planilla.fecha_pago],
+        );
+        const idPlanilla = resultado.insertId as number;
+
+        const [ciclos]: any = await conexion.query('select anio from ciclo_escolar where id_ciclo = ?', [
+          planilla.id_ciclo,
+        ]);
+        const anio = Number(ciclos[0].anio);
+
+        let totalBase = 0;
+        let totalAdelantos = 0;
+        let totalLiquido = 0;
+        // Un texto por adelanto tocado: queda dentro de la entrada de la planilla.
+        const adelantosDescontados: string[] = [];
+
+        for (const empleado of empleados) {
+          const salarioBase = Number(empleado.salario_base);
+          // FOR UPDATE: si otra planilla o un adelanto se está procesando al mismo tiempo, esta
+          // transacción espera, así el saldo que se lee es el definitivo.
+          const [pendientes]: any = await conexion.query(
+            `select id_adelanto, saldo_pendiente from adelantos
+             where id_empleado = ? and estado = 'pendiente'
+             order by fecha asc for update`,
+            [empleado.id_empleado],
+          );
+
+          let salarioDisponible = salarioBase;
+          let totalDescontado = 0;
+          for (const adelanto of pendientes) {
+            if (salarioDisponible <= 0) {
+              break;
+            }
+            const saldoAnterior = Number(adelanto.saldo_pendiente);
+            const montoADescontar = Math.min(saldoAnterior, salarioDisponible);
+            const nuevoSaldo = saldoAnterior - montoADescontar;
+            const nuevoEstado = nuevoSaldo <= 0 ? 'descontado' : 'pendiente';
+            await conexion.query('update adelantos set saldo_pendiente = ?, estado = ? where id_adelanto = ?', [
+              nuevoSaldo,
+              nuevoEstado,
+              adelanto.id_adelanto,
+            ]);
+            adelantosDescontados.push(
+              `${empleado.nombre} ${empleado.apellido} - Adelanto No. ${adelanto.id_adelanto}: ` +
+                `saldo Q${saldoAnterior.toFixed(2)} a Q${nuevoSaldo.toFixed(2)} (${nuevoEstado})`,
+            );
+            totalDescontado += montoADescontar;
+            salarioDisponible -= montoADescontar;
+          }
+
+          const salarioLiquido = salarioBase - totalDescontado;
+          await conexion.query(
+            `insert into detalle_planilla
+              (id_planilla, id_empleado, salario_base, adelantos, salario_liquido)
+              values (?, ?, ?, ?, ?)`,
+            [idPlanilla, empleado.id_empleado, salarioBase, totalDescontado, salarioLiquido],
+          );
+          totalBase += salarioBase;
+          totalAdelantos += totalDescontado;
+          totalLiquido += salarioLiquido;
+        }
+
+        await registrarBitacoraEnTransaccion(conexion, {
+          ...infoAutor,
+          tabla_afectada: TABLAS_BITACORA.PLANILLAS,
+          registro_id: idPlanilla,
+          descripcion_resumen: describirPlanilla(Number(planilla.mes), anio, totalLiquido),
+          proceso: PROCESOS_BITACORA.PLANILLAS,
+          accion: 'INSERT',
+          datos_nuevos: {
+            mes: NOMBRES_MESES[Number(planilla.mes) - 1] ?? planilla.mes,
+            ciclo: anio,
+            fecha_pago: planilla.fecha_pago,
+            cantidad_empleados: empleados.length,
+            total_salario_base: totalBase,
+            total_adelantos_descontados: totalAdelantos,
+            total_salario_liquido: totalLiquido,
+            adelantos_descontados: adelantosDescontados,
+          },
+        });
+
+        return idPlanilla;
+      });
+    } catch (error: any) {
+      if (error?.code === 'ER_DUP_ENTRY') {
+        throw new Error('Ya existe una planilla para ese mes y ciclo');
+      }
+      throw error;
+    }
   }
   async obtenerPlanillasPorCiclo(idCiclo: number): Promise<Planilla[]> {
     const query = `${QUERY_CABECERA} WHERE p.id_ciclo = ?`;
@@ -55,13 +145,43 @@ export class PlanillaRepositoryMySQL implements PlanillaRepository {
     const [rows]: any = await connector.query(query, [idPlanilla]);
     return rows;
   }
-  async activarPlanilla(id: number): Promise<void> {
-    const query = 'update planillas set estado = 1 where id_planilla = ?';
-    await connector.query(query, [id]);
+  // La anulación no se puede deshacer. El FOR UPDATE hace que, si dos usuarios anulan la misma
+  // planilla a la vez, el segundo espere y encuentre que ya está anulada.
+  async anular(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
+    await ejecutarEnTransaccion(async (conexion) => {
+      const [filas]: any = await conexion.query(
+        `select p.mes, p.estado, c.anio,
+           (select coalesce(sum(dp.salario_liquido), 0) from detalle_planilla dp where dp.id_planilla = p.id_planilla) as total_liquido
+         from planillas p
+         inner join ciclo_escolar c on c.id_ciclo = p.id_ciclo
+         where p.id_planilla = ? for update`,
+        [id],
+      );
+      if (filas.length === 0) {
+        throw new Error('Planilla no encontrada');
+      }
+      const planilla = filas[0];
+      if (!planilla.estado) {
+        throw new Error('La planilla ya está anulada');
+      }
+
+      await conexion.query('update planillas set estado = 0 where id_planilla = ?', [id]);
+
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: TABLAS_BITACORA.PLANILLAS,
+        registro_id: id,
+        descripcion_resumen: describirPlanilla(Number(planilla.mes), Number(planilla.anio), Number(planilla.total_liquido)),
+        proceso: PROCESOS_BITACORA.PLANILLAS,
+        accion: 'ANULACION',
+        motivo,
+        datos_anteriores: { estado: 'activo' },
+        datos_nuevos: { estado: 'inactivo' },
+      });
+    });
   }
-  async desactivarPlanilla(id: number): Promise<void> {
-    const query = 'update planillas set estado = 0 where id_planilla = ?';
-    await connector.query(query, [id]);
+  async obtenerHistorialAnulacion(idPlanilla: number): Promise<HistorialAnulacion[]> {
+    return await obtenerHistorialDeAnulacion(TABLAS_BITACORA.PLANILLAS, idPlanilla);
   }
   async obtenerPlanillasParaReporte(
     meses: number[],

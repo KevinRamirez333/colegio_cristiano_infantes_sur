@@ -3626,3 +3626,14 @@ SELECT id_permiso, codigo FROM permisos WHERE modulo = 'permisos' AND accion = '
  DELETE FROM usuario_permiso WHERE id_permiso = 13;
  DELETE FROM permisos WHERE id_permiso = 13;
 
+
+-- ----------------------------------------------------
+-- ELIMINACION DE SALARIOS.ACTIVAR
+-- ----------------------------------------------------
+-- Una planilla anulada ya NO se puede reactivar (la anulación es definitiva), por eso el
+-- permiso 'Activar' del módulo Salarios dejó de usarse. Se elimina usando el código y no un id
+-- fijo; primero se quita de los roles y de las excepciones por usuario.
+SELECT id_permiso, codigo FROM permisos WHERE codigo = 'SALARIOS.ACTIVAR';
+DELETE FROM rol_permiso WHERE id_permiso = (SELECT id_permiso FROM permisos WHERE codigo = 'SALARIOS.ACTIVAR');
+DELETE FROM usuario_permiso WHERE id_permiso = (SELECT id_permiso FROM permisos WHERE codigo = 'SALARIOS.ACTIVAR');
+DELETE FROM permisos WHERE codigo = 'SALARIOS.ACTIVAR';

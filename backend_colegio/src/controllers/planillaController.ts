@@ -6,6 +6,7 @@ import { requierePermiso } from '../services/middlewares/autorizacion.middleware
 import { SalariosReporte } from '../services/reportes/reportesFinancieros/reportesSalarios/salarios/salarios.reporte';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { fechaEmision } from '../common/utils/fechaEmision';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/planillas')
 export class PlanillaController {
@@ -50,6 +51,18 @@ export class PlanillaController {
       res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
+  @route('/:id/historial-anulacion')
+  @GET()
+  @before(requierePermiso('salarios', 'ver'))
+  public async obtenerHistorialAnulacion(req: Request, res: Response) {
+    try {
+      const id = parseInt(String(req.params.id));
+      const historial = await this.planillaService.obtenerHistorialAnulacion(id);
+      res.status(200).send(historial);
+    } catch (error: any) {
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al obtener el motivo de anulación') });
+    }
+  }
   @route('/:id')
   @GET()
   @before(requierePermiso('salarios', 'ver'))
@@ -71,32 +84,27 @@ export class PlanillaController {
   public async crearPlanilla(req: Request, res: Response) {
     try {
       const { id_ciclo, mes, fecha_pago } = req.body;
-      const id = await this.planillaService.crearPlanilla({
-        id_ciclo,
-        mes,
-        fecha_pago,
-      } as Planilla);
+      const id = await this.planillaService.crearPlanilla(
+        { id_ciclo, mes, fecha_pago } as Planilla,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(201).send({ id_planilla: id, message: 'Planilla generada exitosamente' });
     } catch (error: any) {
       res.status(400).send({ message: mensajeSeguro(error, 'Error al generar la planilla') });
     }
   }
-  @route('/:id/estado')
+  // Anular es definitivo: no existe una ruta para reactivar una planilla.
+  @route('/:id/anular')
   @PATCH()
-  @before(requierePermiso('salarios', (req: Request) => (req.body.activo ? 'activar' : 'desactivar')))
-  public async actualizarEstadoPlanilla(req: Request, res: Response) {
+  @before(requierePermiso('salarios', 'desactivar'))
+  public async anularPlanilla(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { activo } = req.body;
-      if (activo) {
-        await this.planillaService.activarPlanilla(id);
-        res.status(200).send({ message: 'Planilla activada exitosamente' });
-      } else {
-        await this.planillaService.desactivarPlanilla(id);
-        res.status(200).send({ message: 'Planilla desactivada exitosamente' });
-      }
+      const { motivo } = req.body;
+      await this.planillaService.anularPlanilla(id, obtenerInfoAutorBitacora(req), motivo);
+      res.status(200).send({ message: 'Planilla anulada exitosamente' });
     } catch (error) {
-      res.status(500).send('Error al actualizar el estado de la planilla');
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al anular la planilla') });
     }
   }
 }
