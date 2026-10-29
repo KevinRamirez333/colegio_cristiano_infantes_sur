@@ -375,6 +375,7 @@ async function verDetalle(planilla: Planilla) {
     <CrearSalario
       ref="refCrearSalario"
       :ciclos="ciclos"
+      :planillas="planillas"
       :guardando="guardandoCreacion"
       :error="errorCreacion"
       @guardar="onGuardarSalario"

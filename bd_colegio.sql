@@ -3656,3 +3656,22 @@ CREATE TABLE planilla_adelanto (
     CONSTRAINT fk_pa_adelanto FOREIGN KEY (id_adelanto) REFERENCES adelantos(id_adelanto),
     CONSTRAINT uq_planilla_adelanto UNIQUE (id_planilla, id_adelanto)
 );
+
+-- ----------------------------------------------------
+-- PLANILLAS: permitir volver a generar el mes de una planilla anulada
+-- ----------------------------------------------------
+-- El índice único (id_ciclo, mes) también contaba las planillas anuladas, y como una planilla
+-- anulada no se borra, ese mes ya no se podía volver a generar. Se aplica el mismo patrón de
+-- detalle_pago_mensualidad: columna calculada que vale 1 si la planilla está activa y NULL si
+-- está anulada (NULL y no 0, porque dos anulaciones del mismo mes chocarían en el índice; MySQL
+-- no considera iguales dos NULL en un índice único).
+-- ANTES de correrlo, comprobar el nombre y las columnas reales del índice actual:
+--   SHOW INDEX FROM planillas;
+-- (según este archivo debería ser uq_planilla sobre id_ciclo y mes, después de quitar `anio`).
+ALTER TABLE planillas
+    ADD COLUMN vigente_para_unicidad TINYINT
+        GENERATED ALWAYS AS (IF(estado = 1, 1, NULL)) VIRTUAL;
+
+ALTER TABLE planillas
+    DROP INDEX uq_planilla,
+    ADD CONSTRAINT uq_planilla_vigente UNIQUE (id_ciclo, mes, vigente_para_unicidad);

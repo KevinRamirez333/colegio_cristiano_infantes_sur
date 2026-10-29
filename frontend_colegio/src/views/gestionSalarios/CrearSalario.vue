@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import { NOMBRES_MESES } from '@/utils/meses';
-import type { CicloEscolarOpcion, DatosNuevaPlanilla } from './tipos';
+import type { CicloEscolarOpcion, DatosNuevaPlanilla, Planilla } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 
 const props = withDefaults(
   defineProps<{
     ciclos: CicloEscolarOpcion[];
+    // Planillas del ciclo activo (es lo que devuelve GET /planillas): sirven para saber qué mes toca.
+    planillas: Planilla[];
     guardando?: boolean;
     error?: string | null;
   }>(),
@@ -32,6 +34,24 @@ const form = reactive({
 const anioSeleccionado = computed(() => {
   const ciclo = props.ciclos.find((c) => c.id_ciclo === form.id_ciclo);
   return ciclo?.anio ?? null;
+});
+
+// Las planillas se generan en orden (enero y luego siempre el mes siguiente a la última activa).
+// Solo se conoce con certeza para el ciclo activo, que es el único cuyas planillas se cargan;
+// para otro ciclo vale null y el backend es quien valida el orden.
+const mesSiguiente = computed(() => {
+  const ciclo = props.ciclos.find((c) => c.id_ciclo === form.id_ciclo);
+  if (!ciclo || ciclo.estado !== 'activo') {
+    return null;
+  }
+  const mesesActivos = props.planillas
+    .filter((p) => p.id_ciclo === ciclo.id_ciclo && p.estado === 'activo')
+    .map((p) => p.mes);
+  return (mesesActivos.length > 0 ? Math.max(...mesesActivos) : 0) + 1;
+});
+
+watch(mesSiguiente, (mes) => {
+  form.mes = mes !== null && mes <= 12 ? mes : null;
 });
 
 function limpiarFormulario() {
@@ -91,10 +111,22 @@ defineExpose({ cerrar });
       <label class="etiqueta-campo form-label">Mes <span class="text-danger">*</span></label>
       <select v-model.number="form.mes" class="form-select">
         <option :value="null" disabled>Selecciona un mes…</option>
-        <option v-for="(nombreMes, indice) in NOMBRES_MESES" :key="indice" :value="indice + 1">
+        <option
+          v-for="(nombreMes, indice) in NOMBRES_MESES"
+          :key="indice"
+          :value="indice + 1"
+          :disabled="mesSiguiente !== null && indice + 1 !== mesSiguiente"
+        >
           {{ nombreMes }}
         </option>
       </select>
+      <div v-if="mesSiguiente !== null" class="form-text">
+        {{
+          mesSiguiente > 12
+            ? 'Ya se generaron las planillas de todos los meses de este ciclo.'
+            : 'Las planillas se generan en orden: solo se puede generar el mes siguiente.'
+        }}
+      </div>
     </div>
 
     <div class="mb-3">

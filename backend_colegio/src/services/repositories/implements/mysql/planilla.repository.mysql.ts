@@ -31,6 +31,25 @@ export class PlanillaRepositoryMySQL implements PlanillaRepository {
   ): Promise<number> {
     try {
       return await ejecutarEnTransaccion(async (conexion) => {
+        // Los meses se generan en orden: enero primero y luego siempre el siguiente al de la última
+        // planilla activa del ciclo. Si se anula la última, su mes vuelve a ser el siguiente. El
+        // índice único (ciclo, mes) solo entre activas queda como respaldo ante dos usuarios a la vez.
+        const [ultima]: any = await conexion.query(
+          'select max(mes) as ultimo_mes from planillas where id_ciclo = ? and estado = 1 for update',
+          [planilla.id_ciclo],
+        );
+        const mesSiguiente = Number(ultima[0].ultimo_mes ?? 0) + 1;
+        if (mesSiguiente > 12) {
+          throw new Error('Ya se generaron las planillas de todos los meses de este ciclo');
+        }
+        if (Number(planilla.mes) !== mesSiguiente) {
+          throw new Error(
+            mesSiguiente === 1
+              ? 'La primera planilla del ciclo debe ser la de Enero'
+              : `Las planillas se generan en orden: la siguiente de este ciclo es la de ${NOMBRES_MESES[mesSiguiente - 1]}`,
+          );
+        }
+
         const [resultado]: any = await conexion.query(
           'insert into planillas (id_ciclo, mes, fecha_pago) values (?, ?, ?)',
           [planilla.id_ciclo, planilla.mes, planilla.fecha_pago],
@@ -124,7 +143,7 @@ export class PlanillaRepositoryMySQL implements PlanillaRepository {
       });
     } catch (error: any) {
       if (error?.code === 'ER_DUP_ENTRY') {
-        throw new Error('Ya existe una planilla para ese mes y ciclo');
+        throw new Error('Ya existe una planilla activa para ese mes y ciclo');
       }
       throw error;
     }

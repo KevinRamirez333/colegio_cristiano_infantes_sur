@@ -31,6 +31,9 @@ export class PlanillaService implements PlanillaServiceInterface {
     if (!planilla.id_ciclo || !planilla.mes || !planilla.fecha_pago) {
       throw new Error('Faltan datos para generar la planilla');
     }
+    if (!Number.isInteger(Number(planilla.mes)) || Number(planilla.mes) < 1 || Number(planilla.mes) > 12) {
+      throw new Error('El mes de la planilla no es válido');
+    }
 
     const empleados = await this.empleadoRepository.obtenerEmpleados();
     const empleadosActivos = empleados
