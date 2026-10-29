@@ -35,6 +35,16 @@ export const TABLAS_BITACORA = {
   CATEDRATICOS: 'catedraticos',
   RECEPCION_SEMANAL: 'recepcion_semanal',
   DETALLE_RECEPCION: 'detalle_recepcion',
+  SECCIONES: 'secciones',
+  EDITORIAL_LIBRO: 'editorial_libro',
+  TIPO_DOCUMENTO: 'tipo_documento',
+  TALLAS: 'tallas',
+  MATERIAS: 'materias',
+  GRADOS: 'grados',
+  MATERIA_GRADO: 'materia_grado',
+  UNIFORME_TALLA: 'uniforme_talla',
+  PAQUETES: 'paquetes',
+  PAQUETE_LIBROS: 'paquete_libros',
 } as const;
 
 export type TablaBitacora = (typeof TABLAS_BITACORA)[keyof typeof TABLAS_BITACORA];
@@ -67,6 +77,14 @@ export const PROCESOS_BITACORA = {
   EMPLEADOS: 'Empleados',
   CATEDRATICOS: 'Catedráticos',
   RECEPCION: 'Recepción',
+  SECCIONES: 'Secciones',
+  EDITORIALES: 'Editoriales',
+  TIPOS_DOCUMENTO: 'Tipos de Documento',
+  TALLAS: 'Tallas',
+  MATERIAS: 'Materias',
+  GRADOS: 'Grados',
+  EXISTENCIAS_UNIFORMES: 'Existencias de Uniformes',
+  PAQUETES: 'Paquetes de Libros',
 } as const;
 
 export type ProcesoBitacora = (typeof PROCESOS_BITACORA)[keyof typeof PROCESOS_BITACORA];

@@ -3,6 +3,8 @@ import { ExistenciaUniformeRepository } from './repositories/existenciaUniforme.
 import { UniformeRepository } from './repositories/uniforme.repository';
 import { TallaRepository } from './repositories/talla.repository';
 import { ExistenciaUniforme } from './repositories/domain/existenciaUniforme';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { validarMotivo } from '../common/utils/validarMotivo';
 
 export class ExistenciaUniformeService implements ExistenciaUniformeServiceInterface {
   constructor(
@@ -21,7 +23,7 @@ export class ExistenciaUniformeService implements ExistenciaUniformeServiceInter
     return existencias;
   }
 
-  async crearExistencia(existencia: ExistenciaUniforme): Promise<number> {
+  async crearExistencia(existencia: ExistenciaUniforme, infoAutor: InfoAutorBitacora): Promise<number> {
     if (!existencia.id_uniforme) {
       throw new Error('El uniforme es requerido');
     }
@@ -49,11 +51,14 @@ export class ExistenciaUniformeService implements ExistenciaUniformeServiceInter
           : 'Ese uniforme ya tiene registrada esa talla pero está inactiva; reactívala en lugar de crearla de nuevo',
       );
     }
-    return await this.existenciaUniformeRepository.crearExistencia({
-      id_uniforme: existencia.id_uniforme,
-      id_talla: existencia.id_talla,
-      existencias,
-    });
+    return await this.existenciaUniformeRepository.crearExistencia(
+      {
+        id_uniforme: existencia.id_uniforme,
+        id_talla: existencia.id_talla,
+        existencias,
+      },
+      infoAutor,
+    );
   }
   async obtenerExistencias(): Promise<ExistenciaUniforme[]> {
     return await this.existenciaUniformeRepository.obtenerExistencias();
@@ -66,7 +71,12 @@ export class ExistenciaUniformeService implements ExistenciaUniformeServiceInter
   }
   // Solo se editan las existencias: el uniforme y la talla identifican la fila y los pagos
   // ya registrados dependen de ellos.
-  async actualizarExistencias(id: number, existencias: number): Promise<void> {
+  async actualizarExistencias(
+    id: number,
+    existencias: number,
+    infoAutor: InfoAutorBitacora,
+    motivo?: string,
+  ): Promise<void> {
     if (!id) {
       throw new Error('El id de la existencia es requerido');
     }
@@ -75,9 +85,12 @@ export class ExistenciaUniformeService implements ExistenciaUniformeServiceInter
     if (!existente) {
       throw new Error('Existencia no encontrada');
     }
-    await this.existenciaUniformeRepository.actualizarExistencias(id, cantidad);
+    // El motivo es obligatorio solo si la cantidad cambia, y eso lo decide el repositorio dentro de
+    // la transacción. Si viene, se valida su largo.
+    const motivoLimpio = motivo?.trim() ? validarMotivo(motivo, '') : null;
+    await this.existenciaUniformeRepository.actualizarExistencias(id, cantidad, infoAutor, motivoLimpio);
   }
-  async activarExistencia(id: number): Promise<void> {
+  async activarExistencia(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {
       throw new Error('El id de la existencia es requerido');
     }
@@ -85,12 +98,13 @@ export class ExistenciaUniformeService implements ExistenciaUniformeServiceInter
     if (!existente) {
       throw new Error('Existencia no encontrada');
     }
-    await this.existenciaUniformeRepository.activarExistencia(id);
+    await this.existenciaUniformeRepository.activarExistencia(id, infoAutor);
   }
-  async desactivarExistencia(id: number): Promise<void> {
+  async desactivarExistencia(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     if (!id) {
       throw new Error('El id de la existencia es requerido');
     }
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar la talla del uniforme');
     const existente = await this.existenciaUniformeRepository.obtenerExistenciaPorId(id);
     if (!existente) {
       throw new Error('Existencia no encontrada');
@@ -98,6 +112,6 @@ export class ExistenciaUniformeService implements ExistenciaUniformeServiceInter
     if (await this.existenciaUniformeRepository.existenciaTuvoVentas(id)) {
       throw new Error('No se puede desactivar una talla de un uniforme que ya tuvo ventas');
     }
-    await this.existenciaUniformeRepository.desactivarExistencia(id);
+    await this.existenciaUniformeRepository.desactivarExistencia(id, infoAutor, motivoLimpio);
   }
 }

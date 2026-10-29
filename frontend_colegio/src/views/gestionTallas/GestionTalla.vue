@@ -7,7 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import CrearTalla from './CrearTalla.vue';
 import EditarTalla from './EditarTalla.vue';
 import type { DatosEdicionTalla, DatosNuevaTalla, Talla } from './tipos';
@@ -50,8 +50,9 @@ const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
 const tallaParaDesactivar = ref<Talla | null>(null);
-const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
 const confirmandoDesactivacion = ref(false);
+const errorDesactivacion = ref<string | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -119,41 +120,52 @@ async function onEditarTalla(datos: DatosEdicionTalla) {
   }
 }
 
-async function alternarEstadoTalla(talla: Talla) {
+async function activarTalla(talla: Talla) {
   idCambiandoEstado.value = talla.id_talla;
   error.value = '';
 
   try {
-    const activo = talla.estado !== 'activo';
-    await api.patch(`/tallas/${talla.id_talla}/estado`, { activo });
+    await api.patch(`/tallas/${talla.id_talla}/estado`, { activo: true });
     await cargarTallas();
   } catch (err: any) {
-    // El backend bloquea desactivar una talla que ya tuvo ventas y explica el motivo.
     error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado de la talla';
   } finally {
     idCambiandoEstado.value = null;
   }
 }
 
-// Reactivar una talla no pide confirmación (acción de bajo riesgo); desactivarla
+// Reactivar una talla no pide confirmación ni motivo (acción de bajo riesgo); desactivarla
 // sí, mismo criterio que gestionUsuarios.vue.
 function solicitarCambioEstadoTalla(talla: Talla) {
   if (talla.estado === 'activo') {
+    errorDesactivacion.value = null;
     tallaParaDesactivar.value = talla;
     abrirModal('modalConfirmarDesactivarTalla');
     return;
   }
-  alternarEstadoTalla(talla);
+  activarTalla(talla);
 }
 
-async function confirmarDesactivacionTalla() {
+// El backend exige el motivo y lo guarda en la bitácora. También bloquea desactivar una talla que
+// ya tuvo ventas y explica el motivo, que se muestra dentro del modal.
+async function confirmarDesactivacionTalla(datos: { motivo: string }) {
   if (!tallaParaDesactivar.value) {
     return;
   }
   confirmandoDesactivacion.value = true;
-  await alternarEstadoTalla(tallaParaDesactivar.value);
-  confirmandoDesactivacion.value = false;
-  refConfirmarDesactivacion.value?.cerrar();
+  errorDesactivacion.value = null;
+  try {
+    await api.patch(`/tallas/${tallaParaDesactivar.value.id_talla}/estado`, {
+      activo: false,
+      motivo: datos.motivo,
+    });
+    await cargarTallas();
+    refConfirmarDesactivacion.value?.cerrar();
+  } catch (err: any) {
+    errorDesactivacion.value = err.response?.data?.message ?? 'No se pudo desactivar la talla';
+  } finally {
+    confirmandoDesactivacion.value = false;
+  }
 }
 </script>
 
@@ -266,18 +278,25 @@ async function confirmarDesactivacionTalla() {
       @guardar="onEditarTalla"
     />
 
-    <ModalConfirmacion
+    <ModalAnularConMotivo
       id="modalConfirmarDesactivarTalla"
       ref="refConfirmarDesactivacion"
       icono="bi-slash-circle"
       titulo="Desactivar Talla"
-      :mensaje="`¿Deseas desactivar la talla &quot;${tallaParaDesactivar?.nombre ?? ''}&quot;? Podrás reactivarla más adelante. No se puede desactivar una talla que ya tuvo ventas.`"
-      texto-confirmar="Desactivar"
-      texto-confirmando="Desactivando…"
-      variante="peligro"
-      :confirmando="confirmandoDesactivacion"
+      texto-anular="Desactivar"
+      texto-procesando="Desactivando…"
+      etiqueta-motivo="Motivo de la desactivación"
+      placeholder-motivo="Ej. ya no se manda a confeccionar esta talla"
+      ayuda-motivo="Queda registro de este motivo y de quién desactivó la talla."
+      :guardando="confirmandoDesactivacion"
+      :error="errorDesactivacion"
       @confirmar="confirmarDesactivacionTalla"
-    />
+    >
+      <p v-if="tallaParaDesactivar" class="mb-0">
+        ¿Deseas desactivar la talla <strong>{{ tallaParaDesactivar.nombre }}</strong
+        >? Podrás reactivarla más adelante. No se puede desactivar una talla que ya tuvo ventas.
+      </p>
+    </ModalAnularConMotivo>
   </div>
 </template>
 

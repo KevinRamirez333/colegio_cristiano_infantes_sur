@@ -1,6 +1,8 @@
 import { TallaServiceInterface } from './interfaces/talla.service.interface';
 import { TallaRepository } from './repositories/talla.repository';
 import { Talla } from './repositories/domain/talla';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { validarMotivo } from '../common/utils/validarMotivo';
 
 const LONGITUD_MAXIMA_TALLA = 8;
 
@@ -10,7 +12,7 @@ const LONGITUD_MAXIMA_TALLA = 8;
 export class TallaService implements TallaServiceInterface {
   constructor(private tallaRepository: TallaRepository) {}
 
-  async crearTalla(talla: Talla): Promise<number> {
+  async crearTalla(talla: Talla, infoAutor: InfoAutorBitacora): Promise<number> {
     const nombre = (talla.nombre ?? '').trim();
     if (!nombre) {
       throw new Error('El nombre de la talla es requerido');
@@ -22,7 +24,7 @@ export class TallaService implements TallaServiceInterface {
     if (tallaExistente) {
       throw new Error('Ya existe una talla con ese nombre');
     }
-    return await this.tallaRepository.crearTalla({ ...talla, nombre });
+    return await this.tallaRepository.crearTalla({ ...talla, nombre }, infoAutor);
   }
   async obtenerTallas(): Promise<Talla[]> {
     return await this.tallaRepository.obtenerTallas();
@@ -33,7 +35,7 @@ export class TallaService implements TallaServiceInterface {
     }
     return await this.tallaRepository.obtenerTallaPorId(id);
   }
-  async actualizarTalla(id: number, talla: Talla): Promise<void> {
+  async actualizarTalla(id: number, talla: Talla, infoAutor: InfoAutorBitacora): Promise<void> {
     const nombre = (talla.nombre ?? '').trim();
     if (!id || !nombre) {
       throw new Error('Faltan datos para actualizar la talla');
@@ -53,9 +55,9 @@ export class TallaService implements TallaServiceInterface {
     if (tallaExistente.nombre !== nombre && (await this.tallaRepository.tallaTuvoVentas(id))) {
       throw new Error('No se puede renombrar una talla que ya tuvo ventas');
     }
-    await this.tallaRepository.actualizarTalla(id, { ...talla, nombre });
+    await this.tallaRepository.actualizarTalla(id, { ...talla, nombre }, infoAutor);
   }
-  async activarTalla(id: number): Promise<void> {
+  async activarTalla(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {
       throw new Error('El id de la talla es requerido');
     }
@@ -63,12 +65,13 @@ export class TallaService implements TallaServiceInterface {
     if (!tallaExistente) {
       throw new Error('Talla no encontrada');
     }
-    await this.tallaRepository.activarTalla(id);
+    await this.tallaRepository.activarTalla(id, infoAutor);
   }
-  async desactivarTalla(id: number): Promise<void> {
+  async desactivarTalla(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     if (!id) {
       throw new Error('El id de la talla es requerido');
     }
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar la talla');
     const tallaExistente = await this.tallaRepository.obtenerTallaPorId(id);
     if (!tallaExistente) {
       throw new Error('Talla no encontrada');
@@ -76,6 +79,6 @@ export class TallaService implements TallaServiceInterface {
     if (await this.tallaRepository.tallaTuvoVentas(id)) {
       throw new Error('No se puede desactivar una talla que ya tuvo ventas');
     }
-    await this.tallaRepository.desactivarTalla(id);
+    await this.tallaRepository.desactivarTalla(id, infoAutor, motivoLimpio);
   }
 }

@@ -1,5 +1,6 @@
 import { Materia } from './domain/materia';
 import { GradoDeMateria } from './domain/gradoDeMateria';
+import { InfoAutorBitacora } from './domain/bitacora';
 
 // Fila para el reporte "Materias Disponibles": trae el grado y su nivel ya resueltos
 // (JOIN con grados/nivel_educativo) porque el PDF se arma en el servidor y agrupa por
@@ -20,14 +21,14 @@ export interface MateriaSelector {
 }
 
 export interface MateriaRepository {
-  crearMateria(materia: Materia): Promise<number>;
+  crearMateria(materia: Materia, infoAutor: InfoAutorBitacora): Promise<number>;
   obtenerMaterias(): Promise<Materia[]>;
   obtenerMateriasSelector(): Promise<MateriaSelector[]>;
   obtenerMateriaPorId(id: number): Promise<Materia | null>;
   obtenerMateriaPorNombre(nombre: string): Promise<Materia | null>;
-  actualizarMateria(id: number, materia: Materia): Promise<void>;
-  activarMateria(id: number): Promise<void>;
-  desactivarMateria(id: number): Promise<void>;
+  actualizarMateria(id: number, materia: Materia, infoAutor: InfoAutorBitacora): Promise<void>;
+  activarMateria(id: number, infoAutor: InfoAutorBitacora): Promise<void>;
+  desactivarMateria(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
   obtenerGradosDeMateria(idMateria: number): Promise<GradoDeMateria[]>;
   obtenerMateriasParaReporte(idGrado: number | null): Promise<FilaMateriaGradoReporte[]>;
 }

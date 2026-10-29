@@ -4,6 +4,7 @@ import { EditorialServiceInterface } from '../services/interfaces/editorial.serv
 import { Editorial } from '../services/repositories/domain/editorial';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/editoriales')
 export class EditorialController {
@@ -41,7 +42,7 @@ export class EditorialController {
   public async crearEditorial(req: Request, res: Response) {
     try {
       const { nombre } = req.body;
-      const id = await this.editorialService.crearEditorial({ nombre } as Editorial);
+      const id = await this.editorialService.crearEditorial({ nombre } as Editorial, obtenerInfoAutorBitacora(req));
       res.status(201).send({ id_editorial: id, message: 'Editorial creada exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -55,7 +56,7 @@ export class EditorialController {
     try {
       const id = parseInt(String(req.params.id));
       const { nombre } = req.body;
-      await this.editorialService.actualizarEditorial(id, { nombre } as Editorial);
+      await this.editorialService.actualizarEditorial(id, { nombre } as Editorial, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Editorial actualizada exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -68,12 +69,12 @@ export class EditorialController {
   public async actualizarEstadoEditorial(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { activo } = req.body;
+      const { activo, motivo } = req.body;
       if (activo) {
-        await this.editorialService.activarEditorial(id);
+        await this.editorialService.activarEditorial(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Editorial activada exitosamente' });
       } else {
-        await this.editorialService.desactivarEditorial(id);
+        await this.editorialService.desactivarEditorial(id, obtenerInfoAutorBitacora(req), motivo);
         res.status(200).send({ message: 'Editorial desactivada exitosamente' });
       }
     } catch (error) {

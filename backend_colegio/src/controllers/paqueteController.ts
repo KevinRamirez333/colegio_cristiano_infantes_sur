@@ -5,6 +5,7 @@ import { Paquete } from '../services/repositories/domain/paquete';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { CatalogoPaquetesReporte } from '../services/reportes/reportesAdministrativos/reportesPaquetes/catalogoPaquetes/catalogoPaquetes.reporte';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 import { fechaEmision } from '../common/utils/fechaEmision';
 
 @route('/paquetes')
@@ -46,7 +47,10 @@ export class PaqueteController {
   public async crearPaquete(req: Request, res: Response) {
     try {
       const { id_grado, nombre, descripcion } = req.body;
-      const id = await this.paqueteService.crearPaquete({ id_grado, nombre, descripcion } as Paquete);
+      const id = await this.paqueteService.crearPaquete(
+        { id_grado, nombre, descripcion } as Paquete,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(201).send({ id_paquete: id, message: 'Paquete creado exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -60,7 +64,11 @@ export class PaqueteController {
     try {
       const id = parseInt(String(req.params.id));
       const { id_grado, nombre, descripcion } = req.body;
-      await this.paqueteService.actualizarPaquete(id, { id_grado, nombre, descripcion } as Paquete);
+      await this.paqueteService.actualizarPaquete(
+        id,
+        { id_grado, nombre, descripcion } as Paquete,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(200).send({ message: 'Paquete actualizado exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -73,16 +81,16 @@ export class PaqueteController {
   public async actualizarEstadoPaquete(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { activo } = req.body;
+      const { activo, motivo } = req.body;
       if (activo) {
-        await this.paqueteService.activarPaquete(id);
+        await this.paqueteService.activarPaquete(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Paquete activado exitosamente' });
       } else {
-        await this.paqueteService.desactivarPaquete(id);
+        await this.paqueteService.desactivarPaquete(id, obtenerInfoAutorBitacora(req), motivo);
         res.status(200).send({ message: 'Paquete desactivado exitosamente' });
       }
     } catch (error) {
-      res.status(500).send('Error al actualizar el estado del paquete');
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el estado del paquete') });
     }
   }
   @route('/:id/libros')
@@ -104,7 +112,7 @@ export class PaqueteController {
     try {
       const id = parseInt(String(req.params.id));
       const idLibro = parseInt(String(req.params.idLibro));
-      await this.paqueteService.asignarLibroAPaquete(id, idLibro);
+      await this.paqueteService.asignarLibroAPaquete(id, idLibro, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Libro asignado correctamente al paquete' });
     } catch (error) {
       const err = error as Error;
@@ -118,10 +126,10 @@ export class PaqueteController {
     try {
       const id = parseInt(String(req.params.id));
       const idLibro = parseInt(String(req.params.idLibro));
-      await this.paqueteService.desactivarLibroDePaquete(id, idLibro);
+      await this.paqueteService.desactivarLibroDePaquete(id, idLibro, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Libro desactivado correctamente del paquete' });
     } catch (error) {
-      res.status(500).send('Error al desactivar el libro del paquete');
+      res.status(500).send({ message: mensajeSeguro(error, 'Error al desactivar el libro del paquete') });
     }
   }
   @route('/reportes/catalogo')

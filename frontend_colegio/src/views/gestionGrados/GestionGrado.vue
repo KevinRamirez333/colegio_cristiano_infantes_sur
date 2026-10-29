@@ -7,7 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import CrearGrado from './CrearGrado.vue';
 import EditarGrado from './EditarGrado.vue';
 import MateriasDeGrado from './MateriasDeGrado.vue';
@@ -85,8 +85,9 @@ const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
 const gradoParaDesactivar = ref<Grado | null>(null);
-const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
 const confirmandoDesactivacion = ref(false);
+const errorDesactivacion = ref<string | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -156,40 +157,51 @@ async function onEditarGrado(datos: DatosEdicionGrado) {
   }
 }
 
-async function alternarEstadoGrado(grado: Grado) {
+async function activarGrado(grado: Grado) {
   idCambiandoEstado.value = grado.id_grado;
   error.value = '';
 
   try {
-    const activo = grado.estado !== 'activo';
-    await api.patch(`/grados/${grado.id_grado}/estado`, { activo });
+    await api.patch(`/grados/${grado.id_grado}/estado`, { activo: true });
     await cargarGrados();
-  } catch (err) {
-    error.value = 'No se pudo cambiar el estado del grado';
+  } catch (err: any) {
+    error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado del grado';
   } finally {
     idCambiandoEstado.value = null;
   }
 }
 
-// Reactivar un grado no pide confirmación (acción de bajo riesgo); desactivarlo
+// Reactivar un grado no pide confirmación ni motivo (acción de bajo riesgo); desactivarlo
 // sí, mismo criterio que gestionUsuarios.vue.
 function solicitarCambioEstadoGrado(grado: Grado) {
   if (grado.estado === 'activo') {
+    errorDesactivacion.value = null;
     gradoParaDesactivar.value = grado;
     abrirModal('modalConfirmarDesactivarGrado');
     return;
   }
-  alternarEstadoGrado(grado);
+  activarGrado(grado);
 }
 
-async function confirmarDesactivacionGrado() {
+// El backend exige el motivo y lo guarda en la bitácora junto con el grado y la fecha.
+async function confirmarDesactivacionGrado(datos: { motivo: string }) {
   if (!gradoParaDesactivar.value) {
     return;
   }
   confirmandoDesactivacion.value = true;
-  await alternarEstadoGrado(gradoParaDesactivar.value);
-  confirmandoDesactivacion.value = false;
-  refConfirmarDesactivacion.value?.cerrar();
+  errorDesactivacion.value = null;
+  try {
+    await api.patch(`/grados/${gradoParaDesactivar.value.id_grado}/estado`, {
+      activo: false,
+      motivo: datos.motivo,
+    });
+    await cargarGrados();
+    refConfirmarDesactivacion.value?.cerrar();
+  } catch (err: any) {
+    errorDesactivacion.value = err.response?.data?.message ?? 'No se pudo desactivar el grado';
+  } finally {
+    confirmandoDesactivacion.value = false;
+  }
 }
 
 const refMateriasDeGrado = ref<InstanceType<typeof MateriasDeGrado> | null>(null);
@@ -243,8 +255,8 @@ async function onDesactivarMateria(datos: DatosDesactivarMateria) {
   try {
     await api.patch(`/grados/${datos.id_grado}/materias/${datos.id_materia}/estado`);
     await cargarMateriasDeGrado(datos.id_grado);
-  } catch (err) {
-    errorMateriasDelGrado.value = 'No se pudo desvincular la materia';
+  } catch (err: any) {
+    errorMateriasDelGrado.value = err.response?.data?.message ?? 'No se pudo desvincular la materia';
   } finally {
     idDesactivandoMateriaDelGrado.value = null;
   }
@@ -386,18 +398,25 @@ async function onDesactivarMateria(datos: DatosDesactivarMateria) {
       @desactivar="onDesactivarMateria"
     />
 
-    <ModalConfirmacion
+    <ModalAnularConMotivo
       id="modalConfirmarDesactivarGrado"
       ref="refConfirmarDesactivacion"
       icono="bi-slash-circle"
       titulo="Desactivar Grado"
-      :mensaje="`¿Deseas desactivar el grado &quot;${gradoParaDesactivar?.nombre ?? ''}&quot;? Podrás reactivarlo más adelante.`"
-      texto-confirmar="Desactivar"
-      texto-confirmando="Desactivando…"
-      variante="peligro"
-      :confirmando="confirmandoDesactivacion"
+      texto-anular="Desactivar"
+      texto-procesando="Desactivando…"
+      etiqueta-motivo="Motivo de la desactivación"
+      placeholder-motivo="Ej. el colegio ya no ofrece este grado"
+      ayuda-motivo="Queda registro de este motivo y de quién desactivó el grado."
+      :guardando="confirmandoDesactivacion"
+      :error="errorDesactivacion"
       @confirmar="confirmarDesactivacionGrado"
-    />
+    >
+      <p v-if="gradoParaDesactivar" class="mb-0">
+        ¿Deseas desactivar el grado <strong>{{ gradoParaDesactivar.nombre }}</strong
+        >? Podrás reactivarlo más adelante.
+      </p>
+    </ModalAnularConMotivo>
   </div>
 </template>
 

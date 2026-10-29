@@ -4,6 +4,7 @@ import { GradoServiceInterface } from '../services/interfaces/grado.service.inte
 import { Grado } from '../services/repositories/domain/grado';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/grados')
 export class GradoController {
@@ -72,7 +73,7 @@ export class GradoController {
   public async crearGrado(req: Request, res: Response) {
     try {
       const { id_nivel, nombre } = req.body;
-      const id = await this.gradoService.crearGrado({ id_nivel, nombre } as Grado);
+      const id = await this.gradoService.crearGrado({ id_nivel, nombre } as Grado, obtenerInfoAutorBitacora(req));
       res.status(201).send({ id_grado: id, message: 'Grado creado exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -86,7 +87,7 @@ export class GradoController {
     try {
       const id = parseInt(String(req.params.id));
       const { id_nivel, nombre } = req.body;
-      await this.gradoService.actualizarGrado(id, { id_nivel, nombre } as Grado);
+      await this.gradoService.actualizarGrado(id, { id_nivel, nombre } as Grado, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Grado actualizado exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -99,16 +100,16 @@ export class GradoController {
   public async actualizarEstadoGrado(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { activo } = req.body;
+      const { activo, motivo } = req.body;
       if (activo) {
-        await this.gradoService.activarGrado(id);
+        await this.gradoService.activarGrado(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Grado activado exitosamente' });
       } else {
-        await this.gradoService.desactivarGrado(id);
+        await this.gradoService.desactivarGrado(id, obtenerInfoAutorBitacora(req), motivo);
         res.status(200).send({ message: 'Grado desactivado exitosamente' });
       }
     } catch (error) {
-      res.status(500).send('Error al actualizar el estado del grado');
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el estado del grado') });
     }
   }
   // Ruta literal, no de selector, pero con el mismo motivo: la usan pago-libros (al
@@ -149,7 +150,7 @@ export class GradoController {
     try {
       const id = parseInt(String(req.params.id));
       const idMateria = parseInt(String(req.params.idMateria));
-      await this.gradoService.asignarMateriaAGrado(id, idMateria);
+      await this.gradoService.asignarMateriaAGrado(id, idMateria, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Materia asignada correctamente al grado' });
     } catch (error) {
       const err = error as Error;
@@ -163,10 +164,10 @@ export class GradoController {
     try {
       const id = parseInt(String(req.params.id));
       const idMateria = parseInt(String(req.params.idMateria));
-      await this.gradoService.desactivarMateriaDeGrado(id, idMateria);
+      await this.gradoService.desactivarMateriaDeGrado(id, idMateria, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Materia desactivada correctamente del grado' });
     } catch (error) {
-      res.status(500).send('Error al desactivar la materia del grado');
+      res.status(500).send({ message: mensajeSeguro(error, 'Error al desactivar la materia del grado') });
     }
   }
 }

@@ -4,6 +4,7 @@ import { ExistenciaUniformeServiceInterface } from '../services/interfaces/exist
 import { ExistenciaUniforme } from '../services/repositories/domain/existenciaUniforme';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/existencias-uniformes')
 export class ExistenciaUniformeController {
@@ -41,11 +42,10 @@ export class ExistenciaUniformeController {
   public async crearExistencia(req: Request, res: Response) {
     try {
       const { id_uniforme, id_talla, existencias } = req.body;
-      const id = await this.existenciaUniformeService.crearExistencia({
-        id_uniforme,
-        id_talla,
-        existencias,
-      } as ExistenciaUniforme);
+      const id = await this.existenciaUniformeService.crearExistencia(
+        { id_uniforme, id_talla, existencias } as ExistenciaUniforme,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(201).send({ id_uniforme_talla: id, message: 'Existencia registrada exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -58,8 +58,13 @@ export class ExistenciaUniformeController {
   public async actualizarExistencias(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { existencias } = req.body;
-      await this.existenciaUniformeService.actualizarExistencias(id, existencias);
+      const { existencias, motivo_bitacora } = req.body;
+      await this.existenciaUniformeService.actualizarExistencias(
+        id,
+        existencias,
+        obtenerInfoAutorBitacora(req),
+        motivo_bitacora,
+      );
       res.status(200).send({ message: 'Existencias actualizadas exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -72,12 +77,12 @@ export class ExistenciaUniformeController {
   public async actualizarEstadoExistencia(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { activo } = req.body;
+      const { activo, motivo } = req.body;
       if (activo) {
-        await this.existenciaUniformeService.activarExistencia(id);
+        await this.existenciaUniformeService.activarExistencia(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Existencia activada exitosamente' });
       } else {
-        await this.existenciaUniformeService.desactivarExistencia(id);
+        await this.existenciaUniformeService.desactivarExistencia(id, obtenerInfoAutorBitacora(req), motivo);
         res.status(200).send({ message: 'Existencia desactivada exitosamente' });
       }
     } catch (error) {

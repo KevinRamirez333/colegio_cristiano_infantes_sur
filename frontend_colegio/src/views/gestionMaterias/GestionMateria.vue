@@ -7,7 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import CrearMateria from './CrearMateria.vue';
 import EditarMateria from './EditarMateria.vue';
 import ModalReporteMaterias from './ModalReporteMaterias.vue';
@@ -63,8 +63,9 @@ const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
 const materiaParaDesactivar = ref<Materia | null>(null);
-const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
 const confirmandoDesactivacion = ref(false);
+const errorDesactivacion = ref<string | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -163,40 +164,51 @@ async function generarReporteMaterias(filtros: FiltrosReporteMaterias) {
   }
 }
 
-async function alternarEstadoMateria(materia: Materia) {
+async function activarMateria(materia: Materia) {
   idCambiandoEstado.value = materia.id_materia;
   error.value = '';
 
   try {
-    const activo = materia.estado !== 'activo';
-    await api.patch(`/materias/${materia.id_materia}/estado`, { activo });
+    await api.patch(`/materias/${materia.id_materia}/estado`, { activo: true });
     await cargarMaterias();
-  } catch (err) {
-    error.value = 'No se pudo cambiar el estado de la materia';
+  } catch (err: any) {
+    error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado de la materia';
   } finally {
     idCambiandoEstado.value = null;
   }
 }
 
-// Reactivar una materia no pide confirmación (acción de bajo riesgo); desactivarla
+// Reactivar una materia no pide confirmación ni motivo (acción de bajo riesgo); desactivarla
 // sí, mismo criterio que gestionUsuarios.vue.
 function solicitarCambioEstadoMateria(materia: Materia) {
   if (materia.estado === 'activo') {
+    errorDesactivacion.value = null;
     materiaParaDesactivar.value = materia;
     abrirModal('modalConfirmarDesactivarMateria');
     return;
   }
-  alternarEstadoMateria(materia);
+  activarMateria(materia);
 }
 
-async function confirmarDesactivacionMateria() {
+// El backend exige el motivo y lo guarda en la bitácora junto con la materia y la fecha.
+async function confirmarDesactivacionMateria(datos: { motivo: string }) {
   if (!materiaParaDesactivar.value) {
     return;
   }
   confirmandoDesactivacion.value = true;
-  await alternarEstadoMateria(materiaParaDesactivar.value);
-  confirmandoDesactivacion.value = false;
-  refConfirmarDesactivacion.value?.cerrar();
+  errorDesactivacion.value = null;
+  try {
+    await api.patch(`/materias/${materiaParaDesactivar.value.id_materia}/estado`, {
+      activo: false,
+      motivo: datos.motivo,
+    });
+    await cargarMaterias();
+    refConfirmarDesactivacion.value?.cerrar();
+  } catch (err: any) {
+    errorDesactivacion.value = err.response?.data?.message ?? 'No se pudo desactivar la materia';
+  } finally {
+    confirmandoDesactivacion.value = false;
+  }
 }
 </script>
 
@@ -319,18 +331,25 @@ async function confirmarDesactivacionMateria() {
       @guardar="onEditarMateria"
     />
 
-    <ModalConfirmacion
+    <ModalAnularConMotivo
       id="modalConfirmarDesactivarMateria"
       ref="refConfirmarDesactivacion"
       icono="bi-slash-circle"
       titulo="Desactivar Materia"
-      :mensaje="`¿Deseas desactivar la materia &quot;${materiaParaDesactivar?.nombre ?? ''}&quot;? Podrás reactivarla más adelante.`"
-      texto-confirmar="Desactivar"
-      texto-confirmando="Desactivando…"
-      variante="peligro"
-      :confirmando="confirmandoDesactivacion"
+      texto-anular="Desactivar"
+      texto-procesando="Desactivando…"
+      etiqueta-motivo="Motivo de la desactivación"
+      placeholder-motivo="Ej. la materia ya no se imparte"
+      ayuda-motivo="Queda registro de este motivo y de quién desactivó la materia."
+      :guardando="confirmandoDesactivacion"
+      :error="errorDesactivacion"
       @confirmar="confirmarDesactivacionMateria"
-    />
+    >
+      <p v-if="materiaParaDesactivar" class="mb-0">
+        ¿Deseas desactivar la materia <strong>{{ materiaParaDesactivar.nombre }}</strong
+        >? Podrás reactivarla más adelante.
+      </p>
+    </ModalAnularConMotivo>
 
     <ModalReporteMaterias
       ref="refModalReporteMaterias"

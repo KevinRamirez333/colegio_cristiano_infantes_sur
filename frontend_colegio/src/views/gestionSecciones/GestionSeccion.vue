@@ -7,7 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import CrearSeccion from './CrearSeccion.vue';
 import EditarSeccion from './EditarSeccion.vue';
 import type { Seccion, DatosEdicionSeccion, DatosNuevaSeccion } from './tipos';
@@ -48,8 +48,9 @@ const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
 const seccionParaDesactivar = ref<Seccion | null>(null);
-const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
 const confirmandoDesactivacion = ref(false);
+const errorDesactivacion = ref<string | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -117,40 +118,51 @@ async function onEditarSeccion(datos: DatosEdicionSeccion) {
   }
 }
 
-async function alternarEstadoSeccion(seccion: Seccion) {
+async function activarSeccion(seccion: Seccion) {
   idCambiandoEstado.value = seccion.id_seccion;
   error.value = '';
 
   try {
-    const activo = seccion.estado !== 'activo';
-    await api.patch(`/secciones/${seccion.id_seccion}/estado`, { activo });
+    await api.patch(`/secciones/${seccion.id_seccion}/estado`, { activo: true });
     await cargarSecciones();
-  } catch (err) {
-    error.value = 'No se pudo cambiar el estado de la sección';
+  } catch (err: any) {
+    error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado de la sección';
   } finally {
     idCambiandoEstado.value = null;
   }
 }
 
-// Reactivar una sección no pide confirmación (acción de bajo riesgo); desactivarla
+// Reactivar una sección no pide confirmación ni motivo (acción de bajo riesgo); desactivarla
 // sí, mismo criterio que gestionUsuarios.vue.
 function solicitarCambioEstadoSeccion(seccion: Seccion) {
   if (seccion.estado === 'activo') {
+    errorDesactivacion.value = null;
     seccionParaDesactivar.value = seccion;
     abrirModal('modalConfirmarDesactivarSeccion');
     return;
   }
-  alternarEstadoSeccion(seccion);
+  activarSeccion(seccion);
 }
 
-async function confirmarDesactivacionSeccion() {
+// El backend exige el motivo y lo guarda en la bitácora junto con la sección y la fecha.
+async function confirmarDesactivacionSeccion(datos: { motivo: string }) {
   if (!seccionParaDesactivar.value) {
     return;
   }
   confirmandoDesactivacion.value = true;
-  await alternarEstadoSeccion(seccionParaDesactivar.value);
-  confirmandoDesactivacion.value = false;
-  refConfirmarDesactivacion.value?.cerrar();
+  errorDesactivacion.value = null;
+  try {
+    await api.patch(`/secciones/${seccionParaDesactivar.value.id_seccion}/estado`, {
+      activo: false,
+      motivo: datos.motivo,
+    });
+    await cargarSecciones();
+    refConfirmarDesactivacion.value?.cerrar();
+  } catch (err: any) {
+    errorDesactivacion.value = err.response?.data?.message ?? 'No se pudo desactivar la sección';
+  } finally {
+    confirmandoDesactivacion.value = false;
+  }
 }
 </script>
 
@@ -263,18 +275,25 @@ async function confirmarDesactivacionSeccion() {
       @guardar="onEditarSeccion"
     />
 
-    <ModalConfirmacion
+    <ModalAnularConMotivo
       id="modalConfirmarDesactivarSeccion"
       ref="refConfirmarDesactivacion"
       icono="bi-slash-circle"
       titulo="Desactivar Sección"
-      :mensaje="`¿Deseas desactivar la sección &quot;${seccionParaDesactivar?.nombre ?? ''}&quot;? Podrás reactivarla más adelante.`"
-      texto-confirmar="Desactivar"
-      texto-confirmando="Desactivando…"
-      variante="peligro"
-      :confirmando="confirmandoDesactivacion"
+      texto-anular="Desactivar"
+      texto-procesando="Desactivando…"
+      etiqueta-motivo="Motivo de la desactivación"
+      placeholder-motivo="Ej. ya no se usa esta sección"
+      ayuda-motivo="Queda registro de este motivo y de quién desactivó la sección."
+      :guardando="confirmandoDesactivacion"
+      :error="errorDesactivacion"
       @confirmar="confirmarDesactivacionSeccion"
-    />
+    >
+      <p v-if="seccionParaDesactivar" class="mb-0">
+        ¿Deseas desactivar la sección <strong>{{ seccionParaDesactivar.nombre }}</strong
+        >? Podrás reactivarla más adelante.
+      </p>
+    </ModalAnularConMotivo>
   </div>
 </template>
 

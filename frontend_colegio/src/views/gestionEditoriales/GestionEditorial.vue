@@ -7,7 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import CrearEditorial from './CrearEditorial.vue';
 import EditarEditorial from './EditarEditorial.vue';
 import type { DatosEdicionEditorial, DatosNuevaEditorial, Editorial } from './tipos';
@@ -50,8 +50,9 @@ const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
 const editorialParaDesactivar = ref<Editorial | null>(null);
-const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
 const confirmandoDesactivacion = ref(false);
+const errorDesactivacion = ref<string | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -119,13 +120,12 @@ async function onEditarEditorial(datos: DatosEdicionEditorial) {
   }
 }
 
-async function alternarEstadoEditorial(editorial: Editorial) {
+async function activarEditorial(editorial: Editorial) {
   idCambiandoEstado.value = editorial.id_editorial;
   error.value = '';
 
   try {
-    const activo = editorial.estado !== 'activo';
-    await api.patch(`/editoriales/${editorial.id_editorial}/estado`, { activo });
+    await api.patch(`/editoriales/${editorial.id_editorial}/estado`, { activo: true });
     await cargarEditoriales();
   } catch (err: any) {
     error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado de la editorial';
@@ -134,25 +134,37 @@ async function alternarEstadoEditorial(editorial: Editorial) {
   }
 }
 
-// Reactivar una editorial no pide confirmación (acción de bajo riesgo); desactivarla
+// Reactivar una editorial no pide confirmación ni motivo (acción de bajo riesgo); desactivarla
 // sí, mismo criterio que gestionTallas.
 function solicitarCambioEstadoEditorial(editorial: Editorial) {
   if (editorial.estado === 'activo') {
+    errorDesactivacion.value = null;
     editorialParaDesactivar.value = editorial;
     abrirModal('modalConfirmarDesactivarEditorial');
     return;
   }
-  alternarEstadoEditorial(editorial);
+  activarEditorial(editorial);
 }
 
-async function confirmarDesactivacionEditorial() {
+// El backend exige el motivo y lo guarda en la bitácora junto con la editorial y la fecha.
+async function confirmarDesactivacionEditorial(datos: { motivo: string }) {
   if (!editorialParaDesactivar.value) {
     return;
   }
   confirmandoDesactivacion.value = true;
-  await alternarEstadoEditorial(editorialParaDesactivar.value);
-  confirmandoDesactivacion.value = false;
-  refConfirmarDesactivacion.value?.cerrar();
+  errorDesactivacion.value = null;
+  try {
+    await api.patch(`/editoriales/${editorialParaDesactivar.value.id_editorial}/estado`, {
+      activo: false,
+      motivo: datos.motivo,
+    });
+    await cargarEditoriales();
+    refConfirmarDesactivacion.value?.cerrar();
+  } catch (err: any) {
+    errorDesactivacion.value = err.response?.data?.message ?? 'No se pudo desactivar la editorial';
+  } finally {
+    confirmandoDesactivacion.value = false;
+  }
 }
 </script>
 
@@ -265,18 +277,26 @@ async function confirmarDesactivacionEditorial() {
       @guardar="onEditarEditorial"
     />
 
-    <ModalConfirmacion
+    <ModalAnularConMotivo
       id="modalConfirmarDesactivarEditorial"
       ref="refConfirmarDesactivacion"
       icono="bi-slash-circle"
       titulo="Desactivar Editorial"
-      :mensaje="`¿Deseas desactivar la editorial &quot;${editorialParaDesactivar?.nombre ?? ''}&quot;? Podrás reactivarla más adelante. Los libros que ya la tienen la conservan; solo dejará de aparecer al registrar libros nuevos.`"
-      texto-confirmar="Desactivar"
-      texto-confirmando="Desactivando…"
-      variante="peligro"
-      :confirmando="confirmandoDesactivacion"
+      texto-anular="Desactivar"
+      texto-procesando="Desactivando…"
+      etiqueta-motivo="Motivo de la desactivación"
+      placeholder-motivo="Ej. el colegio ya no trabaja con esta editorial"
+      ayuda-motivo="Queda registro de este motivo y de quién desactivó la editorial."
+      :guardando="confirmandoDesactivacion"
+      :error="errorDesactivacion"
       @confirmar="confirmarDesactivacionEditorial"
-    />
+    >
+      <p v-if="editorialParaDesactivar" class="mb-0">
+        ¿Deseas desactivar la editorial <strong>{{ editorialParaDesactivar.nombre }}</strong
+        >? Los libros que ya la tienen la conservan; solo dejará de aparecer al registrar libros nuevos. Podrás
+        reactivarla más adelante.
+      </p>
+    </ModalAnularConMotivo>
   </div>
 </template>
 

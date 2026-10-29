@@ -1,11 +1,13 @@
 import { SeccionServiceInterface } from './interfaces/seccion.service.interface';
 import { SeccionRepository, SeccionSelector } from './repositories/seccion.repository';
 import { Seccion } from './repositories/domain/seccion';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { validarMotivo } from '../common/utils/validarMotivo';
 
 export class SeccionService implements SeccionServiceInterface {
   constructor(private seccionRepository: SeccionRepository) {}
 
-  async crearSeccion(seccion: Seccion): Promise<number> {
+  async crearSeccion(seccion: Seccion, infoAutor: InfoAutorBitacora): Promise<number> {
     if (!seccion.nombre) {
       throw new Error('El nombre de la sección es requerido');
     }
@@ -17,7 +19,7 @@ export class SeccionService implements SeccionServiceInterface {
     if (seccionExistente) {
       throw new Error('Ya existe una sección con ese nombre');
     }
-    return await this.seccionRepository.crearSeccion({ ...seccion, nombre });
+    return await this.seccionRepository.crearSeccion({ ...seccion, nombre }, infoAutor);
   }
   async obtenerSecciones(): Promise<Seccion[]> {
     return await this.seccionRepository.obtenerSecciones();
@@ -31,7 +33,7 @@ export class SeccionService implements SeccionServiceInterface {
     }
     return await this.seccionRepository.obtenerSeccionPorId(id);
   }
-  async actualizarSeccion(id: number, seccion: Seccion): Promise<void> {
+  async actualizarSeccion(id: number, seccion: Seccion, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id || !seccion.nombre) {
       throw new Error('Faltan datos para actualizar la sección');
     }
@@ -47,9 +49,9 @@ export class SeccionService implements SeccionServiceInterface {
     if (seccionConMismoNombre && seccionConMismoNombre.id_seccion !== id) {
       throw new Error('Ya existe una sección con ese nombre');
     }
-    await this.seccionRepository.actualizarSeccion(id, { ...seccion, nombre });
+    await this.seccionRepository.actualizarSeccion(id, { ...seccion, nombre }, infoAutor);
   }
-  async activarSeccion(id: number): Promise<void> {
+  async activarSeccion(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {
       throw new Error('El id de la sección es requerido');
     }
@@ -57,16 +59,17 @@ export class SeccionService implements SeccionServiceInterface {
     if (!seccionExistente) {
       throw new Error('Sección no encontrada');
     }
-    await this.seccionRepository.activarSeccion(id);
+    await this.seccionRepository.activarSeccion(id, infoAutor);
   }
-  async desactivarSeccion(id: number): Promise<void> {
+  async desactivarSeccion(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     if (!id) {
       throw new Error('El id de la sección es requerido');
     }
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar la sección');
     const seccionExistente = await this.seccionRepository.obtenerSeccionPorId(id);
     if (!seccionExistente) {
       throw new Error('Sección no encontrada');
     }
-    await this.seccionRepository.desactivarSeccion(id);
+    await this.seccionRepository.desactivarSeccion(id, infoAutor, motivoLimpio);
   }
 }

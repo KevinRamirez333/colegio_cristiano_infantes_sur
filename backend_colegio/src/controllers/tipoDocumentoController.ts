@@ -4,6 +4,7 @@ import { TipoDocumentoServiceInterface } from '../services/interfaces/tipoDocume
 import { TipoDocumento } from '../services/repositories/domain/tipoDocumento';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/tipos-documento')
 export class TipoDocumentoController {
@@ -50,7 +51,10 @@ export class TipoDocumentoController {
   public async crearTipoDocumento(req: Request, res: Response) {
     try {
       const { nombre, descripcion } = req.body;
-      const id = await this.tipoDocumentoService.crearTipoDocumento({ nombre, descripcion } as TipoDocumento);
+      const id = await this.tipoDocumentoService.crearTipoDocumento(
+        { nombre, descripcion } as TipoDocumento,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(201).send({ id_tipo_documento: id, message: 'Tipo de documento creado exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -64,7 +68,11 @@ export class TipoDocumentoController {
     try {
       const id = parseInt(String(req.params.id));
       const { nombre, descripcion } = req.body;
-      await this.tipoDocumentoService.actualizarTipoDocumento(id, { nombre, descripcion } as TipoDocumento);
+      await this.tipoDocumentoService.actualizarTipoDocumento(
+        id,
+        { nombre, descripcion } as TipoDocumento,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(200).send({ message: 'Tipo de documento actualizado exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -77,16 +85,16 @@ export class TipoDocumentoController {
   public async actualizarEstadoTipoDocumento(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { activo } = req.body;
+      const { activo, motivo } = req.body;
       if (activo) {
-        await this.tipoDocumentoService.activarTipoDocumento(id);
+        await this.tipoDocumentoService.activarTipoDocumento(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Tipo de documento activado exitosamente' });
       } else {
-        await this.tipoDocumentoService.desactivarTipoDocumento(id);
+        await this.tipoDocumentoService.desactivarTipoDocumento(id, obtenerInfoAutorBitacora(req), motivo);
         res.status(200).send({ message: 'Tipo de documento desactivado exitosamente' });
       }
     } catch (error) {
-      res.status(500).send('Error al actualizar el estado del tipo de documento');
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el estado del tipo de documento') });
     }
   }
 }

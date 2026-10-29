@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, reactive, watch } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { DatosEdicionExistencia, ExistenciaUniforme } from './tipos';
 import { cerrarModal } from '@/utils/modal';
@@ -22,10 +22,17 @@ const emit = defineEmits<{
 
 const form = reactive({
   existencias: null as number | null,
+  motivoCambio: '',
 });
+
+// El motivo solo se pide si la cantidad cambió: es un ajuste de inventario.
+const cantidadCambio = computed(
+  () => props.existencia !== null && Number(form.existencias ?? 0) !== Number(props.existencia.existencias),
+);
 
 function cargarFormulario(existencia: ExistenciaUniforme | null) {
   form.existencias = existencia?.existencias ?? null;
+  form.motivoCambio = '';
 }
 
 // Precarga el formulario cada vez que se selecciona una fila distinta para editar.
@@ -53,6 +60,7 @@ function guardar() {
   emit('guardar', {
     id_uniforme_talla: props.existencia.id_uniforme_talla,
     existencias: form.existencias ?? 0,
+    motivo_bitacora: cantidadCambio.value ? form.motivoCambio.trim() : '',
   });
 }
 
@@ -86,6 +94,18 @@ defineExpose({ cerrar });
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Existencias <span class="text-danger">*</span></label>
       <input v-model.number="form.existencias" type="number" class="form-control" min="0" step="1" placeholder="0" />
+    </div>
+    <div v-if="cantidadCambio" class="mb-3">
+      <label class="etiqueta-campo form-label">Motivo del cambio de existencias <span class="text-danger">*</span></label>
+      <textarea
+        v-model="form.motivoCambio"
+        class="form-control"
+        rows="2"
+        maxlength="500"
+        placeholder="Ej. conteo físico del inventario"
+        autocomplete="off"
+      ></textarea>
+      <div class="form-text">Queda registro de este motivo y de quién hizo el cambio.</div>
     </div>
   </ModalBase>
 </template>

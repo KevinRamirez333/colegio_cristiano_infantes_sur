@@ -5,6 +5,7 @@ import { Materia } from '../services/repositories/domain/materia';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { MateriasDisponiblesReporte } from '../services/reportes/reportesAcademicos/reportesMateriasDisponibles/materiasDisponibles/materiasDisponibles.reporte';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 import { fechaEmision } from '../common/utils/fechaEmision';
 
 @route('/materias')
@@ -58,7 +59,7 @@ export class MateriaController {
   public async crearMateria(req: Request, res: Response) {
     try {
       const { nombre } = req.body;
-      const id = await this.materiaService.crearMateria({ nombre } as Materia);
+      const id = await this.materiaService.crearMateria({ nombre } as Materia, obtenerInfoAutorBitacora(req));
       res.status(201).send({ id_materia: id, message: 'Materia creada exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -72,7 +73,7 @@ export class MateriaController {
     try {
       const id = parseInt(String(req.params.id));
       const { nombre } = req.body;
-      await this.materiaService.actualizarMateria(id, { nombre } as Materia);
+      await this.materiaService.actualizarMateria(id, { nombre } as Materia, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Materia actualizada exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -85,16 +86,16 @@ export class MateriaController {
   public async actualizarEstadoMateria(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { activo } = req.body;
+      const { activo, motivo } = req.body;
       if (activo) {
-        await this.materiaService.activarMateria(id);
+        await this.materiaService.activarMateria(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Materia activada exitosamente' });
       } else {
-        await this.materiaService.desactivarMateria(id);
+        await this.materiaService.desactivarMateria(id, obtenerInfoAutorBitacora(req), motivo);
         res.status(200).send({ message: 'Materia desactivada exitosamente' });
       }
     } catch (error) {
-      res.status(500).send('Error al actualizar el estado de la materia');
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el estado de la materia') });
     }
   }
 

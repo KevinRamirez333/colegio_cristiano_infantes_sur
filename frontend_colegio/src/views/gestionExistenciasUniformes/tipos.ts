@@ -39,4 +39,6 @@ export interface DatosNuevaExistencia {
 export interface DatosEdicionExistencia {
   id_uniforme_talla: number;
   existencias: number;
+  /** Obligatorio solo si cambió la cantidad (es un ajuste de inventario). */
+  motivo_bitacora: string;
 }

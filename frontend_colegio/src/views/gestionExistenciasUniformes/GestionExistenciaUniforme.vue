@@ -7,7 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import CrearExistenciaUniforme from './CrearExistenciaUniforme.vue';
 import EditarExistenciaUniforme from './EditarExistenciaUniforme.vue';
 import type {
@@ -73,8 +73,9 @@ const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
 const existenciaParaDesactivar = ref<ExistenciaUniforme | null>(null);
-const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
 const confirmandoDesactivacion = ref(false);
+const errorDesactivacion = ref<string | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -132,11 +133,17 @@ async function onGuardarExistencia(datos: DatosNuevaExistencia) {
 
 async function onEditarExistencia(datos: DatosEdicionExistencia) {
   errorEdicion.value = null;
+  const cantidadCambio = Number(datos.existencias) !== Number(existenciaSeleccionada.value?.existencias);
+  if (cantidadCambio && !datos.motivo_bitacora) {
+    errorEdicion.value = 'Indica el motivo del cambio de existencias';
+    return;
+  }
   guardandoEdicion.value = true;
 
   try {
     await api.patch(`/existencias-uniformes/${datos.id_uniforme_talla}`, {
       existencias: datos.existencias,
+      motivo_bitacora: datos.motivo_bitacora || undefined,
     });
     refEditarExistencia.value?.cerrar();
     await cargarExistencias();
@@ -148,41 +155,52 @@ async function onEditarExistencia(datos: DatosEdicionExistencia) {
   }
 }
 
-async function alternarEstadoExistencia(existencia: ExistenciaUniforme) {
+async function activarExistencia(existencia: ExistenciaUniforme) {
   idCambiandoEstado.value = existencia.id_uniforme_talla;
   error.value = '';
 
   try {
-    const activo = existencia.estado !== 'activo';
-    await api.patch(`/existencias-uniformes/${existencia.id_uniforme_talla}/estado`, { activo });
+    await api.patch(`/existencias-uniformes/${existencia.id_uniforme_talla}/estado`, { activo: true });
     await cargarExistencias();
   } catch (err: any) {
-    // El backend bloquea desactivar una talla de un uniforme que ya tuvo ventas y explica el motivo.
     error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado de las existencias';
   } finally {
     idCambiandoEstado.value = null;
   }
 }
 
-// Reactivar no pide confirmación (acción de bajo riesgo); desactivar sí, mismo criterio
+// Reactivar no pide confirmación ni motivo (acción de bajo riesgo); desactivar sí, mismo criterio
 // que gestionUsuarios.vue.
 function solicitarCambioEstadoExistencia(existencia: ExistenciaUniforme) {
   if (existencia.estado === 'activo') {
+    errorDesactivacion.value = null;
     existenciaParaDesactivar.value = existencia;
     abrirModal('modalConfirmarDesactivarExistenciaUniforme');
     return;
   }
-  alternarEstadoExistencia(existencia);
+  activarExistencia(existencia);
 }
 
-async function confirmarDesactivacionExistencia() {
+// El backend exige el motivo y lo guarda en la bitácora. También bloquea desactivar una talla de un
+// uniforme que ya tuvo ventas y explica el motivo, que se muestra dentro del modal.
+async function confirmarDesactivacionExistencia(datos: { motivo: string }) {
   if (!existenciaParaDesactivar.value) {
     return;
   }
   confirmandoDesactivacion.value = true;
-  await alternarEstadoExistencia(existenciaParaDesactivar.value);
-  confirmandoDesactivacion.value = false;
-  refConfirmarDesactivacion.value?.cerrar();
+  errorDesactivacion.value = null;
+  try {
+    await api.patch(`/existencias-uniformes/${existenciaParaDesactivar.value.id_uniforme_talla}/estado`, {
+      activo: false,
+      motivo: datos.motivo,
+    });
+    await cargarExistencias();
+    refConfirmarDesactivacion.value?.cerrar();
+  } catch (err: any) {
+    errorDesactivacion.value = err.response?.data?.message ?? 'No se pudo desactivar las existencias';
+  } finally {
+    confirmandoDesactivacion.value = false;
+  }
 }
 </script>
 
@@ -311,18 +329,26 @@ async function confirmarDesactivacionExistencia() {
       @guardar="onEditarExistencia"
     />
 
-    <ModalConfirmacion
+    <ModalAnularConMotivo
       id="modalConfirmarDesactivarExistenciaUniforme"
       ref="refConfirmarDesactivacion"
       icono="bi-slash-circle"
       titulo="Desactivar Existencias"
-      :mensaje="`¿Deseas desactivar la talla &quot;${existenciaParaDesactivar?.talla ?? ''}&quot; del uniforme &quot;${existenciaParaDesactivar?.uniforme ?? ''}&quot;? Dejará de estar disponible para la venta. No se puede desactivar si ya tuvo ventas.`"
-      texto-confirmar="Desactivar"
-      texto-confirmando="Desactivando…"
-      variante="peligro"
-      :confirmando="confirmandoDesactivacion"
+      texto-anular="Desactivar"
+      texto-procesando="Desactivando…"
+      etiqueta-motivo="Motivo de la desactivación"
+      placeholder-motivo="Ej. ya no se vende esta talla"
+      ayuda-motivo="Queda registro de este motivo y de quién desactivó las existencias."
+      :guardando="confirmandoDesactivacion"
+      :error="errorDesactivacion"
       @confirmar="confirmarDesactivacionExistencia"
-    />
+    >
+      <p v-if="existenciaParaDesactivar" class="mb-0">
+        ¿Deseas desactivar la talla <strong>{{ existenciaParaDesactivar.talla }}</strong> del uniforme
+        <strong>{{ existenciaParaDesactivar.uniforme }}</strong
+        >? Dejará de estar disponible para la venta. No se puede desactivar si ya tuvo ventas.
+      </p>
+    </ModalAnularConMotivo>
   </div>
 </template>
 

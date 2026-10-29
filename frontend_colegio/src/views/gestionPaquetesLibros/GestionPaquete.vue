@@ -7,7 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import CrearPaquete from './CrearPaquete.vue';
 import EditarPaquete from './EditarPaquete.vue';
 import LibrosDelPaquete from './LibrosDelPaquete.vue';
@@ -72,8 +72,9 @@ const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
 const paqueteParaDesactivar = ref<Paquete | null>(null);
-const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
 const confirmandoDesactivacion = ref(false);
+const errorDesactivacion = ref<string | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -170,40 +171,51 @@ async function onEditarPaquete(datos: DatosEdicionPaquete) {
   }
 }
 
-async function alternarEstadoPaquete(paquete: Paquete) {
+async function activarPaquete(paquete: Paquete) {
   idCambiandoEstado.value = paquete.id_paquete;
   error.value = '';
 
   try {
-    const activo = paquete.estado !== 'activo';
-    await api.patch(`/paquetes/${paquete.id_paquete}/estado`, { activo });
+    await api.patch(`/paquetes/${paquete.id_paquete}/estado`, { activo: true });
     await cargarPaquetes();
-  } catch (err) {
-    error.value = 'No se pudo cambiar el estado del paquete';
+  } catch (err: any) {
+    error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado del paquete';
   } finally {
     idCambiandoEstado.value = null;
   }
 }
 
-// Reactivar un paquete no pide confirmación (acción de bajo riesgo); desactivarlo
+// Reactivar un paquete no pide confirmación ni motivo (acción de bajo riesgo); desactivarlo
 // sí, mismo criterio que gestionUsuarios.vue.
 function solicitarCambioEstadoPaquete(paquete: Paquete) {
   if (paquete.estado === 'activo') {
+    errorDesactivacion.value = null;
     paqueteParaDesactivar.value = paquete;
     abrirModal('modalConfirmarDesactivarPaquete');
     return;
   }
-  alternarEstadoPaquete(paquete);
+  activarPaquete(paquete);
 }
 
-async function confirmarDesactivacionPaquete() {
+// El backend exige el motivo y lo guarda en la bitácora junto con el paquete y la fecha.
+async function confirmarDesactivacionPaquete(datos: { motivo: string }) {
   if (!paqueteParaDesactivar.value) {
     return;
   }
   confirmandoDesactivacion.value = true;
-  await alternarEstadoPaquete(paqueteParaDesactivar.value);
-  confirmandoDesactivacion.value = false;
-  refConfirmarDesactivacion.value?.cerrar();
+  errorDesactivacion.value = null;
+  try {
+    await api.patch(`/paquetes/${paqueteParaDesactivar.value.id_paquete}/estado`, {
+      activo: false,
+      motivo: datos.motivo,
+    });
+    await cargarPaquetes();
+    refConfirmarDesactivacion.value?.cerrar();
+  } catch (err: any) {
+    errorDesactivacion.value = err.response?.data?.message ?? 'No se pudo desactivar el paquete';
+  } finally {
+    confirmandoDesactivacion.value = false;
+  }
 }
 
 // --- Libros del paquete (vinculación paquete_libros, con cascada por grado) ---
@@ -271,8 +283,8 @@ async function onDesactivarLibro(datos: DatosDesactivarLibro) {
   try {
     await api.patch(`/paquetes/${datos.id_paquete}/libros/${datos.id_libro}/estado`);
     await cargarLibrosDelPaquete(paqueteSeleccionadoLibros.value);
-  } catch (err) {
-    errorLibrosDelPaquete.value = 'No se pudo desvincular el libro';
+  } catch (err: any) {
+    errorLibrosDelPaquete.value = err.response?.data?.message ?? 'No se pudo desvincular el libro';
   } finally {
     idDesactivandoLibroDelPaquete.value = null;
   }
@@ -436,18 +448,25 @@ async function onDesactivarLibro(datos: DatosDesactivarLibro) {
       @desactivar="onDesactivarLibro"
     />
 
-    <ModalConfirmacion
+    <ModalAnularConMotivo
       id="modalConfirmarDesactivarPaquete"
       ref="refConfirmarDesactivacion"
       icono="bi-slash-circle"
       titulo="Desactivar Paquete"
-      :mensaje="`¿Deseas desactivar el paquete &quot;${paqueteParaDesactivar?.nombre ?? ''}&quot;? Podrás reactivarlo más adelante.`"
-      texto-confirmar="Desactivar"
-      texto-confirmando="Desactivando…"
-      variante="peligro"
-      :confirmando="confirmandoDesactivacion"
+      texto-anular="Desactivar"
+      texto-procesando="Desactivando…"
+      etiqueta-motivo="Motivo de la desactivación"
+      placeholder-motivo="Ej. el paquete ya no se ofrece este ciclo"
+      ayuda-motivo="Queda registro de este motivo y de quién desactivó el paquete."
+      :guardando="confirmandoDesactivacion"
+      :error="errorDesactivacion"
       @confirmar="confirmarDesactivacionPaquete"
-    />
+    >
+      <p v-if="paqueteParaDesactivar" class="mb-0">
+        ¿Deseas desactivar el paquete <strong>{{ paqueteParaDesactivar.nombre }}</strong
+        >? Podrás reactivarlo más adelante.
+      </p>
+    </ModalAnularConMotivo>
   </div>
 </template>
 
