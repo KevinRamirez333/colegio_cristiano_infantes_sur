@@ -2,6 +2,8 @@ import { EncargadoServiceInterface } from './interfaces/encargado.service.interf
 import { EncargadoRepository, EncargadoSelector } from './repositories/encargado.repository';
 import { Encargado } from './repositories/domain/encargado';
 import { AlumnoDeEncargado } from './repositories/domain/alumnoDeEncargado';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { validarMotivo } from '../common/utils/validarMotivo';
 import { GradoRepository } from './repositories/grado.repository';
 import { GradoSeccionRepository } from './repositories/gradoSeccion.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
@@ -28,7 +30,7 @@ export class EncargadoService implements EncargadoServiceInterface {
     return cicloActivo;
   }
 
-  async crearEncargado(encargado: Encargado): Promise<number> {
+  async crearEncargado(encargado: Encargado, infoAutor: InfoAutorBitacora): Promise<number> {
     if (!encargado.nombre || !encargado.apellido) {
       throw new Error('El nombre y el apellido del encargado son requeridos');
     }
@@ -41,7 +43,7 @@ export class EncargadoService implements EncargadoServiceInterface {
       encargado.telefono = null;
     }
     try {
-      return await this.encargadoRepository.crearEncargado(encargado);
+      return await this.encargadoRepository.crearEncargado(encargado, infoAutor);
     } catch (error: any) {
       this.traducirErrorDpiDuplicado(error);
       throw error;
@@ -74,7 +76,7 @@ export class EncargadoService implements EncargadoServiceInterface {
     }
     return await this.encargadoRepository.obtenerEncargadoPorId(id);
   }
-  async actualizarEncargado(id: number, encargado: Encargado): Promise<void> {
+  async actualizarEncargado(id: number, encargado: Encargado, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id || !encargado.nombre || !encargado.apellido) {
       throw new Error('Faltan datos para actualizar el encargado');
     }
@@ -91,13 +93,13 @@ export class EncargadoService implements EncargadoServiceInterface {
       throw new Error('Encargado no encontrado');
     }
     try {
-      await this.encargadoRepository.actualizarEncargado(id, encargado);
+      await this.encargadoRepository.actualizarEncargado(id, encargado, infoAutor);
     } catch (error: any) {
       this.traducirErrorDpiDuplicado(error);
       throw error;
     }
   }
-  async activarEncargado(id: number): Promise<void> {
+  async activarEncargado(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {
       throw new Error('El id del encargado es requerido');
     }
@@ -105,17 +107,18 @@ export class EncargadoService implements EncargadoServiceInterface {
     if (!encargadoExistente) {
       throw new Error('Encargado no encontrado');
     }
-    await this.encargadoRepository.activarEncargado(id);
+    await this.encargadoRepository.activarEncargado(id, infoAutor);
   }
-  async desactivarEncargado(id: number): Promise<void> {
+  async desactivarEncargado(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     if (!id) {
       throw new Error('El id del encargado es requerido');
     }
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar al encargado');
     const encargadoExistente = await this.encargadoRepository.obtenerEncargadoPorId(id);
     if (!encargadoExistente) {
       throw new Error('Encargado no encontrado');
     }
-    await this.encargadoRepository.desactivarEncargado(id);
+    await this.encargadoRepository.desactivarEncargado(id, infoAutor, motivoLimpio);
   }
   async obtenerAlumnosDeEncargado(idEncargado: number): Promise<AlumnoDeEncargado[]> {
     if (!idEncargado) {

@@ -55,6 +55,7 @@ export interface DatosVincularAlumno {
 export interface DatosDesvincularAlumno {
   id_alumno: string;
   id_encargado: number;
+  motivo: string;
 }
 
 /** Forma que expone GET /grados, ya normalizada al shape que espera ordenGrados.ts (igual que en reportesAlumnosInscritos). */

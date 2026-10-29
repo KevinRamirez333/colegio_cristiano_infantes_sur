@@ -1,5 +1,6 @@
 import { Encargado } from './domain/encargado';
 import { AlumnoDeEncargado } from './domain/alumnoDeEncargado';
+import { InfoAutorBitacora } from './domain/bitacora';
 
 // Fila del reporte "Encargados por Grado/Sección": LEFT JOIN a alumno_encargado/
 // encargados desde inscripciones, así que id_encargado viene null cuando el alumno no
@@ -31,13 +32,13 @@ export interface EncargadoSelector {
 }
 
 export interface EncargadoRepository {
-  crearEncargado(encargado: Encargado): Promise<number>;
+  crearEncargado(encargado: Encargado, infoAutor: InfoAutorBitacora): Promise<number>;
   obtenerEncargados(): Promise<Encargado[]>;
   obtenerEncargadosSelector(): Promise<EncargadoSelector[]>;
   obtenerEncargadoPorId(id: number): Promise<Encargado | null>;
-  actualizarEncargado(id: number, encargado: Encargado): Promise<void>;
-  activarEncargado(id: number): Promise<void>;
-  desactivarEncargado(id: number): Promise<void>;
+  actualizarEncargado(id: number, encargado: Encargado, infoAutor: InfoAutorBitacora): Promise<void>;
+  activarEncargado(id: number, infoAutor: InfoAutorBitacora): Promise<void>;
+  desactivarEncargado(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
   obtenerAlumnosDeEncargado(idEncargado: number): Promise<AlumnoDeEncargado[]>;
   // true solo si el encargado está activo y su vínculo con el alumno también lo está.
   existeVinculoActivo(idAlumno: string, idEncargado: number): Promise<boolean>;

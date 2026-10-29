@@ -6,6 +6,7 @@ import { requierePermiso } from '../services/middlewares/autorizacion.middleware
 import { EncargadosGradoReporte } from '../services/reportes/reportesAdministrativos/reportesEncargados/encargadosGrado/encargadosGrado.reporte';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { fechaEmision } from '../common/utils/fechaEmision';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/encargados')
 export class EncargadoController {
@@ -80,11 +81,11 @@ export class EncargadoController {
         dpi,
         telefono,
         direccion,
-      } as Encargado);
+      } as Encargado, obtenerInfoAutorBitacora(req));
       res.status(201).send({ id_encargado: id, message: 'Encargado creado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(500).send({ message: mensajeSeguro(err) });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id')
@@ -100,11 +101,11 @@ export class EncargadoController {
         dpi,
         telefono,
         direccion,
-      } as Encargado);
+      } as Encargado, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Encargado actualizado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(500).send({ message: mensajeSeguro(err) });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/estado')
@@ -113,16 +114,16 @@ export class EncargadoController {
   public async actualizarEstadoEncargado(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { activo } = req.body;
+      const { activo, motivo } = req.body;
       if (activo) {
-        await this.encargadoService.activarEncargado(id);
+        await this.encargadoService.activarEncargado(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Encargado activado exitosamente' });
       } else {
-        await this.encargadoService.desactivarEncargado(id);
+        await this.encargadoService.desactivarEncargado(id, obtenerInfoAutorBitacora(req), motivo);
         res.status(200).send({ message: 'Encargado desactivado exitosamente' });
       }
     } catch (error) {
-      res.status(500).send('Error al actualizar el estado del encargado');
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el estado del encargado') });
     }
   }
   @route('/:id/alumnos')
