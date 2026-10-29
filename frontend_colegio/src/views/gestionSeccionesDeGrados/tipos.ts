@@ -52,4 +52,5 @@ export interface DatosNuevaAsignacionSeccion {
 export interface DatosEdicionCapacidad {
   id_grado_seccion: number;
   capacidad: number;
+  motivo: string;
 }

@@ -89,6 +89,7 @@ export class CatedraticoController {
       const resultado = await this.catedraticoService.asignarGradoCompletoACatedratico(
         idEmpleado,
         id_grado_seccion,
+        obtenerInfoAutorBitacora(req),
       );
       res.status(200).send(resultado);
     } catch (error) {
@@ -106,6 +107,7 @@ export class CatedraticoController {
       const resultado = await this.catedraticoService.asignarMateriaATodosLosGradosACatedratico(
         idEmpleado,
         id_materia,
+        obtenerInfoAutorBitacora(req),
       );
       res.status(200).send(resultado);
     } catch (error) {

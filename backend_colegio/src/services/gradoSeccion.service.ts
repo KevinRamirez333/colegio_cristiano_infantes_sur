@@ -3,6 +3,8 @@ import { GradoSeccionRepository } from './repositories/gradoSeccion.repository';
 import { GradoRepository } from './repositories/grado.repository';
 import { SeccionRepository } from './repositories/seccion.repository';
 import { GradoSeccion } from './repositories/domain/gradoSeccion';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { validarMotivo } from '../common/utils/validarMotivo';
 
 export class GradoSeccionService implements GradoSeccionServiceInterface {
   constructor(
@@ -11,7 +13,7 @@ export class GradoSeccionService implements GradoSeccionServiceInterface {
     private seccionRepository: SeccionRepository,
   ) {}
 
-  async crear(gradoSeccion: GradoSeccion): Promise<number> {
+  async crear(gradoSeccion: GradoSeccion, infoAutor: InfoAutorBitacora): Promise<number> {
     if (!gradoSeccion.id_grado || !gradoSeccion.id_seccion || !gradoSeccion.id_ciclo || !gradoSeccion.capacidad) {
       throw new Error('El grado, la sección, el ciclo y la capacidad son requeridos');
     }
@@ -34,7 +36,7 @@ export class GradoSeccionService implements GradoSeccionServiceInterface {
     if (yaExiste) {
       throw new Error('Ya existe esa sección para este grado en este ciclo');
     }
-    return await this.gradoSeccionRepository.crear(gradoSeccion);
+    return await this.gradoSeccionRepository.crear(gradoSeccion, infoAutor);
   }
 
   async obtenerPorCiclo(idCiclo: number): Promise<GradoSeccion[]> {
@@ -51,21 +53,27 @@ export class GradoSeccionService implements GradoSeccionServiceInterface {
     return await this.gradoSeccionRepository.obtenerPorId(id);
   }
 
-  async actualizarCapacidad(id: number, capacidad: number): Promise<void> {
+  async actualizarCapacidad(
+    id: number,
+    capacidad: number,
+    infoAutor: InfoAutorBitacora,
+    motivo: string,
+  ): Promise<void> {
     if (!id) {
       throw new Error('El id es requerido');
     }
     if (!capacidad || capacidad <= 0) {
       throw new Error('La capacidad debe ser mayor a 0');
     }
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para cambiar la capacidad');
     const existente = await this.gradoSeccionRepository.obtenerPorId(id);
     if (!existente) {
       throw new Error('Registro no encontrado');
     }
-    await this.gradoSeccionRepository.actualizarCapacidad(id, capacidad);
+    await this.gradoSeccionRepository.actualizarCapacidad(id, capacidad, infoAutor, motivoLimpio);
   }
 
-  async activar(id: number): Promise<void> {
+  async activar(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {
       throw new Error('El id es requerido');
     }
@@ -73,17 +81,18 @@ export class GradoSeccionService implements GradoSeccionServiceInterface {
     if (!existente) {
       throw new Error('Registro no encontrado');
     }
-    await this.gradoSeccionRepository.activar(id);
+    await this.gradoSeccionRepository.activar(id, infoAutor);
   }
 
-  async desactivar(id: number): Promise<void> {
+  async desactivar(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     if (!id) {
       throw new Error('El id es requerido');
     }
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar la sección');
     const existente = await this.gradoSeccionRepository.obtenerPorId(id);
     if (!existente) {
       throw new Error('Registro no encontrado');
     }
-    await this.gradoSeccionRepository.desactivar(id);
+    await this.gradoSeccionRepository.desactivar(id, infoAutor, motivoLimpio);
   }
 }

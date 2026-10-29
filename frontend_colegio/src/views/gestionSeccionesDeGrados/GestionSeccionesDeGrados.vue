@@ -7,7 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import CrearAsignacionSeccion from './CrearAsignacionSeccion.vue';
 import EditarCapacidadAsignacionSeccion from './EditarCapacidadAsignacionSeccion.vue';
 import type {
@@ -165,7 +165,10 @@ async function onEditarCapacidad(datos: DatosEdicionCapacidad) {
   guardandoEdicion.value = true;
 
   try {
-    await api.patch(`/asignacion-secciones/${datos.id_grado_seccion}/capacidad`, { capacidad: datos.capacidad });
+    await api.patch(`/asignacion-secciones/${datos.id_grado_seccion}/capacidad`, {
+      capacidad: datos.capacidad,
+      motivo: datos.motivo,
+    });
     refEditar.value?.cerrar();
     await cargarAsignaciones();
     refAvisoExito.value?.mostrar('Capacidad actualizada correctamente');
@@ -178,16 +181,16 @@ async function onEditarCapacidad(datos: DatosEdicionCapacidad) {
 
 const idCambiandoEstado = ref<number | null>(null);
 const asignacionParaDesactivar = ref<AsignacionSeccion | null>(null);
-const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
 const confirmandoDesactivacion = ref(false);
+const errorDesactivacion = ref<string | null>(null);
 
-async function alternarEstado(asignacion: AsignacionSeccion) {
+async function activarAsignacion(asignacion: AsignacionSeccion) {
   idCambiandoEstado.value = asignacion.id_grado_seccion;
   error.value = '';
 
   try {
-    const activo = asignacion.estado !== 'activo';
-    await api.patch(`/asignacion-secciones/${asignacion.id_grado_seccion}/estado`, { activo });
+    await api.patch(`/asignacion-secciones/${asignacion.id_grado_seccion}/estado`, { activo: true });
     await cargarAsignaciones();
   } catch (err: any) {
     error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado';
@@ -196,25 +199,37 @@ async function alternarEstado(asignacion: AsignacionSeccion) {
   }
 }
 
-// Reactivar un vínculo no pide confirmación (acción de bajo riesgo); desactivarlo
+// Reactivar un vínculo no pide confirmación ni motivo (acción de bajo riesgo); desactivarlo
 // sí, mismo criterio que gestionUsuarios.vue.
 function solicitarCambioEstado(asignacion: AsignacionSeccion) {
   if (asignacion.estado === 'activo') {
+    errorDesactivacion.value = null;
     asignacionParaDesactivar.value = asignacion;
     abrirModal('modalConfirmarDesactivarAsignacionSeccion');
     return;
   }
-  alternarEstado(asignacion);
+  activarAsignacion(asignacion);
 }
 
-async function confirmarDesactivacion() {
+// El backend exige el motivo y lo guarda en la bitácora junto con la sección y la fecha.
+async function confirmarDesactivacion(datos: { motivo: string }) {
   if (!asignacionParaDesactivar.value) {
     return;
   }
   confirmandoDesactivacion.value = true;
-  await alternarEstado(asignacionParaDesactivar.value);
-  confirmandoDesactivacion.value = false;
-  refConfirmarDesactivacion.value?.cerrar();
+  errorDesactivacion.value = null;
+  try {
+    await api.patch(`/asignacion-secciones/${asignacionParaDesactivar.value.id_grado_seccion}/estado`, {
+      activo: false,
+      motivo: datos.motivo,
+    });
+    await cargarAsignaciones();
+    refConfirmarDesactivacion.value?.cerrar();
+  } catch (err: any) {
+    errorDesactivacion.value = err.response?.data?.message ?? 'No se pudo desactivar la sección';
+  } finally {
+    confirmandoDesactivacion.value = false;
+  }
 }
 </script>
 
@@ -340,18 +355,26 @@ async function confirmarDesactivacion() {
       @guardar="onEditarCapacidad"
     />
 
-    <ModalConfirmacion
+    <ModalAnularConMotivo
       id="modalConfirmarDesactivarAsignacionSeccion"
       ref="refConfirmarDesactivacion"
       icono="bi-slash-circle"
       titulo="Desactivar Vínculo"
-      :mensaje="`¿Deseas desactivar la sección &quot;${asignacionParaDesactivar?.seccion ?? ''}&quot; del grado &quot;${asignacionParaDesactivar?.grado ?? ''}&quot;? Podrás reactivarla más adelante.`"
-      texto-confirmar="Desactivar"
-      texto-confirmando="Desactivando…"
-      variante="peligro"
-      :confirmando="confirmandoDesactivacion"
+      texto-anular="Desactivar"
+      texto-procesando="Desactivando…"
+      etiqueta-motivo="Motivo de la desactivación"
+      placeholder-motivo="Ej. este grado ya no ofrecerá esta sección este ciclo"
+      ayuda-motivo="Queda registro de este motivo y de quién desactivó la sección."
+      :guardando="confirmandoDesactivacion"
+      :error="errorDesactivacion"
       @confirmar="confirmarDesactivacion"
-    />
+    >
+      <p v-if="asignacionParaDesactivar" class="mb-0">
+        ¿Deseas desactivar la sección <strong>{{ asignacionParaDesactivar.seccion }}</strong> del grado
+        <strong>{{ asignacionParaDesactivar.grado }}</strong
+        >? Podrás reactivarla más adelante.
+      </p>
+    </ModalAnularConMotivo>
   </div>
 </template>
 

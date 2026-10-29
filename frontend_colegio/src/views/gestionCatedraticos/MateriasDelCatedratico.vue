@@ -51,11 +51,26 @@ const emit = defineEmits<{
   'crear-individual': [datos: DatosAsignarIndividual];
   'asignar-grado': [datos: DatosAsignarGrado];
   'asignar-materia': [datos: DatosAsignarMateria];
-  'cambiar-estado': [datos: { id_asignacion: number; activo: boolean }];
+  'cambiar-estado': [datos: { id_asignacion: number; activo: boolean; motivo: string }];
 }>();
 
 const modo = ref<'individual' | 'grado' | 'materia'>('individual');
 const asignacionesActivas = computed(() => props.asignaciones.filter((a) => a.estado === 'activo'));
+
+// Desactivar una cátedra exige un motivo que queda en la bitácora. Como este ya es un modal, el
+// motivo se pide en un panel dentro del mismo (no se abre otro modal encima).
+const asignacionPorDesactivar = ref<AsignacionDocente | null>(null);
+const motivoDesactivacion = ref('');
+
+function pedirMotivoDesactivacion(asignacion: AsignacionDocente) {
+  motivoDesactivacion.value = '';
+  asignacionPorDesactivar.value = asignacion;
+}
+
+function cancelarDesactivacion() {
+  asignacionPorDesactivar.value = null;
+  motivoDesactivacion.value = '';
+}
 
 // Cada vez que se abre el modal con otro catedrático, vuelve al modo por defecto
 // (los formularios internos se reinician solos: el :key de abajo los remonta).
@@ -63,6 +78,18 @@ watch(
   () => props.catedratico,
   () => {
     modo.value = 'individual';
+    cancelarDesactivacion();
+  },
+);
+
+// Al terminar la petición sin error, la cátedra ya quedó desactivada y el panel se cierra; con
+// error se conserva para que el usuario pueda corregir y reintentar.
+watch(
+  () => props.idCambiandoEstado,
+  (nuevo, anterior) => {
+    if (nuevo === null && anterior !== null && !props.error) {
+      cancelarDesactivacion();
+    }
   },
 );
 
@@ -79,10 +106,14 @@ function textoMateriaOmitida(omitido: OmitidaAsignacionMasiva) {
     .join(' — ');
 }
 
-function cambiarEstado(asignacion: AsignacionDocente) {
+function confirmarDesactivacion() {
+  if (!asignacionPorDesactivar.value || !motivoDesactivacion.value.trim()) {
+    return;
+  }
   emit('cambiar-estado', {
-    id_asignacion: asignacion.id_asignacion,
-    activo: asignacion.estado !== 'activo',
+    id_asignacion: asignacionPorDesactivar.value.id_asignacion,
+    activo: false,
+    motivo: motivoDesactivacion.value.trim(),
   });
 }
 
@@ -146,7 +177,7 @@ defineExpose({ cerrar });
                   class="btn btn-sm btn-outline-secondary"
                   title="Desactivar"
                   :disabled="idCambiandoEstado === asignacion.id_asignacion"
-                  @click="cambiarEstado(asignacion)"
+                  @click="pedirMotivoDesactivacion(asignacion)"
                 >
                   <i class="bi bi-slash-circle"></i>
                 </button>
@@ -154,6 +185,36 @@ defineExpose({ cerrar });
             </tr>
           </tbody>
         </table>
+      </div>
+
+      <div v-if="asignacionPorDesactivar" class="agregar-catedra p-3 rounded-3 mb-4">
+        <h3 class="titulo-seccion mb-2">
+          Desactivar {{ capitalizarTexto(asignacionPorDesactivar.materia) }} —
+          {{ etiquetaGrado(asignacionPorDesactivar) }} {{ asignacionPorDesactivar.seccion }}
+        </h3>
+        <label class="etiqueta-campo form-label">Motivo de la desactivación <span class="text-danger">*</span></label>
+        <textarea
+          v-model="motivoDesactivacion"
+          class="form-control"
+          rows="2"
+          maxlength="500"
+          placeholder="Ej. el catedrático dejó de impartir esta materia"
+          autocomplete="off"
+        ></textarea>
+        <div class="form-text mb-2">Queda registro de este motivo y de quién desactivó la cátedra.</div>
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary" @click="cancelarDesactivacion">
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm btn-primary"
+            :disabled="!motivoDesactivacion.trim() || idCambiandoEstado === asignacionPorDesactivar.id_asignacion"
+            @click="confirmarDesactivacion"
+          >
+            {{ idCambiandoEstado === asignacionPorDesactivar.id_asignacion ? 'Desactivando…' : 'Desactivar' }}
+          </button>
+        </div>
       </div>
 
       <div v-if="resultadoMasivo" class="mb-4">

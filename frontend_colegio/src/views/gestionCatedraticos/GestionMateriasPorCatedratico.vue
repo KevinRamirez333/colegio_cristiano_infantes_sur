@@ -191,7 +191,7 @@ async function onAsignarMateria(datos: DatosAsignarMateria) {
   }
 }
 
-async function onCambiarEstado(datos: { id_asignacion: number; activo: boolean }) {
+async function onCambiarEstado(datos: { id_asignacion: number; activo: boolean; motivo: string }) {
   if (!catedratico.value) {
     return;
   }
@@ -199,7 +199,10 @@ async function onCambiarEstado(datos: { id_asignacion: number; activo: boolean }
   error.value = null;
 
   try {
-    await api.patch(`/asignaciones-docente/${datos.id_asignacion}/estado`, { activo: datos.activo });
+    await api.patch(`/asignaciones-docente/${datos.id_asignacion}/estado`, {
+      activo: datos.activo,
+      motivo: datos.motivo,
+    });
     await cargarAsignaciones(catedratico.value.id_empleado);
   } catch (err: any) {
     error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado de la cátedra';

@@ -4,6 +4,7 @@ import { GradoSeccionServiceInterface } from '../services/interfaces/gradoSeccio
 import { GradoSeccion } from '../services/repositories/domain/gradoSeccion';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/asignacion-secciones')
 export class GradoSeccionController {
@@ -46,12 +47,15 @@ export class GradoSeccionController {
   public async crear(req: Request, res: Response) {
     try {
       const { id_grado, id_seccion, id_ciclo, capacidad } = req.body;
-      const id = await this.gradoSeccionService.crear({
-        id_grado,
-        id_seccion,
-        id_ciclo,
-        capacidad: Number(capacidad),
-      } as GradoSeccion);
+      const id = await this.gradoSeccionService.crear(
+        {
+          id_grado,
+          id_seccion,
+          id_ciclo,
+          capacidad: Number(capacidad),
+        } as GradoSeccion,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(201).send({ id_grado_seccion: id, message: 'Sección vinculada correctamente al grado' });
     } catch (error) {
       const err = error as Error;
@@ -65,8 +69,13 @@ export class GradoSeccionController {
   public async actualizarCapacidad(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { capacidad } = req.body;
-      await this.gradoSeccionService.actualizarCapacidad(id, Number(capacidad));
+      const { capacidad, motivo } = req.body;
+      await this.gradoSeccionService.actualizarCapacidad(
+        id,
+        Number(capacidad),
+        obtenerInfoAutorBitacora(req),
+        motivo,
+      );
       res.status(200).send({ message: 'Capacidad actualizada exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -80,12 +89,12 @@ export class GradoSeccionController {
   public async actualizarEstado(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { activo } = req.body;
+      const { activo, motivo } = req.body;
       if (activo) {
-        await this.gradoSeccionService.activar(id);
+        await this.gradoSeccionService.activar(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Sección activada exitosamente' });
       } else {
-        await this.gradoSeccionService.desactivar(id);
+        await this.gradoSeccionService.desactivar(id, obtenerInfoAutorBitacora(req), motivo);
         res.status(200).send({ message: 'Sección desactivada exitosamente' });
       }
     } catch (error) {

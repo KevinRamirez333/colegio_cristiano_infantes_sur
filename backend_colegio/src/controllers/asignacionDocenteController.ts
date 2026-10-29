@@ -4,6 +4,7 @@ import { AsignacionDocenteServiceInterface } from '../services/interfaces/asigna
 import { AsignacionDocente } from '../services/repositories/domain/asignacionDocente';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/asignaciones-docente')
 export class AsignacionDocenteController {
@@ -27,11 +28,14 @@ export class AsignacionDocenteController {
   public async crearAsignacion(req: Request, res: Response) {
     try {
       const { id_empleado, id_materia, id_grado_seccion } = req.body;
-      const id = await this.asignacionDocenteService.crearAsignacion({
-        id_empleado,
-        id_materia,
-        id_grado_seccion,
-      } as AsignacionDocente);
+      const id = await this.asignacionDocenteService.crearAsignacion(
+        {
+          id_empleado,
+          id_materia,
+          id_grado_seccion,
+        } as AsignacionDocente,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(201).send({ id_asignacion: id, message: 'Asignación creada exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -45,11 +49,15 @@ export class AsignacionDocenteController {
     try {
       const id = parseInt(String(req.params.id));
       const { id_empleado, id_materia, id_grado_seccion } = req.body;
-      await this.asignacionDocenteService.editarAsignacion(id, {
-        id_empleado,
-        id_materia,
-        id_grado_seccion,
-      } as AsignacionDocente);
+      await this.asignacionDocenteService.editarAsignacion(
+        id,
+        {
+          id_empleado,
+          id_materia,
+          id_grado_seccion,
+        } as AsignacionDocente,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(200).send({ message: 'Asignación actualizada exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -62,12 +70,12 @@ export class AsignacionDocenteController {
   public async actualizarEstadoAsignacion(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { activo } = req.body;
+      const { activo, motivo } = req.body;
       if (activo) {
-        await this.asignacionDocenteService.activarAsignacion(id);
+        await this.asignacionDocenteService.activarAsignacion(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Asignación activada exitosamente' });
       } else {
-        await this.asignacionDocenteService.desactivarAsignacion(id);
+        await this.asignacionDocenteService.desactivarAsignacion(id, obtenerInfoAutorBitacora(req), motivo);
         res.status(200).send({ message: 'Asignación desactivada exitosamente' });
       }
     } catch (error) {

@@ -22,6 +22,7 @@ const emit = defineEmits<{
 
 const form = reactive({
   capacidad: null as number | null,
+  motivo: '',
 });
 
 // Igual que EditarPrecioInscripcion.vue: se rellena cuando cambia la prop
@@ -30,17 +31,29 @@ watch(
   () => props.asignacion,
   (asignacion) => {
     form.capacidad = asignacion?.capacidad ?? null;
+    form.motivo = '';
   },
   { immediate: true },
 );
 
+// Cambiar la capacidad exige un motivo que queda en la bitácora; sin cambio no hay nada que guardar.
 function puedeGuardar(): boolean {
-  return !!props.asignacion && !!form.capacidad && form.capacidad > 0;
+  return (
+    !!props.asignacion &&
+    !!form.capacidad &&
+    form.capacidad > 0 &&
+    form.capacidad !== props.asignacion.capacidad &&
+    !!form.motivo.trim()
+  );
 }
 
 function guardar() {
-  if (!props.asignacion || !form.capacidad) return;
-  emit('guardar', { id_grado_seccion: props.asignacion.id_grado_seccion, capacidad: Number(form.capacidad) });
+  if (!props.asignacion || !form.capacidad || !puedeGuardar()) return;
+  emit('guardar', {
+    id_grado_seccion: props.asignacion.id_grado_seccion,
+    capacidad: Number(form.capacidad),
+    motivo: form.motivo.trim(),
+  });
 }
 
 function cerrar() {
@@ -74,6 +87,19 @@ defineExpose({ cerrar });
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Capacidad <span class="text-danger">*</span></label>
       <input v-model.number="form.capacidad" type="number" min="1" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+      <label class="etiqueta-campo form-label">Motivo del cambio <span class="text-danger">*</span></label>
+      <textarea
+        v-model="form.motivo"
+        class="form-control"
+        rows="2"
+        maxlength="500"
+        placeholder="Ej. se amplió el aula para recibir más alumnos"
+        autocomplete="off"
+      ></textarea>
+      <div class="form-text">Queda registro de este motivo y de quién cambió la capacidad.</div>
     </div>
   </ModalBase>
 </template>

@@ -62,6 +62,7 @@ export class CatedraticoService implements CatedraticoServiceInterface {
   async asignarGradoCompletoACatedratico(
     idEmpleado: number,
     idGradoSeccion: number,
+    infoAutor: InfoAutorBitacora,
   ): Promise<ResultadoAsignacionMasiva> {
     if (!idEmpleado || !idGradoSeccion) {
       throw new Error('Faltan datos para la asignación masiva');
@@ -78,6 +79,7 @@ export class CatedraticoService implements CatedraticoServiceInterface {
     const materiasDelGrado = await this.gradoRepository.obtenerMateriasDeGrado(gradoSeccion.id_grado);
     const materiasActivas = materiasDelGrado.filter((materia) => materia.estado === 'activo');
     const resultado: ResultadoAsignacionMasiva = { creadas: 0, omitidas: [] };
+    const porCrear: AsignacionDocente[] = [];
     for (const materia of materiasActivas) {
       const activa = await this.asignacionDocenteRepository.obtenerAsignacionActivaDeClase(
         materia.id_materia,
@@ -91,19 +93,22 @@ export class CatedraticoService implements CatedraticoServiceInterface {
         });
         continue;
       }
-      await this.asignacionDocenteRepository.crearAsignacion({
+      porCrear.push({
         id_empleado: idEmpleado,
         id_materia: materia.id_materia,
         id_grado_seccion: idGradoSeccion,
       });
-      resultado.creadas++;
     }
+    // Todas las asignaciones se crean en una sola transacción: o se crean todas o ninguna.
+    await this.asignacionDocenteRepository.crearAsignaciones(porCrear, infoAutor);
+    resultado.creadas = porCrear.length;
     return resultado;
   }
 
   async asignarMateriaATodosLosGradosACatedratico(
     idEmpleado: number,
     idMateria: number,
+    infoAutor: InfoAutorBitacora,
   ): Promise<ResultadoAsignacionMasiva> {
     if (!idEmpleado || !idMateria) {
       throw new Error('Faltan datos para la asignación masiva');
@@ -112,6 +117,7 @@ export class CatedraticoService implements CatedraticoServiceInterface {
     const cicloActivo = await this.obtenerCicloActivo();
     const gradosDeLaMateria = await this.materiaRepository.obtenerGradosDeMateria(idMateria);
     const resultado: ResultadoAsignacionMasiva = { creadas: 0, omitidas: [] };
+    const porCrear: AsignacionDocente[] = [];
     for (const grado of gradosDeLaMateria) {
       const seccionesDelGrado = await this.gradoSeccionRepository.obtenerPorGradoYCiclo(
         grado.id_grado,
@@ -134,14 +140,16 @@ export class CatedraticoService implements CatedraticoServiceInterface {
           });
           continue;
         }
-        await this.asignacionDocenteRepository.crearAsignacion({
+        porCrear.push({
           id_empleado: idEmpleado,
           id_materia: idMateria,
           id_grado_seccion: idGradoSeccion,
         });
-        resultado.creadas++;
       }
     }
+    // Todas las asignaciones se crean en una sola transacción: o se crean todas o ninguna.
+    await this.asignacionDocenteRepository.crearAsignaciones(porCrear, infoAutor);
+    resultado.creadas = porCrear.length;
     return resultado;
   }
 

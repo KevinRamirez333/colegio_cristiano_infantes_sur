@@ -14,9 +14,11 @@ export interface CatedraticoServiceInterface {
   asignarGradoCompletoACatedratico(
     idEmpleado: number,
     idGradoSeccion: number,
+    infoAutor: InfoAutorBitacora,
   ): Promise<ResultadoAsignacionMasiva>;
   asignarMateriaATodosLosGradosACatedratico(
     idEmpleado: number,
     idMateria: number,
+    infoAutor: InfoAutorBitacora,
   ): Promise<ResultadoAsignacionMasiva>;
 }
