@@ -42,12 +42,8 @@ export class InscripcionService implements InscripcionServiceInterface {
     if (gradoSeccion.estado !== 'activo') {
       throw new Error('Esta sección no está disponible en este ciclo');
     }
-    const inscritos = await this.inscripcionRepository.obtenerInscripcionesActivasPorGradoSeccion(idGradoSeccion);
-    if (inscritos.length >= gradoSeccion.capacidad) {
-      throw new Error(
-        `La sección ${gradoSeccion.seccion} ya alcanzó su capacidad máxima (${gradoSeccion.capacidad} alumnos)`,
-      );
-    }
+    // La capacidad se valida en el repositorio, dentro de la transacción de la inscripción o del
+    // traslado, para que dos operaciones simultáneas no ocupen la misma última plaza.
     return gradoSeccion;
   }
 

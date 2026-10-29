@@ -56,6 +56,31 @@ async function describirInscripcion(
   return `${alumno} - ${gradoSeccion.texto} - Ciclo ${gradoSeccion.anio}`;
 }
 
+// Verifica que la sección tenga cupo. Bloquea la fila de grado_seccion hasta que termine la
+// transacción, así dos inscripciones o traslados simultáneos a la última plaza no pasan los dos:
+// el segundo espera, vuelve a contar y se encuentra la sección llena.
+async function validarCupoDeSeccion(conexion: PoolConnection, idGradoSeccion: number): Promise<void> {
+  const [secciones]: any = await conexion.query(
+    `select gs.capacidad, s.nombre as seccion
+     from grado_seccion gs
+     inner join secciones s on s.id_seccion = gs.id_seccion
+     where gs.id_grado_seccion = ? for update`,
+    [idGradoSeccion],
+  );
+  if (secciones.length === 0) {
+    throw new Error('La sección elegida no existe');
+  }
+  const [conteo]: any = await conexion.query(
+    'select count(*) as inscritos from inscripciones where id_grado_seccion = ? and estado = 1',
+    [idGradoSeccion],
+  );
+  if (Number(conteo[0].inscritos) >= Number(secciones[0].capacidad)) {
+    throw new Error(
+      `La sección ${secciones[0].seccion} ya alcanzó su capacidad máxima (${secciones[0].capacidad} alumnos)`,
+    );
+  }
+}
+
 const SELECT_INSCRIPCION = `SELECT
   i.id_inscripcion, i.id_alumno, i.id_grado_seccion, i.fecha_inscripcion,
   CASE WHEN i.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
@@ -87,6 +112,7 @@ export class InscripcionRepositoryMySQL implements InscripcionRepository {
          WHERE i.id_alumno = ? AND gs.id_ciclo = ? FOR UPDATE`,
         [idAlumno, idCiclo],
       );
+      await validarCupoDeSeccion(conexion, idGradoSeccion);
       const descripcion = await describirInscripcion(conexion, idAlumno, idGradoSeccion);
       if (existentes.length > 0) {
         const idInscripcion = existentes[0].id_inscripcion as number;
@@ -222,6 +248,7 @@ export class InscripcionRepositoryMySQL implements InscripcionRepository {
       if (idGradoSeccionOrigen === idGradoSeccionDestino) {
         throw new Error('El alumno ya está en esa sección');
       }
+      await validarCupoDeSeccion(conexion, idGradoSeccionDestino);
       await conexion.query('update inscripciones set id_grado_seccion = ? where id_inscripcion = ?', [
         idGradoSeccionDestino,
         id,
