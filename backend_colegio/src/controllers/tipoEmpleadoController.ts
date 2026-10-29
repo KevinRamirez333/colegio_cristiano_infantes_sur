@@ -4,6 +4,7 @@ import { TipoEmpleadoServiceInterface } from '../services/interfaces/tipoEmplead
 import { TipoEmpleado } from '../services/repositories/domain/tipoEmpleado';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/tipos-empleado')
 export class TipoEmpleadoController {
@@ -49,10 +50,13 @@ export class TipoEmpleadoController {
   public async crearTipoEmpleado(req: Request, res: Response) {
     try {
       const { nombre } = req.body;
-      const id = await this.tipoEmpleadoService.crearTipoEmpleado({ nombre } as TipoEmpleado);
+      const id = await this.tipoEmpleadoService.crearTipoEmpleado(
+        { nombre } as TipoEmpleado,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(201).send({ id_tipo: id, message: 'Tipo de empleado creado exitosamente' });
     } catch (error) {
-      res.status(500).send('Error al crear el tipo de empleado');
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al crear el tipo de empleado') });
     }
   }
   @route('/:id')
@@ -62,10 +66,14 @@ export class TipoEmpleadoController {
     try {
       const id = parseInt(String(req.params.id));
       const { nombre } = req.body;
-      await this.tipoEmpleadoService.actualizarTipoEmpleado(id, { nombre } as TipoEmpleado);
+      await this.tipoEmpleadoService.actualizarTipoEmpleado(
+        id,
+        { nombre } as TipoEmpleado,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(200).send({ message: 'Tipo de empleado actualizado exitosamente' });
     } catch (error) {
-      res.status(500).send('Error al actualizar el tipo de empleado');
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el tipo de empleado') });
     }
   }
   @route('/:id/estado')
@@ -74,16 +82,16 @@ export class TipoEmpleadoController {
   public async actualizarEstadoTipoEmpleado(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { activo } = req.body;
+      const { activo, motivo } = req.body;
       if (activo) {
-        await this.tipoEmpleadoService.activarTipoEmpleado(id);
+        await this.tipoEmpleadoService.activarTipoEmpleado(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Tipo de empleado activado exitosamente' });
       } else {
-        await this.tipoEmpleadoService.desactivarTipoEmpleado(id);
+        await this.tipoEmpleadoService.desactivarTipoEmpleado(id, obtenerInfoAutorBitacora(req), motivo);
         res.status(200).send({ message: 'Tipo de empleado desactivado exitosamente' });
       }
     } catch (error) {
-      res.status(500).send('Error al actualizar el estado del tipo de empleado');
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el estado del tipo de empleado') });
     }
   }
   @route('/:id/cargos')
@@ -105,7 +113,7 @@ export class TipoEmpleadoController {
     try {
       const id = parseInt(String(req.params.id));
       const idCargo = parseInt(String(req.params.idCargo));
-      await this.tipoEmpleadoService.asignarCargoATipo(id, idCargo);
+      await this.tipoEmpleadoService.asignarCargoATipo(id, idCargo, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Cargo asignado correctamente al tipo de empleado' });
     } catch (error) {
       // A diferencia de los demás catch de este archivo, aquí sí se manda el
@@ -123,10 +131,10 @@ export class TipoEmpleadoController {
     try {
       const id = parseInt(String(req.params.id));
       const idCargo = parseInt(String(req.params.idCargo));
-      await this.tipoEmpleadoService.desactivarCargoDeTipo(id, idCargo);
+      await this.tipoEmpleadoService.desactivarCargoDeTipo(id, idCargo, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Cargo desactivado correctamente del tipo de empleado' });
     } catch (error) {
-      res.status(500).send('Error al desactivar el cargo del tipo de empleado');
+      res.status(500).send({ message: mensajeSeguro(error, 'Error al desactivar el cargo del tipo de empleado') });
     }
   }
 }

@@ -5,6 +5,7 @@ import { Empleado } from '../services/repositories/domain/empleado';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { PersonalReporte } from '../services/reportes/reportesAdministrativos/reportesPersonal/personal/personal.reporte';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 import { fechaEmision } from '../common/utils/fechaEmision';
 
 @route('/empleados')
@@ -69,18 +70,21 @@ export class EmpleadoController {
         fecha_ingreso,
         salario_base,
       } = req.body;
-      const id = await this.empleadoService.crearEmpleado({
-        id_tipo,
-        id_cargo,
-        nombre,
-        apellido,
-        dpi,
-        nit,
-        direccion,
-        telefono,
-        fecha_ingreso,
-        salario_base,
-      } as Empleado);
+      const id = await this.empleadoService.crearEmpleado(
+        {
+          id_tipo,
+          id_cargo,
+          nombre,
+          apellido,
+          dpi,
+          nit,
+          direccion,
+          telefono,
+          fecha_ingreso,
+          salario_base,
+        } as Empleado,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(201).send({ id_empleado: id, message: 'Empleado creado exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -104,19 +108,25 @@ export class EmpleadoController {
         telefono,
         fecha_ingreso,
         salario_base,
+        motivo_bitacora,
       } = req.body;
-      await this.empleadoService.actualizarEmpleado(id, {
-        id_tipo,
-        id_cargo,
-        nombre,
-        apellido,
-        dpi,
-        nit,
-        direccion,
-        telefono,
-        fecha_ingreso,
-        salario_base,
-      } as Empleado);
+      await this.empleadoService.actualizarEmpleado(
+        id,
+        {
+          id_tipo,
+          id_cargo,
+          nombre,
+          apellido,
+          dpi,
+          nit,
+          direccion,
+          telefono,
+          fecha_ingreso,
+          salario_base,
+        } as Empleado,
+        obtenerInfoAutorBitacora(req),
+        motivo_bitacora,
+      );
       res.status(200).send({ message: 'Empleado actualizado exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -129,16 +139,16 @@ export class EmpleadoController {
   public async actualizarEstadoEmpleado(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { activo } = req.body;
+      const { activo, motivo } = req.body;
       if (activo) {
-        await this.empleadoService.activarEmpleado(id);
+        await this.empleadoService.activarEmpleado(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Empleado activado exitosamente' });
       } else {
-        await this.empleadoService.desactivarEmpleado(id);
+        await this.empleadoService.desactivarEmpleado(id, obtenerInfoAutorBitacora(req), motivo);
         res.status(200).send({ message: 'Empleado desactivado exitosamente' });
       }
     } catch (error) {
-      res.status(500).send('Error al actualizar el estado del empleado');
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el estado del empleado') });
     }
   }
 

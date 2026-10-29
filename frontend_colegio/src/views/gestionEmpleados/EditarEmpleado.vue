@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import api from '@/services/api';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { CargoDisponible, DatosEdicionEmpleado, Empleado, TipoEmpleadoDisponible } from './tipos';
@@ -35,7 +35,13 @@ const form = reactive({
   telefono: '',
   fechaIngreso: '',
   salarioBase: null as number | null,
+  motivoCambio: '',
 });
+
+// El motivo solo se pide si el salario base cambió: afecta las planillas que se generen después.
+const salarioCambio = computed(
+  () => props.empleado !== null && Number(form.salarioBase) !== Number(props.empleado.salario_base),
+);
 
 // Solo se muestran los cargos vinculados al tipo de empleado elegido (ver
 // GestionTipoEmpleado.vue → "Cargos vinculados").
@@ -82,6 +88,7 @@ function cargarFormulario(empleado: Empleado | null) {
   form.telefono = empleado?.telefono ?? '';
   form.fechaIngreso = empleado?.fecha_ingreso ? String(empleado.fecha_ingreso).slice(0, 10) : '';
   form.salarioBase = empleado?.salario_base ?? null;
+  form.motivoCambio = '';
   cargarCargosDelTipo(empleado?.id_tipo ?? null, empleado?.id_cargo, empleado?.cargo);
 }
 
@@ -131,6 +138,7 @@ function guardar() {
     telefono: form.telefono,
     fecha_ingreso: form.fechaIngreso,
     salario_base: form.salarioBase,
+    motivo_bitacora: salarioCambio.value ? form.motivoCambio.trim() : '',
   });
 }
 
@@ -240,6 +248,19 @@ defineExpose({ cerrar });
           class="form-control"
           placeholder="ej: 3500"
         />
+      </div>
+
+      <div v-if="salarioCambio" class="col-12">
+        <label class="etiqueta-campo form-label">Motivo del cambio de salario <span class="text-danger">*</span></label>
+        <textarea
+          v-model="form.motivoCambio"
+          class="form-control"
+          rows="2"
+          maxlength="500"
+          placeholder="Ej. aumento por antigüedad"
+          autocomplete="off"
+        ></textarea>
+        <div class="form-text">Queda registro de este motivo y de quién hizo el cambio.</div>
       </div>
     </div>
   </ModalBase>

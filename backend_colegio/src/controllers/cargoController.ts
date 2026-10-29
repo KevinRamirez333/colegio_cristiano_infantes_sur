@@ -5,6 +5,7 @@ import { CargoCatedraticoServiceInterface } from '../services/interfaces/cargoCa
 import { Cargo } from '../services/repositories/domain/cargo';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/cargos')
 export class CargoController {
@@ -50,7 +51,7 @@ export class CargoController {
   public async vincularCargoCatedratico(req: Request, res: Response) {
     try {
       const idCargo = parseInt(String(req.params.idCargo));
-      await this.cargoCatedraticoService.vincularCargo(idCargo);
+      await this.cargoCatedraticoService.vincularCargo(idCargo, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Cargo vinculado correctamente a catedrático' });
     } catch (error) {
       const err = error as Error;
@@ -63,10 +64,10 @@ export class CargoController {
   public async desvincularCargoCatedratico(req: Request, res: Response) {
     try {
       const idCargo = parseInt(String(req.params.idCargo));
-      await this.cargoCatedraticoService.desvincularCargo(idCargo);
+      await this.cargoCatedraticoService.desvincularCargo(idCargo, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Cargo desvinculado correctamente de catedrático' });
     } catch (error) {
-      res.status(500).send('Error al desvincular el cargo de catedrático');
+      res.status(500).send({ message: mensajeSeguro(error, 'Error al desvincular el cargo de catedrático') });
     }
   }
   @route('/:id')
@@ -90,10 +91,10 @@ export class CargoController {
   public async crearCargo(req: Request, res: Response) {
     try {
       const { nombre } = req.body;
-      const id = await this.cargoService.crearCargo({ nombre } as Cargo);
+      const id = await this.cargoService.crearCargo({ nombre } as Cargo, obtenerInfoAutorBitacora(req));
       res.status(201).send({ id_cargo: id, message: 'Cargo creado exitosamente' });
     } catch (error) {
-      res.status(500).send('Error al crear el cargo');
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al crear el cargo') });
     }
   }
   @route('/:id')
@@ -103,10 +104,10 @@ export class CargoController {
     try {
       const id = parseInt(String(req.params.id));
       const { nombre } = req.body;
-      await this.cargoService.actualizarCargo(id, { nombre } as Cargo);
+      await this.cargoService.actualizarCargo(id, { nombre } as Cargo, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Cargo actualizado exitosamente' });
     } catch (error) {
-      res.status(500).send('Error al actualizar el cargo');
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el cargo') });
     }
   }
   @route('/:id/estado')
@@ -115,16 +116,16 @@ export class CargoController {
   public async actualizarEstadoCargo(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { activo } = req.body;
+      const { activo, motivo } = req.body;
       if (activo) {
-        await this.cargoService.activarCargo(id);
+        await this.cargoService.activarCargo(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Cargo activado exitosamente' });
       } else {
-        await this.cargoService.desactivarCargo(id);
+        await this.cargoService.desactivarCargo(id, obtenerInfoAutorBitacora(req), motivo);
         res.status(200).send({ message: 'Cargo desactivado exitosamente' });
       }
     } catch (error) {
-      res.status(500).send('Error al actualizar el estado del cargo');
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el estado del cargo') });
     }
   }
 }

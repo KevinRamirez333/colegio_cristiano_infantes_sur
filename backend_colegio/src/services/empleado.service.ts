@@ -2,9 +2,9 @@ import { EmpleadoServiceInterface } from './interfaces/empleado.service.interfac
 import { EmpleadoRepository, EmpleadoSelector, FilaEmpleadoParaReporte } from './repositories/empleado.repository';
 import { CargoRepository } from './repositories/cargo.repository';
 import { TipoEmpleadoRepository } from './repositories/tipoEmpleado.repository';
-import { CargoCatedraticoRepository } from './repositories/cargoCatedratico.repository';
-import { CatedraticoRepository } from './repositories/catedratico.repository';
 import { Empleado } from './repositories/domain/empleado';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { validarMotivo } from '../common/utils/validarMotivo';
 import {
   DatosReportePersonal,
   FiltroReportePersonal,
@@ -15,37 +15,11 @@ export class EmpleadoService implements EmpleadoServiceInterface {
     private empleadoRepository: EmpleadoRepository,
     private cargoRepository: CargoRepository,
     private tipoEmpleadoRepository: TipoEmpleadoRepository,
-    private cargoCatedraticoRepository: CargoCatedraticoRepository,
-    private catedraticoRepository: CatedraticoRepository,
   ) {}
 
-  // El cargo elegido decide, sin depender de su nombre (ver cargo_catedratico y
-  // CargoController), si el empleado debe marcarse en la tabla catedraticos.
-  // Solo actúa cuando el cargo realmente cambia de "elegible" a "no elegible" (o
-  // viceversa): si el cargo no cambió, o cambió entre dos cargos igual de elegibles,
-  // no se toca nada, para no pisar una pausa manual hecha desde Gestión de
-  // Catedráticos (ver GestionCatedratico.vue).
-  private async sincronizarCatedraticoPorCambioDeCargo(
-    idEmpleado: number,
-    idCargoAnterior: number,
-    idCargoNuevo: number,
-  ): Promise<void> {
-    if (idCargoAnterior === idCargoNuevo) {
-      return;
-    }
-    const eraCatedratico = await this.cargoCatedraticoRepository.esCargoCatedratico(idCargoAnterior);
-    const esCatedratico = await this.cargoCatedraticoRepository.esCargoCatedratico(idCargoNuevo);
-    if (eraCatedratico === esCatedratico) {
-      return;
-    }
-    if (esCatedratico) {
-      await this.catedraticoRepository.marcarCatedratico(idEmpleado);
-    } else {
-      await this.catedraticoRepository.desmarcarCatedratico(idEmpleado);
-    }
-  }
-
-  async crearEmpleado(empleado: Empleado): Promise<number> {
+  // Marcar o desmarcar al empleado como catedrático según su cargo (cargo_catedratico) lo hace el
+  // propio repositorio dentro de la misma transacción que guarda al empleado y su bitácora.
+  async crearEmpleado(empleado: Empleado, infoAutor: InfoAutorBitacora): Promise<number> {
     if (
       !empleado.id_tipo ||
       !empleado.id_cargo ||
@@ -71,9 +45,8 @@ export class EmpleadoService implements EmpleadoServiceInterface {
     } else {
       empleado.nit = null;
     }
-    let id: number;
     try {
-      id = await this.empleadoRepository.crearEmpleado(empleado);
+      return await this.empleadoRepository.crearEmpleado(empleado, infoAutor);
     } catch (error: any) {
       if (error.code === 'ER_DUP_ENTRY') {
         if (error.sqlMessage?.includes('dpi')) {
@@ -85,12 +58,6 @@ export class EmpleadoService implements EmpleadoServiceInterface {
       }
       throw error;
     }
-    // Es un empleado nuevo: no hay cargo anterior, así que solo corresponde
-    // marcarlo si el cargo elegido ya es de catedrático (nunca desmarcar).
-    if (await this.cargoCatedraticoRepository.esCargoCatedratico(empleado.id_cargo)) {
-      await this.catedraticoRepository.marcarCatedratico(id);
-    }
-    return id;
   }
   async obtenerEmpleados(): Promise<Empleado[]> {
     return await this.empleadoRepository.obtenerEmpleados();
@@ -104,7 +71,19 @@ export class EmpleadoService implements EmpleadoServiceInterface {
     }
     return await this.empleadoRepository.obtenerEmpleadoPorId(id);
   }
-  async desactivarEmpleado(id: number): Promise<void> {
+  async desactivarEmpleado(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
+    if (!id) {
+      throw new Error('El id del empleado es requerido');
+    }
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar al empleado');
+    const empleadoExistente = await this.empleadoRepository.obtenerEmpleadoPorId(id);
+    if (!empleadoExistente) {
+      throw new Error('Empleado no encontrado');
+    }
+    // Cascada: si era catedrático, el repositorio lo desmarca en la misma transacción.
+    await this.empleadoRepository.desactivarEmpleado(id, infoAutor, motivoLimpio);
+  }
+  async activarEmpleado(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {
       throw new Error('El id del empleado es requerido');
     }
@@ -112,22 +91,14 @@ export class EmpleadoService implements EmpleadoServiceInterface {
     if (!empleadoExistente) {
       throw new Error('Empleado no encontrado');
     }
-    await this.empleadoRepository.desactivarEmpleado(id);
-    // Cascada: si era catedrático, se desmarca junto con el empleado (no-op si
-    // nunca existió el registro en catedraticos).
-    await this.catedraticoRepository.desmarcarCatedratico(id);
+    await this.empleadoRepository.activarEmpleado(id, infoAutor);
   }
-  async activarEmpleado(id: number): Promise<void> {
-    if (!id) {
-      throw new Error('El id del empleado es requerido');
-    }
-    const empleadoExistente = await this.empleadoRepository.obtenerEmpleadoPorId(id);
-    if (!empleadoExistente) {
-      throw new Error('Empleado no encontrado');
-    }
-    await this.empleadoRepository.activarEmpleado(id);
-  }
-  async actualizarEmpleado(id: number, empleado: Empleado): Promise<void> {
+  async actualizarEmpleado(
+    id: number,
+    empleado: Empleado,
+    infoAutor: InfoAutorBitacora,
+    motivoCambio?: string,
+  ): Promise<void> {
     if (
       !id ||
       !empleado.id_tipo ||
@@ -158,13 +129,11 @@ export class EmpleadoService implements EmpleadoServiceInterface {
     if (!empleadoExistente) {
       throw new Error('Empleado no encontrado');
     }
+    // El motivo es opcional aquí: solo es obligatorio si cambia el salario base, y eso lo decide el
+    // repositorio dentro de la transacción. Si viene, se valida su largo.
+    const motivoLimpio = motivoCambio?.trim() ? validarMotivo(motivoCambio, '') : null;
     try {
-      await this.empleadoRepository.actualizarEmpleado(id, empleado);
-      await this.sincronizarCatedraticoPorCambioDeCargo(
-        id,
-        empleadoExistente.id_cargo,
-        empleado.id_cargo,
-      );
+      await this.empleadoRepository.actualizarEmpleado(id, empleado, infoAutor, motivoLimpio);
     } catch (error: any) {
       if (error.code === 'ER_DUP_ENTRY') {
         if (error.sqlMessage?.includes('dpi')) {

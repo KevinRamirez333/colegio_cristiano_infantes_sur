@@ -3,6 +3,9 @@ import { RecepcionRepository } from './repositories/recepcion.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { RecepcionSemanal } from './repositories/domain/recepcionSemanal';
 import { DetalleRecepcion } from './repositories/domain/detalleRecepcion';
+import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { validarMotivo } from '../common/utils/validarMotivo';
 import { DatosReporteTurnosRecepcion } from './interfaces/reportes/reportesAdministrativos/reportesRecepcion/turnosRecepcion/datosReporteTurnosRecepcion';
 
 export class RecepcionService implements RecepcionServiceInterface {
@@ -50,7 +53,7 @@ export class RecepcionService implements RecepcionServiceInterface {
     }
   }
 
-  async crearRecepcion(recepcion: RecepcionSemanal): Promise<number> {
+  async crearRecepcion(recepcion: RecepcionSemanal, infoAutor: InfoAutorBitacora): Promise<number> {
     if (!recepcion.id_ciclo || !recepcion.semana_inicio || !recepcion.semana_fin) {
       throw new Error('Faltan datos para crear la semana de recepcion');
     }
@@ -58,7 +61,7 @@ export class RecepcionService implements RecepcionServiceInterface {
       throw new Error('La fecha de fin debe ser posterior a la fecha de inicio');
     }
     await this.validarSinTraslape(recepcion.id_ciclo, recepcion.semana_inicio, recepcion.semana_fin);
-    return await this.recepcionRepository.crearRecepcion(recepcion);
+    return await this.recepcionRepository.crearRecepcion(recepcion, infoAutor);
   }
   async obtenerRecepciones(): Promise<RecepcionSemanal[]> {
     const cicloActivo = await this.obtenerCicloActivo();
@@ -70,7 +73,7 @@ export class RecepcionService implements RecepcionServiceInterface {
     }
     return await this.recepcionRepository.obtenerRecepcionPorId(id);
   }
-  async actualizarRecepcion(id: number, recepcion: RecepcionSemanal): Promise<void> {
+  async actualizarRecepcion(id: number, recepcion: RecepcionSemanal, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id || !recepcion.id_ciclo || !recepcion.semana_inicio || !recepcion.semana_fin) {
       throw new Error('Faltan datos para actualizar la semana de recepcion');
     }
@@ -85,12 +88,13 @@ export class RecepcionService implements RecepcionServiceInterface {
       throw new Error('No se puede editar una semana de recepción finalizada');
     }
     await this.validarSinTraslape(recepcion.id_ciclo, recepcion.semana_inicio, recepcion.semana_fin, id);
-    await this.recepcionRepository.actualizarRecepcion(id, recepcion);
+    await this.recepcionRepository.actualizarRecepcion(id, recepcion, infoAutor);
   }
-  async anularRecepcion(id: number): Promise<void> {
+  async anularRecepcion(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     if (!id) {
       throw new Error('El id de la semana de recepcion es requerido');
     }
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo de la anulación');
     const recepcionExistente = await this.recepcionRepository.obtenerRecepcionPorId(id);
     if (!recepcionExistente) {
       throw new Error('Semana de recepcion no encontrada');
@@ -98,7 +102,17 @@ export class RecepcionService implements RecepcionServiceInterface {
     if (recepcionExistente.estado === 'finalizado') {
       throw new Error('No se puede anular una semana de recepción finalizada');
     }
-    await this.recepcionRepository.anularRecepcion(id);
+    await this.recepcionRepository.anularRecepcion(id, infoAutor, motivoLimpio);
+  }
+  async obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacion[]> {
+    if (!id) {
+      throw new Error('El id de la semana de recepcion es requerido');
+    }
+    const recepcionExistente = await this.recepcionRepository.obtenerRecepcionPorId(id);
+    if (!recepcionExistente) {
+      throw new Error('Semana de recepcion no encontrada');
+    }
+    return await this.recepcionRepository.obtenerHistorialAnulacion(id);
   }
   async obtenerCatedraticosDeRecepcion(idRecepcion: number): Promise<DetalleRecepcion[]> {
     if (!idRecepcion) {
@@ -114,6 +128,7 @@ export class RecepcionService implements RecepcionServiceInterface {
     idRecepcion: number,
     idEmpleado: number,
     turno: string,
+    infoAutor: InfoAutorBitacora,
   ): Promise<void> {
     if (!idRecepcion || !idEmpleado) {
       throw new Error('El id de la semana de recepcion y del empleado son requeridos');
@@ -125,9 +140,13 @@ export class RecepcionService implements RecepcionServiceInterface {
     if (recepcionExistente.estado === 'finalizado') {
       throw new Error('No se pueden asignar catedráticos a una semana de recepción finalizada');
     }
-    await this.recepcionRepository.asignarCatedraticoARecepcion(idRecepcion, idEmpleado, turno || 'ambos');
+    await this.recepcionRepository.asignarCatedraticoARecepcion(idRecepcion, idEmpleado, turno || 'ambos', infoAutor);
   }
-  async desvincularCatedraticoDeRecepcion(idRecepcion: number, idEmpleado: number): Promise<void> {
+  async desvincularCatedraticoDeRecepcion(
+    idRecepcion: number,
+    idEmpleado: number,
+    infoAutor: InfoAutorBitacora,
+  ): Promise<void> {
     if (!idRecepcion || !idEmpleado) {
       throw new Error('El id de la semana de recepcion y del empleado son requeridos');
     }
@@ -138,7 +157,7 @@ export class RecepcionService implements RecepcionServiceInterface {
     if (recepcionExistente.estado === 'finalizado') {
       throw new Error('No se pueden desvincular catedráticos de una semana de recepción finalizada');
     }
-    await this.recepcionRepository.desvincularCatedraticoDeRecepcion(idRecepcion, idEmpleado);
+    await this.recepcionRepository.desvincularCatedraticoDeRecepcion(idRecepcion, idEmpleado, infoAutor);
   }
   async generarDatosReporteTurnos(fechaInicio: string, fechaFin: string): Promise<DatosReporteTurnosRecepcion> {
     if (!fechaInicio || !fechaFin) {

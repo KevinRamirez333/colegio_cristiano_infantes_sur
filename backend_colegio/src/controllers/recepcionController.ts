@@ -5,6 +5,7 @@ import { RecepcionSemanal } from '../services/repositories/domain/recepcionSeman
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { TurnosRecepcionReporte } from '../services/reportes/reportesAdministrativos/reportesRecepcion/turnosRecepcion/turnosRecepcion.reporte';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 import { fechaEmision } from '../common/utils/fechaEmision';
 
 @route('/recepciones')
@@ -44,11 +45,10 @@ export class RecepcionController {
   public async crearRecepcion(req: Request, res: Response) {
     try {
       const { id_ciclo, semana_inicio, semana_fin } = req.body;
-      const id = await this.recepcionService.crearRecepcion({
-        id_ciclo,
-        semana_inicio,
-        semana_fin,
-      } as RecepcionSemanal);
+      const id = await this.recepcionService.crearRecepcion(
+        { id_ciclo, semana_inicio, semana_fin } as RecepcionSemanal,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(201).send({ id_recepcion: id, message: 'Semana de recepcion creada exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -62,11 +62,11 @@ export class RecepcionController {
     try {
       const id = parseInt(String(req.params.id));
       const { id_ciclo, semana_inicio, semana_fin } = req.body;
-      await this.recepcionService.actualizarRecepcion(id, {
-        id_ciclo,
-        semana_inicio,
-        semana_fin,
-      } as RecepcionSemanal);
+      await this.recepcionService.actualizarRecepcion(
+        id,
+        { id_ciclo, semana_inicio, semana_fin } as RecepcionSemanal,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(200).send({ message: 'Semana de recepcion actualizada exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -79,11 +79,24 @@ export class RecepcionController {
   public async anularRecepcion(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      await this.recepcionService.anularRecepcion(id);
+      const { motivo } = req.body;
+      await this.recepcionService.anularRecepcion(id, obtenerInfoAutorBitacora(req), motivo);
       res.status(200).send({ message: 'Semana de recepcion anulada exitosamente' });
     } catch (error) {
       const err = error as Error;
       res.status(400).send({ message: mensajeSeguro(err) });
+    }
+  }
+  @route('/:id/historial-anulacion')
+  @GET()
+  @before(requierePermiso('recepcion', 'ver'))
+  public async obtenerHistorialAnulacion(req: Request, res: Response) {
+    try {
+      const id = parseInt(String(req.params.id));
+      const historial = await this.recepcionService.obtenerHistorialAnulacion(id);
+      res.status(200).send(historial);
+    } catch (error) {
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al obtener el motivo de anulación') });
     }
   }
   @route('/:id/catedraticos')
@@ -106,7 +119,7 @@ export class RecepcionController {
       const id = parseInt(String(req.params.id));
       const idEmpleado = parseInt(String(req.params.idEmpleado));
       const { turno } = req.body;
-      await this.recepcionService.asignarCatedraticoARecepcion(id, idEmpleado, turno);
+      await this.recepcionService.asignarCatedraticoARecepcion(id, idEmpleado, turno, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Catedratico asignado correctamente a la semana de recepcion' });
     } catch (error) {
       const err = error as Error;
@@ -120,7 +133,7 @@ export class RecepcionController {
     try {
       const id = parseInt(String(req.params.id));
       const idEmpleado = parseInt(String(req.params.idEmpleado));
-      await this.recepcionService.desvincularCatedraticoDeRecepcion(id, idEmpleado);
+      await this.recepcionService.desvincularCatedraticoDeRecepcion(id, idEmpleado, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Catedratico desvinculado correctamente de la semana de recepcion' });
     } catch (error) {
       const err = error as Error;

@@ -1,4 +1,5 @@
 import { Empleado } from './domain/empleado';
+import { InfoAutorBitacora } from './domain/bitacora';
 
 // Fila para el selector de empleados (/empleados/selector): solo lo mínimo que necesitan
 // los buscadores de adelantos, entrega-documentos y usuarios, sin el resto de datos
@@ -34,12 +35,20 @@ export interface FiltroEmpleadosReporte {
 }
 
 export interface EmpleadoRepository {
-  crearEmpleado(empleado: Empleado): Promise<number>;
+  // Crear, editar y cambiar el estado también mantienen la tabla catedraticos al día dentro de la
+  // misma transacción (según cargo_catedratico) y dejan su entrada en la bitácora.
+  crearEmpleado(empleado: Empleado, infoAutor: InfoAutorBitacora): Promise<number>;
   obtenerEmpleados(): Promise<Empleado[]>;
   obtenerEmpleadosSelector(): Promise<EmpleadoSelector[]>;
   obtenerEmpleadoPorId(id: number): Promise<Empleado | null>;
-  desactivarEmpleado(id: number): Promise<void>;
-  activarEmpleado(id: number): Promise<void>;
-  actualizarEmpleado(id: number, empleado: Empleado): Promise<void>;
+  desactivarEmpleado(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
+  activarEmpleado(id: number, infoAutor: InfoAutorBitacora): Promise<void>;
+  // `motivoCambio` es obligatorio solo si cambia el salario base.
+  actualizarEmpleado(
+    id: number,
+    empleado: Empleado,
+    infoAutor: InfoAutorBitacora,
+    motivoCambio: string | null,
+  ): Promise<void>;
   obtenerEmpleadosParaReporte(filtro: FiltroEmpleadosReporte): Promise<FilaEmpleadoParaReporte[]>;
 }

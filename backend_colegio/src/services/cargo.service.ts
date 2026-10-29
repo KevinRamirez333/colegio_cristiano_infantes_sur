@@ -1,15 +1,17 @@
 import { CargoServiceInterface } from './interfaces/cargo.service.interface';
 import { CargoRepository } from './repositories/cargo.repository';
 import { Cargo } from './repositories/domain/cargo';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { validarMotivo } from '../common/utils/validarMotivo';
 
 export class CargoService implements CargoServiceInterface {
   constructor(private cargoRepository: CargoRepository) {}
 
-  async crearCargo(cargo: Cargo): Promise<number> {
+  async crearCargo(cargo: Cargo, infoAutor: InfoAutorBitacora): Promise<number> {
     if (!cargo.nombre) {
       throw new Error('El nombre del cargo es requerido');
     }
-    return await this.cargoRepository.crearCargo(cargo);
+    return await this.cargoRepository.crearCargo(cargo, infoAutor);
   }
   async obtenerCargos(): Promise<Cargo[]> {
     return await this.cargoRepository.obtenerCargos();
@@ -20,7 +22,7 @@ export class CargoService implements CargoServiceInterface {
     }
     return await this.cargoRepository.obtenerCargoPorId(id);
   }
-  async actualizarCargo(id: number, cargo: Cargo): Promise<void> {
+  async actualizarCargo(id: number, cargo: Cargo, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id || !cargo.nombre) {
       throw new Error('Faltan datos para actualizar el cargo');
     }
@@ -28,9 +30,9 @@ export class CargoService implements CargoServiceInterface {
     if (!cargoExistente) {
       throw new Error('Cargo no encontrado');
     }
-    await this.cargoRepository.actualizarCargo(id, cargo);
+    await this.cargoRepository.actualizarCargo(id, cargo, infoAutor);
   }
-  async activarCargo(id: number): Promise<void> {
+  async activarCargo(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {
       throw new Error('El id del cargo es requerido');
     }
@@ -38,16 +40,17 @@ export class CargoService implements CargoServiceInterface {
     if (!cargoExistente) {
       throw new Error('Cargo no encontrado');
     }
-    await this.cargoRepository.activarCargo(id);
+    await this.cargoRepository.activarCargo(id, infoAutor);
   }
-  async desactivarCargo(id: number): Promise<void> {
+  async desactivarCargo(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     if (!id) {
       throw new Error('El id del cargo es requerido');
     }
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar el cargo');
     const cargoExistente = await this.cargoRepository.obtenerCargoPorId(id);
     if (!cargoExistente) {
       throw new Error('Cargo no encontrado');
     }
-    await this.cargoRepository.desactivarCargo(id);
+    await this.cargoRepository.desactivarCargo(id, infoAutor, motivoLimpio);
   }
 }

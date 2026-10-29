@@ -7,7 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import CrearTipoEmpleado from './CrearTipoEmpleado.vue';
 import EditarTipoEmpleado from './EditarTipoEmpleado.vue';
 import CargosDeTipoEmpleado from './CargosDeTipoEmpleado.vue';
@@ -57,8 +57,9 @@ const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
 const tipoParaDesactivar = ref<TipoEmpleado | null>(null);
-const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
 const confirmandoDesactivacion = ref(false);
+const errorDesactivacion = ref<string | null>(null);
 const tipoParaCargos = ref<TipoEmpleado | null>(null);
 const refCargosDeTipoEmpleado = ref<InstanceType<typeof CargosDeTipoEmpleado> | null>(null);
 const catalogoCargos = ref<CargoDisponible[]>([]);
@@ -109,8 +110,8 @@ async function onGuardarTipoEmpleado(datos: DatosNuevoTipoEmpleado) {
     refCrearTipoEmpleado.value?.cerrar();
     await cargarTiposEmpleado();
     refAvisoExito.value?.mostrar('Tipo de empleado creado correctamente');
-  } catch (err) {
-    errorCreacion.value = 'No se pudo guardar el tipo de empleado';
+  } catch (err: any) {
+    errorCreacion.value = err.response?.data?.message ?? 'No se pudo guardar el tipo de empleado';
   } finally {
     guardandoCreacion.value = false;
   }
@@ -127,47 +128,58 @@ async function onEditarTipoEmpleado(datos: DatosEdicionTipoEmpleado) {
     refEditarTipoEmpleado.value?.cerrar();
     await cargarTiposEmpleado();
     refAvisoExito.value?.mostrar('Tipo de empleado actualizado correctamente');
-  } catch (err) {
-    errorEdicion.value = 'No se pudo actualizar el tipo de empleado';
+  } catch (err: any) {
+    errorEdicion.value = err.response?.data?.message ?? 'No se pudo actualizar el tipo de empleado';
   } finally {
     guardandoEdicion.value = false;
   }
 }
 
-async function alternarEstadoTipoEmpleado(tipo: TipoEmpleado) {
+async function activarTipoEmpleado(tipo: TipoEmpleado) {
   idCambiandoEstado.value = tipo.id_tipo;
   error.value = '';
 
   try {
-    const activo = tipo.estado !== 'activo';
-    await api.patch(`/tipos-empleado/${tipo.id_tipo}/estado`, { activo });
+    await api.patch(`/tipos-empleado/${tipo.id_tipo}/estado`, { activo: true });
     await cargarTiposEmpleado();
-  } catch (err) {
-    error.value = 'No se pudo cambiar el estado del tipo de empleado';
+  } catch (err: any) {
+    error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado del tipo de empleado';
   } finally {
     idCambiandoEstado.value = null;
   }
 }
 
-// Reactivar un tipo de empleado no pide confirmación (acción de bajo riesgo); desactivarlo
-// sí, mismo criterio que gestionUsuarios.vue.
+// Reactivar un tipo de empleado no pide confirmación ni motivo (acción de bajo riesgo);
+// desactivarlo sí, mismo criterio que gestionUsuarios.vue.
 function solicitarCambioEstadoTipoEmpleado(tipo: TipoEmpleado) {
   if (tipo.estado === 'activo') {
+    errorDesactivacion.value = null;
     tipoParaDesactivar.value = tipo;
     abrirModal('modalConfirmarDesactivarTipoEmpleado');
     return;
   }
-  alternarEstadoTipoEmpleado(tipo);
+  activarTipoEmpleado(tipo);
 }
 
-async function confirmarDesactivacionTipoEmpleado() {
+// El backend exige el motivo y lo guarda en la bitácora junto con el tipo de empleado y la fecha.
+async function confirmarDesactivacionTipoEmpleado(datos: { motivo: string }) {
   if (!tipoParaDesactivar.value) {
     return;
   }
   confirmandoDesactivacion.value = true;
-  await alternarEstadoTipoEmpleado(tipoParaDesactivar.value);
-  confirmandoDesactivacion.value = false;
-  refConfirmarDesactivacion.value?.cerrar();
+  errorDesactivacion.value = null;
+  try {
+    await api.patch(`/tipos-empleado/${tipoParaDesactivar.value.id_tipo}/estado`, {
+      activo: false,
+      motivo: datos.motivo,
+    });
+    await cargarTiposEmpleado();
+    refConfirmarDesactivacion.value?.cerrar();
+  } catch (err: any) {
+    errorDesactivacion.value = err.response?.data?.message ?? 'No se pudo desactivar el tipo de empleado';
+  } finally {
+    confirmandoDesactivacion.value = false;
+  }
 }
 
 function abrirCargosDeTipo(tipo: TipoEmpleado) {
@@ -218,8 +230,8 @@ async function onDesactivarCargo(datos: DatosDesactivarCargo) {
   try {
     await api.patch(`/tipos-empleado/${datos.id_tipo}/cargos/${datos.id_cargo}/estado`);
     await cargarCargosVinculados(datos.id_tipo);
-  } catch (err) {
-    errorCargosVinculados.value = 'No se pudo desvincular el cargo';
+  } catch (err: any) {
+    errorCargosVinculados.value = err.response?.data?.message ?? 'No se pudo desvincular el cargo';
   } finally {
     idDesactivandoCargo.value = null;
   }
@@ -357,18 +369,25 @@ async function onDesactivarCargo(datos: DatosDesactivarCargo) {
       @desactivar="onDesactivarCargo"
     />
 
-    <ModalConfirmacion
+    <ModalAnularConMotivo
       id="modalConfirmarDesactivarTipoEmpleado"
       ref="refConfirmarDesactivacion"
       icono="bi-slash-circle"
       titulo="Desactivar Tipo de Empleado"
-      :mensaje="`¿Deseas desactivar el tipo de empleado &quot;${tipoParaDesactivar?.nombre ?? ''}&quot;? Podrás reactivarlo más adelante.`"
-      texto-confirmar="Desactivar"
-      texto-confirmando="Desactivando…"
-      variante="peligro"
-      :confirmando="confirmandoDesactivacion"
+      texto-anular="Desactivar"
+      texto-procesando="Desactivando…"
+      etiqueta-motivo="Motivo de la desactivación"
+      placeholder-motivo="Ej. ya no se contrata personal de este tipo"
+      ayuda-motivo="Queda registro de este motivo y de quién desactivó el tipo de empleado."
+      :guardando="confirmandoDesactivacion"
+      :error="errorDesactivacion"
       @confirmar="confirmarDesactivacionTipoEmpleado"
-    />
+    >
+      <p v-if="tipoParaDesactivar" class="mb-0">
+        ¿Deseas desactivar el tipo de empleado <strong>{{ tipoParaDesactivar.nombre }}</strong
+        >? Los empleados que ya lo tienen no cambian. Podrás reactivarlo más adelante.
+      </p>
+    </ModalAnularConMotivo>
   </div>
 </template>
 

@@ -1,5 +1,7 @@
 import { RecepcionSemanal } from './domain/recepcionSemanal';
 import { DetalleRecepcion } from './domain/detalleRecepcion';
+import { HistorialAnulacion } from './domain/historialAnulacion';
+import { InfoAutorBitacora } from './domain/bitacora';
 
 // Fila para el reporte "Turnos de Recepción": trae el nombre del catedrático ya
 // resuelto (JOIN con empleados) porque el PDF se arma en el servidor, mismo criterio
@@ -15,13 +17,23 @@ export interface FilaTurnoRecepcionReporte {
 }
 
 export interface RecepcionRepository {
-  crearRecepcion(recepcion: RecepcionSemanal): Promise<number>;
+  crearRecepcion(recepcion: RecepcionSemanal, infoAutor: InfoAutorBitacora): Promise<number>;
   obtenerRecepcionesPorCiclo(idCiclo: number): Promise<RecepcionSemanal[]>;
   obtenerRecepcionPorId(id: number): Promise<RecepcionSemanal | null>;
-  actualizarRecepcion(id: number, recepcion: RecepcionSemanal): Promise<void>;
-  anularRecepcion(id: number): Promise<void>;
+  actualizarRecepcion(id: number, recepcion: RecepcionSemanal, infoAutor: InfoAutorBitacora): Promise<void>;
+  anularRecepcion(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
+  obtenerHistorialAnulacion(idRecepcion: number): Promise<HistorialAnulacion[]>;
   obtenerCatedraticosDeRecepcion(idRecepcion: number): Promise<DetalleRecepcion[]>;
-  asignarCatedraticoARecepcion(idRecepcion: number, idEmpleado: number, turno: string): Promise<void>;
-  desvincularCatedraticoDeRecepcion(idRecepcion: number, idEmpleado: number): Promise<void>;
+  asignarCatedraticoARecepcion(
+    idRecepcion: number,
+    idEmpleado: number,
+    turno: string,
+    infoAutor: InfoAutorBitacora,
+  ): Promise<void>;
+  desvincularCatedraticoDeRecepcion(
+    idRecepcion: number,
+    idEmpleado: number,
+    infoAutor: InfoAutorBitacora,
+  ): Promise<void>;
   obtenerTurnosParaReporte(fechaInicio: string, fechaFin: string): Promise<FilaTurnoRecepcionReporte[]>;
 }

@@ -10,6 +10,7 @@ import { Catedratico } from './repositories/domain/catedratico';
 import { AsignacionDocente } from './repositories/domain/asignacionDocente';
 import { ResultadoAsignacionMasiva } from './repositories/domain/resultadoAsignacionMasiva';
 import { CatedraticoSelector } from './repositories/catedratico.repository';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
 
 export class CatedraticoService implements CatedraticoServiceInterface {
   constructor(
@@ -156,7 +157,7 @@ export class CatedraticoService implements CatedraticoServiceInterface {
     }
     return await this.catedraticoRepository.obtenerCatedraticoPorEmpleado(idEmpleado);
   }
-  async marcarCatedratico(idEmpleado: number): Promise<void> {
+  async marcarCatedratico(idEmpleado: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!idEmpleado) {
       throw new Error('El id del empleado es requerido');
     }
@@ -164,9 +165,9 @@ export class CatedraticoService implements CatedraticoServiceInterface {
     if (!empleadoExistente) {
       throw new Error('Empleado no encontrado');
     }
-    await this.catedraticoRepository.marcarCatedratico(idEmpleado);
+    await this.catedraticoRepository.marcarCatedratico(idEmpleado, infoAutor);
   }
-  async desmarcarCatedratico(idEmpleado: number): Promise<void> {
+  async desmarcarCatedratico(idEmpleado: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!idEmpleado) {
       throw new Error('El id del empleado es requerido');
     }
@@ -174,6 +175,6 @@ export class CatedraticoService implements CatedraticoServiceInterface {
     if (!empleadoExistente) {
       throw new Error('Empleado no encontrado');
     }
-    await this.catedraticoRepository.desmarcarCatedratico(idEmpleado);
+    await this.catedraticoRepository.desmarcarCatedratico(idEmpleado, infoAutor);
   }
 }

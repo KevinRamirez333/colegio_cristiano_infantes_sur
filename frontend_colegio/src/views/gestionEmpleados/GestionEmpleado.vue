@@ -7,7 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import CrearEmpleado from './CrearEmpleado.vue';
 import EditarEmpleado from './EditarEmpleado.vue';
 import DetalleEmpleado from './DetalleEmpleado.vue';
@@ -82,8 +82,9 @@ const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
 const empleadoParaDesactivar = ref<Empleado | null>(null);
-const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
 const confirmandoDesactivacion = ref(false);
+const errorDesactivacion = ref<string | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -150,6 +151,11 @@ async function onGuardarEmpleado(datos: DatosNuevoEmpleado) {
 
 async function onEditarEmpleado(datos: DatosEdicionEmpleado) {
   errorEdicion.value = null;
+  const salarioCambio = Number(datos.salario_base) !== Number(empleadoSeleccionado.value?.salario_base);
+  if (salarioCambio && !datos.motivo_bitacora) {
+    errorEdicion.value = 'Indica el motivo del cambio de salario';
+    return;
+  }
   guardandoEdicion.value = true;
 
   try {
@@ -164,6 +170,7 @@ async function onEditarEmpleado(datos: DatosEdicionEmpleado) {
       telefono: datos.telefono,
       fecha_ingreso: datos.fecha_ingreso || null,
       salario_base: datos.salario_base,
+      motivo_bitacora: datos.motivo_bitacora || undefined,
     });
     refEditarEmpleado.value?.cerrar();
     await cargarEmpleados();
@@ -223,40 +230,51 @@ async function generarReporteColaboradores(filtros: FiltrosReporteColaboradores)
   }
 }
 
-async function alternarEstadoEmpleado(empleado: Empleado) {
+async function activarEmpleado(empleado: Empleado) {
   idCambiandoEstado.value = empleado.id_empleado;
   error.value = '';
 
   try {
-    const activo = empleado.estado !== 'activo';
-    await api.patch(`/empleados/${empleado.id_empleado}/estado`, { activo });
+    await api.patch(`/empleados/${empleado.id_empleado}/estado`, { activo: true });
     await cargarEmpleados();
-  } catch (err) {
-    error.value = 'No se pudo cambiar el estado del empleado';
+  } catch (err: any) {
+    error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado del empleado';
   } finally {
     idCambiandoEstado.value = null;
   }
 }
 
-// Reactivar un empleado no pide confirmación (acción de bajo riesgo); desactivarlo
+// Reactivar un empleado no pide confirmación ni motivo (acción de bajo riesgo); desactivarlo
 // sí, mismo criterio que gestionUsuarios.vue.
 function solicitarCambioEstadoEmpleado(empleado: Empleado) {
   if (empleado.estado === 'activo') {
+    errorDesactivacion.value = null;
     empleadoParaDesactivar.value = empleado;
     abrirModal('modalConfirmarDesactivarEmpleado');
     return;
   }
-  alternarEstadoEmpleado(empleado);
+  activarEmpleado(empleado);
 }
 
-async function confirmarDesactivacionEmpleado() {
+// El backend exige el motivo y lo guarda en la bitácora junto con el empleado y la fecha.
+async function confirmarDesactivacionEmpleado(datos: { motivo: string }) {
   if (!empleadoParaDesactivar.value) {
     return;
   }
   confirmandoDesactivacion.value = true;
-  await alternarEstadoEmpleado(empleadoParaDesactivar.value);
-  confirmandoDesactivacion.value = false;
-  refConfirmarDesactivacion.value?.cerrar();
+  errorDesactivacion.value = null;
+  try {
+    await api.patch(`/empleados/${empleadoParaDesactivar.value.id_empleado}/estado`, {
+      activo: false,
+      motivo: datos.motivo,
+    });
+    await cargarEmpleados();
+    refConfirmarDesactivacion.value?.cerrar();
+  } catch (err: any) {
+    errorDesactivacion.value = err.response?.data?.message ?? 'No se pudo desactivar al empleado';
+  } finally {
+    confirmandoDesactivacion.value = false;
+  }
 }
 
 </script>
@@ -406,18 +424,27 @@ async function confirmarDesactivacionEmpleado() {
 
     <DetalleEmpleado :empleado="empleadoSeleccionado" />
 
-    <ModalConfirmacion
+    <ModalAnularConMotivo
       id="modalConfirmarDesactivarEmpleado"
       ref="refConfirmarDesactivacion"
       icono="bi-slash-circle"
       titulo="Desactivar Empleado"
-      :mensaje="`¿Deseas desactivar al empleado &quot;${empleadoParaDesactivar?.nombre ?? ''} ${empleadoParaDesactivar?.apellido ?? ''}&quot;? Podrás reactivarlo más adelante.`"
-      texto-confirmar="Desactivar"
-      texto-confirmando="Desactivando…"
-      variante="peligro"
-      :confirmando="confirmandoDesactivacion"
+      texto-anular="Desactivar"
+      texto-procesando="Desactivando…"
+      etiqueta-motivo="Motivo de la desactivación"
+      placeholder-motivo="Ej. renuncia del empleado"
+      ayuda-motivo="Queda registro de este motivo y de quién desactivó al empleado."
+      :guardando="confirmandoDesactivacion"
+      :error="errorDesactivacion"
       @confirmar="confirmarDesactivacionEmpleado"
-    />
+    >
+      <p v-if="empleadoParaDesactivar" class="mb-0">
+        ¿Deseas desactivar al empleado
+        <strong>{{ empleadoParaDesactivar.nombre }} {{ empleadoParaDesactivar.apellido }}</strong
+        >? Dejará de incluirse en las nuevas planillas y, si es catedrático, se desmarcará. Podrás reactivarlo más
+        adelante.
+      </p>
+    </ModalAnularConMotivo>
 
     <ModalReporteColaboradores
       ref="refModalReporteColaboradores"

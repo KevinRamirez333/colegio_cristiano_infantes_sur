@@ -7,7 +7,9 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
+import ModalMotivoAnulacion from '@/components/modales/ModalMotivoAnulacion.vue';
+import type { HistorialAnulacion } from '@/components/modales/tiposModales';
 import CrearRecepcion from './CrearRecepcion.vue';
 import EditarRecepcion from './EditarRecepcion.vue';
 import CatedraticosDeRecepcion from './CatedraticosDeRecepcion.vue';
@@ -79,10 +81,16 @@ const guardandoCreacion = ref(false);
 const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
-const idAnulando = ref<number | null>(null);
 const recepcionParaAnular = ref<RecepcionSemanal | null>(null);
-const refConfirmarAnulacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const refConfirmarAnulacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
 const confirmandoAnulacion = ref(false);
+const errorAnulacion = ref<string | null>(null);
+
+// --- Motivo de anulación de la semana ---
+const recepcionSeleccionadaHistorial = ref<RecepcionSemanal | null>(null);
+const historialAnulacion = ref<HistorialAnulacion[]>([]);
+const cargandoHistorialAnulacion = ref(false);
+const errorHistorialAnulacion = ref<string | null>(null);
 const recepcionParaCatedraticos = ref<RecepcionSemanal | null>(null);
 const refCatedraticosDeRecepcion = ref<InstanceType<typeof CatedraticosDeRecepcion> | null>(null);
 const catalogoCatedraticos = ref<CatedraticoDisponible[]>([]);
@@ -192,33 +200,46 @@ async function onEditarRecepcion(datos: DatosEdicionRecepcion) {
 
 // Anular es definitivo (no existe "activar" para esta entidad): si se anuló por
 // error, se crea otra semana con las fechas correctas en vez de reactivar esta.
-async function anularRecepcion(recepcion: RecepcionSemanal) {
-  idAnulando.value = recepcion.id_recepcion;
-  error.value = '';
-
-  try {
-    await api.patch(`/recepciones/${recepcion.id_recepcion}/anular`);
-    await cargarRecepciones();
-  } catch (err) {
-    error.value = 'No se pudo anular la semana de recepción';
-  } finally {
-    idAnulando.value = null;
-  }
-}
-
 function solicitarAnulacionRecepcion(recepcion: RecepcionSemanal) {
+  errorAnulacion.value = null;
   recepcionParaAnular.value = recepcion;
   abrirModal('modalConfirmarAnularRecepcion');
 }
 
-async function confirmarAnulacionRecepcion() {
+// El backend exige el motivo y lo guarda en la bitácora junto con la semana y la fecha.
+async function confirmarAnulacionRecepcion(datos: { motivo: string }) {
   if (!recepcionParaAnular.value) {
     return;
   }
   confirmandoAnulacion.value = true;
-  await anularRecepcion(recepcionParaAnular.value);
-  confirmandoAnulacion.value = false;
-  refConfirmarAnulacion.value?.cerrar();
+  errorAnulacion.value = null;
+  try {
+    await api.patch(`/recepciones/${recepcionParaAnular.value.id_recepcion}/anular`, { motivo: datos.motivo });
+    await cargarRecepciones();
+    refConfirmarAnulacion.value?.cerrar();
+    refAvisoExito.value?.mostrar('Semana de recepción anulada correctamente');
+  } catch (err: any) {
+    errorAnulacion.value = err.response?.data?.message ?? 'No se pudo anular la semana de recepción';
+  } finally {
+    confirmandoAnulacion.value = false;
+  }
+}
+
+async function abrirHistorialAnulacion(recepcion: RecepcionSemanal) {
+  recepcionSeleccionadaHistorial.value = recepcion;
+  historialAnulacion.value = [];
+  errorHistorialAnulacion.value = null;
+  cargandoHistorialAnulacion.value = true;
+  abrirModal('modalHistorialAnulacionRecepcion');
+
+  try {
+    const response = await api.get(`/recepciones/${recepcion.id_recepcion}/historial-anulacion`);
+    historialAnulacion.value = response.data;
+  } catch (err) {
+    errorHistorialAnulacion.value = 'No se pudo cargar el motivo de anulación de esta semana';
+  } finally {
+    cargandoHistorialAnulacion.value = false;
+  }
 }
 
 function abrirCatedraticosDeRecepcion(recepcion: RecepcionSemanal) {
@@ -289,8 +310,8 @@ async function onAsignarCatedratico(datos: DatosAsignarCatedratico) {
       turno: datos.turno,
     });
     await cargarCatedraticosVinculados(datos.id_recepcion);
-  } catch (err) {
-    errorCatedraticosVinculados.value = 'No se pudo asignar el catedrático';
+  } catch (err: any) {
+    errorCatedraticosVinculados.value = err.response?.data?.message ?? 'No se pudo asignar el catedrático';
   } finally {
     guardandoCatedraticoVinculado.value = false;
   }
@@ -305,8 +326,8 @@ async function onDesvincularCatedratico(datos: DatosDesvincularCatedratico) {
       activo: false,
     });
     await cargarCatedraticosVinculados(datos.id_recepcion);
-  } catch (err) {
-    errorCatedraticosVinculados.value = 'No se pudo desvincular el catedrático';
+  } catch (err: any) {
+    errorCatedraticosVinculados.value = err.response?.data?.message ?? 'No se pudo desvincular el catedrático';
   } finally {
     idDesactivandoCatedratico.value = null;
   }
@@ -447,7 +468,6 @@ async function generarReporteTurnos(filtros: FiltrosReporteRecepcion) {
                     type="button"
                     class="btn btn-sm btn-outline-secondary"
                     title="Anular"
-                    :disabled="idAnulando === recepcion.id_recepcion"
                     @click="solicitarAnulacionRecepcion(recepcion)"
                   >
                     <i class="bi bi-slash-circle"></i>
@@ -474,7 +494,16 @@ async function generarReporteTurnos(filtros: FiltrosReporteRecepcion) {
                 >
                   <i class="bi" :class="recepcion.estado === 'anulado' ? 'bi-clock-history' : 'bi-eye'"></i>
                 </button>
-                <span v-else class="text-secondary small">—</span>
+                <span v-else-if="recepcion.estado !== 'anulado'" class="text-secondary small">—</span>
+                <button
+                  v-if="recepcion.estado === 'anulado' && permisosService.puede('recepcion', 'ver')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Ver motivo de anulación"
+                  @click="abrirHistorialAnulacion(recepcion)"
+                >
+                  <i class="bi bi-chat-left-text"></i>
+                </button>
               </div>
             </td>
           </tr>
@@ -521,17 +550,35 @@ async function generarReporteTurnos(filtros: FiltrosReporteRecepcion) {
       :error="errorDetalleCatedraticos"
     />
 
-    <ModalConfirmacion
+    <ModalAnularConMotivo
       id="modalConfirmarAnularRecepcion"
       ref="refConfirmarAnulacion"
       icono="bi-slash-circle"
       titulo="Anular Semana de Recepción"
-      :mensaje="`¿Deseas anular la semana de recepción del ${recepcionParaAnular ? formatearFecha(recepcionParaAnular.semana_inicio) + ' al ' + formatearFecha(recepcionParaAnular.semana_fin) : ''}? Esta acción no se puede revertir; si fue un error, deberás crear otra semana con las fechas correctas.`"
-      texto-confirmar="Anular"
-      texto-confirmando="Anulando…"
-      variante="peligro"
-      :confirmando="confirmandoAnulacion"
+      texto-anular="Anular"
+      placeholder-motivo="Ej. se creó con las fechas equivocadas"
+      ayuda-motivo="Queda registro de este motivo y de quién anuló la semana."
+      :guardando="confirmandoAnulacion"
+      :error="errorAnulacion"
       @confirmar="confirmarAnulacionRecepcion"
+    >
+      <p v-if="recepcionParaAnular" class="mb-0">
+        ¿Deseas anular la semana de recepción del
+        <strong
+          >{{ formatearFecha(recepcionParaAnular.semana_inicio) }} al
+          {{ formatearFecha(recepcionParaAnular.semana_fin) }}</strong
+        >? Esta acción no se puede revertir; si fue un error, deberás crear otra semana con las fechas correctas.
+      </p>
+    </ModalAnularConMotivo>
+
+    <ModalMotivoAnulacion
+      id="modalHistorialAnulacionRecepcion"
+      titulo="Motivo de Anulación de la Semana"
+      :descripcion="recepcionSeleccionadaHistorial ? `${formatearFecha(recepcionSeleccionadaHistorial.semana_inicio)} al ${formatearFecha(recepcionSeleccionadaHistorial.semana_fin)}` : null"
+      texto-sin-motivo="Esta semana no tiene un motivo de anulación registrado."
+      :historial="historialAnulacion"
+      :cargando="cargandoHistorialAnulacion"
+      :error="errorHistorialAnulacion"
     />
 
     <ModalReporteRecepcion

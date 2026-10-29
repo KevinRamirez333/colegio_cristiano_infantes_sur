@@ -7,7 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import CrearCargo from './CrearCargo.vue';
 import EditarCargo from './EditarCargo.vue';
 import CargosCatedratico from './CargosCatedratico.vue';
@@ -58,8 +58,9 @@ const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
 const cargoParaDesactivar = ref<Cargo | null>(null);
-const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
 const confirmandoDesactivacion = ref(false);
+const errorDesactivacion = ref<string | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -102,8 +103,8 @@ async function onGuardarCargo(datos: DatosNuevoCargo) {
     refCrearCargo.value?.cerrar();
     await cargarCargos();
     refAvisoExito.value?.mostrar('Cargo creado correctamente');
-  } catch (err) {
-    errorCreacion.value = 'No se pudo guardar el cargo';
+  } catch (err: any) {
+    errorCreacion.value = err.response?.data?.message ?? 'No se pudo guardar el cargo';
   } finally {
     guardandoCreacion.value = false;
   }
@@ -120,47 +121,58 @@ async function onEditarCargo(datos: DatosEdicionCargo) {
     refEditarCargo.value?.cerrar();
     await cargarCargos();
     refAvisoExito.value?.mostrar('Cargo actualizado correctamente');
-  } catch (err) {
-    errorEdicion.value = 'No se pudo actualizar el cargo';
+  } catch (err: any) {
+    errorEdicion.value = err.response?.data?.message ?? 'No se pudo actualizar el cargo';
   } finally {
     guardandoEdicion.value = false;
   }
 }
 
-async function alternarEstadoCargo(cargo: Cargo) {
+async function activarCargo(cargo: Cargo) {
   idCambiandoEstado.value = cargo.id_cargo;
   error.value = '';
 
   try {
-    const activo = cargo.estado !== 'activo';
-    await api.patch(`/cargos/${cargo.id_cargo}/estado`, { activo });
+    await api.patch(`/cargos/${cargo.id_cargo}/estado`, { activo: true });
     await cargarCargos();
-  } catch (err) {
-    error.value = 'No se pudo cambiar el estado del cargo';
+  } catch (err: any) {
+    error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado del cargo';
   } finally {
     idCambiandoEstado.value = null;
   }
 }
 
-// Reactivar un cargo no pide confirmación (acción de bajo riesgo); desactivarlo
+// Reactivar un cargo no pide confirmación ni motivo (acción de bajo riesgo); desactivarlo
 // sí, mismo criterio que gestionUsuarios.vue.
 function solicitarCambioEstadoCargo(cargo: Cargo) {
   if (cargo.estado === 'activo') {
+    errorDesactivacion.value = null;
     cargoParaDesactivar.value = cargo;
     abrirModal('modalConfirmarDesactivarCargo');
     return;
   }
-  alternarEstadoCargo(cargo);
+  activarCargo(cargo);
 }
 
-async function confirmarDesactivacionCargo() {
+// El backend exige el motivo y lo guarda en la bitácora junto con el cargo y la fecha.
+async function confirmarDesactivacionCargo(datos: { motivo: string }) {
   if (!cargoParaDesactivar.value) {
     return;
   }
   confirmandoDesactivacion.value = true;
-  await alternarEstadoCargo(cargoParaDesactivar.value);
-  confirmandoDesactivacion.value = false;
-  refConfirmarDesactivacion.value?.cerrar();
+  errorDesactivacion.value = null;
+  try {
+    await api.patch(`/cargos/${cargoParaDesactivar.value.id_cargo}/estado`, {
+      activo: false,
+      motivo: datos.motivo,
+    });
+    await cargarCargos();
+    refConfirmarDesactivacion.value?.cerrar();
+  } catch (err: any) {
+    errorDesactivacion.value = err.response?.data?.message ?? 'No se pudo desactivar el cargo';
+  } finally {
+    confirmandoDesactivacion.value = false;
+  }
 }
 
 // Qué cargos cuentan como catedrático (ver cargo_catedratico): global, no por fila, así
@@ -213,8 +225,8 @@ async function onDesactivarCargoCatedratico(datos: DatosDesactivarCargoCatedrati
   try {
     await api.patch(`/cargos/catedraticos/${datos.id_cargo}/estado`);
     await cargarCargosCatedratico();
-  } catch (err) {
-    errorCargosCatedratico.value = 'No se pudo desvincular el cargo';
+  } catch (err: any) {
+    errorCargosCatedratico.value = err.response?.data?.message ?? 'No se pudo desvincular el cargo';
   } finally {
     idDesactivandoCargoCatedratico.value = null;
   }
@@ -352,18 +364,25 @@ async function onDesactivarCargoCatedratico(datos: DatosDesactivarCargoCatedrati
       @desactivar="onDesactivarCargoCatedratico"
     />
 
-    <ModalConfirmacion
+    <ModalAnularConMotivo
       id="modalConfirmarDesactivarCargo"
       ref="refConfirmarDesactivacion"
       icono="bi-slash-circle"
       titulo="Desactivar Cargo"
-      :mensaje="`¿Deseas desactivar el cargo &quot;${cargoParaDesactivar?.nombre ?? ''}&quot;? Podrás reactivarlo más adelante.`"
-      texto-confirmar="Desactivar"
-      texto-confirmando="Desactivando…"
-      variante="peligro"
-      :confirmando="confirmandoDesactivacion"
+      texto-anular="Desactivar"
+      texto-procesando="Desactivando…"
+      etiqueta-motivo="Motivo de la desactivación"
+      placeholder-motivo="Ej. el colegio ya no tiene este puesto"
+      ayuda-motivo="Queda registro de este motivo y de quién desactivó el cargo."
+      :guardando="confirmandoDesactivacion"
+      :error="errorDesactivacion"
       @confirmar="confirmarDesactivacionCargo"
-    />
+    >
+      <p v-if="cargoParaDesactivar" class="mb-0">
+        ¿Deseas desactivar el cargo <strong>{{ cargoParaDesactivar.nombre }}</strong
+        >? Los empleados que ya lo tienen no cambian. Podrás reactivarlo más adelante.
+      </p>
+    </ModalAnularConMotivo>
   </div>
 </template>
 

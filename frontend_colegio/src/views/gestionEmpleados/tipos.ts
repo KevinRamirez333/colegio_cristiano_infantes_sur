@@ -57,6 +57,8 @@ export interface DatosEdicionEmpleado {
   telefono: string;
   fecha_ingreso: string;
   salario_base: number | null;
+  /** Obligatorio solo si cambió el salario base (afecta las planillas futuras). */
+  motivo_bitacora: string;
 }
 
 /** Filtros que arma el modal de reporte para GET /empleados/reportes/colaboradores.

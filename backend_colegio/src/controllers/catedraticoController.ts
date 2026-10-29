@@ -3,6 +3,7 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { CatedraticoServiceInterface } from '../services/interfaces/catedratico.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/catedraticos')
 export class CatedraticoController {
@@ -55,14 +56,14 @@ export class CatedraticoController {
       const idEmpleado = parseInt(String(req.params.idEmpleado));
       const { activo } = req.body;
       if (activo) {
-        await this.catedraticoService.marcarCatedratico(idEmpleado);
+        await this.catedraticoService.marcarCatedratico(idEmpleado, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Catedrático marcado exitosamente' });
       } else {
-        await this.catedraticoService.desmarcarCatedratico(idEmpleado);
+        await this.catedraticoService.desmarcarCatedratico(idEmpleado, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Catedrático desmarcado exitosamente' });
       }
     } catch (error) {
-      res.status(500).send('Error al actualizar el estado del catedrático');
+      res.status(500).send({ message: mensajeSeguro(error, 'Error al actualizar el estado del catedrático') });
     }
   }
   @route('/:idEmpleado/asignaciones')

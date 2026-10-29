@@ -27,6 +27,14 @@ export const TABLAS_BITACORA = {
   PERMISOS: 'permisos',
   TIPOS_EGRESO: 'tipos_egreso',
   PLANILLAS: 'planillas',
+  CARGOS: 'cargos',
+  CARGO_CATEDRATICO: 'cargo_catedratico',
+  TIPOS_EMPLEADO: 'tipos_empleado',
+  TIPO_EMPLEADO_CARGO: 'tipo_empleado_cargo',
+  EMPLEADOS: 'empleados',
+  CATEDRATICOS: 'catedraticos',
+  RECEPCION_SEMANAL: 'recepcion_semanal',
+  DETALLE_RECEPCION: 'detalle_recepcion',
 } as const;
 
 export type TablaBitacora = (typeof TABLAS_BITACORA)[keyof typeof TABLAS_BITACORA];
@@ -54,6 +62,11 @@ export const PROCESOS_BITACORA = {
   PERMISOS: 'Permisos',
   TIPOS_EGRESO: 'Tipos de Egreso',
   PLANILLAS: 'Planillas',
+  CARGOS: 'Cargos',
+  TIPOS_EMPLEADO: 'Tipos de Empleado',
+  EMPLEADOS: 'Empleados',
+  CATEDRATICOS: 'Catedráticos',
+  RECEPCION: 'Recepción',
 } as const;
 
 export type ProcesoBitacora = (typeof PROCESOS_BITACORA)[keyof typeof PROCESOS_BITACORA];

@@ -1,4 +1,5 @@
 import { Catedratico } from './domain/catedratico';
+import { InfoAutorBitacora } from './domain/bitacora';
 
 // Fila para el selector de catedráticos (/catedraticos/selector): solo lo mínimo que
 // necesitan los buscadores de horarios, reporte de horarios y recepción, sin el dpi ni
@@ -14,6 +15,6 @@ export interface CatedraticoRepository {
   obtenerCatedraticos(): Promise<Catedratico[]>;
   obtenerCatedraticosSelector(): Promise<CatedraticoSelector[]>;
   obtenerCatedraticoPorEmpleado(idEmpleado: number): Promise<Catedratico | null>;
-  marcarCatedratico(idEmpleado: number): Promise<void>;
-  desmarcarCatedratico(idEmpleado: number): Promise<void>;
+  marcarCatedratico(idEmpleado: number, infoAutor: InfoAutorBitacora): Promise<void>;
+  desmarcarCatedratico(idEmpleado: number, infoAutor: InfoAutorBitacora): Promise<void>;
 }

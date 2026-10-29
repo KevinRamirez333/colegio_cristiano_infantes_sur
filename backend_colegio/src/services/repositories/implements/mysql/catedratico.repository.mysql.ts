@@ -1,6 +1,12 @@
 import { CatedraticoRepository, CatedraticoSelector } from '../../catedratico.repository';
 import { Catedratico } from '../../domain/catedratico';
+import { InfoAutorBitacora } from '../../domain/bitacora';
 import connector from '../../../../common/persistence/persistence.mysql';
+import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
+import {
+  desmarcarCatedraticoEnTransaccion,
+  marcarCatedraticoEnTransaccion,
+} from '../../../../common/persistence/catedratico/cambiarCatedraticoEnTransaccion.mysql';
 
 export class CatedraticoRepositoryMySQL implements CatedraticoRepository {
   async obtenerCatedraticos(): Promise<Catedratico[]> {
@@ -44,13 +50,17 @@ export class CatedraticoRepositoryMySQL implements CatedraticoRepository {
     }
     return rows[0] as Catedratico;
   }
-  async marcarCatedratico(idEmpleado: number): Promise<void> {
-    const query = `insert into catedraticos (id_empleado) values (?)
-      on duplicate key update estado = 1`;
-    await connector.query(query, [idEmpleado]);
+  // Marcar y desmarcar a mano (pantalla de Catedráticos) no piden motivo: es una pausa reversible.
+  // Los cambios automáticos por cargo o por desactivar al empleado los hace el repositorio de
+  // empleados con estas mismas funciones.
+  async marcarCatedratico(idEmpleado: number, infoAutor: InfoAutorBitacora): Promise<void> {
+    await ejecutarEnTransaccion(async (conexion) => {
+      await marcarCatedraticoEnTransaccion(conexion, idEmpleado, infoAutor);
+    });
   }
-  async desmarcarCatedratico(idEmpleado: number): Promise<void> {
-    const query = 'update catedraticos set estado = 0 where id_empleado = ?';
-    await connector.query(query, [idEmpleado]);
+  async desmarcarCatedratico(idEmpleado: number, infoAutor: InfoAutorBitacora): Promise<void> {
+    await ejecutarEnTransaccion(async (conexion) => {
+      await desmarcarCatedraticoEnTransaccion(conexion, idEmpleado, infoAutor, null);
+    });
   }
 }
