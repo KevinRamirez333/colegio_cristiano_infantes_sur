@@ -1,9 +1,15 @@
 import { Inscripcion } from '../repositories/domain/inscripcion';
 import { TrasladoInscripcion } from '../repositories/inscripcion.repository';
+import { InfoAutorBitacora } from '../repositories/domain/bitacora';
 import { DatosReporteAlumnosInscritos } from './reportes/reportesAcademicos/reportesInscripciones/alumnosInscritos/datosReporteAlumnosInscritos';
 
 export interface InscripcionServiceInterface {
-  crearInscripcion(idAlumno: string, idGradoSeccion: number, fechaInscripcion: string): Promise<number>;
+  crearInscripcion(
+    idAlumno: string,
+    idGradoSeccion: number,
+    fechaInscripcion: string,
+    infoAutor: InfoAutorBitacora,
+  ): Promise<number>;
   obtenerInscripciones(): Promise<Inscripcion[]>;
   // Grado pagado en el pago de inscripción activo del alumno para el ciclo activo (null
   // si no tiene ninguno registrado). Insumo del formulario de creación en el frontend.
@@ -11,11 +17,12 @@ export interface InscripcionServiceInterface {
   cambiarSeccion(
     id: number,
     idGradoSeccion: number,
-    observacion: string | null,
+    motivo: string,
     fechaTraslado: string,
+    infoAutor: InfoAutorBitacora,
   ): Promise<void>;
-  activarInscripcion(id: number): Promise<void>;
-  desactivarInscripcion(id: number): Promise<void>;
+  activarInscripcion(id: number, infoAutor: InfoAutorBitacora): Promise<void>;
+  desactivarInscripcion(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
   obtenerHistorialTraslados(id: number): Promise<TrasladoInscripcion[]>;
   // idGradoSeccion null = todas las secciones del grado.
   generarDatosReporteAlumnosInscritos(

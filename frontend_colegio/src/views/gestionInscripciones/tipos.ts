@@ -54,11 +54,11 @@ export interface DatosNuevaInscripcion {
 
 /** Datos que emite el modal de edición (EditarTrasladoInscripcion.vue). fecha_traslado se calcula
  *  en el navegador igual que fecha_inscripcion (ver utils/fechaLocal.ts), nunca la pone el backend.
- *  observacion es opcional: null si el usuario no escribió ningún motivo. */
+ *  motivo es obligatorio: queda en la bitácora y como observación del traslado. */
 export interface DatosCambioSeccion {
   id_inscripcion: number;
   id_grado_seccion: number;
-  observacion: string | null;
+  motivo: string;
   fecha_traslado: string;
 }
 

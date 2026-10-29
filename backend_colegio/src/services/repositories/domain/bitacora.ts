@@ -48,6 +48,7 @@ export const TABLAS_BITACORA = {
   ALUMNOS: 'alumnos',
   ALUMNO_ENCARGADO: 'alumno_encargado',
   ENCARGADOS: 'encargados',
+  INSCRIPCIONES: 'inscripciones',
 } as const;
 
 export type TablaBitacora = (typeof TABLAS_BITACORA)[keyof typeof TABLAS_BITACORA];
@@ -90,6 +91,7 @@ export const PROCESOS_BITACORA = {
   PAQUETES: 'Paquetes de Libros',
   ALUMNOS: 'Alumnos',
   ENCARGADOS: 'Encargados',
+  INSCRIPCIONES: 'Inscripciones',
 } as const;
 
 export type ProcesoBitacora = (typeof PROCESOS_BITACORA)[keyof typeof PROCESOS_BITACORA];

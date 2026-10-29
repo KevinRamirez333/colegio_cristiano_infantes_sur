@@ -1,4 +1,5 @@
 import { Inscripcion } from './domain/inscripcion';
+import { InfoAutorBitacora } from './domain/bitacora';
 
 export interface TrasladoInscripcion {
   id_traslado: number;
@@ -30,6 +31,7 @@ export interface InscripcionRepository {
     idGradoSeccion: number,
     idCiclo: number,
     fechaInscripcion: string,
+    infoAutor: InfoAutorBitacora,
   ): Promise<number>;
   obtenerInscripcionesPorCiclo(idCiclo: number): Promise<Inscripcion[]>;
   obtenerInscripcionPorId(id: number): Promise<Inscripcion | null>;
@@ -37,15 +39,16 @@ export interface InscripcionRepository {
   obtenerInscripcionesActivasPorGradoYCiclo(idGrado: number, idCiclo: number): Promise<Inscripcion[]>;
   // El ciclo ya no se pasa aparte: id_grado_seccion ya lo implica.
   obtenerInscripcionesActivasPorGradoSeccion(idGradoSeccion: number): Promise<Inscripcion[]>;
-  actualizarGradoSeccion(id: number, idGradoSeccion: number): Promise<void>;
-  activarInscripcion(id: number): Promise<void>;
-  desactivarInscripcion(id: number): Promise<void>;
-  registrarTraslado(
-    idInscripcion: number,
-    idGradoSeccionOrigen: number,
+  activarInscripcion(id: number, infoAutor: InfoAutorBitacora): Promise<void>;
+  desactivarInscripcion(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
+  // Cambia la sección, guarda el historial de traslados y registra la bitácora en una sola
+  // transacción. El motivo se guarda como observación del traslado.
+  trasladarInscripcion(
+    id: number,
     idGradoSeccionDestino: number,
-    observacion: string | null,
+    motivo: string,
     fechaTraslado: string,
+    infoAutor: InfoAutorBitacora,
   ): Promise<void>;
   obtenerTrasladosDeInscripcion(idInscripcion: number): Promise<TrasladoInscripcion[]>;
   // idGradoSeccion null = todas las secciones del grado.

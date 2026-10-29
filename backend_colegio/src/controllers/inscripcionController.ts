@@ -5,6 +5,7 @@ import { requierePermiso } from '../services/middlewares/autorizacion.middleware
 import { AlumnosInscritosReporte } from '../services/reportes/reportesAcademicos/reportesInscripciones/alumnosInscritos/alumnosInscritos.reporte';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { fechaEmision } from '../common/utils/fechaEmision';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/inscripciones')
 export class InscripcionController {
@@ -42,7 +43,12 @@ export class InscripcionController {
   public async crearInscripcion(req: Request, res: Response) {
     try {
       const { id_alumno, id_grado_seccion, fecha_inscripcion } = req.body;
-      const id = await this.inscripcionService.crearInscripcion(id_alumno, id_grado_seccion, fecha_inscripcion);
+      const id = await this.inscripcionService.crearInscripcion(
+        id_alumno,
+        id_grado_seccion,
+        fecha_inscripcion,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(201).send({ id_inscripcion: id, message: 'Inscripción registrada exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -55,8 +61,14 @@ export class InscripcionController {
   public async cambiarSeccion(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { id_grado_seccion, observacion, fecha_traslado } = req.body;
-      await this.inscripcionService.cambiarSeccion(id, id_grado_seccion, observacion ?? null, fecha_traslado);
+      const { id_grado_seccion, motivo, fecha_traslado } = req.body;
+      await this.inscripcionService.cambiarSeccion(
+        id,
+        id_grado_seccion,
+        motivo,
+        fecha_traslado,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(200).send({ message: 'Sección actualizada exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -82,12 +94,12 @@ export class InscripcionController {
   public async actualizarEstadoInscripcion(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { activo } = req.body;
+      const { activo, motivo } = req.body;
       if (activo) {
-        await this.inscripcionService.activarInscripcion(id);
+        await this.inscripcionService.activarInscripcion(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Inscripción activada exitosamente' });
       } else {
-        await this.inscripcionService.desactivarInscripcion(id);
+        await this.inscripcionService.desactivarInscripcion(id, obtenerInfoAutorBitacora(req), motivo);
         res.status(200).send({ message: 'Inscripción desactivada exitosamente' });
       }
     } catch (error) {

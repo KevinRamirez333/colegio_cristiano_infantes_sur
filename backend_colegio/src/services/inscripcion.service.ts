@@ -7,6 +7,8 @@ import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { PagoInscripcionRepository } from './repositories/pagoInscripcion.repository';
 import { Inscripcion } from './repositories/domain/inscripcion';
 import { GradoSeccion } from './repositories/domain/gradoSeccion';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { validarMotivo } from '../common/utils/validarMotivo';
 import {
   AlumnoInscritoReporte,
   DatosReporteAlumnosInscritos,
@@ -64,7 +66,12 @@ export class InscripcionService implements InscripcionServiceInterface {
     return await this.pagoInscripcionRepository.obtenerGradoPagado(idAlumno, cicloActivo.id_ciclo as number);
   }
 
-  async crearInscripcion(idAlumno: string, idGradoSeccion: number, fechaInscripcion: string): Promise<number> {
+  async crearInscripcion(
+    idAlumno: string,
+    idGradoSeccion: number,
+    fechaInscripcion: string,
+    infoAutor: InfoAutorBitacora,
+  ): Promise<number> {
     if (!idAlumno || !idGradoSeccion || !fechaInscripcion) {
       throw new Error('Faltan datos para crear la inscripción');
     }
@@ -114,17 +121,24 @@ export class InscripcionService implements InscripcionServiceInterface {
       idGradoSeccion,
       cicloActivo.id_ciclo as number,
       fechaInscripcion,
+      infoAutor,
     );
   }
 
   async cambiarSeccion(
     id: number,
     idGradoSeccion: number,
-    observacion: string | null,
+    motivo: string,
     fechaTraslado: string,
+    infoAutor: InfoAutorBitacora,
   ): Promise<void> {
     if (!id || !idGradoSeccion || !fechaTraslado) {
       throw new Error('Faltan datos para cambiar de sección');
+    }
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo del traslado');
+    // El motivo se guarda como observación del traslado (traslados_inscripcion.observacion).
+    if (motivoLimpio.length > 255) {
+      throw new Error('El motivo del traslado no puede superar los 255 caracteres');
     }
     const inscripcionExistente = await this.inscripcionRepository.obtenerInscripcionPorId(id);
     if (!inscripcionExistente) {
@@ -137,18 +151,10 @@ export class InscripcionService implements InscripcionServiceInterface {
     if (gradoSeccion.id_ciclo !== inscripcionExistente.id_ciclo) {
       throw new Error('La nueva sección debe pertenecer al mismo ciclo de la inscripción');
     }
-    const idGradoSeccionOrigen = inscripcionExistente.id_grado_seccion;
-    await this.inscripcionRepository.actualizarGradoSeccion(id, idGradoSeccion);
-    await this.inscripcionRepository.registrarTraslado(
-      id,
-      idGradoSeccionOrigen,
-      idGradoSeccion,
-      observacion || null,
-      fechaTraslado,
-    );
+    await this.inscripcionRepository.trasladarInscripcion(id, idGradoSeccion, motivoLimpio, fechaTraslado, infoAutor);
   }
 
-  async activarInscripcion(id: number): Promise<void> {
+  async activarInscripcion(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {
       throw new Error('El id de la inscripción es requerido');
     }
@@ -156,18 +162,19 @@ export class InscripcionService implements InscripcionServiceInterface {
     if (!inscripcionExistente) {
       throw new Error('Inscripción no encontrada');
     }
-    await this.inscripcionRepository.activarInscripcion(id);
+    await this.inscripcionRepository.activarInscripcion(id, infoAutor);
   }
 
-  async desactivarInscripcion(id: number): Promise<void> {
+  async desactivarInscripcion(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     if (!id) {
       throw new Error('El id de la inscripción es requerido');
     }
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar la inscripción');
     const inscripcionExistente = await this.inscripcionRepository.obtenerInscripcionPorId(id);
     if (!inscripcionExistente) {
       throw new Error('Inscripción no encontrada');
     }
-    await this.inscripcionRepository.desactivarInscripcion(id);
+    await this.inscripcionRepository.desactivarInscripcion(id, infoAutor, motivoLimpio);
   }
 
   async obtenerHistorialTraslados(id: number): Promise<TrasladoInscripcion[]> {

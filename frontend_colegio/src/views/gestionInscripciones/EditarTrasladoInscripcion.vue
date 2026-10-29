@@ -26,7 +26,7 @@ const emit = defineEmits<{
 }>();
 
 const form = reactive({
-  observacion: '',
+  motivo: '',
   fechaTraslado: fechaLocalHoy(),
 });
 
@@ -52,7 +52,7 @@ watch(
   () => props.inscripcion,
   () => {
     limpiarBusquedaSeccion();
-    form.observacion = '';
+    form.motivo = '';
     form.fechaTraslado = fechaLocalHoy();
   },
 );
@@ -62,13 +62,19 @@ const seccionSinCambios = computed(
 );
 
 function guardar() {
-  if (!props.inscripcion || !idSeccionElegido.value || seccionSinCambios.value || !form.fechaTraslado) {
+  if (
+    !props.inscripcion ||
+    !idSeccionElegido.value ||
+    seccionSinCambios.value ||
+    !form.fechaTraslado ||
+    !form.motivo.trim()
+  ) {
     return;
   }
   emit('guardar', {
     id_inscripcion: props.inscripcion.id_inscripcion,
     id_grado_seccion: idSeccionElegido.value,
-    observacion: form.observacion.trim() || null,
+    motivo: form.motivo.trim(),
     fecha_traslado: form.fechaTraslado,
   });
 }
@@ -88,7 +94,7 @@ defineExpose({ cerrar });
     texto-guardar="Guardar Cambio"
     :error="error"
     :guardando="guardando"
-    :deshabilitar-guardar="!idSeccionElegido || seccionSinCambios || !form.fechaTraslado"
+    :deshabilitar-guardar="!idSeccionElegido || seccionSinCambios || !form.fechaTraslado || !form.motivo.trim()"
     @guardar="guardar"
   >
     <div class="mb-3">
@@ -116,13 +122,16 @@ defineExpose({ cerrar });
     </div>
 
     <div class="mb-3">
-      <label class="etiqueta-campo form-label">Observación</label>
+      <label class="etiqueta-campo form-label">Motivo del traslado <span class="text-danger">*</span></label>
       <textarea
-        v-model="form.observacion"
+        v-model="form.motivo"
         class="form-control"
         rows="2"
-        placeholder="Motivo del cambio (opcional)…"
+        maxlength="255"
+        placeholder="Ej. el encargado solicitó el cambio de sección…"
+        autocomplete="off"
       ></textarea>
+      <div class="form-text">Queda registrado en el historial de traslados y en la bitácora.</div>
     </div>
 
     <div class="mb-3">

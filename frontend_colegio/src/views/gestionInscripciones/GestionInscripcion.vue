@@ -7,7 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import CrearInscripcion from './CrearInscripcion.vue';
 import EditarTrasladoInscripcion from './EditarTrasladoInscripcion.vue';
 import ObservacionesInscripcion from './ObservacionesInscripcion.vue';
@@ -157,8 +157,9 @@ const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
 const inscripcionParaDesactivar = ref<Inscripcion | null>(null);
-const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
 const confirmandoDesactivacion = ref(false);
+const errorDesactivacion = ref<string | null>(null);
 const inscripcionParaObservaciones = ref<Inscripcion | null>(null);
 const trasladosInscripcion = ref<TrasladoInscripcion[]>([]);
 const cargandoTraslados = ref(false);
@@ -249,7 +250,7 @@ async function onCambiarSeccion(datos: DatosCambioSeccion) {
   try {
     await api.patch(`/inscripciones/${datos.id_inscripcion}`, {
       id_grado_seccion: datos.id_grado_seccion,
-      observacion: datos.observacion,
+      motivo: datos.motivo,
       fecha_traslado: datos.fecha_traslado,
     });
     refEditarTrasladoInscripcion.value?.cerrar();
@@ -296,13 +297,12 @@ async function generarReporteAlumnosInscritos(filtros: FiltrosReporteAlumnosInsc
   }
 }
 
-async function alternarEstadoInscripcion(inscripcion: Inscripcion) {
+async function activarInscripcion(inscripcion: Inscripcion) {
   idCambiandoEstado.value = inscripcion.id_inscripcion;
   error.value = '';
 
   try {
-    const activo = inscripcion.estado !== 'activo';
-    await api.patch(`/inscripciones/${inscripcion.id_inscripcion}/estado`, { activo });
+    await api.patch(`/inscripciones/${inscripcion.id_inscripcion}/estado`, { activo: true });
     await cargarInscripciones();
   } catch (err: any) {
     error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado de la inscripción';
@@ -311,25 +311,37 @@ async function alternarEstadoInscripcion(inscripcion: Inscripcion) {
   }
 }
 
-// Reactivar una inscripción no pide confirmación (acción de bajo riesgo); desactivarla
-// sí, mismo criterio que gestionUsuarios.vue.
+// Reactivar una inscripción no pide confirmación ni motivo (acción de bajo riesgo);
+// desactivarla sí, mismo criterio que gestionUsuarios.vue.
 function solicitarCambioEstadoInscripcion(inscripcion: Inscripcion) {
   if (inscripcion.estado === 'activo') {
+    errorDesactivacion.value = null;
     inscripcionParaDesactivar.value = inscripcion;
     abrirModal('modalConfirmarDesactivarInscripcion');
     return;
   }
-  alternarEstadoInscripcion(inscripcion);
+  activarInscripcion(inscripcion);
 }
 
-async function confirmarDesactivacionInscripcion() {
+// El backend exige el motivo y lo guarda en la bitácora junto con la inscripción y la fecha.
+async function confirmarDesactivacionInscripcion(datos: { motivo: string }) {
   if (!inscripcionParaDesactivar.value) {
     return;
   }
   confirmandoDesactivacion.value = true;
-  await alternarEstadoInscripcion(inscripcionParaDesactivar.value);
-  confirmandoDesactivacion.value = false;
-  refConfirmarDesactivacion.value?.cerrar();
+  errorDesactivacion.value = null;
+  try {
+    await api.patch(`/inscripciones/${inscripcionParaDesactivar.value.id_inscripcion}/estado`, {
+      activo: false,
+      motivo: datos.motivo,
+    });
+    await cargarInscripciones();
+    refConfirmarDesactivacion.value?.cerrar();
+  } catch (err: any) {
+    errorDesactivacion.value = err.response?.data?.message ?? 'No se pudo desactivar la inscripción';
+  } finally {
+    confirmandoDesactivacion.value = false;
+  }
 }
 </script>
 
@@ -478,18 +490,25 @@ async function confirmarDesactivacionInscripcion() {
       :error="errorTraslados"
     />
 
-    <ModalConfirmacion
+    <ModalAnularConMotivo
       id="modalConfirmarDesactivarInscripcion"
       ref="refConfirmarDesactivacion"
       icono="bi-slash-circle"
       titulo="Desactivar Inscripción"
-      :mensaje="`¿Deseas desactivar la inscripción de &quot;${inscripcionParaDesactivar?.alumno ?? ''}&quot;? Podrás reactivarla más adelante.`"
-      texto-confirmar="Desactivar"
-      texto-confirmando="Desactivando…"
-      variante="peligro"
-      :confirmando="confirmandoDesactivacion"
+      texto-anular="Desactivar"
+      texto-procesando="Desactivando…"
+      etiqueta-motivo="Motivo de la desactivación"
+      placeholder-motivo="Ej. el alumno se retiró del colegio"
+      ayuda-motivo="Queda registro de este motivo y de quién desactivó la inscripción."
+      :guardando="confirmandoDesactivacion"
+      :error="errorDesactivacion"
       @confirmar="confirmarDesactivacionInscripcion"
-    />
+    >
+      <p v-if="inscripcionParaDesactivar" class="mb-0">
+        ¿Deseas desactivar la inscripción de <strong>{{ inscripcionParaDesactivar.alumno }}</strong
+        >? Podrás reactivarla más adelante.
+      </p>
+    </ModalAnularConMotivo>
 
     <ModalReporteAlumnosInscritos
       ref="refModalReporteAlumnosInscritos"
