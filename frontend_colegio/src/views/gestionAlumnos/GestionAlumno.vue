@@ -7,7 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import CrearAlumno from './CrearAlumno.vue';
 import EditarAlumno from './EditarAlumno.vue';
 import EncargadosDeAlumno from './EncargadosDeAlumno.vue';
@@ -58,8 +58,9 @@ const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<string | null>(null);
 const alumnoParaDesactivar = ref<Alumno | null>(null);
-const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
 const confirmandoDesactivacion = ref(false);
+const errorDesactivacion = ref<string | null>(null);
 const alumnoParaEncargados = ref<Alumno | null>(null);
 const refEncargadosDeAlumno = ref<InstanceType<typeof EncargadosDeAlumno> | null>(null);
 const catalogoEncargados = ref<EncargadoDisponible[]>([]);
@@ -147,40 +148,51 @@ async function onEditarAlumno(datos: DatosEdicionAlumno) {
   }
 }
 
-async function alternarEstadoAlumno(alumno: Alumno) {
+async function activarAlumno(alumno: Alumno) {
   idCambiandoEstado.value = alumno.id_alumno;
   error.value = '';
 
   try {
-    const activo = alumno.estado !== 'activo';
-    await api.patch(`/alumnos/${alumno.id_alumno}/estado`, { activo });
+    await api.patch(`/alumnos/${alumno.id_alumno}/estado`, { activo: true });
     await cargarAlumnos();
-  } catch (err) {
-    error.value = 'No se pudo cambiar el estado del estudiante';
+  } catch (err: any) {
+    error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado del estudiante';
   } finally {
     idCambiandoEstado.value = null;
   }
 }
 
-// Reactivar un estudiante no pide confirmación (acción de bajo riesgo); desactivarlo
-// sí, mismo criterio que gestionUsuarios.vue.
+// Reactivar un estudiante no pide confirmación ni motivo (acción de bajo riesgo);
+// desactivarlo sí, mismo criterio que gestionUsuarios.vue.
 function solicitarCambioEstadoAlumno(alumno: Alumno) {
   if (alumno.estado === 'activo') {
+    errorDesactivacion.value = null;
     alumnoParaDesactivar.value = alumno;
     abrirModal('modalConfirmarDesactivarAlumno');
     return;
   }
-  alternarEstadoAlumno(alumno);
+  activarAlumno(alumno);
 }
 
-async function confirmarDesactivacionAlumno() {
+// El backend exige el motivo y lo guarda en la bitácora junto con el estudiante y la fecha.
+async function confirmarDesactivacionAlumno(datos: { motivo: string }) {
   if (!alumnoParaDesactivar.value) {
     return;
   }
   confirmandoDesactivacion.value = true;
-  await alternarEstadoAlumno(alumnoParaDesactivar.value);
-  confirmandoDesactivacion.value = false;
-  refConfirmarDesactivacion.value?.cerrar();
+  errorDesactivacion.value = null;
+  try {
+    await api.patch(`/alumnos/${alumnoParaDesactivar.value.id_alumno}/estado`, {
+      activo: false,
+      motivo: datos.motivo,
+    });
+    await cargarAlumnos();
+    refConfirmarDesactivacion.value?.cerrar();
+  } catch (err: any) {
+    errorDesactivacion.value = err.response?.data?.message ?? 'No se pudo desactivar el estudiante';
+  } finally {
+    confirmandoDesactivacion.value = false;
+  }
 }
 
 function abrirEncargadosDeAlumno(alumno: Alumno) {
@@ -228,11 +240,14 @@ async function onDesvincularEncargado(datos: DatosDesvincularEncargado) {
   errorEncargadosVinculados.value = null;
 
   try {
-    await api.patch(`/alumnos/${datos.id_alumno}/encargados/${datos.id_encargado}/estado`);
+    await api.patch(`/alumnos/${datos.id_alumno}/encargados/${datos.id_encargado}/estado`, {
+      motivo: datos.motivo,
+    });
     await Promise.all([cargarEncargadosVinculados(datos.id_alumno), cargarAlumnos()]);
+    refEncargadosDeAlumno.value?.terminarDesvinculacion();
     refAvisoExito.value?.mostrar('Encargado desvinculado correctamente');
-  } catch (err) {
-    errorEncargadosVinculados.value = 'No se pudo desvincular el encargado';
+  } catch (err: any) {
+    errorEncargadosVinculados.value = err.response?.data?.message ?? 'No se pudo desvincular el encargado';
   } finally {
     idDesvinculandoEncargado.value = null;
   }
@@ -382,18 +397,26 @@ async function onDesvincularEncargado(datos: DatosDesvincularEncargado) {
       @desvincular="onDesvincularEncargado"
     />
 
-    <ModalConfirmacion
+    <ModalAnularConMotivo
       id="modalConfirmarDesactivarAlumno"
       ref="refConfirmarDesactivacion"
       icono="bi-slash-circle"
       titulo="Desactivar Estudiante"
-      :mensaje="`¿Deseas desactivar al estudiante &quot;${alumnoParaDesactivar?.nombre ?? ''} ${alumnoParaDesactivar?.apellido ?? ''}&quot;? Podrás reactivarlo más adelante.`"
-      texto-confirmar="Desactivar"
-      texto-confirmando="Desactivando…"
-      variante="peligro"
-      :confirmando="confirmandoDesactivacion"
+      texto-anular="Desactivar"
+      texto-procesando="Desactivando…"
+      etiqueta-motivo="Motivo de la desactivación"
+      placeholder-motivo="Ej. el estudiante se retiró del colegio"
+      ayuda-motivo="Queda registro de este motivo y de quién desactivó al estudiante."
+      :guardando="confirmandoDesactivacion"
+      :error="errorDesactivacion"
       @confirmar="confirmarDesactivacionAlumno"
-    />
+    >
+      <p v-if="alumnoParaDesactivar" class="mb-0">
+        ¿Deseas desactivar al estudiante
+        <strong>{{ alumnoParaDesactivar.nombre }} {{ alumnoParaDesactivar.apellido }}</strong
+        >? Podrás reactivarlo más adelante.
+      </p>
+    </ModalAnularConMotivo>
   </div>
 </template>
 

@@ -61,4 +61,5 @@ export interface DatosVincularEncargado {
 export interface DatosDesvincularEncargado {
   id_alumno: string;
   id_encargado: number;
+  motivo: string;
 }

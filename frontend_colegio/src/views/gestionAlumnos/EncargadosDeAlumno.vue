@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { Alumno, DatosDesvincularEncargado, DatosVincularEncargado, EncargadoDeAlumno, EncargadoDisponible } from './tipos';
 import { cerrarModal } from '@/utils/modal';
@@ -64,18 +64,45 @@ function vincular() {
   limpiarBusquedaEncargado();
 }
 
-function desvincular(idEncargado: number) {
-  if (!props.alumno) {
+// Desvincular exige un motivo que queda en la bitácora. Como este ya es un modal, el motivo se
+// pide en un panel dentro del mismo (no se abre otro modal encima).
+const encargadoPorDesvincular = ref<EncargadoDeAlumno | null>(null);
+const motivoDesvinculacion = ref('');
+
+function pedirMotivoDesvinculacion(encargado: EncargadoDeAlumno) {
+  motivoDesvinculacion.value = '';
+  encargadoPorDesvincular.value = encargado;
+}
+
+function cancelarDesvinculacion() {
+  encargadoPorDesvincular.value = null;
+  motivoDesvinculacion.value = '';
+}
+
+function confirmarDesvinculacion() {
+  if (!props.alumno || !encargadoPorDesvincular.value || !motivoDesvinculacion.value.trim()) {
     return;
   }
-  emit('desvincular', { id_alumno: props.alumno.id_alumno, id_encargado: idEncargado });
+  emit('desvincular', {
+    id_alumno: props.alumno.id_alumno,
+    id_encargado: encargadoPorDesvincular.value.id_encargado,
+    motivo: motivoDesvinculacion.value.trim(),
+  });
 }
+
+// Lo llama quien usa el modal cuando el backend aceptó la desvinculación.
+function terminarDesvinculacion() {
+  cancelarDesvinculacion();
+}
+
+// Al abrir el modal con otro alumno no debe quedar un panel de motivo pendiente del anterior.
+watch(() => props.alumno, cancelarDesvinculacion);
 
 function cerrar() {
   cerrarModal('modalEncargadosDeAlumno');
 }
 
-defineExpose({ cerrar });
+defineExpose({ cerrar, terminarDesvinculacion });
 </script>
 
 <template>
@@ -124,7 +151,7 @@ defineExpose({ cerrar });
                   class="btn btn-sm btn-outline-secondary"
                   title="Desvincular"
                   :disabled="idDesactivando === encargado.id_encargado"
-                  @click="desvincular(encargado.id_encargado)"
+                  @click="pedirMotivoDesvinculacion(encargado)"
                 >
                   <i class="bi bi-slash-circle"></i>
                 </button>
@@ -132,6 +159,35 @@ defineExpose({ cerrar });
             </tr>
           </tbody>
         </table>
+      </div>
+
+      <div v-if="encargadoPorDesvincular" class="agregar-excepcion p-3 rounded-3 mb-4">
+        <h3 class="titulo-seccion mb-2">
+          Desvincular a {{ encargadoPorDesvincular.nombre }} {{ encargadoPorDesvincular.apellido }}
+        </h3>
+        <label class="etiqueta-campo form-label">Motivo de la desvinculación <span class="text-danger">*</span></label>
+        <textarea
+          v-model="motivoDesvinculacion"
+          class="form-control"
+          rows="2"
+          maxlength="500"
+          placeholder="Ej. el encargado ya no tiene la custodia del estudiante"
+          autocomplete="off"
+        ></textarea>
+        <div class="form-text mb-2">Queda registro de este motivo y de quién desvinculó al encargado.</div>
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary" @click="cancelarDesvinculacion">
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm btn-primary"
+            :disabled="!motivoDesvinculacion.trim() || idDesactivando === encargadoPorDesvincular.id_encargado"
+            @click="confirmarDesvinculacion"
+          >
+            {{ idDesactivando === encargadoPorDesvincular.id_encargado ? 'Desvinculando…' : 'Desvincular' }}
+          </button>
+        </div>
       </div>
 
       <div class="agregar-excepcion p-3 rounded-3">

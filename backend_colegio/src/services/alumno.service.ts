@@ -2,11 +2,13 @@ import { AlumnoServiceInterface } from './interfaces/alumno.service.interface';
 import { AlumnoRepository, AlumnoSelector } from './repositories/alumno.repository';
 import { Alumno } from './repositories/domain/alumno';
 import { EncargadoDeAlumno } from './repositories/domain/encargadoDeAlumno';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { validarMotivo } from '../common/utils/validarMotivo';
 
 export class AlumnoService implements AlumnoServiceInterface {
   constructor(private alumnoRepository: AlumnoRepository) {}
 
-  async crearAlumno(alumno: Alumno): Promise<string> {
+  async crearAlumno(alumno: Alumno, infoAutor: InfoAutorBitacora): Promise<string> {
     if (!alumno.id_alumno || !alumno.nombre || !alumno.apellido) {
       throw new Error('Faltan datos para crear el estudiante');
     }
@@ -14,7 +16,7 @@ export class AlumnoService implements AlumnoServiceInterface {
       throw new Error('El CUI debe tener 13 dígitos.');
     }
     try {
-      return await this.alumnoRepository.crearAlumno(alumno);
+      return await this.alumnoRepository.crearAlumno(alumno, infoAutor);
     } catch (error: any) {
       if (error.code === 'ER_DUP_ENTRY') {
         if (error.sqlMessage?.includes('PRIMARY')) {
@@ -39,7 +41,18 @@ export class AlumnoService implements AlumnoServiceInterface {
     }
     return await this.alumnoRepository.obtenerAlumnoPorId(id);
   }
-  async desactivarAlumno(id: string): Promise<void> {
+  async desactivarAlumno(id: string, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
+    if (!id) {
+      throw new Error('El id del estudiante es requerido');
+    }
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar al estudiante');
+    const alumnoExistente = await this.alumnoRepository.obtenerAlumnoPorId(id);
+    if (!alumnoExistente) {
+      throw new Error('Estudiante no encontrado');
+    }
+    await this.alumnoRepository.desactivarAlumno(id, infoAutor, motivoLimpio);
+  }
+  async activarAlumno(id: string, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {
       throw new Error('El id del estudiante es requerido');
     }
@@ -47,19 +60,9 @@ export class AlumnoService implements AlumnoServiceInterface {
     if (!alumnoExistente) {
       throw new Error('Estudiante no encontrado');
     }
-    await this.alumnoRepository.desactivarAlumno(id);
+    await this.alumnoRepository.activarAlumno(id, infoAutor);
   }
-  async activarAlumno(id: string): Promise<void> {
-    if (!id) {
-      throw new Error('El id del estudiante es requerido');
-    }
-    const alumnoExistente = await this.alumnoRepository.obtenerAlumnoPorId(id);
-    if (!alumnoExistente) {
-      throw new Error('Estudiante no encontrado');
-    }
-    await this.alumnoRepository.activarAlumno(id);
-  }
-  async actualizarAlumno(id: string, alumno: Alumno): Promise<void> {
+  async actualizarAlumno(id: string, alumno: Alumno, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id || !alumno.nombre || !alumno.apellido) {
       throw new Error('Faltan datos para actualizar el estudiante');
     }
@@ -71,7 +74,7 @@ export class AlumnoService implements AlumnoServiceInterface {
       throw new Error('Estudiante no encontrado');
     }
     try {
-      await this.alumnoRepository.actualizarAlumno(id, alumno);
+      await this.alumnoRepository.actualizarAlumno(id, alumno, infoAutor);
     } catch (error: any) {
       if (error.code === 'ER_DUP_ENTRY') {
         if (error.sqlMessage?.includes('cui')) {
@@ -91,7 +94,7 @@ export class AlumnoService implements AlumnoServiceInterface {
     }
     return await this.alumnoRepository.obtenerEncargadosDeAlumno(idAlumno);
   }
-  async vincularEncargadoAAlumno(idAlumno: string, idEncargado: number): Promise<void> {
+  async vincularEncargadoAAlumno(idAlumno: string, idEncargado: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!idAlumno || !idEncargado) {
       throw new Error('El id del estudiante y del encargado son requeridos');
     }
@@ -99,16 +102,22 @@ export class AlumnoService implements AlumnoServiceInterface {
     if (!alumnoExistente) {
       throw new Error('Estudiante no encontrado');
     }
-    await this.alumnoRepository.vincularEncargadoAAlumno(idAlumno, idEncargado);
+    await this.alumnoRepository.vincularEncargadoAAlumno(idAlumno, idEncargado, infoAutor);
   }
-  async desvincularEncargadoDeAlumno(idAlumno: string, idEncargado: number): Promise<void> {
+  async desvincularEncargadoDeAlumno(
+    idAlumno: string,
+    idEncargado: number,
+    infoAutor: InfoAutorBitacora,
+    motivo: string,
+  ): Promise<void> {
     if (!idAlumno || !idEncargado) {
       throw new Error('El id del estudiante y del encargado son requeridos');
     }
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desvincular al encargado');
     const alumnoExistente = await this.alumnoRepository.obtenerAlumnoPorId(idAlumno);
     if (!alumnoExistente) {
       throw new Error('Estudiante no encontrado');
     }
-    await this.alumnoRepository.desvincularEncargadoDeAlumno(idAlumno, idEncargado);
+    await this.alumnoRepository.desvincularEncargadoDeAlumno(idAlumno, idEncargado, infoAutor, motivoLimpio);
   }
 }

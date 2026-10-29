@@ -4,6 +4,7 @@ import { AlumnoServiceInterface } from '../services/interfaces/alumno.service.in
 import { Alumno } from '../services/repositories/domain/alumno';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/alumnos')
 export class AlumnoController {
@@ -76,11 +77,11 @@ export class AlumnoController {
         fecha_nacimiento,
         genero,
         direccion,
-      } as Alumno);
+      } as Alumno, obtenerInfoAutorBitacora(req));
       res.status(201).send({ id_alumno: id, message: 'Alumno creado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(500).send({ message: mensajeSeguro(err) });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id')
@@ -97,11 +98,11 @@ export class AlumnoController {
         fecha_nacimiento,
         genero,
         direccion,
-      } as Alumno);
+      } as Alumno, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Alumno actualizado exitosamente' });
     } catch (error) {
       const err = error as Error;
-      res.status(500).send({ message: mensajeSeguro(err) });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/estado')
@@ -110,16 +111,16 @@ export class AlumnoController {
   public async actualizarEstadoAlumno(req: Request, res: Response) {
     try {
       const id = String(req.params.id);
-      const { activo } = req.body;
+      const { activo, motivo } = req.body;
       if (activo) {
-        await this.alumnoService.activarAlumno(id);
+        await this.alumnoService.activarAlumno(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Alumno activado exitosamente' });
       } else {
-        await this.alumnoService.desactivarAlumno(id);
+        await this.alumnoService.desactivarAlumno(id, obtenerInfoAutorBitacora(req), motivo);
         res.status(200).send({ message: 'Alumno desactivado exitosamente' });
       }
     } catch (error) {
-      res.status(500).send('Error al actualizar el estado del alumno');
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el estado del alumno') });
     }
   }
   @route('/:id/encargados')
@@ -141,11 +142,11 @@ export class AlumnoController {
     try {
       const id = String(req.params.id);
       const idEncargado = parseInt(String(req.params.idEncargado));
-      await this.alumnoService.vincularEncargadoAAlumno(id, idEncargado);
+      await this.alumnoService.vincularEncargadoAAlumno(id, idEncargado, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Encargado vinculado correctamente al alumno' });
     } catch (error) {
       const err = error as Error;
-      res.status(500).send({ message: mensajeSeguro(err) });
+      res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
   @route('/:id/encargados/:idEncargado/estado')
@@ -155,10 +156,15 @@ export class AlumnoController {
     try {
       const id = String(req.params.id);
       const idEncargado = parseInt(String(req.params.idEncargado));
-      await this.alumnoService.desvincularEncargadoDeAlumno(id, idEncargado);
+      await this.alumnoService.desvincularEncargadoDeAlumno(
+        id,
+        idEncargado,
+        obtenerInfoAutorBitacora(req),
+        req.body.motivo,
+      );
       res.status(200).send({ message: 'Encargado desvinculado correctamente del alumno' });
     } catch (error) {
-      res.status(500).send('Error al desvincular el encargado del alumno');
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al desvincular el encargado del alumno') });
     }
   }
 }
