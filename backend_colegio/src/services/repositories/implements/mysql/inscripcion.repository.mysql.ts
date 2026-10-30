@@ -196,6 +196,13 @@ export class InscripcionRepositoryMySQL implements InscripcionRepository {
     const [rows]: any = await connector.query(query, [idGradoSeccion]);
     return rows;
   }
+  // Todas las inscripciones de la sección, activas primero; el estado permite separarlas en pantalla.
+  async obtenerInscripcionesDeGradoSeccion(idGradoSeccion: number): Promise<Inscripcion[]> {
+    const query = `${SELECT_INSCRIPCION} WHERE i.id_grado_seccion = ?
+      ORDER BY i.estado DESC, a.nombre, a.apellido`;
+    const [rows]: any = await connector.query(query, [idGradoSeccion]);
+    return rows;
+  }
   async activarInscripcion(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     await this.cambiarEstado(id, true, infoAutor, null);
   }

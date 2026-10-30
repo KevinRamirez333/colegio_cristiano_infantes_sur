@@ -2,6 +2,8 @@ import { GradoSeccionServiceInterface } from './interfaces/gradoSeccion.service.
 import { GradoSeccionRepository } from './repositories/gradoSeccion.repository';
 import { GradoRepository } from './repositories/grado.repository';
 import { SeccionRepository } from './repositories/seccion.repository';
+import { InscripcionRepository } from './repositories/inscripcion.repository';
+import { Inscripcion } from './repositories/domain/inscripcion';
 import { GradoSeccion } from './repositories/domain/gradoSeccion';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { validarMotivo } from '../common/utils/validarMotivo';
@@ -11,6 +13,7 @@ export class GradoSeccionService implements GradoSeccionServiceInterface {
     private gradoSeccionRepository: GradoSeccionRepository,
     private gradoRepository: GradoRepository,
     private seccionRepository: SeccionRepository,
+    private inscripcionRepository: InscripcionRepository,
   ) {}
 
   async crear(gradoSeccion: GradoSeccion, infoAutor: InfoAutorBitacora): Promise<number> {
@@ -51,6 +54,17 @@ export class GradoSeccionService implements GradoSeccionServiceInterface {
       throw new Error('El id es requerido');
     }
     return await this.gradoSeccionRepository.obtenerPorId(id);
+  }
+
+  async obtenerAlumnosDeSeccion(id: number): Promise<Inscripcion[]> {
+    if (!id) {
+      throw new Error('El id es requerido');
+    }
+    const existente = await this.gradoSeccionRepository.obtenerPorId(id);
+    if (!existente) {
+      throw new Error('Registro no encontrado');
+    }
+    return await this.inscripcionRepository.obtenerInscripcionesDeGradoSeccion(id);
   }
 
   async actualizarCapacidad(

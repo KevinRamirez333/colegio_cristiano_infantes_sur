@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import type { DatosPermisosRol, Permiso, Rol } from './tipos';
-import { cerrarModal } from '@/utils/modal';
+import { abrirModal, cerrarModal } from '@/utils/modal';
+
+const ID_MODAL_PERMISOS = 'modalPermisosRol';
+const ID_MODAL_MOTIVO = 'modalMotivoPermisosRol';
 
 const props = withDefaults(
   defineProps<{
@@ -25,8 +29,6 @@ const emit = defineEmits<{
 }>();
 
 const seleccionados = ref<Set<number>>(new Set());
-// Obligatorio: el backend lo guarda en la bitácora junto con quién modificó los permisos.
-const motivoDelCambio = ref('');
 
 // Cada vez que se cargan los permisos ya asignados de un rol (al abrir el modal), se
 // reinicia la selección con esos ids. El PUT manda el arreglo completo, así que la
@@ -35,9 +37,19 @@ watch(
   () => props.asignados,
   (nuevos) => {
     seleccionados.value = new Set(nuevos.map((permiso) => permiso.id_permiso));
-    motivoDelCambio.value = '';
   },
 );
+
+// Diferencia entre lo que el rol tiene guardado y lo que está marcado ahora. El motivo del
+// cambio solo se pide cuando hay diferencias: si solo se está consultando, no se pide nada.
+const permisosOriginales = computed(() => new Set(props.asignados.map((permiso) => permiso.id_permiso)));
+const cantidadAgregados = computed(
+  () => Array.from(seleccionados.value).filter((id) => !permisosOriginales.value.has(id)).length,
+);
+const cantidadQuitados = computed(
+  () => Array.from(permisosOriginales.value).filter((id) => !seleccionados.value.has(id)).length,
+);
+const hayCambios = computed(() => cantidadAgregados.value > 0 || cantidadQuitados.value > 0);
 
 // El catálogo ya viene filtrado a permisos activos (GET /permisos/selector).
 const grupos = computed(() => {
@@ -90,19 +102,57 @@ function marcarODesmarcarTodos() {
   seleccionados.value = todoSeleccionado.value ? new Set() : new Set(todosLosIds.value);
 }
 
-function guardar() {
-  if (!props.rol || !motivoDelCambio.value.trim()) {
+// Los dos modales se alternan en vez de apilarse (un modal de Bootstrap sobre otro rompe el
+// bloqueo de scroll al cerrar el de arriba): al pulsar "Guardar Permisos" este se oculta, se abre
+// el del motivo y, si se cancela, se vuelve a abrir este con la selección intacta (el componente
+// sigue montado, así que `seleccionados` no se pierde).
+let cerrandoTodo = false;
+
+function pedirMotivo() {
+  if (!props.rol || !hayCambios.value) {
+    return;
+  }
+  document
+    .getElementById(ID_MODAL_PERMISOS)
+    ?.addEventListener('hidden.bs.modal', () => abrirModal(ID_MODAL_MOTIVO), { once: true });
+  cerrarModal(ID_MODAL_PERMISOS);
+}
+
+function confirmarMotivo(datos: { motivo: string }) {
+  if (!props.rol) {
     return;
   }
   emit('guardar', {
     id_rol: props.rol.id_rol,
     idsPermiso: Array.from(seleccionados.value),
-    motivo: motivoDelCambio.value.trim(),
+    motivo: datos.motivo,
   });
 }
 
+// Si el modal del motivo se cierra sin haber guardado (Cancelar o la X), se regresa a los permisos.
+function alCerrarseMotivo() {
+  if (cerrandoTodo) {
+    cerrandoTodo = false;
+    return;
+  }
+  abrirModal(ID_MODAL_PERMISOS);
+}
+
+let elementoMotivo: HTMLElement | null = null;
+onMounted(() => {
+  elementoMotivo = document.getElementById(ID_MODAL_MOTIVO);
+  elementoMotivo?.addEventListener('hidden.bs.modal', alCerrarseMotivo);
+});
+onUnmounted(() => {
+  elementoMotivo?.removeEventListener('hidden.bs.modal', alCerrarseMotivo);
+});
+
+// Lo llama quien usa el modal cuando el backend aceptó el cambio: cierra el del motivo y no
+// vuelve a abrir el de permisos.
 function cerrar() {
-  cerrarModal('modalPermisosRol');
+  cerrandoTodo = true;
+  cerrarModal(ID_MODAL_MOTIVO);
+  cerrarModal(ID_MODAL_PERMISOS);
 }
 
 defineExpose({ cerrar });
@@ -116,9 +166,8 @@ defineExpose({ cerrar });
     tamano="grande"
     texto-guardar="Guardar Permisos"
     :error="error"
-    :guardando="guardando"
-    :deshabilitar-guardar="cargando || !motivoDelCambio.trim()"
-    @guardar="guardar"
+    :deshabilitar-guardar="cargando || !hayCambios"
+    @guardar="pedirMotivo"
   >
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Rol</label>
@@ -130,21 +179,6 @@ defineExpose({ cerrar });
       No hay permisos activos en el catálogo.
     </div>
     <div v-else>
-      <div class="mb-3">
-        <label class="etiqueta-campo form-label">Motivo del cambio <span class="text-danger">*</span></label>
-        <input
-          v-model="motivoDelCambio"
-          type="text"
-          class="form-control"
-          maxlength="500"
-          placeholder="Ej. el rol ahora también atenderá la caja"
-          autocomplete="off"
-        />
-        <div class="form-text">
-          Obligatorio para guardar. Queda registro de este motivo y de quién modificó los permisos del rol.
-        </div>
-      </div>
-
       <div class="form-check mb-3">
         <input
           id="permiso-rol-todos"
@@ -211,6 +245,27 @@ defineExpose({ cerrar });
       </div>
     </div>
   </ModalBase>
+
+  <ModalAnularConMotivo
+    :id="ID_MODAL_MOTIVO"
+    icono="bi-shield-lock"
+    titulo="Motivo del Cambio de Permisos"
+    texto-anular="Guardar Permisos"
+    texto-procesando="Guardando…"
+    etiqueta-motivo="Motivo del cambio"
+    placeholder-motivo="Ej. el rol ahora también atenderá la caja"
+    ayuda-motivo="Queda registro de este motivo y de quién modificó los permisos del rol."
+    :guardando="guardando"
+    :error="error"
+    @confirmar="confirmarMotivo"
+  >
+    <p class="mb-0">
+      Cambiaste los permisos del rol <strong>{{ rol?.nombre }}</strong
+      >: {{ cantidadAgregados }} {{ cantidadAgregados === 1 ? 'agregado' : 'agregados' }} y
+      {{ cantidadQuitados }} {{ cantidadQuitados === 1 ? 'quitado' : 'quitados' }}. Indica el motivo para
+      guardarlos.
+    </p>
+  </ModalAnularConMotivo>
 </template>
 
 <style scoped>

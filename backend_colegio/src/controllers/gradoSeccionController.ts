@@ -42,6 +42,19 @@ export class GradoSeccionController {
     }
   }
 
+  @route('/:id/alumnos')
+  @GET()
+  @before(requierePermiso('Asignacion-Secciones', 'ver'))
+  public async obtenerAlumnosDeSeccion(req: Request, res: Response) {
+    try {
+      const id = parseInt(String(req.params.id));
+      const alumnos = await this.gradoSeccionService.obtenerAlumnosDeSeccion(id);
+      res.status(200).send(alumnos);
+    } catch (error) {
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al obtener los alumnos de la sección') });
+    }
+  }
+
   @POST()
   @before(requierePermiso('Asignacion-Secciones', 'crear'))
   public async crear(req: Request, res: Response) {

@@ -39,6 +39,8 @@ export interface InscripcionRepository {
   obtenerInscripcionesActivasPorGradoYCiclo(idGrado: number, idCiclo: number): Promise<Inscripcion[]>;
   // El ciclo ya no se pasa aparte: id_grado_seccion ya lo implica.
   obtenerInscripcionesActivasPorGradoSeccion(idGradoSeccion: number): Promise<Inscripcion[]>;
+  // Activas e inactivas (las activas primero). Para el listado de alumnos de una sección.
+  obtenerInscripcionesDeGradoSeccion(idGradoSeccion: number): Promise<Inscripcion[]>;
   activarInscripcion(id: number, infoAutor: InfoAutorBitacora): Promise<void>;
   desactivarInscripcion(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
   // Cambia la sección, guarda el historial de traslados y registra la bitácora en una sola

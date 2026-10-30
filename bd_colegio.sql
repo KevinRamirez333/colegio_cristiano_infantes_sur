@@ -3675,3 +3675,30 @@ ALTER TABLE planillas
 ALTER TABLE planillas
     DROP INDEX uq_planilla,
     ADD CONSTRAINT uq_planilla_vigente UNIQUE (id_ciclo, mes, vigente_para_unicidad);
+
+-- ----------------------------------------------------
+-- ELIMINACION DE SUSPENSIONES.ACTIVAR, ENTREGA_DOCUMENTOS.ACTIVAR Y RECEPCION_DOCUMENTOS.ACTIVAR
+-- ----------------------------------------------------
+-- Una suspensión, una entrega de documento o una recepción de documento anulada ya NO se puede
+-- reactivar (la anulación es definitiva: si fue un error se crea un registro nuevo), por eso el
+-- permiso 'Activar' de esos tres módulos dejó de usarse. Se eliminan usando el código y no un id
+-- fijo; primero se quitan de los roles y de las excepciones por usuario.
+-- Antes de borrar: debe devolver las 3 filas (si devuelve menos, el código ya no existe y no hay
+-- nada que borrar de ese módulo).
+SELECT id_permiso, codigo FROM permisos
+WHERE codigo IN ('SUSPENSIONES.ACTIVAR', 'ENTREGA_DOCUMENTOS.ACTIVAR', 'RECEPCION_DOCUMENTOS.ACTIVAR');
+
+DELETE FROM rol_permiso WHERE id_permiso IN (
+    SELECT id_permiso FROM permisos
+    WHERE codigo IN ('SUSPENSIONES.ACTIVAR', 'ENTREGA_DOCUMENTOS.ACTIVAR', 'RECEPCION_DOCUMENTOS.ACTIVAR')
+);
+DELETE FROM usuario_permiso WHERE id_permiso IN (
+    SELECT id_permiso FROM permisos
+    WHERE codigo IN ('SUSPENSIONES.ACTIVAR', 'ENTREGA_DOCUMENTOS.ACTIVAR', 'RECEPCION_DOCUMENTOS.ACTIVAR')
+);
+DELETE FROM permisos
+WHERE codigo IN ('SUSPENSIONES.ACTIVAR', 'ENTREGA_DOCUMENTOS.ACTIVAR', 'RECEPCION_DOCUMENTOS.ACTIVAR');
+
+-- Verificación: debe devolver 0 filas.
+SELECT id_permiso, codigo FROM permisos
+WHERE codigo IN ('SUSPENSIONES.ACTIVAR', 'ENTREGA_DOCUMENTOS.ACTIVAR', 'RECEPCION_DOCUMENTOS.ACTIVAR');

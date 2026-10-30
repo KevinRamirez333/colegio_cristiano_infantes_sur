@@ -54,3 +54,13 @@ export interface DatosEdicionCapacidad {
   capacidad: number;
   motivo: string;
 }
+
+/** Forma que expone GET /asignacion-secciones/:id/alumnos: las inscripciones de la sección
+ *  (activas e inactivas), con el nombre del alumno ya concatenado por el backend. */
+export interface AlumnoDeSeccion {
+  id_inscripcion: number;
+  id_alumno: string;
+  alumno: string;
+  fecha_inscripcion: string | null;
+  estado: 'activo' | 'inactivo';
+}

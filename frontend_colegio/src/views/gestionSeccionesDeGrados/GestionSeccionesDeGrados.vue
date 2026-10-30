@@ -10,7 +10,9 @@ import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import CrearAsignacionSeccion from './CrearAsignacionSeccion.vue';
 import EditarCapacidadAsignacionSeccion from './EditarCapacidadAsignacionSeccion.vue';
+import AlumnosDeSeccion from './AlumnosDeSeccion.vue';
 import type {
+  AlumnoDeSeccion,
   AsignacionSeccion,
   CicloOpcion,
   DatosEdicionCapacidad,
@@ -179,6 +181,29 @@ async function onEditarCapacidad(datos: DatosEdicionCapacidad) {
   }
 }
 
+// --- Alumnos de la sección ---
+const asignacionParaAlumnos = ref<AsignacionSeccion | null>(null);
+const alumnosDeSeccion = ref<AlumnoDeSeccion[]>([]);
+const cargandoAlumnos = ref(false);
+const errorAlumnos = ref<string | null>(null);
+
+async function abrirAlumnos(asignacion: AsignacionSeccion) {
+  asignacionParaAlumnos.value = asignacion;
+  alumnosDeSeccion.value = [];
+  errorAlumnos.value = null;
+  cargandoAlumnos.value = true;
+  abrirModal('modalAlumnosDeSeccion');
+
+  try {
+    const response = await api.get(`/asignacion-secciones/${asignacion.id_grado_seccion}/alumnos`);
+    alumnosDeSeccion.value = response.data;
+  } catch (err: any) {
+    errorAlumnos.value = err.response?.data?.message ?? 'No se pudieron cargar los alumnos de la sección';
+  } finally {
+    cargandoAlumnos.value = false;
+  }
+}
+
 const idCambiandoEstado = ref<number | null>(null);
 const asignacionParaDesactivar = ref<AsignacionSeccion | null>(null);
 const refConfirmarDesactivacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
@@ -311,6 +336,15 @@ async function confirmarDesactivacion(datos: { motivo: string }) {
               <td class="text-center">
                 <div class="btn-group" role="group">
                   <button
+                    v-if="permisosService.puede(MODULO, 'ver')"
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    title="Ver alumnos"
+                    @click="abrirAlumnos(asignacion)"
+                  >
+                    <i class="bi bi-people"></i>
+                  </button>
+                  <button
                     v-if="permisosService.puede(MODULO, 'editar')"
                     type="button"
                     class="btn btn-sm btn-outline-secondary"
@@ -353,6 +387,13 @@ async function confirmarDesactivacion(datos: { motivo: string }) {
       :guardando="guardandoEdicion"
       :error="errorEdicion"
       @guardar="onEditarCapacidad"
+    />
+
+    <AlumnosDeSeccion
+      :asignacion="asignacionParaAlumnos"
+      :alumnos="alumnosDeSeccion"
+      :cargando="cargandoAlumnos"
+      :error="errorAlumnos"
     />
 
     <ModalAnularConMotivo
