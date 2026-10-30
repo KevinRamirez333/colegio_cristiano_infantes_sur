@@ -42,7 +42,7 @@ function describirVinculo(
   idAlumno: string,
   encargado: { nombre: string; apellido: string },
 ): string {
-  return `${describirAlumno(alumno.nombre, alumno.apellido, idAlumno)} - Encargado ${encargado.nombre} ${encargado.apellido}`;
+  return `Vinculación de encargado - Alumno ${describirAlumno(alumno.nombre, alumno.apellido, idAlumno)} - Encargado ${encargado.nombre} ${encargado.apellido}`;
 }
 
 export class AlumnoRepositoryMySQL implements AlumnoRepository {

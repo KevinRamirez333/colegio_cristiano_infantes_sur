@@ -6,6 +6,7 @@ import connector from '../../../../common/persistence/persistence.mysql';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { obtenerHistorialDeCampoNumerico } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+import { capitalizarTexto } from '../../../../common/utils/capitalizarTexto';
 
 export class NivelEducativoRepositoryMySQL implements NivelEducativoRepository {
   async crearNivel(nivel: NivelEducativo, infoAutor: InfoAutorBitacora): Promise<number> {
@@ -20,7 +21,8 @@ export class NivelEducativoRepositoryMySQL implements NivelEducativoRepository {
         ...infoAutor,
         tabla_afectada: TABLAS_BITACORA.NIVEL_EDUCATIVO,
         registro_id: result.insertId,
-        descripcion_resumen: nivel.nombre,
+        // El nombre se guarda en minúsculas; en la bitácora se muestra capitalizado como en la gestión.
+        descripcion_resumen: capitalizarTexto(nivel.nombre),
         proceso: PROCESOS_BITACORA.NIVELES_EDUCATIVOS,
         accion: 'INSERT',
         datos_nuevos: { nombre: nivel.nombre, monto_mensual: Number(nivel.monto_mensual) },
@@ -97,7 +99,7 @@ export class NivelEducativoRepositoryMySQL implements NivelEducativoRepository {
           ...infoAutor,
           tabla_afectada: TABLAS_BITACORA.NIVEL_EDUCATIVO,
           registro_id: id,
-          descripcion_resumen: nivel.nombre,
+          descripcion_resumen: capitalizarTexto(nivel.nombre),
           proceso: PROCESOS_BITACORA.NIVELES_EDUCATIVOS,
           accion: 'UPDATE',
           motivo,
@@ -130,7 +132,7 @@ export class NivelEducativoRepositoryMySQL implements NivelEducativoRepository {
         ...infoAutor,
         tabla_afectada: TABLAS_BITACORA.NIVEL_EDUCATIVO,
         registro_id: id,
-        descripcion_resumen: filas[0].nombre,
+        descripcion_resumen: capitalizarTexto(filas[0].nombre),
         proceso: PROCESOS_BITACORA.NIVELES_EDUCATIVOS,
         accion: 'UPDATE',
         datos_anteriores: { estado: activo ? 'inactivo' : 'activo' },

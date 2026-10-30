@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import { cerrarModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
+import { capitalizarTexto } from '@/utils/capitalizarTexto';
 import type { AlumnoDeSeccion, AsignacionSeccion } from './tipos';
 
 const props = withDefaults(
@@ -43,7 +44,9 @@ defineExpose({ cerrar });
     <div class="row g-3 mb-3">
       <div class="col-6 col-md-4">
         <label class="etiqueta-campo form-label">Grado</label>
-        <p class="form-control-plaintext fw-semibold text-dark mb-0">{{ asignacion?.grado }}</p>
+        <p class="form-control-plaintext fw-semibold text-dark mb-0">
+          {{ asignacion ? capitalizarTexto(asignacion.grado) : '' }}
+        </p>
       </div>
       <div class="col-6 col-md-4">
         <label class="etiqueta-campo form-label">Sección</label>

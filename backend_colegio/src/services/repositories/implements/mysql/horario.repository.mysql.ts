@@ -199,6 +199,31 @@ export class HorarioRepositoryMySQL implements HorarioRepository {
     }
     return rows[0] as ChoqueHorario;
   }
+  async existeChoqueDeSeccion(
+    idGradoSeccion: number,
+    dia: string,
+    horaInicio: string,
+    horaFin: string,
+    idHorarioExcluir?: number,
+  ): Promise<ChoqueHorario | null> {
+    let query = `SELECT h.dia, h.hora_inicio, h.hora_fin, m.nombre AS materia
+      FROM horarios h
+      INNER JOIN asignaciones_docente a ON h.id_asignacion = a.id_asignacion
+      INNER JOIN materias m ON a.id_materia = m.id_materia
+      WHERE a.id_grado_seccion = ? AND h.dia = ? AND h.estado = 1 AND a.estado = 1
+        AND ? < h.hora_fin AND ? > h.hora_inicio`;
+    const params: any[] = [idGradoSeccion, dia, horaInicio, horaFin];
+    if (idHorarioExcluir) {
+      query += ' AND h.id_horario != ?';
+      params.push(idHorarioExcluir);
+    }
+    query += ' LIMIT 1';
+    const [rows]: any = await connector.query(query, params);
+    if (rows.length === 0) {
+      return null;
+    }
+    return rows[0] as ChoqueHorario;
+  }
   async obtenerHorariosParaReporte(filtro: FiltroHorarioReporte): Promise<FilaHorarioReporte[]> {
     let query = `SELECT a.id_grado_seccion, g.nombre AS grado, s.nombre AS seccion,
       CONCAT(e.nombre, ' ', e.apellido) AS catedratico,

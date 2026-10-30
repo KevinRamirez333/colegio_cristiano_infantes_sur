@@ -11,6 +11,8 @@ import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
 import CrearLibro from './CrearLibro.vue';
 import EditarLibro from './EditarLibro.vue';
 import GradosDeLibro from './GradosDeLibro.vue';
+import ModalMovimientoExistencia from '@/components/modales/ModalMovimientoExistencia.vue';
+import type { DatosMovimientoExistencia } from '@/components/modales/tiposModales';
 import HistorialPrecioLibro from './HistorialPrecioLibro.vue';
 import type {
   EditorialOpcion,
@@ -24,6 +26,7 @@ import type {
   HistorialPrecioLibro as HistorialPrecio,
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
+import { capitalizarTexto } from '@/utils/capitalizarTexto';
 import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 
 const libros = ref<Libro[]>([]);
@@ -188,7 +191,6 @@ async function onEditarLibro(datos: DatosEdicionLibro) {
       nombre: datos.nombre,
       descripcion: datos.descripcion,
       monto: datos.monto,
-      existencias: datos.existencias,
       id_editorial: datos.id_editorial,
       motivo: datos.motivo,
     });
@@ -199,6 +201,43 @@ async function onEditarLibro(datos: DatosEdicionLibro) {
     errorEdicion.value = err.response?.data?.message ?? 'No se pudo actualizar el libro';
   } finally {
     guardandoEdicion.value = false;
+  }
+}
+
+// --- Entradas y salidas de existencias ---
+// Las existencias de un libro ya creado solo cambian con un movimiento (siempre con motivo);
+// la existencia inicial se captura al crear el libro.
+const libroParaMovimiento = ref<Libro | null>(null);
+const refMovimientoLibro = ref<InstanceType<typeof ModalMovimientoExistencia> | null>(null);
+const guardandoMovimiento = ref(false);
+const errorMovimiento = ref<string | null>(null);
+
+function abrirMovimiento(libro: Libro) {
+  errorMovimiento.value = null;
+  libroParaMovimiento.value = libro;
+  abrirModal('modalMovimientoExistenciaLibro');
+}
+
+async function onRegistrarMovimiento(datos: DatosMovimientoExistencia) {
+  if (!libroParaMovimiento.value) {
+    return;
+  }
+  errorMovimiento.value = null;
+  guardandoMovimiento.value = true;
+
+  try {
+    await api.patch(`/libros/${libroParaMovimiento.value.id_libro}/movimiento`, {
+      tipo_movimiento: datos.tipo_movimiento,
+      cantidad: datos.cantidad,
+      motivo: datos.motivo,
+    });
+    refMovimientoLibro.value?.cerrar();
+    await cargarLibros();
+    refAvisoExito.value?.mostrar('Movimiento de existencias registrado correctamente');
+  } catch (err: any) {
+    errorMovimiento.value = err.response?.data?.message ?? 'No se pudo registrar el movimiento de existencias';
+  } finally {
+    guardandoMovimiento.value = false;
   }
 }
 
@@ -416,6 +455,15 @@ async function abrirHistorialPrecio(libro: Libro) {
                   <i class="bi bi-pencil"></i>
                 </button>
                 <button
+                  v-if="permisosService.puede('libros', 'editar')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Entrada / salida de existencias"
+                  @click="abrirMovimiento(libro)"
+                >
+                  <i class="bi bi-arrow-left-right"></i>
+                </button>
+                <button
                   v-if="permisosService.puede('libros', libro.estado === 'activo' ? 'desactivar' : 'activar')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
@@ -468,6 +516,26 @@ async function abrirHistorialPrecio(libro: Libro) {
       @guardar="onEditarLibro"
     />
 
+    <ModalMovimientoExistencia
+      id="modalMovimientoExistenciaLibro"
+      ref="refMovimientoLibro"
+      titulo="Entrada / Salida de Existencias"
+      :existencia-actual="libroParaMovimiento?.existencias ?? null"
+      :guardando="guardandoMovimiento"
+      :error="errorMovimiento"
+      @guardar="onRegistrarMovimiento"
+    >
+      <div class="mb-3">
+        <label class="etiqueta-campo form-label">Libro</label>
+        <input
+          :value="libroParaMovimiento ? capitalizarTexto(libroParaMovimiento.nombre) : ''"
+          type="text"
+          class="form-control"
+          disabled
+        />
+      </div>
+    </ModalMovimientoExistencia>
+
     <GradosDeLibro
       ref="refGradosDeLibro"
       :libro="libroSeleccionadoGrados"
@@ -513,6 +581,15 @@ async function abrirHistorialPrecio(libro: Libro) {
 
 .fuente-marca {
   font-family: Merriweather, Georgia, serif;
+}
+
+/* Etiquetas de los campos que esta pantalla pasa al slot de ModalMovimientoExistencia. */
+.etiqueta-campo {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--bs-dark);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .pagina-libros .btn-primary {

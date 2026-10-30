@@ -70,6 +70,7 @@ export interface DatosNuevaEntrega {
   id_empleado: number;
   id_encargado: number;
   fecha_entrega: string;
+  estado: 'pendiente' | 'entregado' | 'incompleto';
 }
 
 /** Datos que emite el modal de edición (EditarEntregaDocumento.vue). No incluye alumno,

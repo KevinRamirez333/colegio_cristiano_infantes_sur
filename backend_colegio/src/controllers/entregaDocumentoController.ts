@@ -48,7 +48,7 @@ export class EntregaDocumentoController {
   @before(requierePermiso('entrega-documentos', 'crear'))
   public async crearEntrega(req: Request, res: Response) {
     try {
-      const { id_alumno, id_tipo_documento, id_ciclo, id_empleado, id_encargado, fecha_entrega } = req.body;
+      const { id_alumno, id_tipo_documento, id_ciclo, id_empleado, id_encargado, fecha_entrega, estado } = req.body;
       const id = await this.entregaDocumentoService.crearEntrega(
         {
           id_alumno,
@@ -57,6 +57,7 @@ export class EntregaDocumentoController {
           id_empleado,
           id_encargado,
           fecha_entrega,
+          estado,
         } as EntregaDocumento,
         obtenerInfoAutorBitacora(req),
       );

@@ -29,7 +29,7 @@ export interface DatosNuevoLibro {
 /** Datos que emite el modal de edición (EditarLibro.vue). `motivo` solo va presente
  *  cuando el monto cambió respecto al libro original (el backend lo exige en ese caso;
  *  si el monto no cambió, se manda undefined y no se pide justificación). */
-export interface DatosEdicionLibro extends DatosNuevoLibro {
+export interface DatosEdicionLibro extends Omit<DatosNuevoLibro, 'existencias'> {
   id_libro: number;
   motivo?: string;
 }

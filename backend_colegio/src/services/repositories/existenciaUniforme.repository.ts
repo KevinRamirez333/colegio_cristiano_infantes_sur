@@ -1,17 +1,19 @@
 import { ExistenciaUniforme } from './domain/existenciaUniforme';
 import { InfoAutorBitacora } from './domain/bitacora';
+import { TipoMovimientoExistencia } from './domain/movimientoExistencia';
 
 export interface ExistenciaUniformeRepository {
   crearExistencia(existencia: ExistenciaUniforme, infoAutor: InfoAutorBitacora): Promise<number>;
   obtenerExistencias(): Promise<ExistenciaUniforme[]>;
   obtenerExistenciaPorId(id: number): Promise<ExistenciaUniforme | null>;
   obtenerExistenciaPorUniformeYTalla(idUniforme: number, idTalla: number): Promise<ExistenciaUniforme | null>;
-  // `motivo` es obligatorio solo si la cantidad cambia.
-  actualizarExistencias(
+  // Entrada o salida de inventario: suma o resta `cantidad` y siempre lleva motivo.
+  registrarMovimiento(
     id: number,
-    existencias: number,
+    tipo: TipoMovimientoExistencia,
+    cantidad: number,
     infoAutor: InfoAutorBitacora,
-    motivo: string | null,
+    motivo: string,
   ): Promise<void>;
   activarExistencia(id: number, infoAutor: InfoAutorBitacora): Promise<void>;
   desactivarExistencia(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;

@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, reactive, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { NivelEducativo, DatosEdicionNivel } from './tipos';
 import { cerrarModal } from '@/utils/modal';
+import { capitalizarTexto } from '@/utils/capitalizarTexto';
 
 const props = withDefaults(
   defineProps<{
@@ -27,7 +28,9 @@ const form = reactive({
 });
 
 function cargarFormulario(nivel: NivelEducativo | null) {
-  form.nombre = nivel?.nombre ?? '';
+  // El backend guarda el nombre en minúsculas; en pantalla se muestra capitalizado, y al guardar
+  // el servicio lo vuelve a normalizar.
+  form.nombre = capitalizarTexto(nivel?.nombre ?? '');
   form.montoMensual = nivel?.monto_mensual ?? 0;
   form.motivo = '';
 }

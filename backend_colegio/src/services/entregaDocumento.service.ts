@@ -48,7 +48,13 @@ export class EntregaDocumentoService implements EntregaDocumentoServiceInterface
     if (entregaExistente) {
       throw new Error('Ya existe un registro de entrega para este alumno, documento y ciclo. Edítalo en vez de crear uno nuevo.');
     }
-    return await this.entregaDocumentoRepository.crearEntrega(entrega, infoAutor);
+    // Por defecto la entrega se registra como entregada (lo normal es registrarla cuando el
+    // documento ya se entregó).
+    const estado = entrega.estado ?? 'entregado';
+    if (!['pendiente', 'entregado', 'incompleto'].includes(estado)) {
+      throw new Error('El estado de la entrega no es válido');
+    }
+    return await this.entregaDocumentoRepository.crearEntrega({ ...entrega, estado }, infoAutor);
   }
   // Si no viene id_ciclo explícito (la pantalla principal no lo manda), se acota al
   // ciclo activo en vez de traer entregas de todos los ciclos.

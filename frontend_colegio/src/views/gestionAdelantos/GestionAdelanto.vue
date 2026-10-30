@@ -390,15 +390,6 @@ async function abrirHistorialAnulacion(adelanto: Adelanto) {
                   <i class="bi bi-pencil"></i>
                 </button>
                 <button
-                  v-if="permisosService.puede('adelantos', 'editar') && !puedeEditar(adelanto) && adelanto.estado !== 'anulado'"
-                  type="button"
-                  class="btn btn-sm btn-outline-secondary"
-                  disabled
-                  title="Ya tiene abonos aplicados, no se puede editar"
-                >
-                  <i class="bi bi-pencil"></i>
-                </button>
-                <button
                   v-if="permisosService.puede('adelantos', 'anular') && adelanto.estado !== 'anulado'"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"

@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, reactive } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import type { DatosNuevaExistencia, TallaOpcion, UniformeOpcion } from './tipos';
 import { cerrarModal } from '@/utils/modal';
+import { capitalizarTexto } from '@/utils/capitalizarTexto';
 
 const props = withDefaults(
   defineProps<{
@@ -78,7 +79,7 @@ defineExpose({ cerrar });
       <select v-model="form.id_uniforme" class="form-select">
         <option :value="null" disabled>Selecciona un uniforme</option>
         <option v-for="uniforme in uniformesActivos" :key="uniforme.id_uniforme" :value="uniforme.id_uniforme">
-          {{ uniforme.nombre }}
+          {{ capitalizarTexto(uniforme.nombre) }}
         </option>
       </select>
     </div>

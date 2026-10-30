@@ -27,7 +27,6 @@ const form = reactive({
   nombre: '',
   descripcion: '',
   monto: null as number | null,
-  existencias: null as number | null,
   id_editorial: null as number | null,
   motivo: '',
 });
@@ -41,13 +40,12 @@ function cargarFormulario(libro: Libro | null) {
   form.nombre = libro?.nombre ?? '';
   form.descripcion = libro?.descripcion ?? '';
   form.monto = libro?.monto ?? null;
-  form.existencias = libro?.existencias ?? null;
   form.id_editorial = libro?.id_editorial ?? null;
   form.motivo = '';
 }
 
 // El motivo solo es obligatorio cuando el monto realmente cambia respecto al libro
-// original: editar nombre/descripción/existencias sin tocar el precio no necesita
+// original: editar nombre/descripción/editorial sin tocar el precio no necesita
 // justificación (mismo criterio que decide el backend en libro.repository.mysql.ts).
 const cambioMonto = computed(() => props.libro !== null && Number(form.monto ?? 0) !== Number(props.libro.monto));
 const puedeGuardar = computed(() => !cambioMonto.value || form.motivo.trim().length > 0);
@@ -79,7 +77,6 @@ function guardar() {
     nombre: form.nombre,
     descripcion: form.descripcion,
     monto: form.monto ?? 0,
-    existencias: form.existencias ?? 0,
     id_editorial: form.id_editorial ?? 0,
     motivo: cambioMonto.value ? form.motivo.trim() : undefined,
   });
@@ -120,17 +117,11 @@ defineExpose({ cerrar });
       <label class="etiqueta-campo form-label">Descripción</label>
       <textarea v-model="form.descripcion" class="form-control" rows="2" placeholder="ej: Texto de matemática para primer grado"></textarea>
     </div>
-    <div class="row">
-      <div class="col-6 mb-3">
-        <label class="etiqueta-campo form-label">Precio <span class="text-danger">*</span></label>
-        <div class="input-group">
-          <span class="input-group-text">Q</span>
-          <input v-model.number="form.monto" type="number" class="form-control" min="0" step="0.01" placeholder="0.00" />
-        </div>
-      </div>
-      <div class="col-6 mb-3">
-        <label class="etiqueta-campo form-label">Existencias</label>
-        <input v-model.number="form.existencias" type="number" class="form-control" min="0" step="1" placeholder="0" />
+    <div class="mb-3">
+      <label class="etiqueta-campo form-label">Precio <span class="text-danger">*</span></label>
+      <div class="input-group">
+        <span class="input-group-text">Q</span>
+        <input v-model.number="form.monto" type="number" class="form-control" min="0" step="0.01" placeholder="0.00" />
       </div>
     </div>
 

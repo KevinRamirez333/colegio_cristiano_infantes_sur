@@ -5,6 +5,8 @@ import { LibroGrado } from './repositories/domain/libroGrado';
 import { HistorialPrecioLibro } from './repositories/domain/historialPrecioLibro';
 import { EditorialRepository } from './repositories/editorial.repository';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { TIPOS_MOVIMIENTO_EXISTENCIA, TipoMovimientoExistencia } from './repositories/domain/movimientoExistencia';
+import { validarMotivo } from '../common/utils/validarMotivo';
 
 export class LibroService implements LibroServiceInterface {
   constructor(
@@ -77,12 +79,6 @@ export class LibroService implements LibroServiceInterface {
     if (isNaN(libro.monto) || libro.monto < 0) {
       throw new Error('El monto del libro debe ser mayor o igual a 0');
     }
-    let existencias = libro.existencias;
-    if (existencias === undefined || existencias === null) {
-      existencias = 0;
-    } else if (!Number.isInteger(existencias) || existencias < 0) {
-      throw new Error('Las existencias del libro deben ser un número entero mayor o igual a 0');
-    }
     const libroExistente = await this.libroRepository.obtenerLibroPorId(id);
     if (!libroExistente) {
       throw new Error('Libro no encontrado');
@@ -92,7 +88,32 @@ export class LibroService implements LibroServiceInterface {
     if (libroConMismoNombre && libroConMismoNombre.id_libro !== id) {
       throw new Error('Ya existe un libro con ese nombre');
     }
-    await this.libroRepository.actualizarLibro(id, { ...libro, nombre, existencias }, infoAutor, motivo);
+    // Las existencias no se editan aquí (ver registrarMovimiento).
+    await this.libroRepository.actualizarLibro(id, { ...libro, nombre }, infoAutor, motivo);
+  }
+  // Las existencias de un libro ya creado solo cambian con entradas y salidas, siempre con motivo.
+  async registrarMovimiento(
+    id: number,
+    tipo: TipoMovimientoExistencia,
+    cantidad: number,
+    infoAutor: InfoAutorBitacora,
+    motivo: string,
+  ): Promise<void> {
+    if (!id) {
+      throw new Error('El id del libro es requerido');
+    }
+    if (!TIPOS_MOVIMIENTO_EXISTENCIA.includes(tipo)) {
+      throw new Error('El tipo de movimiento debe ser entrada o salida');
+    }
+    if (!Number.isInteger(cantidad) || cantidad <= 0) {
+      throw new Error('La cantidad debe ser un número entero mayor a 0');
+    }
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo del movimiento de existencias');
+    const libroExistente = await this.libroRepository.obtenerLibroPorId(id);
+    if (!libroExistente) {
+      throw new Error('Libro no encontrado');
+    }
+    await this.libroRepository.registrarMovimiento(id, tipo, cantidad, infoAutor, motivoLimpio);
   }
   async activarLibro(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {

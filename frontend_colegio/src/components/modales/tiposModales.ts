@@ -1,3 +1,10 @@
+/** Lo que emite ModalMovimientoExistencia.vue: una entrada o salida de inventario con su motivo. */
+export interface DatosMovimientoExistencia {
+  tipo_movimiento: 'entrada' | 'salida';
+  cantidad: number;
+  motivo: string;
+}
+
 /** Forma que devuelve cualquier GET …/historial-anulacion (leído de la bitácora): quién
  *  anuló un registro, cuándo y por qué. Es lo que muestra ModalMotivoAnulacion.vue. */
 export interface HistorialAnulacion {

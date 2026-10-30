@@ -9,9 +9,10 @@ import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import CrearExistenciaUniforme from './CrearExistenciaUniforme.vue';
-import EditarExistenciaUniforme from './EditarExistenciaUniforme.vue';
+import ModalMovimientoExistencia from '@/components/modales/ModalMovimientoExistencia.vue';
+import type { DatosMovimientoExistencia } from '@/components/modales/tiposModales';
+import { capitalizarTexto } from '@/utils/capitalizarTexto';
 import type {
-  DatosEdicionExistencia,
   DatosNuevaExistencia,
   ExistenciaUniforme,
   TallaOpcion,
@@ -66,7 +67,7 @@ const busqueda = ref('');
 const filtroEstado = ref('');
 const existenciaSeleccionada = ref<ExistenciaUniforme | null>(null);
 const refCrearExistencia = ref<InstanceType<typeof CrearExistenciaUniforme> | null>(null);
-const refEditarExistencia = ref<InstanceType<typeof EditarExistenciaUniforme> | null>(null);
+const refEditarExistencia = ref<InstanceType<typeof ModalMovimientoExistencia> | null>(null);
 const guardandoCreacion = ref(false);
 const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
@@ -108,7 +109,7 @@ function abrirCreacion() {
 function abrirEdicion(existencia: ExistenciaUniforme) {
   errorEdicion.value = null;
   existenciaSeleccionada.value = existencia;
-  abrirModal('modalEditarExistenciaUniforme');
+  abrirModal('modalMovimientoExistenciaUniforme');
 }
 
 async function onGuardarExistencia(datos: DatosNuevaExistencia) {
@@ -131,25 +132,24 @@ async function onGuardarExistencia(datos: DatosNuevaExistencia) {
   }
 }
 
-async function onEditarExistencia(datos: DatosEdicionExistencia) {
-  errorEdicion.value = null;
-  const cantidadCambio = Number(datos.existencias) !== Number(existenciaSeleccionada.value?.existencias);
-  if (cantidadCambio && !datos.motivo_bitacora) {
-    errorEdicion.value = 'Indica el motivo del cambio de existencias';
+async function onRegistrarMovimiento(datos: DatosMovimientoExistencia) {
+  if (!existenciaSeleccionada.value) {
     return;
   }
+  errorEdicion.value = null;
   guardandoEdicion.value = true;
 
   try {
-    await api.patch(`/existencias-uniformes/${datos.id_uniforme_talla}`, {
-      existencias: datos.existencias,
-      motivo_bitacora: datos.motivo_bitacora || undefined,
+    await api.patch(`/existencias-uniformes/${existenciaSeleccionada.value.id_uniforme_talla}/movimiento`, {
+      tipo_movimiento: datos.tipo_movimiento,
+      cantidad: datos.cantidad,
+      motivo_bitacora: datos.motivo,
     });
     refEditarExistencia.value?.cerrar();
     await cargarExistencias();
-    refAvisoExito.value?.mostrar('Existencias actualizadas correctamente');
+    refAvisoExito.value?.mostrar('Movimiento de existencias registrado correctamente');
   } catch (err: any) {
-    errorEdicion.value = err.response?.data?.message ?? 'No se pudieron actualizar las existencias';
+    errorEdicion.value = err.response?.data?.message ?? 'No se pudo registrar el movimiento de existencias';
   } finally {
     guardandoEdicion.value = false;
   }
@@ -289,10 +289,10 @@ async function confirmarDesactivacionExistencia(datos: { motivo: string }) {
                   v-if="permisosService.puede(MODULO, 'editar')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
-                  title="Editar existencias"
+                  title="Entrada / salida de existencias"
                   @click="abrirEdicion(existencia)"
                 >
-                  <i class="bi bi-pencil"></i>
+                  <i class="bi bi-arrow-left-right"></i>
                 </button>
                 <button
                   v-if="permisosService.puede(MODULO, existencia.estado === 'activo' ? 'desactivar' : 'activar')"
@@ -321,13 +321,31 @@ async function confirmarDesactivacionExistencia(datos: { motivo: string }) {
       @guardar="onGuardarExistencia"
     />
 
-    <EditarExistenciaUniforme
+    <ModalMovimientoExistencia
+      id="modalMovimientoExistenciaUniforme"
       ref="refEditarExistencia"
-      :existencia="existenciaSeleccionada"
+      titulo="Entrada / Salida de Existencias"
+      :existencia-actual="existenciaSeleccionada?.existencias ?? null"
       :guardando="guardandoEdicion"
       :error="errorEdicion"
-      @guardar="onEditarExistencia"
-    />
+      @guardar="onRegistrarMovimiento"
+    >
+      <div class="row">
+        <div class="col-8 mb-3">
+          <label class="etiqueta-campo form-label">Uniforme</label>
+          <input
+            :value="existenciaSeleccionada ? capitalizarTexto(existenciaSeleccionada.uniforme) : ''"
+            type="text"
+            class="form-control"
+            disabled
+          />
+        </div>
+        <div class="col-4 mb-3">
+          <label class="etiqueta-campo form-label">Talla</label>
+          <input :value="existenciaSeleccionada?.talla ?? ''" type="text" class="form-control" disabled />
+        </div>
+      </div>
+    </ModalMovimientoExistencia>
 
     <ModalAnularConMotivo
       id="modalConfirmarDesactivarExistenciaUniforme"
@@ -362,6 +380,15 @@ async function confirmarDesactivacionExistencia(datos: { motivo: string }) {
 
 .fuente-marca {
   font-family: Merriweather, Georgia, serif;
+}
+
+/* Etiquetas de los campos que esta pantalla pasa al slot de ModalMovimientoExistencia. */
+.etiqueta-campo {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--bs-dark);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .pagina-existencias-uniformes .btn-primary {

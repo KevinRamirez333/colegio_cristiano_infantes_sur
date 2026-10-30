@@ -38,7 +38,9 @@ function cargarFormulario(actividad: Actividad | null) {
   form.tipo = actividad?.tipo ?? 'académica';
   form.tieneCosto = Number(actividad?.monto ?? 0) > 0;
   form.monto = actividad?.monto ?? 0;
-  form.fecha_actividad = actividad?.fecha_actividad ?? '';
+  // El backend devuelve la fecha como ISO completo (2026-10-30T06:00:00.000Z); el input de tipo
+  // date solo acepta YYYY-MM-DD, y con el ISO completo se queda vacío.
+  form.fecha_actividad = actividad?.fecha_actividad ? String(actividad.fecha_actividad).slice(0, 10) : '';
   form.hora_inicio = actividad?.hora_inicio ?? '';
   form.motivo = '';
 }

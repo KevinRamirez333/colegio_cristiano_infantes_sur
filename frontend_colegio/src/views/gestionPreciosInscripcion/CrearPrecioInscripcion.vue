@@ -30,7 +30,6 @@ const form = reactive({
   idGrado: null as number | null,
   idNivel: null as number | null,
   monto: null as number | null,
-  motivo: '',
 });
 
 // Al alternar el modo, se limpia la selección anterior (grado/nivel) para no guardar
@@ -45,59 +44,32 @@ function limpiarFormulario() {
   form.idGrado = null;
   form.idNivel = null;
   form.monto = null;
-  form.motivo = '';
 }
+
+function yaTienePrecio(idGrado: number): boolean {
+  const monto = props.precios.find((p) => p.id_grado === idGrado)?.monto;
+  return monto !== null && monto !== undefined;
+}
+
+// Este modal solo CREA precios: un grado que ya tiene precio no se ofrece, se cambia con la
+// opción de editar de su fila (que además pide motivo y deja historial).
+const gradosSinPrecio = computed(() => props.grados.filter((g) => !yaTienePrecio(g.id_grado)));
 
 // Mismo orden que el resto del sistema: de mayor a menor nivel académico y, dentro de
 // Básico/Primaria, de grado más alto a más bajo (ver utils/ordenGrados.ts). GradoConNivel
 // expone `nombre`, no `grado`: se remapea para poder usar ordenarGrados()/etiquetaGrado().
-const gradosOrdenados = computed(() => ordenarGrados(props.grados.map((g) => ({ ...g, grado: g.nombre }))));
+const gradosOrdenados = computed(() => ordenarGrados(gradosSinPrecio.value.map((g) => ({ ...g, grado: g.nombre }))));
+
+// Solo los niveles que todavía tienen algún grado sin precio.
+const nivelesConGradosSinPrecio = computed(() =>
+  props.niveles.filter((nivel) => gradosSinPrecio.value.some((g) => g.id_nivel === nivel.id_nivel)),
+);
 
 const gradosDelNivelElegido = () =>
-  form.idNivel === null ? [] : props.grados.filter((g) => g.id_nivel === form.idNivel);
-
-function yaTienePrecio(idGrado: number): boolean {
-  return props.precios.find((p) => p.id_grado === idGrado)?.monto !== null;
-}
-
-// Grados que se van a considerar en este guardado (uno solo, o todo el nivel elegido).
-function gradosElegidos(): GradoConNivel[] {
-  if (form.aplicarANivel) return gradosDelNivelElegido();
-  const grado = props.grados.find((g) => g.id_grado === form.idGrado);
-  return grado ? [grado] : [];
-}
-
-// Un grado solo "se sobrescribe" de verdad si ya tenía un precio DISTINTO al nuevo
-// monto: asignar el mismo monto que ya tenía (típico al completar el resto de un
-// nivel que ya traía algún grado configurado) no es un cambio, así que no debe pedir
-// motivo. El backend hace esta misma comparación antes de escribir nada (ver
-// guardarPrecios() en el repositorio); esto solo evita el viaje al servidor y le
-// muestra al usuario a qué grado(s) le va a pedir motivo antes de guardar.
-function precioSeraModificado(idGrado: number): boolean {
-  const actual = props.precios.find((p) => p.id_grado === idGrado)?.monto;
-  return actual !== null && actual !== undefined && form.monto !== null && Number(actual) !== Number(form.monto);
-}
-
-// Mismo orden descendente que gradosOrdenados (ver ordenarGrados): de mayor a menor
-// grado dentro del nivel, para que el resumen se lea Sexto→Primero / Tercero→Primero.
-function gradosASobrescribir(): GradoConNivel[] {
-  const grados = gradosElegidos().filter((g) => precioSeraModificado(g.id_grado));
-  return ordenarGrados(grados.map((g) => ({ ...g, grado: g.nombre })));
-}
-
-// GradoConNivel expone `nombre`, no `grado`: se remapea para poder usar etiquetaGrado()
-// (mismo criterio que gradosOrdenados más arriba).
-function etiquetaGradoConNivel(grado: GradoConNivel): string {
-  return etiquetaGrado({ ...grado, grado: grado.nombre });
-}
-
-function seSobrescribiraAlgunPrecio(): boolean {
-  return gradosASobrescribir().length > 0;
-}
+  form.idNivel === null ? [] : gradosSinPrecio.value.filter((g) => g.id_nivel === form.idNivel);
 
 function puedeGuardar(): boolean {
   if (form.monto === null || Number(form.monto) < 0) return false;
-  if (seSobrescribiraAlgunPrecio() && !form.motivo.trim()) return false;
   if (form.aplicarANivel) return form.idNivel !== null && gradosDelNivelElegido().length > 0;
   return form.idGrado !== null;
 }
@@ -109,7 +81,7 @@ function guardar() {
     ? gradosDelNivelElegido().map((g) => g.id_grado)
     : [form.idGrado as number];
 
-  emit('guardar', { idGrados, monto: Number(form.monto), motivo: form.motivo.trim() || undefined });
+  emit('guardar', { idGrados, monto: Number(form.monto) });
 }
 
 function cerrar() {
@@ -162,54 +134,29 @@ defineExpose({ cerrar });
       <select v-model.number="form.idGrado" class="form-select">
         <option :value="null" disabled>Selecciona…</option>
         <option v-for="grado in gradosOrdenados" :key="grado.id_grado" :value="grado.id_grado">
-          {{ etiquetaGrado(grado) }}{{ yaTienePrecio(grado.id_grado) ? ' — ya tiene precio' : '' }}
+          {{ etiquetaGrado(grado) }}
         </option>
       </select>
+      <div class="form-text">Solo aparecen los grados que todavía no tienen precio. Para cambiar uno existente usa Editar.</div>
     </div>
 
     <div v-else class="mb-3">
       <label class="etiqueta-campo form-label">Nivel Educativo <span class="text-danger">*</span></label>
       <select v-model.number="form.idNivel" class="form-select">
         <option :value="null" disabled>Selecciona…</option>
-        <option v-for="nivel in niveles" :key="nivel.id_nivel" :value="nivel.id_nivel">
+        <option v-for="nivel in nivelesConGradosSinPrecio" :key="nivel.id_nivel" :value="nivel.id_nivel">
           {{ capitalizarTexto(nivel.nombre) }}
         </option>
       </select>
       <div class="form-text">
-        Se guardará este mismo monto para los {{ gradosDelNivelElegido().length }} grado(s) de ese nivel: a los que
-        no tengan precio se les creará, y a los que ya tengan uno distinto se les sobrescribirá.
+        Se guardará este mismo monto para los {{ gradosDelNivelElegido().length }} grado(s) de ese nivel que todavía
+        no tienen precio. Los que ya tienen uno no se modifican; para cambiarlos usa Editar.
       </div>
     </div>
 
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Monto (Q) <span class="text-danger">*</span></label>
       <input v-model.number="form.monto" type="number" min="0" step="0.01" class="form-control" />
-    </div>
-
-    <div v-if="seSobrescribiraAlgunPrecio()" class="mb-3">
-      <label class="etiqueta-campo form-label">Motivo del cambio <span class="text-danger">*</span></label>
-      <textarea
-        v-model="form.motivo"
-        class="form-control"
-        rows="2"
-        maxlength="500"
-        placeholder="Ej. ajuste anual de precios"
-        autocomplete="off"
-        autocorrect="off"
-        autocapitalize="off"
-        spellcheck="false"
-        data-form-type="other"
-        data-lpignore="true"
-        data-1p-ignore
-      ></textarea>
-      <div class="form-text">
-        Este motivo quedará registrado en el historial de
-        {{ gradosASobrescribir().length === 1 ? 'este grado' : 'estos grados' }}, porque ya tenían otro precio
-        configurado:
-        <ul class="mb-0 ps-3">
-          <li v-for="grado in gradosASobrescribir()" :key="grado.id_grado">{{ etiquetaGradoConNivel(grado) }}</li>
-        </ul>
-      </div>
     </div>
   </ModalBase>
 </template>

@@ -47,5 +47,14 @@ export interface HorarioRepository {
     idCiclo: number,
     idHorarioExcluir?: number,
   ): Promise<ChoqueHorario | null>;
+  // Busca un horario activo de la misma sección (cualquier materia o catedrático) que se traslape
+  // con el rango dado en ese día. Una sección no puede tener dos clases a la misma hora.
+  existeChoqueDeSeccion(
+    idGradoSeccion: number,
+    dia: string,
+    horaInicio: string,
+    horaFin: string,
+    idHorarioExcluir?: number,
+  ): Promise<ChoqueHorario | null>;
   obtenerHorariosParaReporte(filtro: FiltroHorarioReporte): Promise<FilaHorarioReporte[]>;
 }

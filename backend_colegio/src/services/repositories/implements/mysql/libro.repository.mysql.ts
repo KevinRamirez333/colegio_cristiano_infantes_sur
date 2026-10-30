@@ -8,6 +8,9 @@ import connector from '../../../../common/persistence/persistence.mysql';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { obtenerHistorialDeCampoNumerico } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
+import { capitalizarTexto } from '../../../../common/utils/capitalizarTexto';
+import { TipoMovimientoExistencia } from '../../domain/movimientoExistencia';
 
 export class LibroRepositoryMySQL implements LibroRepository {
   async crearLibro(libro: Libro, infoAutor: InfoAutorBitacora): Promise<number> {
@@ -78,14 +81,15 @@ export class LibroRepositoryMySQL implements LibroRepository {
     return rows[0] as Libro;
   }
   // Audita solo los campos que cambiaron. Si el monto cambia, exige motivo; si solo cambian
-  // nombre/descripción/existencias/editorial, se permite sin justificar (motivo opcional).
+  // nombre/descripción/editorial, se permite sin justificar (motivo opcional). Las existencias NO
+  // se tocan aquí: solo cambian con registrarMovimiento (entradas y salidas, siempre con motivo).
   async actualizarLibro(id: number, libro: Libro, infoAutor: InfoAutorBitacora, motivo: string | null): Promise<void> {
     const conexion = await connector.getConnection();
     try {
       await conexion.beginTransaction();
 
       const [filas]: any = await conexion.query(
-        'select nombre, descripcion, monto, existencias, id_editorial from libros where id_libro = ? for update',
+        'select nombre, descripcion, monto, id_editorial from libros where id_libro = ? for update',
         [id],
       );
       const { datosAnteriores, datosNuevos, huboCambios } = calcularCambios(
@@ -94,7 +98,6 @@ export class LibroRepositoryMySQL implements LibroRepository {
           nombre: libro.nombre,
           descripcion: libro.descripcion,
           monto: Number(libro.monto),
-          existencias: libro.existencias,
           id_editorial: libro.id_editorial,
         },
       );
@@ -104,8 +107,8 @@ export class LibroRepositoryMySQL implements LibroRepository {
       }
 
       await conexion.query(
-        'update libros set nombre = ?, descripcion = ?, monto = ?, existencias = ?, id_editorial = ? where id_libro = ?',
-        [libro.nombre, libro.descripcion, libro.monto, libro.existencias, libro.id_editorial, id],
+        'update libros set nombre = ?, descripcion = ?, monto = ?, id_editorial = ? where id_libro = ?',
+        [libro.nombre, libro.descripcion, libro.monto, libro.id_editorial, id],
       );
 
       if (huboCambios) {
@@ -129,6 +132,47 @@ export class LibroRepositoryMySQL implements LibroRepository {
     } finally {
       conexion.release();
     }
+  }
+  // Un movimiento de inventario suma (entrada) o resta (salida) una cantidad a la existencia, y
+  // siempre lleva motivo. La nueva existencia se calcula dentro de la transacción y con la fila
+  // bloqueada, para que dos movimientos (o una venta) simultáneos no se pisen.
+  async registrarMovimiento(
+    id: number,
+    tipo: TipoMovimientoExistencia,
+    cantidad: number,
+    infoAutor: InfoAutorBitacora,
+    motivo: string,
+  ): Promise<void> {
+    await ejecutarEnTransaccion(async (conexion) => {
+      const [filas]: any = await conexion.query(
+        'select nombre, existencias from libros where id_libro = ? for update',
+        [id],
+      );
+      if (filas.length === 0) {
+        throw new Error('Libro no encontrado');
+      }
+      const existenciaAnterior = Number(filas[0].existencias);
+      const existenciaNueva = tipo === 'entrada' ? existenciaAnterior + cantidad : existenciaAnterior - cantidad;
+      if (existenciaNueva < 0) {
+        throw new Error(`No se puede sacar ${cantidad}: solo hay ${existenciaAnterior} en existencia`);
+      }
+      await conexion.query('update libros set existencias = ? where id_libro = ?', [existenciaNueva, id]);
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: TABLAS_BITACORA.LIBROS,
+        registro_id: id,
+        descripcion_resumen: capitalizarTexto(filas[0].nombre),
+        proceso: PROCESOS_BITACORA.LIBROS,
+        accion: 'UPDATE',
+        motivo,
+        datos_anteriores: { existencias: existenciaAnterior },
+        datos_nuevos: {
+          existencias: existenciaNueva,
+          movimiento: tipo === 'entrada' ? 'Entrada' : 'Salida',
+          cantidad,
+        },
+      });
+    });
   }
   async activarLibro(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     await this.cambiarEstadoLibro(id, true, infoAutor);

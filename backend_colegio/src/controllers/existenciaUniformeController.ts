@@ -52,20 +52,21 @@ export class ExistenciaUniformeController {
       res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
-  @route('/:id')
+  @route('/:id/movimiento')
   @PATCH()
   @before(requierePermiso('Existencias-Uniformes', 'editar'))
-  public async actualizarExistencias(req: Request, res: Response) {
+  public async registrarMovimiento(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { existencias, motivo_bitacora } = req.body;
-      await this.existenciaUniformeService.actualizarExistencias(
+      const { tipo_movimiento, cantidad, motivo_bitacora } = req.body;
+      await this.existenciaUniformeService.registrarMovimiento(
         id,
-        existencias,
+        tipo_movimiento,
+        Number(cantidad),
         obtenerInfoAutorBitacora(req),
         motivo_bitacora,
       );
-      res.status(200).send({ message: 'Existencias actualizadas exitosamente' });
+      res.status(200).send({ message: 'Movimiento de existencias registrado exitosamente' });
     } catch (error) {
       const err = error as Error;
       res.status(400).send({ message: mensajeSeguro(err) });

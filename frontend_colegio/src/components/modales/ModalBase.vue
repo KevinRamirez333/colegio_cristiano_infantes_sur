@@ -22,9 +22,13 @@ withDefaults(
     // lo deshabilita también mientras todavía carga el catálogo de permisos), sin cambiar
     // el texto del botón como sí hace `guardando`.
     deshabilitarGuardar?: boolean;
+    // El cuerpo se desplaza por dentro y el encabezado y los botones quedan siempre visibles
+    // (modal-dialog-scrollable de Bootstrap). Para modales con contenido largo, ej. permisos.
+    desplazable?: boolean;
   }>(),
   {
     tamano: 'normal',
+    desplazable: false,
     error: null,
     guardando: false,
     textoGuardar: 'Guardar',
@@ -41,7 +45,10 @@ defineEmits<{
 
 <template>
   <div class="modal fade" :id="id" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" :class="{ 'modal-lg': tamano === 'grande' }">
+    <div
+      class="modal-dialog modal-dialog-centered"
+      :class="{ 'modal-lg': tamano === 'grande', 'modal-dialog-scrollable': desplazable }"
+    >
       <div class="modal-content">
         <div class="modal-header encabezado-oscuro">
           <h2 class="fuente-marca fs-6 mb-0"><i class="bi" :class="icono"></i> {{ titulo }}</h2>

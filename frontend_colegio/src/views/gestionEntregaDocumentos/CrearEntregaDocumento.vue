@@ -40,6 +40,8 @@ const emit = defineEmits<{
 // entrega con una fecha distinta a cuando realmente ocurrió.
 const form = reactive({
   fecha_entrega: fechaLocalHoy(),
+  // Lo normal es registrar la entrega cuando el documento ya se entregó.
+  estado: 'entregado' as 'pendiente' | 'entregado' | 'incompleto',
 });
 
 function textoOpcionAlumno(alumno: AlumnoDisponible) {
@@ -102,6 +104,7 @@ watch(idAlumnoElegido, async (idAlumno) => {
 
 function limpiarFormulario() {
   form.fecha_entrega = fechaLocalHoy();
+  form.estado = 'entregado';
   limpiarBusquedaAlumno();
   limpiarBusquedaTipoDocumento();
   encargadosDelAlumno.value = [];
@@ -128,6 +131,7 @@ function guardar() {
     id_empleado: props.idEmpleadoSesion as number,
     id_encargado: idEncargadoElegido.value as number,
     fecha_entrega: form.fecha_entrega,
+    estado: form.estado,
   });
 }
 
@@ -214,6 +218,15 @@ defineExpose({ cerrar });
         <label class="etiqueta-campo form-label">Entregado por</label>
         <input :value="nombreEmpleadoSesion || 'No se pudo identificar al empleado'" type="text" class="form-control" disabled />
       </div>
+    </div>
+
+    <div class="mb-3">
+      <label class="etiqueta-campo form-label">Estado <span class="text-danger">*</span></label>
+      <select v-model="form.estado" class="form-select">
+        <option value="entregado">Entregado</option>
+        <option value="pendiente">Pendiente</option>
+        <option value="incompleto">Incompleto</option>
+      </select>
     </div>
 
     <div class="mb-3">

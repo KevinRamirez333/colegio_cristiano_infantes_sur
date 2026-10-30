@@ -55,6 +55,29 @@ export class HorarioService implements HorarioServiceInterface {
     }
   }
 
+  // Una sección no puede tener dos clases a la misma hora, aunque sean de materias o catedráticos
+  // distintos (si no, los horarios se intercalan).
+  private async verificarSeccionLibre(
+    idGradoSeccion: number,
+    dia: string,
+    horaInicio: string,
+    horaFin: string,
+    idHorarioExcluir?: number,
+  ): Promise<void> {
+    const choque = await this.horarioRepository.existeChoqueDeSeccion(
+      idGradoSeccion,
+      dia,
+      horaInicio,
+      horaFin,
+      idHorarioExcluir,
+    );
+    if (choque) {
+      throw new Error(
+        `La sección ya tiene ${capitalizarTexto(choque.materia)} el ${choque.dia} de ${choque.hora_inicio.slice(0, 5)} a ${choque.hora_fin.slice(0, 5)}. Elige otro horario.`,
+      );
+    }
+  }
+
   async crearHorario(horario: Horario, infoAutor: InfoAutorBitacora): Promise<number> {
     if (!horario.id_asignacion || !horario.dia || !horario.hora_inicio || !horario.hora_fin) {
       throw new Error('Faltan datos para crear el horario');
@@ -72,6 +95,12 @@ export class HorarioService implements HorarioServiceInterface {
       horario.hora_inicio,
       horario.hora_fin,
       asignacion.id_ciclo as number,
+    );
+    await this.verificarSeccionLibre(
+      asignacion.id_grado_seccion,
+      horario.dia,
+      horario.hora_inicio,
+      horario.hora_fin,
     );
     return await this.horarioRepository.crearHorario(horario, infoAutor);
   }
@@ -106,6 +135,13 @@ export class HorarioService implements HorarioServiceInterface {
       horario.hora_inicio,
       horario.hora_fin,
       asignacion.id_ciclo as number,
+      id,
+    );
+    await this.verificarSeccionLibre(
+      asignacion.id_grado_seccion,
+      horario.dia,
+      horario.hora_inicio,
+      horario.hora_fin,
       id,
     );
     await this.horarioRepository.actualizarHorario(id, horario, infoAutor);

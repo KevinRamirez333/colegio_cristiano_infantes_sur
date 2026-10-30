@@ -5,7 +5,8 @@ import { InfoAutorBitacora, PROCESOS_BITACORA, TABLAS_BITACORA } from '../../dom
 import connector from '../../../../common/persistence/persistence.mysql';
 import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
-import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+import { capitalizarTexto } from '../../../../common/utils/capitalizarTexto';
+import { TipoMovimientoExistencia } from '../../domain/movimientoExistencia';
 
 interface ExistenciaParaBitacora {
   id_uniforme: number;
@@ -27,7 +28,8 @@ async function leerExistenciaParaBitacora(conexion: PoolConnection, id: number):
   return filas[0] as ExistenciaParaBitacora;
 }
 
-// Texto de la bitácora: "Camiseta deportiva - Talla M".
+// Texto de la bitácora: "Camiseta Deportiva - Talla M". El nombre del uniforme se guarda en
+// minúsculas en la BD; se capitaliza como en la pantalla de gestión.
 async function describirExistencia(conexion: PoolConnection, idUniforme: number, idTalla: number): Promise<string> {
   const [filas]: any = await conexion.query(
     `select u.nombre as uniforme, t.nombre as talla
@@ -35,7 +37,7 @@ async function describirExistencia(conexion: PoolConnection, idUniforme: number,
      where u.id_uniforme = ? and t.id_talla = ?`,
     [idUniforme, idTalla],
   );
-  return `${filas[0].uniforme} - Talla ${filas[0].talla}`;
+  return `${capitalizarTexto(filas[0].uniforme)} - Talla ${filas[0].talla}`;
 }
 
 const QUERY_BASE = `SELECT ut.id_uniforme_talla, ut.id_uniforme, ut.id_talla, ut.existencias,
@@ -89,28 +91,25 @@ export class ExistenciaUniformeRepositoryMySQL implements ExistenciaUniformeRepo
     }
     return rows[0] as ExistenciaUniforme;
   }
-  // Cambiar la cantidad exige motivo (es un ajuste de inventario). Si la cantidad no cambia no se
-  // guarda ni se registra nada, y entonces no hace falta motivo.
-  async actualizarExistencias(
+  // Un movimiento de inventario suma (entrada) o resta (salida) una cantidad a la existencia, y
+  // siempre lleva motivo. La nueva existencia se calcula aquí, dentro de la transacción y con la
+  // fila bloqueada, para que dos movimientos simultáneos no se pisen.
+  async registrarMovimiento(
     id: number,
-    existencias: number,
+    tipo: TipoMovimientoExistencia,
+    cantidad: number,
     infoAutor: InfoAutorBitacora,
-    motivo: string | null,
+    motivo: string,
   ): Promise<void> {
     await ejecutarEnTransaccion(async (conexion) => {
       const actual = await leerExistenciaParaBitacora(conexion, id);
-      const { datosAnteriores, datosNuevos, huboCambios } = calcularCambios(
-        { existencias: Number(actual.existencias) },
-        { existencias: Number(existencias) },
-      );
-      if (!huboCambios) {
-        return;
-      }
-      if (!motivo) {
-        throw new Error('Debes indicar el motivo del cambio de existencias');
+      const existenciaAnterior = Number(actual.existencias);
+      const existenciaNueva = tipo === 'entrada' ? existenciaAnterior + cantidad : existenciaAnterior - cantidad;
+      if (existenciaNueva < 0) {
+        throw new Error(`No se puede sacar ${cantidad}: solo hay ${existenciaAnterior} en existencia`);
       }
       await conexion.query('update uniforme_talla set existencias = ? where id_uniforme_talla = ?', [
-        existencias,
+        existenciaNueva,
         id,
       ]);
       await registrarBitacoraEnTransaccion(conexion, {
@@ -121,8 +120,12 @@ export class ExistenciaUniformeRepositoryMySQL implements ExistenciaUniformeRepo
         proceso: PROCESOS_BITACORA.EXISTENCIAS_UNIFORMES,
         accion: 'UPDATE',
         motivo,
-        datos_anteriores: datosAnteriores,
-        datos_nuevos: datosNuevos,
+        datos_anteriores: { existencias: existenciaAnterior },
+        datos_nuevos: {
+          existencias: existenciaNueva,
+          movimiento: tipo === 'entrada' ? 'Entrada' : 'Salida',
+          cantidad,
+        },
       });
     });
   }

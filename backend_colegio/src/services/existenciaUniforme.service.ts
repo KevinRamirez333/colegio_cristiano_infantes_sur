@@ -5,6 +5,7 @@ import { TallaRepository } from './repositories/talla.repository';
 import { ExistenciaUniforme } from './repositories/domain/existenciaUniforme';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { validarMotivo } from '../common/utils/validarMotivo';
+import { TIPOS_MOVIMIENTO_EXISTENCIA, TipoMovimientoExistencia } from './repositories/domain/movimientoExistencia';
 
 export class ExistenciaUniformeService implements ExistenciaUniformeServiceInterface {
   constructor(
@@ -69,26 +70,30 @@ export class ExistenciaUniformeService implements ExistenciaUniformeServiceInter
     }
     return await this.existenciaUniformeRepository.obtenerExistenciaPorId(id);
   }
-  // Solo se editan las existencias: el uniforme y la talla identifican la fila y los pagos
-  // ya registrados dependen de ellos.
-  async actualizarExistencias(
+  // Las existencias solo cambian con movimientos de entrada o salida, siempre con motivo: el uniforme
+  // y la talla identifican la fila y los pagos ya registrados dependen de ellos.
+  async registrarMovimiento(
     id: number,
-    existencias: number,
+    tipo: TipoMovimientoExistencia,
+    cantidad: number,
     infoAutor: InfoAutorBitacora,
-    motivo?: string,
+    motivo: string,
   ): Promise<void> {
     if (!id) {
       throw new Error('El id de la existencia es requerido');
     }
-    const cantidad = this.validarExistencias(existencias);
+    if (!TIPOS_MOVIMIENTO_EXISTENCIA.includes(tipo)) {
+      throw new Error('El tipo de movimiento debe ser entrada o salida');
+    }
+    if (!Number.isInteger(cantidad) || cantidad <= 0) {
+      throw new Error('La cantidad debe ser un número entero mayor a 0');
+    }
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo del movimiento de existencias');
     const existente = await this.existenciaUniformeRepository.obtenerExistenciaPorId(id);
     if (!existente) {
       throw new Error('Existencia no encontrada');
     }
-    // El motivo es obligatorio solo si la cantidad cambia, y eso lo decide el repositorio dentro de
-    // la transacción. Si viene, se valida su largo.
-    const motivoLimpio = motivo?.trim() ? validarMotivo(motivo, '') : null;
-    await this.existenciaUniformeRepository.actualizarExistencias(id, cantidad, infoAutor, motivoLimpio);
+    await this.existenciaUniformeRepository.registrarMovimiento(id, tipo, cantidad, infoAutor, motivoLimpio);
   }
   async activarExistencia(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {

@@ -60,7 +60,7 @@ export class EntregaDocumentoRepositoryMySQL implements EntregaDocumentoReposito
   async crearEntrega(entrega: EntregaDocumento, infoAutor: InfoAutorBitacora): Promise<number> {
     return await ejecutarEnTransaccion(async (conexion) => {
       const [result]: any = await conexion.query(
-        'insert into entrega_documentos (id_alumno, id_tipo_documento, id_ciclo, id_empleado, id_encargado, fecha_entrega) values (?, ?, ?, ?, ?, ?)',
+        'insert into entrega_documentos (id_alumno, id_tipo_documento, id_ciclo, id_empleado, id_encargado, fecha_entrega, estado) values (?, ?, ?, ?, ?, ?, ?)',
         [
           entrega.id_alumno,
           entrega.id_tipo_documento,
@@ -68,6 +68,7 @@ export class EntregaDocumentoRepositoryMySQL implements EntregaDocumentoReposito
           entrega.id_empleado,
           entrega.id_encargado,
           entrega.fecha_entrega,
+          entrega.estado,
         ],
       );
       const id = result.insertId as number;

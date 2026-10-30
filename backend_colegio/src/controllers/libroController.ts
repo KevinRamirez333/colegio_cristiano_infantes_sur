@@ -63,10 +63,10 @@ export class LibroController {
   public async actualizarLibro(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { nombre, descripcion, monto, existencias, id_editorial, motivo } = req.body;
+      const { nombre, descripcion, monto, id_editorial, motivo } = req.body;
       await this.libroService.actualizarLibro(
         id,
-        { nombre, descripcion, monto, existencias, id_editorial } as Libro,
+        { nombre, descripcion, monto, id_editorial } as Libro,
         obtenerInfoAutorBitacora(req),
         motivo ?? null,
       );
@@ -74,6 +74,25 @@ export class LibroController {
     } catch (error) {
       const err = error as Error;
       res.status(400).send({ message: mensajeSeguro(err) });
+    }
+  }
+  @route('/:id/movimiento')
+  @PATCH()
+  @before(requierePermiso('libros', 'editar'))
+  public async registrarMovimiento(req: Request, res: Response) {
+    try {
+      const id = parseInt(String(req.params.id));
+      const { tipo_movimiento, cantidad, motivo } = req.body;
+      await this.libroService.registrarMovimiento(
+        id,
+        tipo_movimiento,
+        Number(cantidad),
+        obtenerInfoAutorBitacora(req),
+        motivo,
+      );
+      res.status(200).send({ message: 'Movimiento de existencias registrado exitosamente' });
+    } catch (error) {
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al registrar el movimiento de existencias') });
     }
   }
   @route('/:id/estado')

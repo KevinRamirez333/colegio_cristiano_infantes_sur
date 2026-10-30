@@ -148,11 +148,12 @@ onUnmounted(() => {
 });
 
 // Lo llama quien usa el modal cuando el backend aceptó el cambio: cierra el del motivo y no
-// vuelve a abrir el de permisos.
+// vuelve a abrir el de permisos. El de permisos ya está oculto en ese momento: NO se vuelve a
+// llamar cerrarModal sobre él, porque cerrarModal lo marca "en cierre" esperando un evento de
+// cierre que nunca llega (ya estaba cerrado) y abrirModal se quedaría esperando para siempre.
 function cerrar() {
   cerrandoTodo = true;
   cerrarModal(ID_MODAL_MOTIVO);
-  cerrarModal(ID_MODAL_PERMISOS);
 }
 
 defineExpose({ cerrar });
@@ -164,6 +165,7 @@ defineExpose({ cerrar });
     icono="bi-shield-lock"
     titulo="Permisos del Rol"
     tamano="grande"
+    desplazable
     texto-guardar="Guardar Permisos"
     :error="error"
     :deshabilitar-guardar="cargando || !hayCambios"

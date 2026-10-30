@@ -164,10 +164,9 @@ async function onGuardarPrecioNuevo(datos: DatosNuevoPrecioInscripcion) {
   guardandoCreacion.value = true;
 
   try {
-    // Una sola llamada para uno o varios grados: el backend compara cada uno contra su
-    // precio actual y clasifica (sin precio / mismo precio / precio distinto) antes de
-    // escribir nada, así que solo pide motivo y deja historial de los grados que de
-    // verdad cambian de monto (ver guardarPrecios() en el repositorio).
+    // Una sola llamada para uno o varios grados. El modal de creación solo ofrece grados sin
+    // precio; el backend (guardarPrecios() en el repositorio) es el mismo que usa la edición,
+    // así que sigue clasificando cada grado (sin precio / mismo precio / precio distinto).
     await api.put('/precios-inscripcion', {
       id_grados: datos.idGrados,
       id_ciclo: idCicloElegido.value,
@@ -393,7 +392,7 @@ async function abrirHistorialDescuento() {
             <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por grado…" />
           </div>
           <button
-            v-if="permisosService.puede(MODULO, 'editar')"
+            v-if="permisosService.puede(MODULO, 'editar') && totalPendientes > 0"
             type="button"
             class="btn btn-primary"
             @click="abrirCreacion"

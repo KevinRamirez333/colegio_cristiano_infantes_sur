@@ -34,11 +34,3 @@ export interface DatosNuevaExistencia {
   existencias: number;
 }
 
-/** Datos que emite el modal de edición (EditarExistenciaUniforme.vue). Solo se editan las
- *  existencias: el uniforme y la talla identifican la fila y los pagos dependen de ellos. */
-export interface DatosEdicionExistencia {
-  id_uniforme_talla: number;
-  existencias: number;
-  /** Obligatorio solo si cambió la cantidad (es un ajuste de inventario). */
-  motivo_bitacora: string;
-}
