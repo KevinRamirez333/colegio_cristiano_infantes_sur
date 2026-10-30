@@ -11,6 +11,8 @@ import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearEntregaDocumento from './CrearEntregaDocumento.vue';
 import EditarEntregaDocumento from './EditarEntregaDocumento.vue';
 import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
+import ModalMotivoAnulacion from '@/components/modales/ModalMotivoAnulacion.vue';
+import type { HistorialAnulacion } from '@/components/modales/tiposModales';
 import ModalReporteEntrega from '@/views/gestionReportes/reportesAcademicos/reportesEntregaDocumentos/ModalReporteEntrega.vue';
 import type { TipoDocumento } from '@/views/gestionTiposDocumento/tipos';
 import type {
@@ -154,7 +156,6 @@ const guardandoCreacion = ref(false);
 const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
-const idCambiandoRegistro = ref<number | null>(null);
 const entregaParaAnular = ref<EntregaDocumento | null>(null);
 const anulando = ref(false);
 const refConfirmarAnulacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
@@ -290,20 +291,7 @@ async function generarReporteEntrega(filtros: FiltrosReporteEntrega) {
   }
 }
 
-async function activarRegistroEntrega(entrega: EntregaDocumento) {
-  idCambiandoRegistro.value = entrega.id_entrega;
-  error.value = '';
-
-  try {
-    await api.patch(`/entrega-documentos/${entrega.id_entrega}/estado`, { activo: true });
-    await cargarEntregas();
-  } catch (err: any) {
-    error.value = err.response?.data?.message ?? 'No se pudo activar la entrega';
-  } finally {
-    idCambiandoRegistro.value = null;
-  }
-}
-
+// Una entrega anulada no se reactiva: si la anulación fue un error se registra una nueva.
 function solicitarAnulacion(entrega: EntregaDocumento) {
   errorAnulacion.value = null;
   entregaParaAnular.value = entrega;
@@ -317,8 +305,7 @@ async function confirmarAnulacion(datos: { motivo: string }) {
   anulando.value = true;
   errorAnulacion.value = null;
   try {
-    await api.patch(`/entrega-documentos/${entregaParaAnular.value.id_entrega}/estado`, {
-      activo: false,
+    await api.patch(`/entrega-documentos/${entregaParaAnular.value.id_entrega}/anular`, {
       motivo: datos.motivo,
     });
     await cargarEntregas();
@@ -327,6 +314,30 @@ async function confirmarAnulacion(datos: { motivo: string }) {
     errorAnulacion.value = err.response?.data?.message ?? 'No se pudo anular la entrega';
   } finally {
     anulando.value = false;
+  }
+}
+
+// --- Motivo de anulación de la entrega ---
+const entregaSeleccionadaHistorial = ref<EntregaDocumento | null>(null);
+const historialAnulacion = ref<HistorialAnulacion[]>([]);
+const cargandoHistorialAnulacion = ref(false);
+const errorHistorialAnulacion = ref<string | null>(null);
+
+async function abrirHistorialAnulacion(entrega: EntregaDocumento) {
+  entregaSeleccionadaHistorial.value = entrega;
+  historialAnulacion.value = [];
+  errorHistorialAnulacion.value = null;
+  cargandoHistorialAnulacion.value = true;
+  abrirModal('modalHistorialAnulacionEntrega');
+
+  try {
+    const response = await api.get(`/entrega-documentos/${entrega.id_entrega}/historial-anulacion`);
+    historialAnulacion.value = response.data;
+  } catch (err: any) {
+    errorHistorialAnulacion.value =
+      err.response?.data?.message ?? 'No se pudo cargar el motivo de anulación de esta entrega';
+  } finally {
+    cargandoHistorialAnulacion.value = false;
   }
 }
 </script>
@@ -441,7 +452,7 @@ async function confirmarAnulacion(datos: { motivo: string }) {
             <td class="text-center">
               <div class="btn-group" role="group">
                 <button
-                  v-if="permisosService.puede('entrega-documentos', 'editar')"
+                  v-if="entrega.estadoRegistro === 'activo' && permisosService.puede('entrega-documentos', 'editar')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   title="Editar"
@@ -459,14 +470,13 @@ async function confirmarAnulacion(datos: { motivo: string }) {
                   <i class="bi bi-slash-circle"></i>
                 </button>
                 <button
-                  v-if="entrega.estadoRegistro === 'inactivo' && permisosService.puede('entrega-documentos', 'activar')"
+                  v-if="entrega.estadoRegistro === 'inactivo' && permisosService.puede('entrega-documentos', 'ver')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
-                  title="Activar"
-                  :disabled="idCambiandoRegistro === entrega.id_entrega"
-                  @click="activarRegistroEntrega(entrega)"
+                  title="Ver motivo de anulación"
+                  @click="abrirHistorialAnulacion(entrega)"
                 >
-                  <i class="bi bi-check-circle"></i>
+                  <i class="bi bi-info-circle"></i>
                 </button>
               </div>
             </td>
@@ -514,10 +524,20 @@ async function confirmarAnulacion(datos: { motivo: string }) {
       <p v-if="entregaParaAnular" class="mb-0">
         ¿Deseas anular la entrega de
         <strong>{{ nombreTipoDocumento(entregaParaAnular.id_tipo_documento) }}</strong> a
-        {{ entregaParaAnular.nombre }} {{ entregaParaAnular.apellido }}? Podrás activarla de nuevo más adelante si
-        fue un error.
+        {{ entregaParaAnular.nombre }} {{ entregaParaAnular.apellido }}? Esta acción no se puede deshacer; si fue
+        un error, deberás registrar una nueva entrega.
       </p>
     </ModalAnularConMotivo>
+
+    <ModalMotivoAnulacion
+      id="modalHistorialAnulacionEntrega"
+      titulo="Motivo de Anulación de la Entrega"
+      :descripcion="entregaSeleccionadaHistorial ? `${nombreTipoDocumento(entregaSeleccionadaHistorial.id_tipo_documento)} — ${entregaSeleccionadaHistorial.nombre} ${entregaSeleccionadaHistorial.apellido}` : null"
+      texto-sin-motivo="Esta entrega no tiene un motivo de anulación registrado."
+      :historial="historialAnulacion"
+      :cargando="cargandoHistorialAnulacion"
+      :error="errorHistorialAnulacion"
+    />
 
     <ModalReporteEntrega
       ref="refModalReporteEntrega"

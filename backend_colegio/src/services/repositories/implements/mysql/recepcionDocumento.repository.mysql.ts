@@ -10,6 +10,8 @@ import connector from '../../../../common/persistence/persistence.mysql';
 import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+import { obtenerHistorialDeAnulacion } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
+import { HistorialAnulacion } from '../../domain/historialAnulacion';
 
 interface RecepcionParaBitacora {
   id_alumno: string;
@@ -183,12 +185,13 @@ export class RecepcionDocumentoRepositoryMySQL implements RecepcionDocumentoRepo
       });
     });
   }
+  // Una recepción anulada no se reactiva: si la anulación fue un error se registra una nueva.
   async anularRecepcion(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     await ejecutarEnTransaccion(async (conexion) => {
       const recepcion = await leerRecepcionParaBitacora(conexion, id);
-      // Si ya está anulada no hay nada que cambiar ni que registrar.
+      // Se revisa con la fila bloqueada para que dos anulaciones simultáneas no pasen las dos.
       if (!Boolean(recepcion.activo)) {
-        return;
+        throw new Error('La recepción ya está anulada');
       }
       await conexion.query('update recepcion_documentos set activo = 0 where id_recepcion = ?', [id]);
       await registrarBitacoraEnTransaccion(conexion, {
@@ -209,31 +212,8 @@ export class RecepcionDocumentoRepositoryMySQL implements RecepcionDocumentoRepo
       });
     });
   }
-  // Reactivar una recepción anulada no pide motivo (acción de bajo riesgo).
-  async activarRecepcion(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
-    await ejecutarEnTransaccion(async (conexion) => {
-      const recepcion = await leerRecepcionParaBitacora(conexion, id);
-      // Si ya está activa no hay nada que cambiar ni que registrar.
-      if (Boolean(recepcion.activo)) {
-        return;
-      }
-      await conexion.query('update recepcion_documentos set activo = 1 where id_recepcion = ?', [id]);
-      await registrarBitacoraEnTransaccion(conexion, {
-        ...infoAutor,
-        tabla_afectada: TABLAS_BITACORA.RECEPCION_DOCUMENTOS,
-        registro_id: id,
-        descripcion_resumen: await describirRecepcion(
-          conexion,
-          recepcion.id_alumno,
-          recepcion.id_tipo_documento,
-          recepcion.id_ciclo,
-        ),
-        proceso: PROCESOS_BITACORA.RECEPCION_DOCUMENTOS,
-        accion: 'UPDATE',
-        datos_anteriores: { estado_registro: 'anulado' },
-        datos_nuevos: { estado_registro: 'activo' },
-      });
-    });
+  async obtenerHistorialAnulacion(idRecepcion: number): Promise<HistorialAnulacion[]> {
+    return await obtenerHistorialDeAnulacion(TABLAS_BITACORA.RECEPCION_DOCUMENTOS, idRecepcion);
   }
   async obtenerRecepcionesParaReporte(
     fechaInicio: string,

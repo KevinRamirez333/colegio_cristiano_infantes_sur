@@ -3,6 +3,7 @@ import { SuspensionRepository } from './repositories/suspension.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { Suspension } from './repositories/domain/suspension';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
 import { validarMotivo } from '../common/utils/validarMotivo';
 import {
   DatosReporteSuspensiones,
@@ -68,19 +69,6 @@ export class SuspensionService implements SuspensionServiceInterface {
     }
     await this.suspensionRepository.editarSuspension(id, suspension, infoAutor);
   }
-  async activarSuspension(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
-    if (!id) {
-      throw new Error('El id de la suspensión es requerido');
-    }
-    const suspensionExistente = await this.suspensionRepository.obtenerSuspensionPorId(id);
-    if (!suspensionExistente) {
-      throw new Error('Suspensión no encontrada');
-    }
-    if (suspensionExistente.estado === 'finalizada') {
-      throw new Error('No se puede reactivar una suspensión finalizada');
-    }
-    await this.suspensionRepository.activarSuspension(id, infoAutor);
-  }
   async anularSuspension(id: number, infoAutor: InfoAutorBitacora, motivoAnulacion: string): Promise<void> {
     if (!id) {
       throw new Error('El id de la suspensión es requerido');
@@ -93,7 +81,20 @@ export class SuspensionService implements SuspensionServiceInterface {
     if (suspensionExistente.estado === 'finalizada') {
       throw new Error('No se puede anular una suspensión finalizada');
     }
+    if (suspensionExistente.estado === 'anulada') {
+      throw new Error('La suspensión ya está anulada');
+    }
     await this.suspensionRepository.anularSuspension(id, infoAutor, motivoLimpio);
+  }
+  async obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacion[]> {
+    if (!id) {
+      throw new Error('El id de la suspensión es requerido');
+    }
+    const suspensionExistente = await this.suspensionRepository.obtenerSuspensionPorId(id);
+    if (!suspensionExistente) {
+      throw new Error('Suspensión no encontrada');
+    }
+    return await this.suspensionRepository.obtenerHistorialAnulacion(id);
   }
 
   async generarDatosReporte(fechaInicio: string, fechaFin: string): Promise<DatosReporteSuspensiones> {

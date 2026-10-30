@@ -2,6 +2,7 @@ import { EntregaDocumentoServiceInterface } from './interfaces/entregaDocumento.
 import { EntregaDocumentoFiltros, EntregaDocumentoRepository } from './repositories/entregaDocumento.repository';
 import { EntregaDocumento } from './repositories/domain/entregaDocumento';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
 import { validarMotivo } from '../common/utils/validarMotivo';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { EncargadoRepository } from './repositories/encargado.repository';
@@ -72,6 +73,9 @@ export class EntregaDocumentoService implements EntregaDocumentoServiceInterface
     if (!entregaExistente) {
       throw new Error('Entrega no encontrada');
     }
+    if (entregaExistente.estadoRegistro === 'inactivo') {
+      throw new Error('No se puede editar una entrega anulada');
+    }
     await this.entregaDocumentoRepository.editarEntrega(id, entrega, infoAutor);
   }
   async anularEntrega(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
@@ -83,9 +87,12 @@ export class EntregaDocumentoService implements EntregaDocumentoServiceInterface
     if (!entregaExistente) {
       throw new Error('Entrega no encontrada');
     }
+    if (entregaExistente.estadoRegistro === 'inactivo') {
+      throw new Error('La entrega ya está anulada');
+    }
     await this.entregaDocumentoRepository.anularEntrega(id, infoAutor, motivoLimpio);
   }
-  async activarEntrega(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
+  async obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacion[]> {
     if (!id) {
       throw new Error('El id de la entrega es requerido');
     }
@@ -93,15 +100,7 @@ export class EntregaDocumentoService implements EntregaDocumentoServiceInterface
     if (!entregaExistente) {
       throw new Error('Entrega no encontrada');
     }
-    const otraVigente = await this.entregaDocumentoRepository.obtenerEntregaPorAlumnoTipoDocumentoCiclo(
-      entregaExistente.id_alumno,
-      entregaExistente.id_tipo_documento,
-      entregaExistente.id_ciclo,
-    );
-    if (otraVigente && otraVigente.id_entrega !== id) {
-      throw new Error('Ya existe una entrega activa para este alumno, documento y ciclo. No se puede reactivar esta.');
-    }
-    await this.entregaDocumentoRepository.activarEntrega(id, infoAutor);
+    return await this.entregaDocumentoRepository.obtenerHistorialAnulacion(id);
   }
 
   async generarDatosReporte(

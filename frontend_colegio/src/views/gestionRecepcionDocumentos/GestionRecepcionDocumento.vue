@@ -10,6 +10,8 @@ import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearRecepcionDocumento from './CrearRecepcionDocumento.vue';
 import EditarRecepcionDocumento from './EditarRecepcionDocumento.vue';
 import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
+import ModalMotivoAnulacion from '@/components/modales/ModalMotivoAnulacion.vue';
+import type { HistorialAnulacion } from '@/components/modales/tiposModales';
 import ModalReporteDocumentacion from '@/views/gestionReportes/reportesAcademicos/reportesRecepcionDocumentos/ModalReporteDocumentacion.vue';
 import type { TipoDocumento } from '@/views/gestionTiposDocumento/tipos';
 import type {
@@ -110,7 +112,6 @@ const guardandoCreacion = ref(false);
 const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
-const idCambiandoRegistro = ref<number | null>(null);
 const recepcionParaAnular = ref<RecepcionDocumento | null>(null);
 const anulando = ref(false);
 const refConfirmarAnulacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
@@ -234,20 +235,7 @@ async function generarReporteDocumentacion(filtros: FiltrosReporteDocumentacion)
   }
 }
 
-async function activarRegistroRecepcion(recepcion: RecepcionDocumento) {
-  idCambiandoRegistro.value = recepcion.id_recepcion;
-  error.value = '';
-
-  try {
-    await api.patch(`/recepcion-documentos/${recepcion.id_recepcion}/estado`, { activo: true });
-    await cargarRecepciones();
-  } catch (err: any) {
-    error.value = err.response?.data?.message ?? 'No se pudo activar la recepción';
-  } finally {
-    idCambiandoRegistro.value = null;
-  }
-}
-
+// Una recepción anulada no se reactiva: si la anulación fue un error se registra una nueva.
 function solicitarAnulacion(recepcion: RecepcionDocumento) {
   errorAnulacion.value = null;
   recepcionParaAnular.value = recepcion;
@@ -261,8 +249,7 @@ async function confirmarAnulacion(datos: { motivo: string }) {
   anulando.value = true;
   errorAnulacion.value = null;
   try {
-    await api.patch(`/recepcion-documentos/${recepcionParaAnular.value.id_recepcion}/estado`, {
-      activo: false,
+    await api.patch(`/recepcion-documentos/${recepcionParaAnular.value.id_recepcion}/anular`, {
       motivo: datos.motivo,
     });
     await cargarRecepciones();
@@ -271,6 +258,30 @@ async function confirmarAnulacion(datos: { motivo: string }) {
     errorAnulacion.value = err.response?.data?.message ?? 'No se pudo anular la recepción';
   } finally {
     anulando.value = false;
+  }
+}
+
+// --- Motivo de anulación de la recepción ---
+const recepcionSeleccionadaHistorial = ref<RecepcionDocumento | null>(null);
+const historialAnulacion = ref<HistorialAnulacion[]>([]);
+const cargandoHistorialAnulacion = ref(false);
+const errorHistorialAnulacion = ref<string | null>(null);
+
+async function abrirHistorialAnulacion(recepcion: RecepcionDocumento) {
+  recepcionSeleccionadaHistorial.value = recepcion;
+  historialAnulacion.value = [];
+  errorHistorialAnulacion.value = null;
+  cargandoHistorialAnulacion.value = true;
+  abrirModal('modalHistorialAnulacionRecepcionDocumento');
+
+  try {
+    const response = await api.get(`/recepcion-documentos/${recepcion.id_recepcion}/historial-anulacion`);
+    historialAnulacion.value = response.data;
+  } catch (err: any) {
+    errorHistorialAnulacion.value =
+      err.response?.data?.message ?? 'No se pudo cargar el motivo de anulación de esta recepción';
+  } finally {
+    cargandoHistorialAnulacion.value = false;
   }
 }
 </script>
@@ -383,7 +394,7 @@ async function confirmarAnulacion(datos: { motivo: string }) {
             <td class="text-center">
               <div class="btn-group" role="group">
                 <button
-                  v-if="permisosService.puede('recepcion-de-documentos', 'editar')"
+                  v-if="recepcion.estadoRegistro === 'activo' && permisosService.puede('recepcion-de-documentos', 'editar')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   title="Editar"
@@ -401,14 +412,13 @@ async function confirmarAnulacion(datos: { motivo: string }) {
                   <i class="bi bi-slash-circle"></i>
                 </button>
                 <button
-                  v-if="recepcion.estadoRegistro === 'inactivo' && permisosService.puede('recepcion-de-documentos', 'activar')"
+                  v-if="recepcion.estadoRegistro === 'inactivo' && permisosService.puede('recepcion-de-documentos', 'ver')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
-                  title="Activar"
-                  :disabled="idCambiandoRegistro === recepcion.id_recepcion"
-                  @click="activarRegistroRecepcion(recepcion)"
+                  title="Ver motivo de anulación"
+                  @click="abrirHistorialAnulacion(recepcion)"
                 >
-                  <i class="bi bi-check-circle"></i>
+                  <i class="bi bi-info-circle"></i>
                 </button>
               </div>
             </td>
@@ -452,10 +462,20 @@ async function confirmarAnulacion(datos: { motivo: string }) {
       <p v-if="recepcionParaAnular" class="mb-0">
         ¿Deseas anular la recepción de
         <strong>{{ nombreTipoDocumento(recepcionParaAnular.id_tipo_documento) }}</strong> de
-        {{ recepcionParaAnular.nombre }} {{ recepcionParaAnular.apellido }}? Podrás activarla de nuevo más adelante
-        si fue un error.
+        {{ recepcionParaAnular.nombre }} {{ recepcionParaAnular.apellido }}? Esta acción no se puede deshacer; si
+        fue un error, deberás registrar una nueva recepción.
       </p>
     </ModalAnularConMotivo>
+
+    <ModalMotivoAnulacion
+      id="modalHistorialAnulacionRecepcionDocumento"
+      titulo="Motivo de Anulación de la Recepción"
+      :descripcion="recepcionSeleccionadaHistorial ? `${nombreTipoDocumento(recepcionSeleccionadaHistorial.id_tipo_documento)} — ${recepcionSeleccionadaHistorial.nombre} ${recepcionSeleccionadaHistorial.apellido}` : null"
+      texto-sin-motivo="Esta recepción no tiene un motivo de anulación registrado."
+      :historial="historialAnulacion"
+      :cargando="cargandoHistorialAnulacion"
+      :error="errorHistorialAnulacion"
+    />
 
     <ModalReporteDocumentacion
       ref="refModalReporteDocumentacion"

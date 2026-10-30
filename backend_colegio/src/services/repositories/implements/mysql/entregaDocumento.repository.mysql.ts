@@ -10,6 +10,8 @@ import connector from '../../../../common/persistence/persistence.mysql';
 import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+import { obtenerHistorialDeAnulacion } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
+import { HistorialAnulacion } from '../../domain/historialAnulacion';
 
 interface EntregaParaBitacora {
   id_alumno: string;
@@ -190,12 +192,13 @@ export class EntregaDocumentoRepositoryMySQL implements EntregaDocumentoReposito
       });
     });
   }
+  // Una entrega anulada no se reactiva: si la anulación fue un error se registra una nueva.
   async anularEntrega(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     await ejecutarEnTransaccion(async (conexion) => {
       const entrega = await leerEntregaParaBitacora(conexion, id);
-      // Si ya está anulada no hay nada que cambiar ni que registrar.
+      // Se revisa con la fila bloqueada para que dos anulaciones simultáneas no pasen las dos.
       if (!Boolean(entrega.activo)) {
-        return;
+        throw new Error('La entrega ya está anulada');
       }
       await conexion.query('update entrega_documentos set activo = 0 where id_entrega = ?', [id]);
       await registrarBitacoraEnTransaccion(conexion, {
@@ -216,31 +219,8 @@ export class EntregaDocumentoRepositoryMySQL implements EntregaDocumentoReposito
       });
     });
   }
-  // Reactivar una entrega anulada no pide motivo (acción de bajo riesgo).
-  async activarEntrega(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
-    await ejecutarEnTransaccion(async (conexion) => {
-      const entrega = await leerEntregaParaBitacora(conexion, id);
-      // Si ya está activa no hay nada que cambiar ni que registrar.
-      if (Boolean(entrega.activo)) {
-        return;
-      }
-      await conexion.query('update entrega_documentos set activo = 1 where id_entrega = ?', [id]);
-      await registrarBitacoraEnTransaccion(conexion, {
-        ...infoAutor,
-        tabla_afectada: TABLAS_BITACORA.ENTREGA_DOCUMENTOS,
-        registro_id: id,
-        descripcion_resumen: await describirEntrega(
-          conexion,
-          entrega.id_alumno,
-          entrega.id_tipo_documento,
-          entrega.id_ciclo,
-        ),
-        proceso: PROCESOS_BITACORA.ENTREGA_DOCUMENTOS,
-        accion: 'UPDATE',
-        datos_anteriores: { estado_registro: 'anulado' },
-        datos_nuevos: { estado_registro: 'activo' },
-      });
-    });
+  async obtenerHistorialAnulacion(idEntrega: number): Promise<HistorialAnulacion[]> {
+    return await obtenerHistorialDeAnulacion(TABLAS_BITACORA.ENTREGA_DOCUMENTOS, idEntrega);
   }
   async obtenerEntregasParaReporte(
     fechaInicio: string,

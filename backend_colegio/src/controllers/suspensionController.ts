@@ -79,23 +79,30 @@ export class SuspensionController {
       res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
-  @route('/:id/estado')
+  @route('/:id/anular')
   @PATCH()
-  @before(requierePermiso('suspensiones', (req: Request) => (req.body.activo ? 'activar' : 'anular')))
-  public async actualizarEstadoSuspension(req: Request, res: Response) {
+  @before(requierePermiso('suspensiones', 'anular'))
+  public async anularSuspension(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
       // `motivo` ya es la razón de la suspensión, por eso el de la anulación llega como motivo_bitacora.
-      const { activo, motivo_bitacora } = req.body;
-      if (activo) {
-        await this.suspensionService.activarSuspension(id, obtenerInfoAutorBitacora(req));
-        res.status(200).send({ message: 'Suspensión activada exitosamente' });
-      } else {
-        await this.suspensionService.anularSuspension(id, obtenerInfoAutorBitacora(req), motivo_bitacora);
-        res.status(200).send({ message: 'Suspensión anulada exitosamente' });
-      }
+      const { motivo_bitacora } = req.body;
+      await this.suspensionService.anularSuspension(id, obtenerInfoAutorBitacora(req), motivo_bitacora);
+      res.status(200).send({ message: 'Suspensión anulada exitosamente' });
     } catch (error) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el estado de la suspensión') });
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al anular la suspensión') });
+    }
+  }
+  @route('/:id/historial-anulacion')
+  @GET()
+  @before(requierePermiso('suspensiones', 'ver'))
+  public async obtenerHistorialAnulacion(req: Request, res: Response) {
+    try {
+      const id = parseInt(String(req.params.id));
+      const historial = await this.suspensionService.obtenerHistorialAnulacion(id);
+      res.status(200).send(historial);
+    } catch (error) {
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al obtener el motivo de anulación') });
     }
   }
 

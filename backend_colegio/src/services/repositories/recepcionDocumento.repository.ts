@@ -1,5 +1,6 @@
 import { RecepcionDocumento } from './domain/recepcionDocumento';
 import { InfoAutorBitacora } from './domain/bitacora';
+import { HistorialAnulacion } from './domain/historialAnulacion';
 
 export interface RecepcionDocumentoFiltros {
   id_alumno?: string;
@@ -27,8 +28,9 @@ export interface RecepcionDocumentoRepository {
     id_ciclo: number,
   ): Promise<RecepcionDocumento | null>;
   editarRecepcion(id: number, recepcion: RecepcionDocumento, infoAutor: InfoAutorBitacora): Promise<void>;
+  // Una recepción anulada no se reactiva.
   anularRecepcion(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
-  activarRecepcion(id: number, infoAutor: InfoAutorBitacora): Promise<void>;
+  obtenerHistorialAnulacion(idRecepcion: number): Promise<HistorialAnulacion[]>;
   obtenerRecepcionesParaReporte(
     fechaInicio: string,
     fechaFin: string,

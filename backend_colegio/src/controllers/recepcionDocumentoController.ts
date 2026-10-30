@@ -84,23 +84,30 @@ export class RecepcionDocumentoController {
       res.status(400).send({ message: mensajeSeguro(err) });
     }
   }
-  @route('/:id/estado')
+  @route('/:id/anular')
   @PATCH()
-  @before(requierePermiso('recepcion-de-documentos', (req: Request) => (req.body.activo ? 'activar' : 'anular')))
-  public async actualizarEstadoRecepcion(req: Request, res: Response) {
+  @before(requierePermiso('recepcion-de-documentos', 'anular'))
+  public async anularRecepcion(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { activo, motivo } = req.body;
-      if (activo) {
-        await this.recepcionDocumentoService.activarRecepcion(id, obtenerInfoAutorBitacora(req));
-        res.status(200).send({ message: 'Recepción activada exitosamente' });
-      } else {
-        await this.recepcionDocumentoService.anularRecepcion(id, obtenerInfoAutorBitacora(req), motivo);
-        res.status(200).send({ message: 'Recepción anulada exitosamente' });
-      }
+      const { motivo } = req.body;
+      await this.recepcionDocumentoService.anularRecepcion(id, obtenerInfoAutorBitacora(req), motivo);
+      res.status(200).send({ message: 'Recepción anulada exitosamente' });
     } catch (error) {
       const err = error as Error;
       res.status(400).send({ message: mensajeSeguro(err) });
+    }
+  }
+  @route('/:id/historial-anulacion')
+  @GET()
+  @before(requierePermiso('recepcion-de-documentos', 'ver'))
+  public async obtenerHistorialAnulacion(req: Request, res: Response) {
+    try {
+      const id = parseInt(String(req.params.id));
+      const historial = await this.recepcionDocumentoService.obtenerHistorialAnulacion(id);
+      res.status(200).send(historial);
+    } catch (error) {
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al obtener el motivo de anulación') });
     }
   }
 

@@ -1,5 +1,6 @@
 import { EntregaDocumento } from './domain/entregaDocumento';
 import { InfoAutorBitacora } from './domain/bitacora';
+import { HistorialAnulacion } from './domain/historialAnulacion';
 
 export interface EntregaDocumentoFiltros {
   id_alumno?: string;
@@ -29,7 +30,8 @@ export interface EntregaDocumentoRepository {
     id_ciclo: number,
   ): Promise<EntregaDocumento | null>;
   editarEntrega(id: number, entrega: EntregaDocumento, infoAutor: InfoAutorBitacora): Promise<void>;
+  // Una entrega anulada no se reactiva.
   anularEntrega(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
-  activarEntrega(id: number, infoAutor: InfoAutorBitacora): Promise<void>;
+  obtenerHistorialAnulacion(idEntrega: number): Promise<HistorialAnulacion[]>;
   obtenerEntregasParaReporte(fechaInicio: string, fechaFin: string, idCiclo: number): Promise<FilaEntregaParaReporte[]>;
 }

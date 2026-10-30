@@ -8,6 +8,8 @@ import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
+import ModalMotivoAnulacion from '@/components/modales/ModalMotivoAnulacion.vue';
+import type { HistorialAnulacion } from '@/components/modales/tiposModales';
 import CrearSuspension from './CrearSuspension.vue';
 import EditarSuspension from './EditarSuspension.vue';
 import ModalReporteSuspension from './ModalReporteSuspension.vue';
@@ -63,7 +65,6 @@ const guardandoCreacion = ref(false);
 const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
-const idCambiandoEstado = ref<number | null>(null);
 const suspensionParaAnular = ref<Suspension | null>(null);
 const refConfirmarAnulacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
 const confirmandoAnulacion = ref(false);
@@ -176,30 +177,11 @@ async function generarReporteSuspensiones(filtros: FiltrosReporteSuspension) {
   }
 }
 
-async function activarSuspension(suspension: Suspension) {
-  idCambiandoEstado.value = suspension.id_suspension;
-  error.value = '';
-
-  try {
-    await api.patch(`/suspensiones/${suspension.id_suspension}/estado`, { activo: true });
-    await cargarSuspensiones();
-  } catch (err: any) {
-    error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado de la suspensión';
-  } finally {
-    idCambiandoEstado.value = null;
-  }
-}
-
-// Reactivar una suspensión no pide confirmación ni motivo (acción de bajo riesgo); anularla
-// sí, mismo criterio que gestionUsuarios.vue.
-function solicitarCambioEstadoSuspension(suspension: Suspension) {
-  if (suspension.estado === 'activa') {
-    errorAnulacion.value = null;
-    suspensionParaAnular.value = suspension;
-    abrirModal('modalConfirmarAnularSuspension');
-    return;
-  }
-  activarSuspension(suspension);
+// Una suspensión anulada no se reactiva: si la anulación fue un error se crea una nueva.
+function solicitarAnulacionSuspension(suspension: Suspension) {
+  errorAnulacion.value = null;
+  suspensionParaAnular.value = suspension;
+  abrirModal('modalConfirmarAnularSuspension');
 }
 
 // El backend exige el motivo y lo guarda en la bitácora. Viaja como motivo_bitacora porque
@@ -211,8 +193,7 @@ async function confirmarAnulacionSuspension(datos: { motivo: string }) {
   confirmandoAnulacion.value = true;
   errorAnulacion.value = null;
   try {
-    await api.patch(`/suspensiones/${suspensionParaAnular.value.id_suspension}/estado`, {
-      activo: false,
+    await api.patch(`/suspensiones/${suspensionParaAnular.value.id_suspension}/anular`, {
       motivo_bitacora: datos.motivo,
     });
     await cargarSuspensiones();
@@ -221,6 +202,30 @@ async function confirmarAnulacionSuspension(datos: { motivo: string }) {
     errorAnulacion.value = err.response?.data?.message ?? 'No se pudo anular la suspensión';
   } finally {
     confirmandoAnulacion.value = false;
+  }
+}
+
+// --- Motivo de anulación de la suspensión ---
+const suspensionSeleccionadaHistorial = ref<Suspension | null>(null);
+const historialAnulacion = ref<HistorialAnulacion[]>([]);
+const cargandoHistorialAnulacion = ref(false);
+const errorHistorialAnulacion = ref<string | null>(null);
+
+async function abrirHistorialAnulacion(suspension: Suspension) {
+  suspensionSeleccionadaHistorial.value = suspension;
+  historialAnulacion.value = [];
+  errorHistorialAnulacion.value = null;
+  cargandoHistorialAnulacion.value = true;
+  abrirModal('modalHistorialAnulacionSuspension');
+
+  try {
+    const response = await api.get(`/suspensiones/${suspension.id_suspension}/historial-anulacion`);
+    historialAnulacion.value = response.data;
+  } catch (err: any) {
+    errorHistorialAnulacion.value =
+      err.response?.data?.message ?? 'No se pudo cargar el motivo de anulación de esta suspensión';
+  } finally {
+    cargandoHistorialAnulacion.value = false;
   }
 }
 </script>
@@ -319,6 +324,15 @@ async function confirmarAnulacionSuspension(datos: { motivo: string }) {
             <td class="text-center">
               <div v-if="suspension.estado !== 'finalizada'" class="btn-group" role="group">
                 <button
+                  v-if="suspension.estado === 'anulada' && permisosService.puede('suspensiones', 'ver')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Ver motivo de anulación"
+                  @click="abrirHistorialAnulacion(suspension)"
+                >
+                  <i class="bi bi-info-circle"></i>
+                </button>
+                <button
                   v-if="permisosService.puede('suspensiones', 'editar') && suspension.estado === 'activa'"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
@@ -328,14 +342,13 @@ async function confirmarAnulacionSuspension(datos: { motivo: string }) {
                   <i class="bi bi-pencil"></i>
                 </button>
                 <button
-                  v-if="permisosService.puede('suspensiones', suspension.estado === 'activa' ? 'anular' : 'activar')"
+                  v-if="suspension.estado === 'activa' && permisosService.puede('suspensiones', 'anular')"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
-                  :title="suspension.estado === 'activa' ? 'Anular' : 'Activar'"
-                  :disabled="idCambiandoEstado === suspension.id_suspension"
-                  @click="solicitarCambioEstadoSuspension(suspension)"
+                  title="Anular"
+                  @click="solicitarAnulacionSuspension(suspension)"
                 >
-                  <i class="bi" :class="suspension.estado === 'activa' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
+                  <i class="bi bi-slash-circle"></i>
                 </button>
               </div>
               <span v-else class="text-secondary small">—</span>
@@ -377,9 +390,19 @@ async function confirmarAnulacionSuspension(datos: { motivo: string }) {
       <p v-if="suspensionParaAnular" class="mb-0">
         ¿Deseas anular la suspensión de
         <strong>{{ suspensionParaAnular.nombre }} {{ suspensionParaAnular.apellido }}</strong
-        >? Podrás reactivarla más adelante.
+        >? Esta acción no se puede deshacer; si fue un error, deberás crear una nueva suspensión.
       </p>
     </ModalAnularConMotivo>
+
+    <ModalMotivoAnulacion
+      id="modalHistorialAnulacionSuspension"
+      titulo="Motivo de Anulación de la Suspensión"
+      :descripcion="suspensionSeleccionadaHistorial ? `${suspensionSeleccionadaHistorial.nombre} ${suspensionSeleccionadaHistorial.apellido}` : null"
+      texto-sin-motivo="Esta suspensión no tiene un motivo de anulación registrado."
+      :historial="historialAnulacion"
+      :cargando="cargandoHistorialAnulacion"
+      :error="errorHistorialAnulacion"
+    />
 
     <ModalReporteSuspension
       ref="refModalReporteSuspension"

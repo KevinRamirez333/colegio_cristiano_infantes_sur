@@ -5,6 +5,7 @@ import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { EncargadoRepository } from './repositories/encargado.repository';
 import { fechaHoy } from '../common/utils/fechaHoy';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
 import { validarMotivo } from '../common/utils/validarMotivo';
 import {
   DatosReporteDocumentacionAlumnos,
@@ -96,6 +97,9 @@ export class RecepcionDocumentoService implements RecepcionDocumentoServiceInter
     if (!recepcionExistente) {
       throw new Error('Recepción no encontrada');
     }
+    if (recepcionExistente.estadoRegistro === 'inactivo') {
+      throw new Error('No se puede editar una recepción anulada');
+    }
     if (!['pendiente', 'recibido', 'incompleto'].includes(recepcion.estado)) {
       throw new Error('El estado de la recepción no es válido');
     }
@@ -118,9 +122,12 @@ export class RecepcionDocumentoService implements RecepcionDocumentoServiceInter
     if (!recepcionExistente) {
       throw new Error('Recepción no encontrada');
     }
+    if (recepcionExistente.estadoRegistro === 'inactivo') {
+      throw new Error('La recepción ya está anulada');
+    }
     await this.recepcionDocumentoRepository.anularRecepcion(id, infoAutor, motivoLimpio);
   }
-  async activarRecepcion(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
+  async obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacion[]> {
     if (!id) {
       throw new Error('El id de la recepción es requerido');
     }
@@ -128,15 +135,7 @@ export class RecepcionDocumentoService implements RecepcionDocumentoServiceInter
     if (!recepcionExistente) {
       throw new Error('Recepción no encontrada');
     }
-    const otraVigente = await this.recepcionDocumentoRepository.obtenerRecepcionPorAlumnoTipoDocumentoCiclo(
-      recepcionExistente.id_alumno,
-      recepcionExistente.id_tipo_documento,
-      recepcionExistente.id_ciclo,
-    );
-    if (otraVigente && otraVigente.id_recepcion !== id) {
-      throw new Error('Ya existe una recepción activa para este alumno, documento y ciclo. No se puede reactivar esta.');
-    }
-    await this.recepcionDocumentoRepository.activarRecepcion(id, infoAutor);
+    return await this.recepcionDocumentoRepository.obtenerHistorialAnulacion(id);
   }
 
   async generarDatosReporte(

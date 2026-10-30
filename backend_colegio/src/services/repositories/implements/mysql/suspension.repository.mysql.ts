@@ -6,6 +6,8 @@ import connector from '../../../../common/persistence/persistence.mysql';
 import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+import { obtenerHistorialDeAnulacion } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
+import { HistorialAnulacion } from '../../domain/historialAnulacion';
 
 interface SuspensionParaBitacora {
   id_alumno: string;
@@ -156,38 +158,13 @@ export class SuspensionRepositoryMySQL implements SuspensionRepository {
       });
     });
   }
-  // Reactivar una suspensión anulada no pide motivo (acción de bajo riesgo).
-  async activarSuspension(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
-    await ejecutarEnTransaccion(async (conexion) => {
-      const suspension = await leerSuspensionParaBitacora(conexion, id);
-      // Si ya está activa no hay nada que cambiar ni que registrar.
-      if (suspension.estado === 'activa') {
-        return;
-      }
-      await conexion.query(`update suspensiones set estado = 'activa' where id_suspension = ?`, [id]);
-      await registrarBitacoraEnTransaccion(conexion, {
-        ...infoAutor,
-        tabla_afectada: TABLAS_BITACORA.SUSPENSIONES,
-        registro_id: id,
-        descripcion_resumen: await describirSuspension(
-          conexion,
-          suspension.id_alumno,
-          suspension.fecha_inicio,
-          suspension.fecha_fin,
-        ),
-        proceso: PROCESOS_BITACORA.SUSPENSIONES,
-        accion: 'UPDATE',
-        datos_anteriores: { estado: suspension.estado },
-        datos_nuevos: { estado: 'activa' },
-      });
-    });
-  }
+  // Una suspensión anulada no se reactiva: si la anulación fue un error se crea una nueva.
   async anularSuspension(id: number, infoAutor: InfoAutorBitacora, motivoAnulacion: string): Promise<void> {
     await ejecutarEnTransaccion(async (conexion) => {
       const suspension = await leerSuspensionParaBitacora(conexion, id);
-      // Si ya está anulada no hay nada que cambiar ni que registrar.
+      // Se revisa con la fila bloqueada para que dos anulaciones simultáneas no pasen las dos.
       if (suspension.estado === 'anulada') {
-        return;
+        throw new Error('La suspensión ya está anulada');
       }
       await conexion.query(`update suspensiones set estado = 'anulada' where id_suspension = ?`, [id]);
       await registrarBitacoraEnTransaccion(conexion, {
@@ -207,6 +184,9 @@ export class SuspensionRepositoryMySQL implements SuspensionRepository {
         datos_nuevos: { estado: 'anulada' },
       });
     });
+  }
+  async obtenerHistorialAnulacion(idSuspension: number): Promise<HistorialAnulacion[]> {
+    return await obtenerHistorialDeAnulacion(TABLAS_BITACORA.SUSPENSIONES, idSuspension);
   }
   // "Por periodo" trae las suspensiones VIGENTES en el rango, no solo las creadas
   // dentro de él: una suspensión que inició antes del rango pero sigue activa
