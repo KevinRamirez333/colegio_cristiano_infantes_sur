@@ -2,6 +2,8 @@ import { SuspensionServiceInterface } from './interfaces/suspension.service.inte
 import { SuspensionRepository } from './repositories/suspension.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { Suspension } from './repositories/domain/suspension';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { validarMotivo } from '../common/utils/validarMotivo';
 import {
   DatosReporteSuspensiones,
   ResumenSuspensionesReporte,
@@ -22,7 +24,7 @@ export class SuspensionService implements SuspensionServiceInterface {
     return cicloActivo;
   }
 
-  async crearSuspension(suspension: Suspension): Promise<number> {
+  async crearSuspension(suspension: Suspension, infoAutor: InfoAutorBitacora): Promise<number> {
     if (!suspension.id_alumno || !suspension.motivo || !suspension.fecha_inicio || !suspension.fecha_fin) {
       throw new Error('Faltan datos para crear la suspensión');
     }
@@ -32,10 +34,13 @@ export class SuspensionService implements SuspensionServiceInterface {
 
     const cicloActivo = await this.obtenerCicloActivo();
 
-    return await this.suspensionRepository.crearSuspension({
-      ...suspension,
-      id_ciclo: cicloActivo.id_ciclo as number,
-    });
+    return await this.suspensionRepository.crearSuspension(
+      {
+        ...suspension,
+        id_ciclo: cicloActivo.id_ciclo as number,
+      },
+      infoAutor,
+    );
   }
   async obtenerSuspensiones(): Promise<Suspension[]> {
     const cicloActivo = await this.obtenerCicloActivo();
@@ -47,7 +52,7 @@ export class SuspensionService implements SuspensionServiceInterface {
     }
     return await this.suspensionRepository.obtenerSuspensionPorId(id);
   }
-  async editarSuspension(id: number, suspension: Suspension): Promise<void> {
+  async editarSuspension(id: number, suspension: Suspension, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id || !suspension.motivo || !suspension.fecha_inicio || !suspension.fecha_fin) {
       throw new Error('Faltan datos para editar la suspensión');
     }
@@ -61,9 +66,9 @@ export class SuspensionService implements SuspensionServiceInterface {
     if (suspensionExistente.estado !== 'activa') {
       throw new Error('No se puede editar una suspensión anulada o finalizada');
     }
-    await this.suspensionRepository.editarSuspension(id, suspension);
+    await this.suspensionRepository.editarSuspension(id, suspension, infoAutor);
   }
-  async activarSuspension(id: number): Promise<void> {
+  async activarSuspension(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {
       throw new Error('El id de la suspensión es requerido');
     }
@@ -74,12 +79,13 @@ export class SuspensionService implements SuspensionServiceInterface {
     if (suspensionExistente.estado === 'finalizada') {
       throw new Error('No se puede reactivar una suspensión finalizada');
     }
-    await this.suspensionRepository.activarSuspension(id);
+    await this.suspensionRepository.activarSuspension(id, infoAutor);
   }
-  async anularSuspension(id: number): Promise<void> {
+  async anularSuspension(id: number, infoAutor: InfoAutorBitacora, motivoAnulacion: string): Promise<void> {
     if (!id) {
       throw new Error('El id de la suspensión es requerido');
     }
+    const motivoLimpio = validarMotivo(motivoAnulacion, 'Debes indicar el motivo para anular la suspensión');
     const suspensionExistente = await this.suspensionRepository.obtenerSuspensionPorId(id);
     if (!suspensionExistente) {
       throw new Error('Suspensión no encontrada');
@@ -87,7 +93,7 @@ export class SuspensionService implements SuspensionServiceInterface {
     if (suspensionExistente.estado === 'finalizada') {
       throw new Error('No se puede anular una suspensión finalizada');
     }
-    await this.suspensionRepository.anularSuspension(id);
+    await this.suspensionRepository.anularSuspension(id, infoAutor, motivoLimpio);
   }
 
   async generarDatosReporte(fechaInicio: string, fechaFin: string): Promise<DatosReporteSuspensiones> {

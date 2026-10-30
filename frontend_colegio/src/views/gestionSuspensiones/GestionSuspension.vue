@@ -7,7 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import CrearSuspension from './CrearSuspension.vue';
 import EditarSuspension from './EditarSuspension.vue';
 import ModalReporteSuspension from './ModalReporteSuspension.vue';
@@ -65,8 +65,9 @@ const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
 const suspensionParaAnular = ref<Suspension | null>(null);
-const refConfirmarAnulacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const refConfirmarAnulacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
 const confirmandoAnulacion = ref(false);
+const errorAnulacion = ref<string | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -175,40 +176,52 @@ async function generarReporteSuspensiones(filtros: FiltrosReporteSuspension) {
   }
 }
 
-async function alternarEstadoSuspension(suspension: Suspension) {
+async function activarSuspension(suspension: Suspension) {
   idCambiandoEstado.value = suspension.id_suspension;
   error.value = '';
 
   try {
-    const activo = suspension.estado !== 'activa';
-    await api.patch(`/suspensiones/${suspension.id_suspension}/estado`, { activo });
+    await api.patch(`/suspensiones/${suspension.id_suspension}/estado`, { activo: true });
     await cargarSuspensiones();
-  } catch (err) {
-    error.value = 'No se pudo cambiar el estado de la suspensión';
+  } catch (err: any) {
+    error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado de la suspensión';
   } finally {
     idCambiandoEstado.value = null;
   }
 }
 
-// Reactivar una suspensión no pide confirmación (acción de bajo riesgo); anularla
+// Reactivar una suspensión no pide confirmación ni motivo (acción de bajo riesgo); anularla
 // sí, mismo criterio que gestionUsuarios.vue.
 function solicitarCambioEstadoSuspension(suspension: Suspension) {
   if (suspension.estado === 'activa') {
+    errorAnulacion.value = null;
     suspensionParaAnular.value = suspension;
     abrirModal('modalConfirmarAnularSuspension');
     return;
   }
-  alternarEstadoSuspension(suspension);
+  activarSuspension(suspension);
 }
 
-async function confirmarAnulacionSuspension() {
+// El backend exige el motivo y lo guarda en la bitácora. Viaja como motivo_bitacora porque
+// `motivo` ya es la razón de la suspensión.
+async function confirmarAnulacionSuspension(datos: { motivo: string }) {
   if (!suspensionParaAnular.value) {
     return;
   }
   confirmandoAnulacion.value = true;
-  await alternarEstadoSuspension(suspensionParaAnular.value);
-  confirmandoAnulacion.value = false;
-  refConfirmarAnulacion.value?.cerrar();
+  errorAnulacion.value = null;
+  try {
+    await api.patch(`/suspensiones/${suspensionParaAnular.value.id_suspension}/estado`, {
+      activo: false,
+      motivo_bitacora: datos.motivo,
+    });
+    await cargarSuspensiones();
+    refConfirmarAnulacion.value?.cerrar();
+  } catch (err: any) {
+    errorAnulacion.value = err.response?.data?.message ?? 'No se pudo anular la suspensión';
+  } finally {
+    confirmandoAnulacion.value = false;
+  }
 }
 </script>
 
@@ -349,18 +362,24 @@ async function confirmarAnulacionSuspension() {
       @guardar="onEditarSuspension"
     />
 
-    <ModalConfirmacion
+    <ModalAnularConMotivo
       id="modalConfirmarAnularSuspension"
       ref="refConfirmarAnulacion"
       icono="bi-slash-circle"
       titulo="Anular Suspensión"
-      :mensaje="`¿Deseas anular la suspensión de &quot;${suspensionParaAnular?.nombre ?? ''} ${suspensionParaAnular?.apellido ?? ''}&quot;? Podrás reactivarla más adelante.`"
-      texto-confirmar="Anular"
-      texto-confirmando="Anulando…"
-      variante="peligro"
-      :confirmando="confirmandoAnulacion"
+      texto-anular="Anular"
+      placeholder-motivo="Ej. la suspensión se registró por error"
+      ayuda-motivo="Queda registro de este motivo y de quién anuló la suspensión."
+      :guardando="confirmandoAnulacion"
+      :error="errorAnulacion"
       @confirmar="confirmarAnulacionSuspension"
-    />
+    >
+      <p v-if="suspensionParaAnular" class="mb-0">
+        ¿Deseas anular la suspensión de
+        <strong>{{ suspensionParaAnular.nombre }} {{ suspensionParaAnular.apellido }}</strong
+        >? Podrás reactivarla más adelante.
+      </p>
+    </ModalAnularConMotivo>
 
     <ModalReporteSuspension
       ref="refModalReporteSuspension"

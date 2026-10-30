@@ -6,6 +6,7 @@ import { requierePermiso } from '../services/middlewares/autorizacion.middleware
 import { SuspensionesPeriodoReporte } from '../services/reportes/reportesAcademicos/reportesSuspensiones/suspensionesPeriodo/suspensionesPeriodo.reporte';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { fechaEmision } from '../common/utils/fechaEmision';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/suspensiones')
 export class SuspensionController {
@@ -44,13 +45,16 @@ export class SuspensionController {
   public async crearSuspension(req: Request, res: Response) {
     try {
       const { id_alumno, motivo, fecha_inicio, fecha_fin, observaciones } = req.body;
-      const id = await this.suspensionService.crearSuspension({
-        id_alumno,
-        motivo,
-        fecha_inicio,
-        fecha_fin,
-        observaciones,
-      } as Suspension);
+      const id = await this.suspensionService.crearSuspension(
+        {
+          id_alumno,
+          motivo,
+          fecha_inicio,
+          fecha_fin,
+          observaciones,
+        } as Suspension,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(201).send({ id_suspension: id, message: 'Suspensión creada exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -64,7 +68,11 @@ export class SuspensionController {
     try {
       const id = parseInt(String(req.params.id));
       const { motivo, fecha_inicio, fecha_fin, observaciones } = req.body;
-      await this.suspensionService.editarSuspension(id, { motivo, fecha_inicio, fecha_fin, observaciones } as Suspension);
+      await this.suspensionService.editarSuspension(
+        id,
+        { motivo, fecha_inicio, fecha_fin, observaciones } as Suspension,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(200).send({ message: 'Suspensión actualizada exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -77,16 +85,17 @@ export class SuspensionController {
   public async actualizarEstadoSuspension(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { activo } = req.body;
+      // `motivo` ya es la razón de la suspensión, por eso el de la anulación llega como motivo_bitacora.
+      const { activo, motivo_bitacora } = req.body;
       if (activo) {
-        await this.suspensionService.activarSuspension(id);
+        await this.suspensionService.activarSuspension(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Suspensión activada exitosamente' });
       } else {
-        await this.suspensionService.anularSuspension(id);
+        await this.suspensionService.anularSuspension(id, obtenerInfoAutorBitacora(req), motivo_bitacora);
         res.status(200).send({ message: 'Suspensión anulada exitosamente' });
       }
     } catch (error) {
-      res.status(500).send('Error al actualizar el estado de la suspensión');
+      res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el estado de la suspensión') });
     }
   }
 

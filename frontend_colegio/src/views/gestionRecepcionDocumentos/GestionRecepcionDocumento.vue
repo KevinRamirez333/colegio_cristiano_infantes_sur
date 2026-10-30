@@ -9,7 +9,7 @@ import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearRecepcionDocumento from './CrearRecepcionDocumento.vue';
 import EditarRecepcionDocumento from './EditarRecepcionDocumento.vue';
-import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import ModalReporteDocumentacion from '@/views/gestionReportes/reportesAcademicos/reportesRecepcionDocumentos/ModalReporteDocumentacion.vue';
 import type { TipoDocumento } from '@/views/gestionTiposDocumento/tipos';
 import type {
@@ -113,7 +113,8 @@ const errorEdicion = ref<string | null>(null);
 const idCambiandoRegistro = ref<number | null>(null);
 const recepcionParaAnular = ref<RecepcionDocumento | null>(null);
 const anulando = ref(false);
-const refConfirmarAnulacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const refConfirmarAnulacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
+const errorAnulacion = ref<string | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -248,21 +249,26 @@ async function activarRegistroRecepcion(recepcion: RecepcionDocumento) {
 }
 
 function solicitarAnulacion(recepcion: RecepcionDocumento) {
+  errorAnulacion.value = null;
   recepcionParaAnular.value = recepcion;
   abrirModal('modalConfirmarAnulacionRecepcion');
 }
 
-async function confirmarAnulacion() {
+// El backend exige el motivo y lo guarda en la bitácora junto con la recepción y la fecha.
+async function confirmarAnulacion(datos: { motivo: string }) {
   if (!recepcionParaAnular.value) return;
 
   anulando.value = true;
-  error.value = '';
+  errorAnulacion.value = null;
   try {
-    await api.patch(`/recepcion-documentos/${recepcionParaAnular.value.id_recepcion}/estado`, { activo: false });
+    await api.patch(`/recepcion-documentos/${recepcionParaAnular.value.id_recepcion}/estado`, {
+      activo: false,
+      motivo: datos.motivo,
+    });
     await cargarRecepciones();
     refConfirmarAnulacion.value?.cerrar();
   } catch (err: any) {
-    error.value = err.response?.data?.message ?? 'No se pudo anular la recepción';
+    errorAnulacion.value = err.response?.data?.message ?? 'No se pudo anular la recepción';
   } finally {
     anulando.value = false;
   }
@@ -431,18 +437,25 @@ async function confirmarAnulacion() {
       @guardar="onEditarRecepcion"
     />
 
-    <ModalConfirmacion
+    <ModalAnularConMotivo
       id="modalConfirmarAnulacionRecepcion"
       ref="refConfirmarAnulacion"
       icono="bi-slash-circle"
       titulo="Anular Recepción de Documento"
-      :mensaje="`¿Deseas anular la recepción de &quot;${nombreTipoDocumento(recepcionParaAnular?.id_tipo_documento ?? 0)}&quot; de ${recepcionParaAnular?.nombre ?? ''} ${recepcionParaAnular?.apellido ?? ''}? Podrás activarla de nuevo más adelante si fue un error.`"
-      texto-confirmar="Anular Recepción"
-      texto-confirmando="Anulando…"
-      variante="peligro"
-      :confirmando="anulando"
+      texto-anular="Anular Recepción"
+      placeholder-motivo="Ej. la recepción se registró por error"
+      ayuda-motivo="Queda registro de este motivo y de quién anuló la recepción."
+      :guardando="anulando"
+      :error="errorAnulacion"
       @confirmar="confirmarAnulacion"
-    />
+    >
+      <p v-if="recepcionParaAnular" class="mb-0">
+        ¿Deseas anular la recepción de
+        <strong>{{ nombreTipoDocumento(recepcionParaAnular.id_tipo_documento) }}</strong> de
+        {{ recepcionParaAnular.nombre }} {{ recepcionParaAnular.apellido }}? Podrás activarla de nuevo más adelante
+        si fue un error.
+      </p>
+    </ModalAnularConMotivo>
 
     <ModalReporteDocumentacion
       ref="refModalReporteDocumentacion"

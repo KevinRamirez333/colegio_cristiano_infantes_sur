@@ -4,6 +4,8 @@ import { RecepcionDocumento } from './repositories/domain/recepcionDocumento';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { EncargadoRepository } from './repositories/encargado.repository';
 import { fechaHoy } from '../common/utils/fechaHoy';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { validarMotivo } from '../common/utils/validarMotivo';
 import {
   DatosReporteDocumentacionAlumnos,
   ResumenDocumentacionReporte,
@@ -40,7 +42,7 @@ export class RecepcionDocumentoService implements RecepcionDocumentoServiceInter
     return fecha;
   }
 
-  async crearRecepcion(recepcion: RecepcionDocumento): Promise<number> {
+  async crearRecepcion(recepcion: RecepcionDocumento, infoAutor: InfoAutorBitacora): Promise<number> {
     if (!recepcion.id_alumno || !recepcion.id_tipo_documento || !recepcion.id_ciclo || !recepcion.id_encargado) {
       throw new Error('Faltan datos para crear la recepción de documento');
     }
@@ -62,11 +64,14 @@ export class RecepcionDocumentoService implements RecepcionDocumentoServiceInter
     if (recepcionExistente) {
       throw new Error('Ya existe un registro de recepción para este alumno, documento y ciclo. Edítalo en vez de crear uno nuevo.');
     }
-    return await this.recepcionDocumentoRepository.crearRecepcion({
-      ...recepcion,
-      estado,
-      fecha_recepcion: fechaRecepcion,
-    });
+    return await this.recepcionDocumentoRepository.crearRecepcion(
+      {
+        ...recepcion,
+        estado,
+        fecha_recepcion: fechaRecepcion,
+      },
+      infoAutor,
+    );
   }
   // Si no viene id_ciclo explícito (la pantalla principal no lo manda), se acota al
   // ciclo activo en vez de traer recepciones de todos los ciclos.
@@ -83,7 +88,7 @@ export class RecepcionDocumentoService implements RecepcionDocumentoServiceInter
     }
     return await this.recepcionDocumentoRepository.obtenerRecepcionPorId(id);
   }
-  async editarRecepcion(id: number, recepcion: RecepcionDocumento): Promise<void> {
+  async editarRecepcion(id: number, recepcion: RecepcionDocumento, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id || !recepcion.estado) {
       throw new Error('Faltan datos para editar la recepción de documento');
     }
@@ -98,19 +103,24 @@ export class RecepcionDocumentoService implements RecepcionDocumentoServiceInter
     // de recepción; recibido e incompleto sí la exigen.
     const fechaRecepcion =
       recepcion.estado === 'pendiente' ? null : this.validarFechaRecepcion(recepcion.fecha_recepcion);
-    await this.recepcionDocumentoRepository.editarRecepcion(id, { ...recepcion, fecha_recepcion: fechaRecepcion });
+    await this.recepcionDocumentoRepository.editarRecepcion(
+      id,
+      { ...recepcion, fecha_recepcion: fechaRecepcion },
+      infoAutor,
+    );
   }
-  async anularRecepcion(id: number): Promise<void> {
+  async anularRecepcion(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     if (!id) {
       throw new Error('El id de la recepción es requerido');
     }
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para anular la recepción');
     const recepcionExistente = await this.recepcionDocumentoRepository.obtenerRecepcionPorId(id);
     if (!recepcionExistente) {
       throw new Error('Recepción no encontrada');
     }
-    await this.recepcionDocumentoRepository.anularRecepcion(id);
+    await this.recepcionDocumentoRepository.anularRecepcion(id, infoAutor, motivoLimpio);
   }
-  async activarRecepcion(id: number): Promise<void> {
+  async activarRecepcion(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {
       throw new Error('El id de la recepción es requerido');
     }
@@ -126,7 +136,7 @@ export class RecepcionDocumentoService implements RecepcionDocumentoServiceInter
     if (otraVigente && otraVigente.id_recepcion !== id) {
       throw new Error('Ya existe una recepción activa para este alumno, documento y ciclo. No se puede reactivar esta.');
     }
-    await this.recepcionDocumentoRepository.activarRecepcion(id);
+    await this.recepcionDocumentoRepository.activarRecepcion(id, infoAutor);
   }
 
   async generarDatosReporte(

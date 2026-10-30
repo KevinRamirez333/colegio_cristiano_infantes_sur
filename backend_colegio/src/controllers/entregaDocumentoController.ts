@@ -6,6 +6,7 @@ import { requierePermiso } from '../services/middlewares/autorizacion.middleware
 import { EntregaAlumnosReporte } from '../services/reportes/reportesAcademicos/reportesEntregaDocumentos/entregaAlumnos/entregaAlumnos.reporte';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { fechaEmision } from '../common/utils/fechaEmision';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/entrega-documentos')
 export class EntregaDocumentoController {
@@ -48,14 +49,17 @@ export class EntregaDocumentoController {
   public async crearEntrega(req: Request, res: Response) {
     try {
       const { id_alumno, id_tipo_documento, id_ciclo, id_empleado, id_encargado, fecha_entrega } = req.body;
-      const id = await this.entregaDocumentoService.crearEntrega({
-        id_alumno,
-        id_tipo_documento,
-        id_ciclo,
-        id_empleado,
-        id_encargado,
-        fecha_entrega,
-      } as EntregaDocumento);
+      const id = await this.entregaDocumentoService.crearEntrega(
+        {
+          id_alumno,
+          id_tipo_documento,
+          id_ciclo,
+          id_empleado,
+          id_encargado,
+          fecha_entrega,
+        } as EntregaDocumento,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(201).send({ id_entrega: id, message: 'Entrega de documento creada exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -69,7 +73,11 @@ export class EntregaDocumentoController {
     try {
       const id = parseInt(String(req.params.id));
       const { estado, fecha_entrega } = req.body;
-      await this.entregaDocumentoService.editarEntrega(id, { estado, fecha_entrega } as EntregaDocumento);
+      await this.entregaDocumentoService.editarEntrega(
+        id,
+        { estado, fecha_entrega } as EntregaDocumento,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(200).send({ message: 'Entrega de documento actualizada exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -82,12 +90,12 @@ export class EntregaDocumentoController {
   public async actualizarEstadoEntrega(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { activo } = req.body;
+      const { activo, motivo } = req.body;
       if (activo) {
-        await this.entregaDocumentoService.activarEntrega(id);
+        await this.entregaDocumentoService.activarEntrega(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Entrega activada exitosamente' });
       } else {
-        await this.entregaDocumentoService.anularEntrega(id);
+        await this.entregaDocumentoService.anularEntrega(id, obtenerInfoAutorBitacora(req), motivo);
         res.status(200).send({ message: 'Entrega anulada exitosamente' });
       }
     } catch (error) {

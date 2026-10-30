@@ -1,4 +1,5 @@
 import { Horario } from './domain/horario';
+import { InfoAutorBitacora } from './domain/bitacora';
 
 export interface ChoqueHorario {
   dia: string;
@@ -32,12 +33,12 @@ export interface FiltroHorarioReporte {
 }
 
 export interface HorarioRepository {
-  crearHorario(horario: Horario): Promise<number>;
+  crearHorario(horario: Horario, infoAutor: InfoAutorBitacora): Promise<number>;
   obtenerHorariosPorCiclo(idCiclo: number): Promise<Horario[]>;
   obtenerHorarioPorId(id: number): Promise<Horario | null>;
-  actualizarHorario(id: number, horario: Horario): Promise<void>;
-  activarHorario(id: number): Promise<void>;
-  desactivarHorario(id: number): Promise<void>;
+  actualizarHorario(id: number, horario: Horario, infoAutor: InfoAutorBitacora): Promise<void>;
+  activarHorario(id: number, infoAutor: InfoAutorBitacora): Promise<void>;
+  desactivarHorario(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
   existeChoqueHorario(
     idEmpleado: number,
     dia: string,

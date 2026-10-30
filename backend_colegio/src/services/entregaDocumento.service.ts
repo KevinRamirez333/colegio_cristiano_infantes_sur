@@ -1,6 +1,8 @@
 import { EntregaDocumentoServiceInterface } from './interfaces/entregaDocumento.service.interface';
 import { EntregaDocumentoFiltros, EntregaDocumentoRepository } from './repositories/entregaDocumento.repository';
 import { EntregaDocumento } from './repositories/domain/entregaDocumento';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { validarMotivo } from '../common/utils/validarMotivo';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { EncargadoRepository } from './repositories/encargado.repository';
 import {
@@ -24,7 +26,7 @@ export class EntregaDocumentoService implements EntregaDocumentoServiceInterface
     return cicloActivo;
   }
 
-  async crearEntrega(entrega: EntregaDocumento): Promise<number> {
+  async crearEntrega(entrega: EntregaDocumento, infoAutor: InfoAutorBitacora): Promise<number> {
     if (
       !entrega.id_alumno ||
       !entrega.id_tipo_documento ||
@@ -45,7 +47,7 @@ export class EntregaDocumentoService implements EntregaDocumentoServiceInterface
     if (entregaExistente) {
       throw new Error('Ya existe un registro de entrega para este alumno, documento y ciclo. Edítalo en vez de crear uno nuevo.');
     }
-    return await this.entregaDocumentoRepository.crearEntrega(entrega);
+    return await this.entregaDocumentoRepository.crearEntrega(entrega, infoAutor);
   }
   // Si no viene id_ciclo explícito (la pantalla principal no lo manda), se acota al
   // ciclo activo en vez de traer entregas de todos los ciclos.
@@ -62,7 +64,7 @@ export class EntregaDocumentoService implements EntregaDocumentoServiceInterface
     }
     return await this.entregaDocumentoRepository.obtenerEntregaPorId(id);
   }
-  async editarEntrega(id: number, entrega: EntregaDocumento): Promise<void> {
+  async editarEntrega(id: number, entrega: EntregaDocumento, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id || !entrega.estado) {
       throw new Error('Faltan datos para editar la entrega de documento');
     }
@@ -70,19 +72,20 @@ export class EntregaDocumentoService implements EntregaDocumentoServiceInterface
     if (!entregaExistente) {
       throw new Error('Entrega no encontrada');
     }
-    await this.entregaDocumentoRepository.editarEntrega(id, entrega);
+    await this.entregaDocumentoRepository.editarEntrega(id, entrega, infoAutor);
   }
-  async anularEntrega(id: number): Promise<void> {
+  async anularEntrega(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     if (!id) {
       throw new Error('El id de la entrega es requerido');
     }
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para anular la entrega');
     const entregaExistente = await this.entregaDocumentoRepository.obtenerEntregaPorId(id);
     if (!entregaExistente) {
       throw new Error('Entrega no encontrada');
     }
-    await this.entregaDocumentoRepository.anularEntrega(id);
+    await this.entregaDocumentoRepository.anularEntrega(id, infoAutor, motivoLimpio);
   }
-  async activarEntrega(id: number): Promise<void> {
+  async activarEntrega(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {
       throw new Error('El id de la entrega es requerido');
     }
@@ -98,7 +101,7 @@ export class EntregaDocumentoService implements EntregaDocumentoServiceInterface
     if (otraVigente && otraVigente.id_entrega !== id) {
       throw new Error('Ya existe una entrega activa para este alumno, documento y ciclo. No se puede reactivar esta.');
     }
-    await this.entregaDocumentoRepository.activarEntrega(id);
+    await this.entregaDocumentoRepository.activarEntrega(id, infoAutor);
   }
 
   async generarDatosReporte(

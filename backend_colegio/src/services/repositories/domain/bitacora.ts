@@ -51,6 +51,10 @@ export const TABLAS_BITACORA = {
   INSCRIPCIONES: 'inscripciones',
   GRADO_SECCION: 'grado_seccion',
   ASIGNACIONES_DOCENTE: 'asignaciones_docente',
+  HORARIOS: 'horarios',
+  SUSPENSIONES: 'suspensiones',
+  ENTREGA_DOCUMENTOS: 'entrega_documentos',
+  RECEPCION_DOCUMENTOS: 'recepcion_documentos',
 } as const;
 
 export type TablaBitacora = (typeof TABLAS_BITACORA)[keyof typeof TABLAS_BITACORA];
@@ -96,6 +100,10 @@ export const PROCESOS_BITACORA = {
   INSCRIPCIONES: 'Inscripciones',
   ASIGNACION_SECCIONES: 'Asignación de Secciones',
   ASIGNACIONES_DOCENTE: 'Asignaciones Docentes',
+  HORARIOS: 'Horarios',
+  SUSPENSIONES: 'Suspensiones',
+  ENTREGA_DOCUMENTOS: 'Entrega de Documentos',
+  RECEPCION_DOCUMENTOS: 'Recepción de Documentos',
 } as const;
 
 export type ProcesoBitacora = (typeof PROCESOS_BITACORA)[keyof typeof PROCESOS_BITACORA];

@@ -6,6 +6,7 @@ import { requierePermiso } from '../services/middlewares/autorizacion.middleware
 import { DocumentacionAlumnosReporte } from '../services/reportes/reportesAcademicos/reportesRecepcionDocumentos/documentacionAlumnos/documentacionAlumnos.reporte';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { fechaEmision } from '../common/utils/fechaEmision';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/recepcion-documentos')
 export class RecepcionDocumentoController {
@@ -48,14 +49,17 @@ export class RecepcionDocumentoController {
   public async crearRecepcion(req: Request, res: Response) {
     try {
       const { id_alumno, id_tipo_documento, id_ciclo, id_encargado, fecha_recepcion, estado } = req.body;
-      const id = await this.recepcionDocumentoService.crearRecepcion({
-        id_alumno,
-        id_tipo_documento,
-        id_ciclo,
-        id_encargado,
-        fecha_recepcion,
-        estado,
-      } as RecepcionDocumento);
+      const id = await this.recepcionDocumentoService.crearRecepcion(
+        {
+          id_alumno,
+          id_tipo_documento,
+          id_ciclo,
+          id_encargado,
+          fecha_recepcion,
+          estado,
+        } as RecepcionDocumento,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(201).send({ id_recepcion: id, message: 'Recepción de documento creada exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -69,7 +73,11 @@ export class RecepcionDocumentoController {
     try {
       const id = parseInt(String(req.params.id));
       const { estado, fecha_recepcion } = req.body;
-      await this.recepcionDocumentoService.editarRecepcion(id, { estado, fecha_recepcion } as RecepcionDocumento);
+      await this.recepcionDocumentoService.editarRecepcion(
+        id,
+        { estado, fecha_recepcion } as RecepcionDocumento,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(200).send({ message: 'Recepción de documento actualizada exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -82,12 +90,12 @@ export class RecepcionDocumentoController {
   public async actualizarEstadoRecepcion(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { activo } = req.body;
+      const { activo, motivo } = req.body;
       if (activo) {
-        await this.recepcionDocumentoService.activarRecepcion(id);
+        await this.recepcionDocumentoService.activarRecepcion(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Recepción activada exitosamente' });
       } else {
-        await this.recepcionDocumentoService.anularRecepcion(id);
+        await this.recepcionDocumentoService.anularRecepcion(id, obtenerInfoAutorBitacora(req), motivo);
         res.status(200).send({ message: 'Recepción anulada exitosamente' });
       }
     } catch (error) {

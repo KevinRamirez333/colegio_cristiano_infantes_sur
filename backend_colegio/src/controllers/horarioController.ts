@@ -6,6 +6,7 @@ import { requierePermiso } from '../services/middlewares/autorizacion.middleware
 import { HorariosReporte } from '../services/reportes/reportesAcademicos/reportesHorarios/horarios/horarios.reporte';
 import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { fechaEmision } from '../common/utils/fechaEmision';
+import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 
 @route('/horarios')
 export class HorarioController {
@@ -29,12 +30,15 @@ export class HorarioController {
   public async crearHorario(req: Request, res: Response) {
     try {
       const { id_asignacion, dia, hora_inicio, hora_fin } = req.body;
-      const id = await this.horarioService.crearHorario({
-        id_asignacion,
-        dia,
-        hora_inicio,
-        hora_fin,
-      } as Horario);
+      const id = await this.horarioService.crearHorario(
+        {
+          id_asignacion,
+          dia,
+          hora_inicio,
+          hora_fin,
+        } as Horario,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(201).send({ id_horario: id, message: 'Horario creado exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -48,7 +52,11 @@ export class HorarioController {
     try {
       const id = parseInt(String(req.params.id));
       const { dia, hora_inicio, hora_fin } = req.body;
-      await this.horarioService.editarHorario(id, { dia, hora_inicio, hora_fin } as Horario);
+      await this.horarioService.editarHorario(
+        id,
+        { dia, hora_inicio, hora_fin } as Horario,
+        obtenerInfoAutorBitacora(req),
+      );
       res.status(200).send({ message: 'Horario actualizado exitosamente' });
     } catch (error) {
       const err = error as Error;
@@ -61,12 +69,12 @@ export class HorarioController {
   public async actualizarEstadoHorario(req: Request, res: Response) {
     try {
       const id = parseInt(String(req.params.id));
-      const { activo } = req.body;
+      const { activo, motivo } = req.body;
       if (activo) {
-        await this.horarioService.activarHorario(id);
+        await this.horarioService.activarHorario(id, obtenerInfoAutorBitacora(req));
         res.status(200).send({ message: 'Horario activado exitosamente' });
       } else {
-        await this.horarioService.desactivarHorario(id);
+        await this.horarioService.desactivarHorario(id, obtenerInfoAutorBitacora(req), motivo);
         res.status(200).send({ message: 'Horario desactivado exitosamente' });
       }
     } catch (error) {

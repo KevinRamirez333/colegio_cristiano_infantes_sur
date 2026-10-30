@@ -10,7 +10,7 @@ import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import CrearEntregaDocumento from './CrearEntregaDocumento.vue';
 import EditarEntregaDocumento from './EditarEntregaDocumento.vue';
-import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import ModalReporteEntrega from '@/views/gestionReportes/reportesAcademicos/reportesEntregaDocumentos/ModalReporteEntrega.vue';
 import type { TipoDocumento } from '@/views/gestionTiposDocumento/tipos';
 import type {
@@ -157,7 +157,8 @@ const errorEdicion = ref<string | null>(null);
 const idCambiandoRegistro = ref<number | null>(null);
 const entregaParaAnular = ref<EntregaDocumento | null>(null);
 const anulando = ref(false);
-const refConfirmarAnulacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const refConfirmarAnulacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
+const errorAnulacion = ref<string | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -304,21 +305,26 @@ async function activarRegistroEntrega(entrega: EntregaDocumento) {
 }
 
 function solicitarAnulacion(entrega: EntregaDocumento) {
+  errorAnulacion.value = null;
   entregaParaAnular.value = entrega;
   abrirModal('modalConfirmarAnulacionEntrega');
 }
 
-async function confirmarAnulacion() {
+// El backend exige el motivo y lo guarda en la bitácora junto con la entrega y la fecha.
+async function confirmarAnulacion(datos: { motivo: string }) {
   if (!entregaParaAnular.value) return;
 
   anulando.value = true;
-  error.value = '';
+  errorAnulacion.value = null;
   try {
-    await api.patch(`/entrega-documentos/${entregaParaAnular.value.id_entrega}/estado`, { activo: false });
+    await api.patch(`/entrega-documentos/${entregaParaAnular.value.id_entrega}/estado`, {
+      activo: false,
+      motivo: datos.motivo,
+    });
     await cargarEntregas();
     refConfirmarAnulacion.value?.cerrar();
   } catch (err: any) {
-    error.value = err.response?.data?.message ?? 'No se pudo anular la entrega';
+    errorAnulacion.value = err.response?.data?.message ?? 'No se pudo anular la entrega';
   } finally {
     anulando.value = false;
   }
@@ -493,18 +499,25 @@ async function confirmarAnulacion() {
       @guardar="onEditarEntrega"
     />
 
-    <ModalConfirmacion
+    <ModalAnularConMotivo
       id="modalConfirmarAnulacionEntrega"
       ref="refConfirmarAnulacion"
       icono="bi-slash-circle"
       titulo="Anular Entrega de Documento"
-      :mensaje="`¿Deseas anular la entrega de &quot;${nombreTipoDocumento(entregaParaAnular?.id_tipo_documento ?? 0)}&quot; a ${entregaParaAnular?.nombre ?? ''} ${entregaParaAnular?.apellido ?? ''}? Podrás activarla de nuevo más adelante si fue un error.`"
-      texto-confirmar="Anular Entrega"
-      texto-confirmando="Anulando…"
-      variante="peligro"
-      :confirmando="anulando"
+      texto-anular="Anular Entrega"
+      placeholder-motivo="Ej. la entrega se registró por error"
+      ayuda-motivo="Queda registro de este motivo y de quién anuló la entrega."
+      :guardando="anulando"
+      :error="errorAnulacion"
       @confirmar="confirmarAnulacion"
-    />
+    >
+      <p v-if="entregaParaAnular" class="mb-0">
+        ¿Deseas anular la entrega de
+        <strong>{{ nombreTipoDocumento(entregaParaAnular.id_tipo_documento) }}</strong> a
+        {{ entregaParaAnular.nombre }} {{ entregaParaAnular.apellido }}? Podrás activarla de nuevo más adelante si
+        fue un error.
+      </p>
+    </ModalAnularConMotivo>
 
     <ModalReporteEntrega
       ref="refModalReporteEntrega"

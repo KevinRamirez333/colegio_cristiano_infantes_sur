@@ -1,6 +1,60 @@
 import { ChoqueHorario, FiltroHorarioReporte, FilaHorarioReporte, HorarioRepository } from '../../horario.repository';
 import { Horario } from '../../domain/horario';
+import type { PoolConnection } from 'mysql2/promise';
+import { InfoAutorBitacora, PROCESOS_BITACORA, TABLAS_BITACORA } from '../../domain/bitacora';
 import connector from '../../../../common/persistence/persistence.mysql';
+import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
+import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
+import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+
+interface HorarioParaBitacora {
+  id_asignacion: number;
+  dia: string;
+  hora_inicio: string;
+  hora_fin: string;
+  estado: number;
+}
+
+// Lee el horario con las horas ya formateadas "HH:MM" (así no hay cambios falsos al compararlas
+// con lo que envía el formulario) y bloquea su fila hasta que termine la transacción.
+async function leerHorarioParaBitacora(conexion: PoolConnection, id: number): Promise<HorarioParaBitacora> {
+  const [filas]: any = await conexion.query(
+    `select id_asignacion, dia, TIME_FORMAT(hora_inicio, '%H:%i') as hora_inicio,
+       TIME_FORMAT(hora_fin, '%H:%i') as hora_fin, estado
+     from horarios where id_horario = ? for update`,
+    [id],
+  );
+  if (filas.length === 0) {
+    throw new Error('Horario no encontrado');
+  }
+  return filas[0] as HorarioParaBitacora;
+}
+
+// "Catedrático - Materia - Grado Sección" de la asignación a la que pertenece el horario.
+async function describirHorario(conexion: PoolConnection, idAsignacion: number): Promise<string> {
+  const [filas]: any = await conexion.query(
+    `select concat(e.nombre, ' ', e.apellido) as catedratico, m.nombre as materia,
+       g.nombre as grado, s.nombre as seccion
+     from asignaciones_docente a
+     inner join empleados e on e.id_empleado = a.id_empleado
+     inner join materias m on m.id_materia = a.id_materia
+     inner join grado_seccion gs on gs.id_grado_seccion = a.id_grado_seccion
+     inner join grados g on g.id_grado = gs.id_grado
+     inner join secciones s on s.id_seccion = gs.id_seccion
+     where a.id_asignacion = ?`,
+    [idAsignacion],
+  );
+  if (filas.length === 0) {
+    throw new Error('Asignación no encontrada');
+  }
+  const fila = filas[0];
+  return `${fila.catedratico} - ${fila.materia} - ${fila.grado} ${fila.seccion}`;
+}
+
+// Las horas llegan como "HH:MM" o "HH:MM:SS"; se normalizan a "HH:MM" para comparar y guardar.
+function normalizarHora(hora: string): string {
+  return hora.slice(0, 5);
+}
 
 const SELECT_HORARIO = `SELECT
   h.id_horario, h.id_asignacion,
@@ -17,15 +71,28 @@ const SELECT_HORARIO = `SELECT
   INNER JOIN secciones s ON gs.id_seccion = s.id_seccion`;
 
 export class HorarioRepositoryMySQL implements HorarioRepository {
-  async crearHorario(horario: Horario): Promise<number> {
-    const query = 'insert into horarios (id_asignacion, dia, hora_inicio, hora_fin) values (?, ?, ?, ?)';
-    const [result]: any = await connector.query(query, [
-      horario.id_asignacion,
-      horario.dia,
-      horario.hora_inicio,
-      horario.hora_fin,
-    ]);
-    return result.insertId;
+  async crearHorario(horario: Horario, infoAutor: InfoAutorBitacora): Promise<number> {
+    return await ejecutarEnTransaccion(async (conexion) => {
+      const [result]: any = await conexion.query(
+        'insert into horarios (id_asignacion, dia, hora_inicio, hora_fin) values (?, ?, ?, ?)',
+        [horario.id_asignacion, horario.dia, horario.hora_inicio, horario.hora_fin],
+      );
+      const id = result.insertId as number;
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: TABLAS_BITACORA.HORARIOS,
+        registro_id: id,
+        descripcion_resumen: await describirHorario(conexion, horario.id_asignacion),
+        proceso: PROCESOS_BITACORA.HORARIOS,
+        accion: 'INSERT',
+        datos_nuevos: {
+          dia: horario.dia,
+          hora_inicio: normalizarHora(horario.hora_inicio),
+          hora_fin: normalizarHora(horario.hora_fin),
+        },
+      });
+      return id;
+    });
   }
   async obtenerHorariosPorCiclo(idCiclo: number): Promise<Horario[]> {
     const query = `${SELECT_HORARIO} WHERE gs.id_ciclo = ?`;
@@ -40,17 +107,70 @@ export class HorarioRepositoryMySQL implements HorarioRepository {
     }
     return rows[0] as Horario;
   }
-  async actualizarHorario(id: number, horario: Horario): Promise<void> {
-    const query = 'update horarios set dia = ?, hora_inicio = ?, hora_fin = ? where id_horario = ?';
-    await connector.query(query, [horario.dia, horario.hora_inicio, horario.hora_fin, id]);
+  async actualizarHorario(id: number, horario: Horario, infoAutor: InfoAutorBitacora): Promise<void> {
+    await ejecutarEnTransaccion(async (conexion) => {
+      const actual = await leerHorarioParaBitacora(conexion, id);
+      const { datosAnteriores, datosNuevos, huboCambios } = calcularCambios(
+        { dia: actual.dia, hora_inicio: actual.hora_inicio, hora_fin: actual.hora_fin },
+        {
+          dia: horario.dia,
+          hora_inicio: normalizarHora(horario.hora_inicio),
+          hora_fin: normalizarHora(horario.hora_fin),
+        },
+      );
+      // Si no cambió nada no hay nada que guardar ni que registrar.
+      if (!huboCambios) {
+        return;
+      }
+      await conexion.query('update horarios set dia = ?, hora_inicio = ?, hora_fin = ? where id_horario = ?', [
+        horario.dia,
+        horario.hora_inicio,
+        horario.hora_fin,
+        id,
+      ]);
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: TABLAS_BITACORA.HORARIOS,
+        registro_id: id,
+        descripcion_resumen: await describirHorario(conexion, actual.id_asignacion),
+        proceso: PROCESOS_BITACORA.HORARIOS,
+        accion: 'UPDATE',
+        datos_anteriores: datosAnteriores,
+        datos_nuevos: datosNuevos,
+      });
+    });
   }
-  async activarHorario(id: number): Promise<void> {
-    const query = 'update horarios set estado = 1 where id_horario = ?';
-    await connector.query(query, [id]);
+  async activarHorario(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
+    await this.cambiarEstado(id, true, infoAutor, null);
   }
-  async desactivarHorario(id: number): Promise<void> {
-    const query = 'update horarios set estado = 0 where id_horario = ?';
-    await connector.query(query, [id]);
+  async desactivarHorario(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
+    await this.cambiarEstado(id, false, infoAutor, motivo);
+  }
+  private async cambiarEstado(
+    id: number,
+    activo: boolean,
+    infoAutor: InfoAutorBitacora,
+    motivo: string | null,
+  ): Promise<void> {
+    await ejecutarEnTransaccion(async (conexion) => {
+      const horario = await leerHorarioParaBitacora(conexion, id);
+      // Si ya está en ese estado no hay nada que cambiar ni que registrar.
+      if (Boolean(horario.estado) === activo) {
+        return;
+      }
+      await conexion.query('update horarios set estado = ? where id_horario = ?', [activo ? 1 : 0, id]);
+      await registrarBitacoraEnTransaccion(conexion, {
+        ...infoAutor,
+        tabla_afectada: TABLAS_BITACORA.HORARIOS,
+        registro_id: id,
+        descripcion_resumen: await describirHorario(conexion, horario.id_asignacion),
+        proceso: PROCESOS_BITACORA.HORARIOS,
+        accion: 'UPDATE',
+        motivo,
+        datos_anteriores: { estado: activo ? 'inactivo' : 'activo' },
+        datos_nuevos: { estado: activo ? 'activo' : 'inactivo' },
+      });
+    });
   }
   async existeChoqueHorario(
     idEmpleado: number,

@@ -6,6 +6,8 @@ import { GradoRepository } from './repositories/grado.repository';
 import { GradoSeccionRepository } from './repositories/gradoSeccion.repository';
 import { CatedraticoRepository } from './repositories/catedratico.repository';
 import { Horario } from './repositories/domain/horario';
+import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { validarMotivo } from '../common/utils/validarMotivo';
 import { capitalizarTexto } from '../common/utils/capitalizarTexto';
 import {
   CeldaHorarioReporte,
@@ -53,7 +55,7 @@ export class HorarioService implements HorarioServiceInterface {
     }
   }
 
-  async crearHorario(horario: Horario): Promise<number> {
+  async crearHorario(horario: Horario, infoAutor: InfoAutorBitacora): Promise<number> {
     if (!horario.id_asignacion || !horario.dia || !horario.hora_inicio || !horario.hora_fin) {
       throw new Error('Faltan datos para crear el horario');
     }
@@ -71,7 +73,7 @@ export class HorarioService implements HorarioServiceInterface {
       horario.hora_fin,
       asignacion.id_ciclo as number,
     );
-    return await this.horarioRepository.crearHorario(horario);
+    return await this.horarioRepository.crearHorario(horario, infoAutor);
   }
 
   async obtenerHorarios(): Promise<Horario[]> {
@@ -83,7 +85,7 @@ export class HorarioService implements HorarioServiceInterface {
     return await this.horarioRepository.obtenerHorariosPorCiclo(cicloActivo.id_ciclo as number);
   }
 
-  async editarHorario(id: number, horario: Horario): Promise<void> {
+  async editarHorario(id: number, horario: Horario, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id || !horario.dia || !horario.hora_inicio || !horario.hora_fin) {
       throw new Error('Faltan datos para editar el horario');
     }
@@ -106,10 +108,10 @@ export class HorarioService implements HorarioServiceInterface {
       asignacion.id_ciclo as number,
       id,
     );
-    await this.horarioRepository.actualizarHorario(id, horario);
+    await this.horarioRepository.actualizarHorario(id, horario, infoAutor);
   }
 
-  async activarHorario(id: number): Promise<void> {
+  async activarHorario(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {
       throw new Error('El id del horario es requerido');
     }
@@ -117,18 +119,19 @@ export class HorarioService implements HorarioServiceInterface {
     if (!horarioExistente) {
       throw new Error('Horario no encontrado');
     }
-    await this.horarioRepository.activarHorario(id);
+    await this.horarioRepository.activarHorario(id, infoAutor);
   }
 
-  async desactivarHorario(id: number): Promise<void> {
+  async desactivarHorario(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     if (!id) {
       throw new Error('El id del horario es requerido');
     }
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar el horario');
     const horarioExistente = await this.horarioRepository.obtenerHorarioPorId(id);
     if (!horarioExistente) {
       throw new Error('Horario no encontrado');
     }
-    await this.horarioRepository.desactivarHorario(id);
+    await this.horarioRepository.desactivarHorario(id, infoAutor, motivoLimpio);
   }
 
   private async obtenerCicloActivo(): Promise<number> {

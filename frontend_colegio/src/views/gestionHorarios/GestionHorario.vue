@@ -7,7 +7,7 @@ import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import ModalConfirmacion from '@/components/modales/ModalConfirmacion.vue';
+import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import CrearHorario from './CrearHorario.vue';
 import EditarHorario from './EditarHorario.vue';
 import ModalReporteHorario from './ModalReporteHorario.vue';
@@ -135,8 +135,9 @@ const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
 const idCambiandoEstado = ref<number | null>(null);
 const horarioParaDesactivar = ref<Horario | null>(null);
-const refConfirmarDesactivacion = ref<InstanceType<typeof ModalConfirmacion> | null>(null);
+const refConfirmarDesactivacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
 const confirmandoDesactivacion = ref(false);
+const errorDesactivacion = ref<string | null>(null);
 
 const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
@@ -259,13 +260,12 @@ async function generarReporteHorarios(filtros: FiltrosReporteHorario) {
   }
 }
 
-async function alternarEstadoHorario(horario: Horario) {
+async function activarHorario(horario: Horario) {
   idCambiandoEstado.value = horario.id_horario;
   error.value = '';
 
   try {
-    const activo = horario.estado !== 'activo';
-    await api.patch(`/horarios/${horario.id_horario}/estado`, { activo });
+    await api.patch(`/horarios/${horario.id_horario}/estado`, { activo: true });
     await cargarHorarios();
   } catch (err: any) {
     error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado del horario';
@@ -274,25 +274,37 @@ async function alternarEstadoHorario(horario: Horario) {
   }
 }
 
-// Reactivar un horario no pide confirmación (acción de bajo riesgo); desactivarlo
+// Reactivar un horario no pide confirmación ni motivo (acción de bajo riesgo); desactivarlo
 // sí, mismo criterio que gestionUsuarios.vue.
 function solicitarCambioEstadoHorario(horario: Horario) {
   if (horario.estado === 'activo') {
+    errorDesactivacion.value = null;
     horarioParaDesactivar.value = horario;
     abrirModal('modalConfirmarDesactivarHorario');
     return;
   }
-  alternarEstadoHorario(horario);
+  activarHorario(horario);
 }
 
-async function confirmarDesactivacionHorario() {
+// El backend exige el motivo y lo guarda en la bitácora junto con el horario y la fecha.
+async function confirmarDesactivacionHorario(datos: { motivo: string }) {
   if (!horarioParaDesactivar.value) {
     return;
   }
   confirmandoDesactivacion.value = true;
-  await alternarEstadoHorario(horarioParaDesactivar.value);
-  confirmandoDesactivacion.value = false;
-  refConfirmarDesactivacion.value?.cerrar();
+  errorDesactivacion.value = null;
+  try {
+    await api.patch(`/horarios/${horarioParaDesactivar.value.id_horario}/estado`, {
+      activo: false,
+      motivo: datos.motivo,
+    });
+    await cargarHorarios();
+    refConfirmarDesactivacion.value?.cerrar();
+  } catch (err: any) {
+    errorDesactivacion.value = err.response?.data?.message ?? 'No se pudo desactivar el horario';
+  } finally {
+    confirmandoDesactivacion.value = false;
+  }
 }
 </script>
 
@@ -425,18 +437,26 @@ async function confirmarDesactivacionHorario() {
       @guardar="onEditarHorario"
     />
 
-    <ModalConfirmacion
+    <ModalAnularConMotivo
       id="modalConfirmarDesactivarHorario"
       ref="refConfirmarDesactivacion"
       icono="bi-slash-circle"
       titulo="Desactivar Horario"
-      :mensaje="`¿Deseas desactivar el horario de &quot;${horarioParaDesactivar?.catedratico ?? ''}&quot; (${horarioParaDesactivar?.dia ?? ''})? Podrás reactivarlo más adelante.`"
-      texto-confirmar="Desactivar"
-      texto-confirmando="Desactivando…"
-      variante="peligro"
-      :confirmando="confirmandoDesactivacion"
+      texto-anular="Desactivar"
+      texto-procesando="Desactivando…"
+      etiqueta-motivo="Motivo de la desactivación"
+      placeholder-motivo="Ej. la clase se movió a otro día"
+      ayuda-motivo="Queda registro de este motivo y de quién desactivó el horario."
+      :guardando="confirmandoDesactivacion"
+      :error="errorDesactivacion"
       @confirmar="confirmarDesactivacionHorario"
-    />
+    >
+      <p v-if="horarioParaDesactivar" class="mb-0">
+        ¿Deseas desactivar el horario de <strong>{{ horarioParaDesactivar.catedratico }}</strong> ({{
+          horarioParaDesactivar.dia
+        }})? Podrás reactivarlo más adelante.
+      </p>
+    </ModalAnularConMotivo>
 
     <ModalReporteHorario
       ref="refModalReporteHorario"

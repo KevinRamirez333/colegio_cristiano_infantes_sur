@@ -1,4 +1,5 @@
 import { EntregaDocumento } from './domain/entregaDocumento';
+import { InfoAutorBitacora } from './domain/bitacora';
 
 export interface EntregaDocumentoFiltros {
   id_alumno?: string;
@@ -19,7 +20,7 @@ export interface FilaEntregaParaReporte {
 }
 
 export interface EntregaDocumentoRepository {
-  crearEntrega(entrega: EntregaDocumento): Promise<number>;
+  crearEntrega(entrega: EntregaDocumento, infoAutor: InfoAutorBitacora): Promise<number>;
   obtenerEntregas(filtros?: EntregaDocumentoFiltros): Promise<EntregaDocumento[]>;
   obtenerEntregaPorId(id: number): Promise<EntregaDocumento | null>;
   obtenerEntregaPorAlumnoTipoDocumentoCiclo(
@@ -27,8 +28,8 @@ export interface EntregaDocumentoRepository {
     id_tipo_documento: number,
     id_ciclo: number,
   ): Promise<EntregaDocumento | null>;
-  editarEntrega(id: number, entrega: EntregaDocumento): Promise<void>;
-  anularEntrega(id: number): Promise<void>;
-  activarEntrega(id: number): Promise<void>;
+  editarEntrega(id: number, entrega: EntregaDocumento, infoAutor: InfoAutorBitacora): Promise<void>;
+  anularEntrega(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
+  activarEntrega(id: number, infoAutor: InfoAutorBitacora): Promise<void>;
   obtenerEntregasParaReporte(fechaInicio: string, fechaFin: string, idCiclo: number): Promise<FilaEntregaParaReporte[]>;
 }
