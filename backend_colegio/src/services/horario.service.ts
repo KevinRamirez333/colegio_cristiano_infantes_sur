@@ -155,6 +155,31 @@ export class HorarioService implements HorarioServiceInterface {
     if (!horarioExistente) {
       throw new Error('Horario no encontrado');
     }
+    const asignacion = await this.asignacionDocenteRepository.obtenerAsignacionPorId(
+      horarioExistente.id_asignacion,
+    );
+    if (!asignacion) {
+      throw new Error('Asignación no encontrada');
+    }
+    if (asignacion.estado !== 'activo') {
+      throw new Error('Primero reactiva la asignación docente de este horario');
+    }
+    // Mientras estuvo inactivo pudo crearse otro horario en su lugar: se revisa igual que al crear.
+    await this.verificarSinChoque(
+      asignacion.id_empleado,
+      horarioExistente.dia,
+      horarioExistente.hora_inicio,
+      horarioExistente.hora_fin,
+      asignacion.id_ciclo as number,
+      id,
+    );
+    await this.verificarSeccionLibre(
+      asignacion.id_grado_seccion,
+      horarioExistente.dia,
+      horarioExistente.hora_inicio,
+      horarioExistente.hora_fin,
+      id,
+    );
     await this.horarioRepository.activarHorario(id, infoAutor);
   }
 

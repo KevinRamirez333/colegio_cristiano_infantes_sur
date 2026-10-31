@@ -365,7 +365,7 @@ async function confirmarDesactivacionHorario(datos: { motivo: string }) {
       <TablaListado
         :items="horariosFiltrados"
         :cargando="cargando"
-        :cantidad-columnas="9"
+        :cantidad-columnas="8"
         nombre-entidad-plural="horarios"
         :total-sin-filtrar="horarios.length"
         :total-activos="totalActivos"
@@ -379,8 +379,8 @@ async function confirmarDesactivacionHorario(datos: { motivo: string }) {
             <th>Grado</th>
             <th>Sección</th>
             <th>Día</th>
-            <th>Hora Inicio</th>
-            <th>Hora Fin</th>
+            <th>Horario</th>
+            <th>Estado</th>
             <th class="text-center">Acciones</th>
           </tr>
         </template>
@@ -392,8 +392,15 @@ async function confirmarDesactivacionHorario(datos: { motivo: string }) {
             <td class="text-capitalize">{{ horario.grado }}</td>
             <td>{{ horario.seccion }}</td>
             <td>{{ horario.dia }}</td>
-            <td>{{ horario.hora_inicio }}</td>
-            <td>{{ horario.hora_fin }}</td>
+            <td class="text-nowrap">{{ horario.hora_inicio.slice(0, 5) }} – {{ horario.hora_fin.slice(0, 5) }}</td>
+            <td>
+              <span
+                class="badge rounded-pill"
+                :class="horario.estado === 'activo' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
+              >
+                {{ horario.estado === 'activo' ? 'ACTIVO' : 'INACTIVO' }}
+              </span>
+            </td>
             <td class="text-center">
               <div class="btn-group" role="group">
                 <button
@@ -456,7 +463,7 @@ async function confirmarDesactivacionHorario(datos: { motivo: string }) {
       <p v-if="horarioParaDesactivar" class="mb-0">
         ¿Deseas desactivar el horario de <strong>{{ horarioParaDesactivar.catedratico }}</strong> ({{
           horarioParaDesactivar.dia
-        }})? Podrás reactivarlo más adelante.
+        }})? Podrás reactivarlo más adelante, siempre que no choque con otro horario.
       </p>
     </ModalAnularConMotivo>
 
