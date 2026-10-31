@@ -8,10 +8,19 @@ import { validarMotivo } from '../common/utils/validarMotivo';
 export class AlumnoService implements AlumnoServiceInterface {
   constructor(private alumnoRepository: AlumnoRepository) {}
 
+  // La dirección es obligatoria: se necesita para ubicar al alumno ante cualquier eventualidad.
+  private validarDireccion(alumno: Alumno): void {
+    if (!alumno.direccion?.trim()) {
+      throw new Error('La dirección del estudiante es requerida');
+    }
+    alumno.direccion = alumno.direccion.trim();
+  }
+
   async crearAlumno(alumno: Alumno, infoAutor: InfoAutorBitacora): Promise<string> {
     if (!alumno.id_alumno || !alumno.nombre || !alumno.apellido) {
       throw new Error('Faltan datos para crear el estudiante');
     }
+    this.validarDireccion(alumno);
     if (alumno.cui && !/^\d{13}$/.test(alumno.cui)) {
       throw new Error('El CUI debe tener 13 dígitos.');
     }
@@ -66,6 +75,7 @@ export class AlumnoService implements AlumnoServiceInterface {
     if (!id || !alumno.nombre || !alumno.apellido) {
       throw new Error('Faltan datos para actualizar el estudiante');
     }
+    this.validarDireccion(alumno);
     if (alumno.cui && !/^\d{13}$/.test(alumno.cui)) {
       throw new Error('El CUI debe tener 13 dígitos.');
     }

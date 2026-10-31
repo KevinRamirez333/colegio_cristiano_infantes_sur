@@ -105,14 +105,14 @@ defineExpose({ cerrar });
         />
       </div>
       <div class="col-md-6">
-        <label class="etiqueta-campo form-label">Teléfono</label>
+        <label class="etiqueta-campo form-label">Teléfono <span class="text-danger">*</span></label>
         <input
           v-model="form.telefono"
           type="text"
           inputmode="numeric"
           maxlength="8"
           class="form-control"
-          placeholder="Opcional. 8 dígitos, ej: 55555555"
+          placeholder="8 dígitos, ej: 55555555"
           @input="onInputTelefono"
         />
       </div>

@@ -35,18 +35,22 @@ export class EncargadoService implements EncargadoServiceInterface {
       throw new Error('El nombre y el apellido del encargado son requeridos');
     }
     this.validarDpi(encargado.dpi);
-    if (encargado.telefono) {
-      if (!/^\d{8}$/.test(encargado.telefono)) {
-        throw new Error('El teléfono debe tener 8 dígitos numéricos.');
-      }
-    } else {
-      encargado.telefono = null;
-    }
+    this.validarTelefono(encargado.telefono);
     try {
       return await this.encargadoRepository.crearEncargado(encargado, infoAutor);
     } catch (error: any) {
       this.traducirErrorDpiDuplicado(error);
       throw error;
+    }
+  }
+
+  // El teléfono es obligatorio: se necesita para contactar al encargado ante cualquier eventualidad.
+  private validarTelefono(telefono: string | null | undefined) {
+    if (!telefono) {
+      throw new Error('El teléfono del encargado es requerido');
+    }
+    if (!/^\d{8}$/.test(telefono)) {
+      throw new Error('El teléfono debe tener 8 dígitos numéricos.');
     }
   }
 
@@ -81,13 +85,7 @@ export class EncargadoService implements EncargadoServiceInterface {
       throw new Error('Faltan datos para actualizar el encargado');
     }
     this.validarDpi(encargado.dpi);
-    if (encargado.telefono) {
-      if (!/^\d{8}$/.test(encargado.telefono)) {
-        throw new Error('El teléfono debe tener 8 dígitos numéricos.');
-      }
-    } else {
-      encargado.telefono = null;
-    }
+    this.validarTelefono(encargado.telefono);
     const encargadoExistente = await this.encargadoRepository.obtenerEncargadoPorId(id);
     if (!encargadoExistente) {
       throw new Error('Encargado no encontrado');

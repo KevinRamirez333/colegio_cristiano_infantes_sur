@@ -119,8 +119,8 @@ defineExpose({ cerrar });
       </div>
 
       <div class="col-12">
-        <label class="etiqueta-campo form-label">Dirección</label>
-        <input v-model="form.direccion" type="text" class="form-control" placeholder="Opcional. ej: 3a avenida 5-10 zona 1" />
+        <label class="etiqueta-campo form-label">Dirección <span class="text-danger">*</span></label>
+        <input v-model="form.direccion" type="text" class="form-control" placeholder="ej: 3a avenida 5-10 zona 1" />
       </div>
     </div>
   </ModalBase>
