@@ -420,7 +420,7 @@ async function abrirHistorialAnulacion(entrega: EntregaDocumento) {
           </tr>
         </template>
         <template #fila="{ item: entrega }">
-          <tr :class="{ 'opacity-50': entrega.estadoRegistro === 'inactivo' }">
+          <tr>
             <td>{{ nombreEmpleado(entrega.nombre_empleado, entrega.apellido_empleado) }}</td>
             <td>
               <div class="fw-semibold text-dark">{{ entrega.nombre }} {{ entrega.apellido }}</div>
@@ -444,7 +444,7 @@ async function abrirHistorialAnulacion(entrega: EntregaDocumento) {
             <td>
               <span
                 class="badge rounded-pill"
-                :class="entrega.estadoRegistro === 'activo' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'"
+                :class="entrega.estadoRegistro === 'activo' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
               >
                 {{ entrega.estadoRegistro === 'activo' ? 'ACTIVO' : 'ANULADO' }}
               </span>

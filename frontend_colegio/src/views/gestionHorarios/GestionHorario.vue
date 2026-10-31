@@ -143,7 +143,7 @@ const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
 const horariosFiltrados = computed(() =>
   horarios.value.filter((h) => {
-    const texto = `${h.catedratico} ${h.materia} ${h.grado} ${h.seccion}`.toLowerCase();
+    const texto = `${h.catedratico} ${h.materia} ${h.grado} ${h.nivel} ${h.seccion}`.toLowerCase();
     const coincideTexto = texto.includes(busqueda.value.toLowerCase());
     const coincideDia = !filtroDia.value || h.dia === filtroDia.value;
     const coincideEstado = !filtroEstado.value || h.estado === filtroEstado.value;
@@ -322,7 +322,7 @@ async function confirmarDesactivacionHorario(datos: { motivo: string }) {
 
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div v-if="permisosService.puede('horarios', 'ver')" class="d-flex flex-wrap gap-2">
-          <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por catedrático, materia, grado o sección…" anchoMaximo="320px" />
+          <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por catedrático, materia, grado, nivel o sección…" anchoMaximo="320px" />
           <select v-model="filtroDia" class="form-select" style="max-width: 160px">
             <option value="">Todos los días</option>
             <option v-for="dia in DIAS" :key="dia" :value="dia">{{ dia }}</option>
@@ -365,7 +365,7 @@ async function confirmarDesactivacionHorario(datos: { motivo: string }) {
       <TablaListado
         :items="horariosFiltrados"
         :cargando="cargando"
-        :cantidad-columnas="8"
+        :cantidad-columnas="9"
         nombre-entidad-plural="horarios"
         :total-sin-filtrar="horarios.length"
         :total-activos="totalActivos"
@@ -375,6 +375,7 @@ async function confirmarDesactivacionHorario(datos: { motivo: string }) {
           <tr>
             <th>Catedrático</th>
             <th>Materia</th>
+            <th>Nivel</th>
             <th>Grado</th>
             <th>Sección</th>
             <th>Día</th>
@@ -387,6 +388,7 @@ async function confirmarDesactivacionHorario(datos: { motivo: string }) {
           <tr>
             <td class="fw-semibold text-dark">{{ horario.catedratico }}</td>
             <td class="text-capitalize">{{ horario.materia }}</td>
+            <td class="text-capitalize">{{ horario.nivel }}</td>
             <td class="text-capitalize">{{ horario.grado }}</td>
             <td>{{ horario.seccion }}</td>
             <td>{{ horario.dia }}</td>

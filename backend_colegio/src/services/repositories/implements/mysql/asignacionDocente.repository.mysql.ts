@@ -116,6 +116,35 @@ async function crearAsignacionEnTransaccion(
   return id;
 }
 
+// Desactiva los horarios activos de la asignación, cada uno con su propia entrada en la bitácora
+// (mismo motivo que la desactivación de la asignación). Usa la transacción ya abierta.
+async function desactivarHorariosDeAsignacion(
+  conexion: PoolConnection,
+  idAsignacion: number,
+  descripcion: string,
+  infoAutor: InfoAutorBitacora,
+  motivo: string | null,
+): Promise<void> {
+  const [horarios]: any = await conexion.query(
+    'select id_horario from horarios where id_asignacion = ? and estado = 1 for update',
+    [idAsignacion],
+  );
+  for (const horario of horarios) {
+    await conexion.query('update horarios set estado = 0 where id_horario = ?', [horario.id_horario]);
+    await registrarBitacoraEnTransaccion(conexion, {
+      ...infoAutor,
+      tabla_afectada: TABLAS_BITACORA.HORARIOS,
+      registro_id: horario.id_horario,
+      descripcion_resumen: descripcion,
+      proceso: PROCESOS_BITACORA.HORARIOS,
+      accion: 'UPDATE',
+      motivo,
+      datos_anteriores: { estado: 'activo' },
+      datos_nuevos: { estado: 'inactivo' },
+    });
+  }
+}
+
 const SELECT_ASIGNACION = `SELECT
   a.id_asignacion, a.id_empleado,
   CONCAT(e.nombre, ' ', e.apellido) AS catedratico,
@@ -256,6 +285,12 @@ export class AsignacionDocenteRepositoryMySQL implements AsignacionDocenteReposi
         datos_anteriores: { estado: activo ? 'inactivo' : 'activo' },
         datos_nuevos: { estado: activo ? 'activo' : 'inactivo' },
       });
+      // Desactivar en cascada: un horario de una asignación inactiva no tiene sentido y seguiría
+      // apareciendo como activo. Al activar NO se reactivan: no se sabe cuáles se desactivaron
+      // por la cascada ni si chocarían con horarios creados mientras tanto.
+      if (!activo) {
+        await desactivarHorariosDeAsignacion(conexion, id, describirAsignacion(textos), infoAutor, motivo);
+      }
     });
   }
 }

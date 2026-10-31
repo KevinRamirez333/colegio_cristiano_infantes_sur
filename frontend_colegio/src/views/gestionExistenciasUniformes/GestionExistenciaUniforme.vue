@@ -229,7 +229,7 @@ async function confirmarDesactivacionExistencia(datos: { motivo: string }) {
           class="btn btn-primary"
           @click="abrirCreacion"
         >
-          <i class="bi bi-plus-lg me-1"></i>Registrar Existencias
+          <i class="bi bi-plus-lg me-1"></i>Registrar Existencia Inicial
         </button>
       </div>
 
@@ -316,6 +316,7 @@ async function confirmarDesactivacionExistencia(datos: { motivo: string }) {
       ref="refCrearExistencia"
       :uniformes="uniformes"
       :tallas="tallas"
+      :existencias-registradas="existencias"
       :guardando="guardandoCreacion"
       :error="errorCreacion"
       @guardar="onGuardarExistencia"

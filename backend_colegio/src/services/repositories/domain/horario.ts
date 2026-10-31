@@ -10,5 +10,6 @@ export interface Horario {
   catedratico?: string;
   materia?: string;
   grado?: string;
+  nivel?: string;
   seccion?: string;
 }

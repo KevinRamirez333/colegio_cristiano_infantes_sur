@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
-import type { DatosNuevaExistencia, TallaOpcion, UniformeOpcion } from './tipos';
+import type { DatosNuevaExistencia, ExistenciaUniforme, TallaOpcion, UniformeOpcion } from './tipos';
 import { cerrarModal } from '@/utils/modal';
 import { capitalizarTexto } from '@/utils/capitalizarTexto';
 
@@ -9,6 +9,7 @@ const props = withDefaults(
   defineProps<{
     uniformes: UniformeOpcion[];
     tallas: TallaOpcion[];
+    existenciasRegistradas: ExistenciaUniforme[];
     guardando?: boolean;
     error?: string | null;
   }>(),
@@ -31,6 +32,17 @@ const form = reactive({
 // Solo se pueden registrar existencias de uniformes y tallas activos.
 const uniformesActivos = computed(() => props.uniformes.filter((u) => u.estado === 'activo'));
 const tallasActivas = computed(() => props.tallas.filter((t) => t.estado === 'activo'));
+
+// Solo se ofrecen las tallas que el uniforme elegido aún no tiene registradas: las demás
+// ya existen y sus unidades se modifican con entradas y salidas, no desde aquí.
+const tallasDisponibles = computed(() => {
+  const ocupadas = new Set(
+    props.existenciasRegistradas.filter((e) => e.id_uniforme === form.id_uniforme).map((e) => e.id_talla),
+  );
+  return tallasActivas.value.filter((t) => !ocupadas.has(t.id_talla));
+});
+
+const sinTallasDisponibles = computed(() => form.id_uniforme !== null && tallasDisponibles.value.length === 0);
 
 function limpiarFormulario() {
   form.id_uniforme = null;
@@ -68,15 +80,15 @@ defineExpose({ cerrar });
   <ModalBase
     id="modalCrearExistenciaUniforme"
     icono="bi-boxes"
-    titulo="Registrar Existencias"
-    texto-guardar="Guardar Existencias"
+    titulo="Existencia Inicial de Talla"
+    texto-guardar="Guardar Existencia Inicial"
     :error="error"
     :guardando="guardando"
     @guardar="guardar"
   >
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Uniforme <span class="text-danger">*</span></label>
-      <select v-model="form.id_uniforme" class="form-select">
+      <select v-model="form.id_uniforme" class="form-select" @change="form.id_talla = null">
         <option :value="null" disabled>Selecciona un uniforme</option>
         <option v-for="uniforme in uniformesActivos" :key="uniforme.id_uniforme" :value="uniforme.id_uniforme">
           {{ capitalizarTexto(uniforme.nombre) }}
@@ -86,9 +98,9 @@ defineExpose({ cerrar });
     <div class="row">
       <div class="col-6 mb-3">
         <label class="etiqueta-campo form-label">Talla <span class="text-danger">*</span></label>
-        <select v-model="form.id_talla" class="form-select">
+        <select v-model="form.id_talla" class="form-select" :disabled="form.id_uniforme === null || sinTallasDisponibles">
           <option :value="null" disabled>Selecciona</option>
-          <option v-for="talla in tallasActivas" :key="talla.id_talla" :value="talla.id_talla">
+          <option v-for="talla in tallasDisponibles" :key="talla.id_talla" :value="talla.id_talla">
             {{ talla.nombre }}
           </option>
         </select>
@@ -97,6 +109,9 @@ defineExpose({ cerrar });
         <label class="etiqueta-campo form-label">Existencias <span class="text-danger">*</span></label>
         <input v-model.number="form.existencias" type="number" class="form-control" min="0" step="1" placeholder="0" />
       </div>
+    </div>
+    <div v-if="sinTallasDisponibles" class="form-text text-secondary">
+      Este uniforme ya tiene todas las tallas registradas. Usa entradas y salidas para cambiar sus existencias.
     </div>
   </ModalBase>
 </template>

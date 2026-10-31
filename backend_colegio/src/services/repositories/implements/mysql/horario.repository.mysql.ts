@@ -30,16 +30,17 @@ async function leerHorarioParaBitacora(conexion: PoolConnection, id: number): Pr
   return filas[0] as HorarioParaBitacora;
 }
 
-// "Catedrático - Materia - Grado Sección" de la asignación a la que pertenece el horario.
+// "Catedrático - Materia - Grado Sección (Nivel)" de la asignación a la que pertenece el horario.
 async function describirHorario(conexion: PoolConnection, idAsignacion: number): Promise<string> {
   const [filas]: any = await conexion.query(
     `select concat(e.nombre, ' ', e.apellido) as catedratico, m.nombre as materia,
-       g.nombre as grado, s.nombre as seccion
+       g.nombre as grado, n.nombre as nivel, s.nombre as seccion
      from asignaciones_docente a
      inner join empleados e on e.id_empleado = a.id_empleado
      inner join materias m on m.id_materia = a.id_materia
      inner join grado_seccion gs on gs.id_grado_seccion = a.id_grado_seccion
      inner join grados g on g.id_grado = gs.id_grado
+     inner join nivel_educativo n on n.id_nivel = g.id_nivel
      inner join secciones s on s.id_seccion = gs.id_seccion
      where a.id_asignacion = ?`,
     [idAsignacion],
@@ -48,7 +49,7 @@ async function describirHorario(conexion: PoolConnection, idAsignacion: number):
     throw new Error('Asignación no encontrada');
   }
   const fila = filas[0];
-  return `${fila.catedratico} - ${fila.materia} - ${fila.grado} ${fila.seccion}`;
+  return `${fila.catedratico} - ${fila.materia} - ${fila.grado} ${fila.seccion} (${fila.nivel})`;
 }
 
 // Las horas llegan como "HH:MM" o "HH:MM:SS"; se normalizan a "HH:MM" para comparar y guardar.
@@ -59,7 +60,7 @@ function normalizarHora(hora: string): string {
 const SELECT_HORARIO = `SELECT
   h.id_horario, h.id_asignacion,
   CONCAT(e.nombre, ' ', e.apellido) AS catedratico,
-  m.nombre AS materia, g.nombre AS grado, s.nombre AS seccion,
+  m.nombre AS materia, g.nombre AS grado, n.nombre AS nivel, s.nombre AS seccion,
   h.dia, h.hora_inicio, h.hora_fin,
   CASE WHEN h.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado
   FROM horarios h
@@ -68,6 +69,7 @@ const SELECT_HORARIO = `SELECT
   INNER JOIN materias m ON a.id_materia = m.id_materia
   INNER JOIN grado_seccion gs ON a.id_grado_seccion = gs.id_grado_seccion
   INNER JOIN grados g ON gs.id_grado = g.id_grado
+  INNER JOIN nivel_educativo n ON g.id_nivel = n.id_nivel
   INNER JOIN secciones s ON gs.id_seccion = s.id_seccion`;
 
 export class HorarioRepositoryMySQL implements HorarioRepository {

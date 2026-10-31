@@ -7,6 +7,7 @@ export interface Horario {
   catedratico: string;
   materia: string;
   grado: string;
+  nivel: string;
   seccion: string;
   dia: 'Lunes' | 'Martes' | 'Miércoles' | 'Jueves' | 'Viernes';
   hora_inicio: string;
@@ -22,6 +23,7 @@ export interface AsignacionParaHorario {
   catedratico: string;
   materia: string;
   grado: string;
+  nivel: string;
   seccion: string;
 }
 
