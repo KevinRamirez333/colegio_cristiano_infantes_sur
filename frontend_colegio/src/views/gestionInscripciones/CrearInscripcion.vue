@@ -129,8 +129,8 @@ defineExpose({ cerrar });
   <ModalBase
     id="modalCrearInscripcion"
     icono="bi-person-plus"
-    titulo="Nueva Inscripción"
-    texto-guardar="Guardar Inscripción"
+    titulo="Nueva Asignación"
+    texto-guardar="Guardar Asignación"
     :error="error"
     :guardando="guardando"
     :deshabilitar-guardar="!idAlumnoElegido || !idSeccionElegido || !form.fechaInscripcion"
@@ -146,8 +146,8 @@ defineExpose({ cerrar });
         @seleccionar="textoAlumnoBuscado = textoAlumno($event)"
       />
       <div v-if="alumnosDisponibles.length === 0" class="form-text">
-        No hay alumnos disponibles para inscribir. Ve a Gestión de Estudiantes para crear uno o
-        verifica que no todos ya estén inscritos este ciclo.
+        No hay alumnos disponibles para asignar. Ve a Gestión de Estudiantes para crear uno o
+        verifica que no todos ya estén asignados este ciclo.
       </div>
     </div>
 
@@ -190,10 +190,10 @@ defineExpose({ cerrar });
     </div>
 
     <div class="mb-3">
-      <label class="etiqueta-campo form-label">Fecha de Inscripción <span class="text-danger">*</span></label>
+      <label class="etiqueta-campo form-label">Fecha de Asignación <span class="text-danger">*</span></label>
       <input v-model="form.fechaInscripcion" type="date" class="form-control" />
       <div class="form-text">
-        Se prellena con la fecha de hoy; cámbiala solo si estás registrando una inscripción de un día
+        Se prellena con la fecha de hoy; cámbiala solo si estás registrando una asignación de un día
         distinto.
       </div>
     </div>

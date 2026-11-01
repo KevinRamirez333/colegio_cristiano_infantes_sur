@@ -264,15 +264,7 @@ const seccionesMenu: SeccionMenu[] = [
   {
     titulo: 'Organización Escolar',
     enlaces: [
-      {
-        clave: 'inscripciones-grupo',
-        texto: 'Gestión Inscripciones',
-        icono: 'bi-pencil-square',
-        subenlaces: [
-          { clave: 'inscripciones', texto: 'Inscripción estudiantes', icono: 'bi-person-plus' },
-          { clave: 'precios-inscripcion', texto: 'Precios de inscripción', icono: 'bi-cash-coin' },
-        ],
-      },
+      { clave: 'inscripciones', texto: 'Asignación de estudiantes', icono: 'bi-person-plus' },
       {
         clave: 'grados-grupo',
         texto: 'Gestión de Grados',
@@ -314,7 +306,15 @@ const seccionesMenu: SeccionMenu[] = [
   {
     titulo: 'Financiero',
     enlaces: [
-      { clave: 'pagos-inscripcion', texto: 'Pago de inscripciones', icono: 'bi-credit-card' },
+      {
+        clave: 'inscripciones-grupo',
+        texto: 'Inscripciones',
+        icono: 'bi-pencil-square',
+        subenlaces: [
+          { clave: 'pagos-inscripcion', texto: 'Pago de inscripciones', icono: 'bi-credit-card' },
+          { clave: 'precios-inscripcion', texto: 'Precios de inscripción', icono: 'bi-cash-coin' },
+        ],
+      },
       { clave: 'pago-libros', texto: 'Pago de libros', icono: 'bi-journal-richtext' },
       {
         clave: 'mensualidades-grupo',

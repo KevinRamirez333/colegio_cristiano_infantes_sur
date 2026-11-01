@@ -43,7 +43,7 @@ async function cargarInscripciones() {
     const response = await api.get('/inscripciones');
     inscripciones.value = response.data;
   } catch (err) {
-    error.value = 'No se pudieron cargar las inscripciones';
+    error.value = 'No se pudieron cargar las asignaciones';
   } finally {
     cargando.value = false;
   }
@@ -181,9 +181,9 @@ const totalActivos = computed(() => inscripciones.value.filter((i) => i.estado =
 const totalInactivos = computed(() => inscripciones.value.filter((i) => i.estado === 'inactivo').length);
 
 const tarjetasEstadisticas = computed(() => [
-  { etiqueta: 'Inscripciones Activas', valor: totalActivos.value, icono: 'bi-check-circle', clase: 'bg-success-subtle text-success' },
-  { etiqueta: 'Inscripciones Inactivas', valor: totalInactivos.value, icono: 'bi-slash-circle', clase: 'bg-danger-subtle text-danger' },
-  { etiqueta: 'Total de Inscripciones', valor: inscripciones.value.length, icono: 'bi-clipboard-check', clase: 'bg-warning-subtle text-warning-emphasis' },
+  { etiqueta: 'Asignaciones Activas', valor: totalActivos.value, icono: 'bi-check-circle', clase: 'bg-success-subtle text-success' },
+  { etiqueta: 'Asignaciones Inactivas', valor: totalInactivos.value, icono: 'bi-slash-circle', clase: 'bg-danger-subtle text-danger' },
+  { etiqueta: 'Total de Asignaciones', valor: inscripciones.value.length, icono: 'bi-clipboard-check', clase: 'bg-warning-subtle text-warning-emphasis' },
 ]);
 
 // El catálogo ya viene filtrado a alumnos activos (GET /alumnos/selector). Solo se excluye
@@ -235,9 +235,9 @@ async function onGuardarInscripcion(datos: DatosNuevaInscripcion) {
     await api.post('/inscripciones', datos);
     refCrearInscripcion.value?.cerrar();
     await cargarInscripciones();
-    refAvisoExito.value?.mostrar('Inscripción registrada correctamente');
+    refAvisoExito.value?.mostrar('Asignación registrada correctamente');
   } catch (err: any) {
-    errorCreacion.value = err.response?.data?.message ?? 'No se pudo registrar la inscripción';
+    errorCreacion.value = err.response?.data?.message ?? 'No se pudo registrar la asignación';
   } finally {
     guardandoCreacion.value = false;
   }
@@ -305,7 +305,7 @@ async function activarInscripcion(inscripcion: Inscripcion) {
     await api.patch(`/inscripciones/${inscripcion.id_inscripcion}/estado`, { activo: true });
     await cargarInscripciones();
   } catch (err: any) {
-    error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado de la inscripción';
+    error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado de la asignación';
   } finally {
     idCambiandoEstado.value = null;
   }
@@ -338,7 +338,7 @@ async function confirmarDesactivacionInscripcion(datos: { motivo: string }) {
     await cargarInscripciones();
     refConfirmarDesactivacion.value?.cerrar();
   } catch (err: any) {
-    errorDesactivacion.value = err.response?.data?.message ?? 'No se pudo desactivar la inscripción';
+    errorDesactivacion.value = err.response?.data?.message ?? 'No se pudo desactivar la asignación';
   } finally {
     confirmandoDesactivacion.value = false;
   }
@@ -351,8 +351,8 @@ async function confirmarDesactivacionInscripcion(datos: { motivo: string }) {
 
     <div class="container-fluid p-4">
       <div class="mb-4">
-        <h1 class="fuente-marca fs-4 text-dark mb-1">Gestión de Inscripciones</h1>
-        <p class="text-secondary mb-0">Inscribir alumnos a una sección del ciclo escolar activo y trasladarlos entre secciones.</p>
+        <h1 class="fuente-marca fs-4 text-dark mb-1">Asignación de estudiantes</h1>
+        <p class="text-secondary mb-0">Asignar alumnos a una sección del ciclo escolar activo y trasladarlos entre secciones.</p>
       </div>
 
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -379,7 +379,7 @@ async function confirmarDesactivacionInscripcion(datos: { motivo: string }) {
             class="btn btn-primary"
             @click="abrirCreacion"
           >
-            <i class="bi bi-person-plus me-1"></i>Nueva Inscripción
+            <i class="bi bi-person-plus me-1"></i>Nueva asignación
           </button>
         </div>
       </div>
@@ -387,7 +387,7 @@ async function confirmarDesactivacionInscripcion(datos: { motivo: string }) {
       <AvisoError :mensaje="error" variante="pagina" />
 
       <div v-if="!permisosService.puede('inscripciones', 'ver')" class="alert alert-secondary">
-        No tienes permiso para ver el listado de inscripciones.
+        No tienes permiso para ver el listado de asignaciones.
       </div>
 
       <template v-else>
@@ -397,7 +397,7 @@ async function confirmarDesactivacionInscripcion(datos: { motivo: string }) {
         :items="inscripcionesFiltradas"
         :cargando="cargando"
         :cantidad-columnas="8"
-        nombre-entidad-plural="inscripciones"
+        nombre-entidad-plural="asignaciones"
         :total-sin-filtrar="inscripciones.length"
         :total-activos="totalActivos"
         :total-inactivos="totalInactivos"
@@ -408,7 +408,7 @@ async function confirmarDesactivacionInscripcion(datos: { motivo: string }) {
             <th>Grado</th>
             <th>Nivel</th>
             <th>Sección</th>
-            <th>Fecha de Inscripción</th>
+            <th>Fecha de Asignación</th>
             <th>Estado</th>
             <th class="text-center">Acciones</th>
           </tr>
@@ -496,18 +496,18 @@ async function confirmarDesactivacionInscripcion(datos: { motivo: string }) {
       id="modalConfirmarDesactivarInscripcion"
       ref="refConfirmarDesactivacion"
       icono="bi-slash-circle"
-      titulo="Desactivar Inscripción"
+      titulo="Desactivar Asignación"
       texto-anular="Desactivar"
       texto-procesando="Desactivando…"
       etiqueta-motivo="Motivo de la desactivación"
       placeholder-motivo="Ej. el alumno se retiró del colegio"
-      ayuda-motivo="Queda registro de este motivo y de quién desactivó la inscripción."
+      ayuda-motivo="Queda registro de este motivo y de quién desactivó la asignación."
       :guardando="confirmandoDesactivacion"
       :error="errorDesactivacion"
       @confirmar="confirmarDesactivacionInscripcion"
     >
       <p v-if="inscripcionParaDesactivar" class="mb-0">
-        ¿Deseas desactivar la inscripción de <strong>{{ inscripcionParaDesactivar.alumno }}</strong
+        ¿Deseas desactivar la asignación de <strong>{{ inscripcionParaDesactivar.alumno }}</strong
         >? Podrás reactivarla más adelante.
       </p>
     </ModalAnularConMotivo>

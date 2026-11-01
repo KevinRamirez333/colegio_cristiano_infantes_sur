@@ -68,7 +68,7 @@ defineExpose({ cerrar });
             <tr>
               <th>Código Personal</th>
               <th>Nombre completo</th>
-              <th>Fecha de inscripción</th>
+              <th>Fecha de asignación</th>
             </tr>
           </thead>
           <tbody v-if="alumnosActivos.length === 0">
@@ -96,7 +96,7 @@ defineExpose({ cerrar });
               <tr>
                 <th>Código Personal</th>
                 <th>Nombre completo</th>
-                <th>Fecha de inscripción</th>
+                <th>Fecha de asignación</th>
               </tr>
             </thead>
             <tbody>
