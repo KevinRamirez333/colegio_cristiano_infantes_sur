@@ -291,11 +291,18 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
     const filas: SolvenciaMesFila[] = mesesDelPeriodo.map(({ mes }) => {
       const pago = pagosPorMes.get(mes);
       if (!pago) {
-        return { mes, anio: ciclo.anio, estado: 'pendiente', monto_pagado: null, fecha: null };
+        return { mes, anio: ciclo.anio, estado: 'pendiente', monto_pagado: null, fecha: null, numero_comprobante: null };
       }
       mesesPagados += 1;
       totalPagado += Number(pago.monto_pagado);
-      return { mes, anio: ciclo.anio, estado: 'pagado', monto_pagado: pago.monto_pagado, fecha: pago.fecha };
+      return {
+        mes,
+        anio: ciclo.anio,
+        estado: 'pagado',
+        monto_pagado: pago.monto_pagado,
+        fecha: pago.fecha,
+        numero_comprobante: pago.numero_comprobante,
+      };
     });
 
     return {

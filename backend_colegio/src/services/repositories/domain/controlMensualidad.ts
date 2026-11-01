@@ -26,6 +26,7 @@ export interface PagoMensualidadDeMes {
   mes: number;
   monto_pagado: number;
   fecha: string | Date;
+  numero_comprobante: string;
 }
 
 /** Fila del reporte de solvencia de mensualidad: un mes (enero a octubre, límite hasta
@@ -36,4 +37,5 @@ export interface SolvenciaMesFila {
   estado: 'pagado' | 'pendiente';
   monto_pagado: number | null;
   fecha: string | Date | null;
+  numero_comprobante: string | null;
 }

@@ -318,6 +318,7 @@ async function abrirMotivoAnulacion(pago: PagoActividad) {
       >
         <template #encabezado>
           <tr>
+            <th class="text-center">ID Pago</th>
             <th>Fecha</th>
             <th>Encargado</th>
             <th class="text-end">Total</th>
@@ -327,6 +328,7 @@ async function abrirMotivoAnulacion(pago: PagoActividad) {
         </template>
         <template #fila="{ item: pago }">
           <tr>
+            <td class="text-center">{{ pago.id_pago }}</td>
             <td>{{ formatearFecha(pago.fecha) }}</td>
             <td class="fw-semibold text-dark">{{ pago.encargado }}</td>
             <td class="text-end">Q{{ Number(pago.total).toFixed(2) }}</td>

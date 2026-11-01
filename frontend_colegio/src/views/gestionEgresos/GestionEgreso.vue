@@ -283,6 +283,7 @@ async function abrirMotivoAnulacion(egreso: Egreso) {
       >
         <template #encabezado>
           <tr>
+            <th class="text-center">ID Egreso</th>
             <th>Fecha</th>
             <th>Tipo de Egreso</th>
             <th>Descripción</th>
@@ -293,6 +294,7 @@ async function abrirMotivoAnulacion(egreso: Egreso) {
         </template>
         <template #fila="{ item: egreso }">
           <tr>
+            <td class="text-center">{{ egreso.id_egreso }}</td>
             <td>{{ formatearFecha(egreso.fecha) }}</td>
             <td class="fw-semibold text-dark text-capitalize">{{ egreso.tipo_egreso }}</td>
             <td>{{ egreso.descripcion || '—' }}</td>

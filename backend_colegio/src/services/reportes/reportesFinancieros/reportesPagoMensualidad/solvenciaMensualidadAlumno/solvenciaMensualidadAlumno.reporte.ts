@@ -95,19 +95,19 @@ export class SolvenciaMensualidadAlumnoReporte {
 
     // ===== DATOS DEL ALUMNO =====
     doc.fontSize(8).fillColor(COLOR_GRIS).font('Helvetica-Bold');
-    doc.text('ALUMNO', MARGEN_IZQ, 180);
-    doc.text('GRADO Y SECCIÓN', 300, 180, { width: 130 });
-    doc.text('CICLO ESCOLAR', 440, 180, { width: 92, align: 'right' });
+    doc.text('ALUMNO', MARGEN_IZQ, 180, { width: 210, align: 'center' });
+    doc.text('GRADO Y SECCIÓN', 300, 180, { width: 130, align: 'center' });
+    doc.text('CICLO ESCOLAR', 440, 180, { width: 92, align: 'center' });
 
     doc.fontSize(10).fillColor(COLOR_TEXTO).font('Helvetica');
-    doc.text(datos.alumno, MARGEN_IZQ, 198, { width: 210 });
-    doc.text(`${datos.grado} — ${datos.seccion}`, 300, 198, { width: 130 });
-    doc.text(String(datos.ciclo.anio), 440, 198, { width: 92, align: 'right' });
+    doc.text(datos.alumno, MARGEN_IZQ, 198, { width: 210, align: 'center' });
+    doc.text(`${datos.grado} — ${datos.seccion}`, 300, 198, { width: 130, align: 'center' });
+    doc.text(String(datos.ciclo.anio), 440, 198, { width: 92, align: 'center' });
 
     doc.fontSize(8).fillColor(COLOR_GRIS).font('Helvetica-Bold');
-    doc.text('FECHA DE GENERACIÓN', MARGEN_IZQ, 222);
+    doc.text('FECHA DE GENERACIÓN', MARGEN_IZQ, 222, { width: 210, align: 'center' });
     doc.fontSize(10).fillColor(COLOR_TEXTO).font('Helvetica');
-    doc.text(fechaGeneracionCliente, MARGEN_IZQ, 236, { width: 250 });
+    doc.text(fechaGeneracionCliente, MARGEN_IZQ, 236, { width: 210, align: 'center' });
 
     let y = 268;
 
@@ -174,9 +174,11 @@ export class SolvenciaMensualidadAlumnoReporte {
     y += 20;
 
     const colMes = MARGEN_IZQ + 10;
-    const anchoMes = 140;
+    const anchoMes = 80;
+    const colComprobante = 140;
+    const anchoComprobante = 90;
     const colEstado = 235;
-    const anchoEstado = 100;
+    const anchoEstado = 90;
     const colMonto = 335;
     const anchoMonto = 95;
     const colFecha = 430;
@@ -185,6 +187,7 @@ export class SolvenciaMensualidadAlumnoReporte {
     doc.rect(MARGEN_IZQ, y, ANCHO_CONTENIDO, 20).fill(COLOR_GRIS_CLARO);
     doc.fontSize(10).fillColor(COLOR_TEXTO).font('Helvetica-Bold');
     doc.text('Mes', colMes, y + 5, { width: anchoMes });
+    doc.text('No. Comprobante', colComprobante, y + 5, { width: anchoComprobante, align: 'center' });
     doc.text('Estado', colEstado, y + 5, { width: anchoEstado, align: 'center' });
     doc.text('Monto Pagado', colMonto, y + 5, { width: anchoMonto, align: 'right' });
     doc.text('Fecha de Pago', colFecha, y + 5, { width: anchoFecha, align: 'right' });
@@ -196,6 +199,7 @@ export class SolvenciaMensualidadAlumnoReporte {
       const pagado = fila.estado === 'pagado';
       doc.fontSize(10).fillColor(COLOR_TEXTO);
       doc.text(NOMBRES_MESES[fila.mes - 1] ?? `Mes ${fila.mes}`, colMes, y, { width: anchoMes });
+      doc.text(fila.numero_comprobante ?? '—', colComprobante, y, { width: anchoComprobante, align: 'center' });
       doc
         .fillColor(pagado ? '#1a7a3c' : '#b02a2a')
         .font('Helvetica-Bold')

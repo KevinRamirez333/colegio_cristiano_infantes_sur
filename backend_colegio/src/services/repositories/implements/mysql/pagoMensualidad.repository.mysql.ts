@@ -349,7 +349,7 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
   }
 
   async obtenerPagosPorInscripcionYCiclo(idInscripcion: number, idCiclo: number): Promise<PagoMensualidadDeMes[]> {
-    const query = `SELECT d.mes, d.monto_pagado, pm.fecha
+    const query = `SELECT d.mes, d.monto_pagado, pm.fecha, pm.numero_comprobante
       FROM detalle_pago_mensualidad d
       INNER JOIN pagos_mensualidades pm ON pm.id_pago_mensualidad = d.id_pago_mensualidad
       WHERE d.id_inscripcion = ? AND pm.id_ciclo = ? AND pm.estado = 1`;

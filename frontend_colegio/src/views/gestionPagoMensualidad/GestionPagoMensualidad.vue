@@ -360,7 +360,7 @@ async function abrirMotivoAnulacion(pago: PagoMensualidad) {
       >
         <template #encabezado>
           <tr>
-            <th>No. Comprobante</th>
+            <th class="text-center">No. Comprobante</th>
             <th>Fecha</th>
             <th>Mes pagado</th>
             <th>Encargado</th>
@@ -372,7 +372,7 @@ async function abrirMotivoAnulacion(pago: PagoMensualidad) {
         </template>
         <template #fila="{ item: pago }">
           <tr>
-            <td>{{ pago.numero_comprobante }}</td>
+            <td class="text-center">{{ pago.numero_comprobante }}</td>
             <td>{{ formatearFecha(pago.fecha) }}</td>
             <td>{{ nombresDeMeses(pago.meses) }}</td>
             <td class="fw-semibold text-dark">{{ pago.encargado }}</td>

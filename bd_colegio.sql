@@ -3702,3 +3702,12 @@ WHERE codigo IN ('SUSPENSIONES.ACTIVAR', 'ENTREGA_DOCUMENTOS.ACTIVAR', 'RECEPCIO
 -- Verificación: debe devolver 0 filas.
 SELECT id_permiso, codigo FROM permisos
 WHERE codigo IN ('SUSPENSIONES.ACTIVAR', 'ENTREGA_DOCUMENTOS.ACTIVAR', 'RECEPCION_DOCUMENTOS.ACTIVAR');
+
+
+
+SELECT p.id_permiso, p.codigo, r.nombre AS rol
+FROM permisos p
+LEFT JOIN rol_permiso rp ON rp.id_permiso = p.id_permiso
+LEFT JOIN roles r ON r.id_rol = rp.id_rol
+WHERE p.codigo = 'RECEPCION.REPORTE_TURNOS';
+
