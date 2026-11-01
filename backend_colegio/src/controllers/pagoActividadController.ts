@@ -3,9 +3,9 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { PagoActividadServiceInterface } from '../services/interfaces/pagoActividad.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { IngresoActividadReporte } from '../services/reportes/reportesFinancieros/reportesPagoActividad/ingresoActividad/ingresoActividad.reporte';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { fechaEmision } from '../common/utils/fechaEmision';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/pagos-actividades')
 export class PagoActividadController {
@@ -20,7 +20,7 @@ export class PagoActividadController {
       const pagos = await this.pagoActividadService.obtenerPagos();
       res.status(200).send(pagos);
     } catch (error) {
-      res.status(500).send({ message: 'Error al obtener los pagos de actividades' });
+      responderError(res, error, 'Error al obtener los pagos de actividades');
     }
   }
   @route('/reportes/ingresos')
@@ -42,8 +42,7 @@ export class PagoActividadController {
       doc.pipe(res);
       doc.end();
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -55,12 +54,11 @@ export class PagoActividadController {
       const pago = await this.pagoActividadService.obtenerPagoConDetalle(id);
       if (pago) {
         res.status(200).send(pago);
-      } else if (pago === null) {
+      } else {
         res.status(404).send({ message: 'Pago no encontrado' });
       }
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @POST()
@@ -77,8 +75,7 @@ export class PagoActividadController {
       );
       res.status(201).send({ id_pago: id, message: 'Pago de actividades registrado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/anular')
@@ -91,8 +88,7 @@ export class PagoActividadController {
       await this.pagoActividadService.anularPago(id, obtenerInfoAutorBitacora(req), motivo);
       res.status(200).send({ message: 'Pago anulado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/historial-anulacion')
@@ -104,8 +100,7 @@ export class PagoActividadController {
       const historial = await this.pagoActividadService.obtenerHistorialAnulacion(id);
       res.status(200).send(historial);
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

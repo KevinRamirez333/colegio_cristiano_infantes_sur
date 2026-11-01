@@ -4,9 +4,9 @@ import { CalificacionServiceInterface } from '../services/interfaces/calificacio
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { BoletaAlumnoReporte } from '../services/reportes/reportesAcademicos/reportesCalificaciones/boletaAlumno/boletaAlumno.reporte';
 import { CalificacionesGradoReporte } from '../services/reportes/reportesAcademicos/reportesCalificaciones/calificacionesGrado/calificacionesGrado.reporte';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { fechaEmision } from '../common/utils/fechaEmision';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/calificaciones')
 export class CalificacionController {
@@ -31,8 +31,7 @@ export class CalificacionController {
       );
       res.status(200).send(planilla);
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 
@@ -51,8 +50,7 @@ export class CalificacionController {
       );
       res.status(200).send({ message: 'Notas guardadas exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 
@@ -65,8 +63,7 @@ export class CalificacionController {
       const boleta = await this.calificacionService.obtenerBoletaDeInscripcion(idInscripcion);
       res.status(200).send(boleta);
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 
@@ -79,8 +76,7 @@ export class CalificacionController {
       const grados = await this.calificacionService.obtenerGradosDelUsuario(usuarioActual);
       res.status(200).send(grados);
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 
@@ -95,8 +91,7 @@ export class CalificacionController {
       const alumnos = await this.calificacionService.obtenerAlumnosDeGrado(idGrado, usuarioActual, idGradoSeccion);
       res.status(200).send(alumnos);
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 
@@ -109,8 +104,7 @@ export class CalificacionController {
       const alumnos = await this.calificacionService.obtenerCatalogoAlumnosParaReporte(usuarioActual);
       res.status(200).send(alumnos);
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 
@@ -129,8 +123,7 @@ export class CalificacionController {
       doc.pipe(res);
       doc.end();
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 
@@ -147,8 +140,7 @@ export class CalificacionController {
       );
       res.status(200).send(bimestres);
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 
@@ -171,8 +163,7 @@ export class CalificacionController {
       doc.pipe(res);
       doc.end();
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

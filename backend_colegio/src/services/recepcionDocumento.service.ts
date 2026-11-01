@@ -7,6 +7,8 @@ import { fechaHoy } from '../common/utils/fechaHoy';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
 import { validarMotivo } from '../common/utils/validarMotivo';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 import {
   DatosReporteDocumentacionAlumnos,
   ResumenDocumentacionReporte,
@@ -63,7 +65,7 @@ export class RecepcionDocumentoService implements RecepcionDocumentoServiceInter
       recepcion.id_ciclo,
     );
     if (recepcionExistente) {
-      throw new Error('Ya existe un registro de recepción para este alumno, documento y ciclo. Edítalo en vez de crear uno nuevo.');
+      throw new ErrorConflicto('Ya existe un registro de recepción para este alumno, documento y ciclo. Edítalo en vez de crear uno nuevo.');
     }
     return await this.recepcionDocumentoRepository.crearRecepcion(
       {
@@ -95,10 +97,10 @@ export class RecepcionDocumentoService implements RecepcionDocumentoServiceInter
     }
     const recepcionExistente = await this.recepcionDocumentoRepository.obtenerRecepcionPorId(id);
     if (!recepcionExistente) {
-      throw new Error('Recepción no encontrada');
+      throw new ErrorNoEncontrado('Recepción no encontrada');
     }
     if (recepcionExistente.estadoRegistro === 'inactivo') {
-      throw new Error('No se puede editar una recepción anulada');
+      throw new ErrorConflicto('No se puede editar una recepción anulada');
     }
     if (!['pendiente', 'recibido', 'incompleto'].includes(recepcion.estado)) {
       throw new Error('El estado de la recepción no es válido');
@@ -120,10 +122,10 @@ export class RecepcionDocumentoService implements RecepcionDocumentoServiceInter
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para anular la recepción');
     const recepcionExistente = await this.recepcionDocumentoRepository.obtenerRecepcionPorId(id);
     if (!recepcionExistente) {
-      throw new Error('Recepción no encontrada');
+      throw new ErrorNoEncontrado('Recepción no encontrada');
     }
     if (recepcionExistente.estadoRegistro === 'inactivo') {
-      throw new Error('La recepción ya está anulada');
+      throw new ErrorConflicto('La recepción ya está anulada');
     }
     await this.recepcionDocumentoRepository.anularRecepcion(id, infoAutor, motivoLimpio);
   }
@@ -133,7 +135,7 @@ export class RecepcionDocumentoService implements RecepcionDocumentoServiceInter
     }
     const recepcionExistente = await this.recepcionDocumentoRepository.obtenerRecepcionPorId(id);
     if (!recepcionExistente) {
-      throw new Error('Recepción no encontrada');
+      throw new ErrorNoEncontrado('Recepción no encontrada');
     }
     return await this.recepcionDocumentoRepository.obtenerHistorialAnulacion(id);
   }
@@ -154,7 +156,7 @@ export class RecepcionDocumentoService implements RecepcionDocumentoServiceInter
     }
     const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
     if (!ciclo) {
-      throw new Error('Ciclo escolar no encontrado');
+      throw new ErrorNoEncontrado('Ciclo escolar no encontrado');
     }
 
     const filas = await this.recepcionDocumentoRepository.obtenerRecepcionesParaReporte(

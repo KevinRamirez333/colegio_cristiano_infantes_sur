@@ -12,6 +12,8 @@ import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/b
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
 import { obtenerHistorialDeAnulacion } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
 import { HistorialAnulacion } from '../../domain/historialAnulacion';
+import { ErrorConflicto } from '../../../../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 interface RecepcionParaBitacora {
   id_alumno: string;
@@ -32,7 +34,7 @@ async function leerRecepcionParaBitacora(conexion: PoolConnection, id: number): 
     [id],
   );
   if (filas.length === 0) {
-    throw new Error('Recepción no encontrada');
+    throw new ErrorNoEncontrado('Recepción no encontrada');
   }
   return filas[0] as RecepcionParaBitacora;
 }
@@ -51,7 +53,7 @@ async function describirRecepcion(
     [idAlumno, idTipoDocumento, idCiclo],
   );
   if (filas.length === 0) {
-    throw new Error('Alumno, documento o ciclo no encontrado');
+    throw new ErrorNoEncontrado('Alumno, documento o ciclo no encontrado');
   }
   return `${filas[0].alumno} - ${filas[0].documento} - Ciclo ${filas[0].anio}`;
 }
@@ -191,7 +193,7 @@ export class RecepcionDocumentoRepositoryMySQL implements RecepcionDocumentoRepo
       const recepcion = await leerRecepcionParaBitacora(conexion, id);
       // Se revisa con la fila bloqueada para que dos anulaciones simultáneas no pasen las dos.
       if (!Boolean(recepcion.activo)) {
-        throw new Error('La recepción ya está anulada');
+        throw new ErrorConflicto('La recepción ya está anulada');
       }
       await conexion.query('update recepcion_documentos set activo = 0 where id_recepcion = ?', [id]);
       await registrarBitacoraEnTransaccion(conexion, {

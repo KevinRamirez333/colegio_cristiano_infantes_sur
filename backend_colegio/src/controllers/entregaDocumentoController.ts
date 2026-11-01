@@ -4,9 +4,9 @@ import { EntregaDocumentoServiceInterface } from '../services/interfaces/entrega
 import { EntregaDocumento } from '../services/repositories/domain/entregaDocumento';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { EntregaAlumnosReporte } from '../services/reportes/reportesAcademicos/reportesEntregaDocumentos/entregaAlumnos/entregaAlumnos.reporte';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { fechaEmision } from '../common/utils/fechaEmision';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/entrega-documentos')
 export class EntregaDocumentoController {
@@ -25,7 +25,7 @@ export class EntregaDocumentoController {
       });
       res.status(200).send(entregas);
     } catch (error) {
-      res.status(500).send('Error al obtener las entregas de documentos');
+      responderError(res, error, 'Error al obtener las entregas de documentos');
     }
   }
   @route('/:id')
@@ -37,11 +37,11 @@ export class EntregaDocumentoController {
       const entrega = await this.entregaDocumentoService.obtenerEntregaPorId(id);
       if (entrega) {
         res.status(200).send(entrega);
-      } else if (entrega === null) {
+      } else {
         res.status(404).send({ message: 'Entrega no encontrada' });
       }
     } catch (error) {
-      res.status(500).send('Error al obtener la entrega de documento');
+      responderError(res, error, 'Error al obtener la entrega de documento');
     }
   }
   @POST()
@@ -63,8 +63,7 @@ export class EntregaDocumentoController {
       );
       res.status(201).send({ id_entrega: id, message: 'Entrega de documento creada exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -81,8 +80,7 @@ export class EntregaDocumentoController {
       );
       res.status(200).send({ message: 'Entrega de documento actualizada exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/anular')
@@ -95,8 +93,7 @@ export class EntregaDocumentoController {
       await this.entregaDocumentoService.anularEntrega(id, obtenerInfoAutorBitacora(req), motivo);
       res.status(200).send({ message: 'Entrega anulada exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/historial-anulacion')
@@ -108,7 +105,7 @@ export class EntregaDocumentoController {
       const historial = await this.entregaDocumentoService.obtenerHistorialAnulacion(id);
       res.status(200).send(historial);
     } catch (error) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al obtener el motivo de anulación') });
+      responderError(res, error, 'Error al obtener el motivo de anulación');
     }
   }
 
@@ -129,8 +126,7 @@ export class EntregaDocumentoController {
       doc.pipe(res);
       doc.end();
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

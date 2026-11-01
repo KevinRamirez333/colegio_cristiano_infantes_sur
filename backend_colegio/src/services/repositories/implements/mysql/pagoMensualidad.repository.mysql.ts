@@ -9,6 +9,8 @@ import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/b
 import { leerEncargadoYCiclo } from '../../../../common/persistence/bitacora/leerEncargadoYCiclo.mysql';
 import { obtenerHistorialDeAnulacion } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
 import { mesesDelCiclo } from '../../../../common/utils/mesesDelCiclo';
+import { ErrorConflicto } from '../../../../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 // alumnos: mismo patrón de subconsulta GROUP_CONCAT que ya usan pago_inscripciones
 // y encargados.alumnos, para poder buscar el recibo por alumno o por encargado.
@@ -98,7 +100,7 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
       } catch (error) {
         const err = error as { code?: string };
         if (err.code === 'ER_DUP_ENTRY') {
-          throw new Error('Una de las mensualidades de este pago ya se encuentra registrada. Verifique e intente nuevamente.');
+          throw new ErrorConflicto('Una de las mensualidades de este pago ya se encuentra registrada. Verifique e intente nuevamente.');
         }
         throw error;
       }
@@ -245,7 +247,7 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
       [idCiclo],
     );
     if (filasCiclo.length === 0) {
-      throw new Error('Ciclo escolar no encontrado');
+      throw new ErrorNoEncontrado('Ciclo escolar no encontrado');
     }
     const todosLosMeses = mesesDelCiclo(filasCiclo[0].fecha_inicio, filasCiclo[0].fecha_fin);
 

@@ -3,8 +3,8 @@ import { GET, PATCH, POST, PUT, before, route } from 'awilix-express';
 import { AlumnoServiceInterface } from '../services/interfaces/alumno.service.interface';
 import { Alumno } from '../services/repositories/domain/alumno';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/alumnos')
 export class AlumnoController {
@@ -16,7 +16,7 @@ export class AlumnoController {
       const alumnos = await this.alumnoService.obtenerAlumnos();
       res.status(200).send(alumnos);
     } catch (error) {
-      res.status(500).send('Error al obtener los alumnos');
+      responderError(res, error, 'Error al obtener los alumnos');
     }
   }
   // Ruta literal antes de "/:id" para que Express no la confunda con un id.
@@ -45,7 +45,7 @@ export class AlumnoController {
       const alumnos = await this.alumnoService.obtenerAlumnosSelector();
       res.status(200).send(alumnos);
     } catch (error) {
-      res.status(500).send('Error al obtener los alumnos');
+      responderError(res, error, 'Error al obtener los alumnos');
     }
   }
   @route('/:id')
@@ -57,11 +57,11 @@ export class AlumnoController {
       const alumno = await this.alumnoService.obtenerAlumnoPorId(id);
       if (alumno) {
         res.status(200).send(alumno);
-      } else if (alumno === null) {
+      } else {
         res.status(404).send({ message: 'Alumno no encontrado' });
       }
     } catch (error) {
-      res.status(500).send('Error al obtener el alumno');
+      responderError(res, error, 'Error al obtener el alumno');
     }
   }
   @POST()
@@ -80,8 +80,7 @@ export class AlumnoController {
       } as Alumno, obtenerInfoAutorBitacora(req));
       res.status(201).send({ id_alumno: id, message: 'Alumno creado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -101,8 +100,7 @@ export class AlumnoController {
       } as Alumno, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Alumno actualizado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/estado')
@@ -120,7 +118,7 @@ export class AlumnoController {
         res.status(200).send({ message: 'Alumno desactivado exitosamente' });
       }
     } catch (error) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el estado del alumno') });
+      responderError(res, error, 'Error al actualizar el estado del alumno');
     }
   }
   @route('/:id/encargados')
@@ -132,7 +130,7 @@ export class AlumnoController {
       const encargados = await this.alumnoService.obtenerEncargadosDeAlumno(id);
       res.status(200).send(encargados);
     } catch (error) {
-      res.status(500).send('Error al obtener los encargados del alumno');
+      responderError(res, error, 'Error al obtener los encargados del alumno');
     }
   }
   @route('/:id/encargados/:idEncargado')
@@ -145,8 +143,7 @@ export class AlumnoController {
       await this.alumnoService.vincularEncargadoAAlumno(id, idEncargado, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Encargado vinculado correctamente al alumno' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/encargados/:idEncargado/estado')
@@ -164,7 +161,7 @@ export class AlumnoController {
       );
       res.status(200).send({ message: 'Encargado desvinculado correctamente del alumno' });
     } catch (error) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al desvincular el encargado del alumno') });
+      responderError(res, error, 'Error al desvincular el encargado del alumno');
     }
   }
 }

@@ -10,6 +10,8 @@ import { PagoInscripcion, PagoInscripcionConDetalle } from './repositories/domai
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
 import { validarMotivoAnulacion } from '../common/utils/validarMotivoAnulacion';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class PagoInscripcionService implements PagoInscripcionServiceInterface {
   constructor(
@@ -44,10 +46,10 @@ export class PagoInscripcionService implements PagoInscripcionServiceInterface {
     if (!Array.isArray(detalle) || detalle.length === 0) throw new Error('Debe incluir al menos una línea de detalle');
 
     const encargado = await this.encargadoRepository.obtenerEncargadoPorId(idEncargado);
-    if (!encargado) throw new Error('Encargado no encontrado');
+    if (!encargado) throw new ErrorNoEncontrado('Encargado no encontrado');
 
     const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
-    if (!ciclo) throw new Error('Ciclo escolar no encontrado');
+    if (!ciclo) throw new ErrorNoEncontrado('Ciclo escolar no encontrado');
 
     for (const linea of detalle) {
       if (!linea.id_alumno || !linea.id_grado) throw new Error('Cada línea debe indicar el alumno y el grado');
@@ -77,14 +79,14 @@ export class PagoInscripcionService implements PagoInscripcionServiceInterface {
 
     const comprobanteYaUsado = await this.pagoInscripcionRepository.existeComprobanteEnCiclo(numeroComprobante, idCiclo);
     if (comprobanteYaUsado) {
-      throw new Error(`El número de comprobante ${numeroComprobante} ya fue utilizado en este ciclo escolar`);
+      throw new ErrorConflicto(`El número de comprobante ${numeroComprobante} ya fue utilizado en este ciclo escolar`);
     }
 
     // Evita doble pago de inscripción: mismo alumno con un pago activo ya registrado para este ciclo
     for (const linea of detalle) {
       const yaPago = await this.pagoInscripcionRepository.existePagoActivoParaAlumnoYCiclo(linea.id_alumno, idCiclo);
       if (yaPago) {
-        throw new Error(`El alumno ${linea.id_alumno} ya tiene un pago de inscripción activo para este ciclo`);
+        throw new ErrorConflicto(`El alumno ${linea.id_alumno} ya tiene un pago de inscripción activo para este ciclo`);
       }
     }
 
@@ -114,10 +116,10 @@ export class PagoInscripcionService implements PagoInscripcionServiceInterface {
     if (!id) throw new Error('El id del pago es requerido');
     const motivoLimpio = validarMotivoAnulacion(motivo);
     const pagoExistente = await this.pagoInscripcionRepository.obtenerPagoPorId(id);
-    if (!pagoExistente) throw new Error('Pago no encontrado');
-    if (pagoExistente.estado !== 'activo') throw new Error('Este pago ya fue anulado.');
+    if (!pagoExistente) throw new ErrorNoEncontrado('Pago no encontrado');
+    if (pagoExistente.estado !== 'activo') throw new ErrorConflicto('Este pago ya fue anulado.');
     if (await this.pagoInscripcionRepository.tieneAlumnoAsignadoEnPago(id)) {
-      throw new Error(
+      throw new ErrorConflicto(
         'No se puede anular la inscripción porque el alumno ya se encuentra asignado a un grado y sección. ' +
           "Si el alumno no continuará en el establecimiento, realice el retiro formal desde 'Gestión de Estudiantes'.",
       );
@@ -128,7 +130,7 @@ export class PagoInscripcionService implements PagoInscripcionServiceInterface {
   async obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacion[]> {
     if (!id) throw new Error('El id del pago es requerido');
     const pagoExistente = await this.pagoInscripcionRepository.obtenerPagoPorId(id);
-    if (!pagoExistente) throw new Error('Pago no encontrado');
+    if (!pagoExistente) throw new ErrorNoEncontrado('Pago no encontrado');
     return await this.pagoInscripcionRepository.obtenerHistorialAnulacion(id);
   }
 
@@ -152,7 +154,7 @@ export class PagoInscripcionService implements PagoInscripcionServiceInterface {
 
     const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
     if (!ciclo) {
-      throw new Error('Ciclo escolar no encontrado');
+      throw new ErrorNoEncontrado('Ciclo escolar no encontrado');
     }
 
     const pagos = await this.pagoInscripcionRepository.obtenerPagosParaReporte(

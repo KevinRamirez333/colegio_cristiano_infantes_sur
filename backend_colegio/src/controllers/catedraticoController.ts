@@ -2,8 +2,8 @@ import { Request, Response } from 'express';
 import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { CatedraticoServiceInterface } from '../services/interfaces/catedratico.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/catedraticos')
 export class CatedraticoController {
@@ -15,7 +15,7 @@ export class CatedraticoController {
       const catedraticos = await this.catedraticoService.obtenerCatedraticos();
       res.status(200).send(catedraticos);
     } catch (error) {
-      res.status(500).send('Error al obtener los catedráticos');
+      responderError(res, error, 'Error al obtener los catedráticos');
     }
   }
   // Ruta literal antes de "/:idEmpleado" para que Express no la confunda con un id.
@@ -29,7 +29,7 @@ export class CatedraticoController {
       const catedraticos = await this.catedraticoService.obtenerCatedraticosSelector();
       res.status(200).send(catedraticos);
     } catch (error) {
-      res.status(500).send('Error al obtener los catedráticos');
+      responderError(res, error, 'Error al obtener los catedráticos');
     }
   }
   @route('/:idEmpleado')
@@ -41,11 +41,11 @@ export class CatedraticoController {
       const catedratico = await this.catedraticoService.obtenerCatedraticoPorEmpleado(idEmpleado);
       if (catedratico) {
         res.status(200).send(catedratico);
-      } else if (catedratico === null) {
+      } else {
         res.status(404).send({ message: 'Catedrático no encontrado' });
       }
     } catch (error) {
-      res.status(500).send('Error al obtener el catedrático');
+      responderError(res, error, 'Error al obtener el catedrático');
     }
   }
   @route('/:idEmpleado/estado')
@@ -63,7 +63,7 @@ export class CatedraticoController {
         res.status(200).send({ message: 'Catedrático desmarcado exitosamente' });
       }
     } catch (error) {
-      res.status(500).send({ message: mensajeSeguro(error, 'Error al actualizar el estado del catedrático') });
+      responderError(res, error, 'Error al actualizar el estado del catedrático');
     }
   }
   @route('/:idEmpleado/asignaciones')
@@ -75,8 +75,7 @@ export class CatedraticoController {
       const asignaciones = await this.catedraticoService.obtenerAsignacionesDelCatedratico(idEmpleado);
       res.status(200).send(asignaciones);
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:idEmpleado/asignaciones/grado')
@@ -93,8 +92,7 @@ export class CatedraticoController {
       );
       res.status(200).send(resultado);
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:idEmpleado/asignaciones/materia')
@@ -111,8 +109,7 @@ export class CatedraticoController {
       );
       res.status(200).send(resultado);
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

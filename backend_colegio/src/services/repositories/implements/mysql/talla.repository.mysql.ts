@@ -6,6 +6,7 @@ import connector from '../../../../common/persistence/persistence.mysql';
 import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 interface TallaParaBitacora {
   nombre: string;
@@ -17,7 +18,7 @@ interface TallaParaBitacora {
 async function leerTallaParaBitacora(conexion: PoolConnection, id: number): Promise<TallaParaBitacora> {
   const [filas]: any = await conexion.query('select nombre, estado from tallas where id_talla = ? for update', [id]);
   if (filas.length === 0) {
-    throw new Error('Talla no encontrada');
+    throw new ErrorNoEncontrado('Talla no encontrada');
   }
   return filas[0] as TallaParaBitacora;
 }

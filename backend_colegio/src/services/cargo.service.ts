@@ -3,6 +3,7 @@ import { CargoRepository } from './repositories/cargo.repository';
 import { Cargo } from './repositories/domain/cargo';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { validarMotivo } from '../common/utils/validarMotivo';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class CargoService implements CargoServiceInterface {
   constructor(private cargoRepository: CargoRepository) {}
@@ -28,7 +29,7 @@ export class CargoService implements CargoServiceInterface {
     }
     const cargoExistente = await this.cargoRepository.obtenerCargoPorId(id);
     if (!cargoExistente) {
-      throw new Error('Cargo no encontrado');
+      throw new ErrorNoEncontrado('Cargo no encontrado');
     }
     await this.cargoRepository.actualizarCargo(id, cargo, infoAutor);
   }
@@ -38,7 +39,7 @@ export class CargoService implements CargoServiceInterface {
     }
     const cargoExistente = await this.cargoRepository.obtenerCargoPorId(id);
     if (!cargoExistente) {
-      throw new Error('Cargo no encontrado');
+      throw new ErrorNoEncontrado('Cargo no encontrado');
     }
     await this.cargoRepository.activarCargo(id, infoAutor);
   }
@@ -49,7 +50,7 @@ export class CargoService implements CargoServiceInterface {
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar el cargo');
     const cargoExistente = await this.cargoRepository.obtenerCargoPorId(id);
     if (!cargoExistente) {
-      throw new Error('Cargo no encontrado');
+      throw new ErrorNoEncontrado('Cargo no encontrado');
     }
     await this.cargoRepository.desactivarCargo(id, infoAutor, motivoLimpio);
   }

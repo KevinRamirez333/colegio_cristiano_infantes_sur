@@ -4,8 +4,8 @@ import { CargoServiceInterface } from '../services/interfaces/cargo.service.inte
 import { CargoCatedraticoServiceInterface } from '../services/interfaces/cargoCatedratico.service.interface';
 import { Cargo } from '../services/repositories/domain/cargo';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/cargos')
 export class CargoController {
@@ -26,7 +26,7 @@ export class CargoController {
       const cargos = await this.cargoService.obtenerCargos();
       res.status(200).send(cargos);
     } catch (error) {
-      res.status(500).send('Error al obtener los cargos');
+      responderError(res, error, 'Error al obtener los cargos');
     }
   }
   // Rutas literales antes de "/:id" para que Express no las confunda con un id
@@ -42,7 +42,7 @@ export class CargoController {
       const cargos = await this.cargoCatedraticoService.obtenerCargosCatedratico();
       res.status(200).send(cargos);
     } catch (error) {
-      res.status(500).send('Error al obtener los cargos de catedrático');
+      responderError(res, error, 'Error al obtener los cargos de catedrático');
     }
   }
   @route('/catedraticos/:idCargo')
@@ -54,8 +54,7 @@ export class CargoController {
       await this.cargoCatedraticoService.vincularCargo(idCargo, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Cargo vinculado correctamente a catedrático' });
     } catch (error) {
-      const err = error as Error;
-      res.status(500).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/catedraticos/:idCargo/estado')
@@ -67,7 +66,7 @@ export class CargoController {
       await this.cargoCatedraticoService.desvincularCargo(idCargo, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Cargo desvinculado correctamente de catedrático' });
     } catch (error) {
-      res.status(500).send({ message: mensajeSeguro(error, 'Error al desvincular el cargo de catedrático') });
+      responderError(res, error, 'Error al desvincular el cargo de catedrático');
     }
   }
   @route('/:id')
@@ -79,11 +78,11 @@ export class CargoController {
       const cargo = await this.cargoService.obtenerCargoPorId(id);
       if (cargo) {
         res.status(200).send(cargo);
-      } else if (cargo === null) {
+      } else {
         res.status(404).send({ message: 'Cargo no encontrado' });
       }
     } catch (error) {
-      res.status(500).send('Error al obtener el cargo');
+      responderError(res, error, 'Error al obtener el cargo');
     }
   }
   @POST()
@@ -94,7 +93,7 @@ export class CargoController {
       const id = await this.cargoService.crearCargo({ nombre } as Cargo, obtenerInfoAutorBitacora(req));
       res.status(201).send({ id_cargo: id, message: 'Cargo creado exitosamente' });
     } catch (error) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al crear el cargo') });
+      responderError(res, error, 'Error al crear el cargo');
     }
   }
   @route('/:id')
@@ -107,7 +106,7 @@ export class CargoController {
       await this.cargoService.actualizarCargo(id, { nombre } as Cargo, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Cargo actualizado exitosamente' });
     } catch (error) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el cargo') });
+      responderError(res, error, 'Error al actualizar el cargo');
     }
   }
   @route('/:id/estado')
@@ -125,7 +124,7 @@ export class CargoController {
         res.status(200).send({ message: 'Cargo desactivado exitosamente' });
       }
     } catch (error) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el estado del cargo') });
+      responderError(res, error, 'Error al actualizar el estado del cargo');
     }
   }
 }

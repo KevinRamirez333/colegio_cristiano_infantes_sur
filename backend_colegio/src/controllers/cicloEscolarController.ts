@@ -3,8 +3,8 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { CicloEscolarServiceInterface } from '../services/interfaces/cicloEscolar.service.interface';
 import { CicloEscolar } from '../services/repositories/domain/cicloEscolar';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/ciclo-escolar')
 export class CicloEscolarController {
@@ -22,7 +22,7 @@ export class CicloEscolarController {
       const ciclos = await this.cicloEscolarService.obtenerCiclos();
       res.status(200).send(ciclos);
     } catch (error) {
-      res.status(500).json({ message: 'Error al obtener los ciclos escolares' });
+      responderError(res, error, 'Error al obtener los ciclos escolares');
     }
   }
   // Solo para la pantalla de gestión del ciclo escolar: incluye los anulados. Ruta
@@ -35,7 +35,7 @@ export class CicloEscolarController {
       const ciclos = await this.cicloEscolarService.obtenerTodosCiclos();
       res.status(200).send(ciclos);
     } catch (error) {
-      res.status(500).json({ message: 'Error al obtener el histórico de ciclos escolares' });
+      responderError(res, error, 'Error al obtener el histórico de ciclos escolares');
     }
   }
   @route('/:id')
@@ -47,11 +47,11 @@ export class CicloEscolarController {
       const ciclo = await this.cicloEscolarService.obtenerCicloPorId(id);
       if (ciclo) {
         res.status(200).send(ciclo);
-      } else if (ciclo === null) {
+      } else {
         res.status(404).json({ message: 'Ciclo escolar no encontrado' });
       }
     } catch (error) {
-      res.status(500).json({ message: 'Error al obtener el ciclo escolar' });
+      responderError(res, error, 'Error al obtener el ciclo escolar');
     }
   }
   @POST()
@@ -69,8 +69,8 @@ export class CicloEscolarController {
         obtenerInfoAutorBitacora(req),
       );
       res.status(201).send({ id_ciclo: id, message: 'Ciclo escolar creado exitosamente' });
-    } catch (error: any) {
-      res.status(400).json({ message: mensajeSeguro(error, 'Error al crear el ciclo escolar') });
+    } catch (error) {
+      responderError(res, error, 'Error al crear el ciclo escolar');
     }
   }
   @route('/:id')
@@ -87,8 +87,8 @@ export class CicloEscolarController {
         motivo,
       );
       res.status(200).send({ message: 'Ciclo escolar actualizado exitosamente' });
-    } catch (error: any) {
-      res.status(400).json({ message: mensajeSeguro(error, 'Error al actualizar el ciclo escolar') });
+    } catch (error) {
+      responderError(res, error, 'Error al actualizar el ciclo escolar');
     }
   }
   @route('/:id/estado')
@@ -105,8 +105,8 @@ export class CicloEscolarController {
         await this.cicloEscolarService.cerrarCiclo(id, obtenerInfoAutorBitacora(req), motivo);
         res.status(200).send({ message: 'Ciclo escolar cerrado exitosamente' });
       }
-    } catch (error: any) {
-      res.status(400).json({ message: mensajeSeguro(error, 'Error al actualizar el estado del ciclo escolar') });
+    } catch (error) {
+      responderError(res, error, 'Error al actualizar el estado del ciclo escolar');
     }
   }
   // Anular es irreversible (un ciclo anulado no se reactiva) y solo aplica si el ciclo no
@@ -122,8 +122,8 @@ export class CicloEscolarController {
       const { motivo } = req.body;
       await this.cicloEscolarService.anularCiclo(id, obtenerInfoAutorBitacora(req), motivo);
       res.status(200).send({ message: 'Ciclo escolar anulado exitosamente' });
-    } catch (error: any) {
-      res.status(400).json({ message: mensajeSeguro(error, 'Error al anular el ciclo escolar') });
+    } catch (error) {
+      responderError(res, error, 'Error al anular el ciclo escolar');
     }
   }
   @route('/:id/historial-anulacion')
@@ -134,8 +134,8 @@ export class CicloEscolarController {
       const id = parseInt(String(req.params.id));
       const historial = await this.cicloEscolarService.obtenerHistorialAnulacion(id);
       res.status(200).send(historial);
-    } catch (error: any) {
-      res.status(400).json({ message: mensajeSeguro(error, 'Error al obtener el historial de anulación') });
+    } catch (error) {
+      responderError(res, error, 'Error al obtener el historial de anulación');
     }
   }
   @route('/:id/historial-fecha-fin')
@@ -146,8 +146,8 @@ export class CicloEscolarController {
       const id = parseInt(String(req.params.id));
       const historial = await this.cicloEscolarService.obtenerHistorialFechaFin(id);
       res.status(200).send(historial);
-    } catch (error: any) {
-      res.status(400).json({ message: mensajeSeguro(error, 'Error al obtener el historial de la fecha de fin') });
+    } catch (error) {
+      responderError(res, error, 'Error al obtener el historial de la fecha de fin');
     }
   }
 }

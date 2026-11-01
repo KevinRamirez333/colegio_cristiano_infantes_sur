@@ -7,6 +7,7 @@ import connector from '../../../../common/persistence/persistence.mysql';
 import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 interface RolParaBitacora {
   nombre: string;
@@ -22,7 +23,7 @@ async function leerRolParaBitacora(conexion: PoolConnection, id: number): Promis
     [id],
   );
   if (filas.length === 0) {
-    throw new Error('Rol no encontrado');
+    throw new ErrorNoEncontrado('Rol no encontrado');
   }
   return filas[0] as RolParaBitacora;
 }
@@ -176,7 +177,7 @@ export class RolRepositoryMySQL implements RolRepository {
           idsAgregados,
         ]);
         if (filas.length !== idsAgregados.length) {
-          throw new Error('Permiso no encontrado');
+          throw new ErrorNoEncontrado('Permiso no encontrado');
         }
         agregados = filas as PermisoConCodigo[];
       }

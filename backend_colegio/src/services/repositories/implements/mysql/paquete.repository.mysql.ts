@@ -8,6 +8,7 @@ import connector from '../../../../common/persistence/persistence.mysql';
 import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 interface PaqueteParaBitacora {
   id_grado: number;
@@ -24,7 +25,7 @@ async function leerPaqueteParaBitacora(conexion: PoolConnection, id: number): Pr
     [id],
   );
   if (filas.length === 0) {
-    throw new Error('Paquete no encontrado');
+    throw new ErrorNoEncontrado('Paquete no encontrado');
   }
   return filas[0] as PaqueteParaBitacora;
 }

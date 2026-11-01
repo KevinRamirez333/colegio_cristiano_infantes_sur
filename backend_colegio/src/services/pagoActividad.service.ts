@@ -14,6 +14,8 @@ import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
 import { validarFechaConAtraso } from '../common/utils/validarFechaConAtraso';
 import { validarMotivoAnulacion } from '../common/utils/validarMotivoAnulacion';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class PagoActividadService implements PagoActividadServiceInterface {
   constructor(
@@ -52,7 +54,7 @@ export class PagoActividadService implements PagoActividadServiceInterface {
 
     const encargado = await this.encargadoRepository.obtenerEncargadoPorId(idEncargado);
     if (!encargado) {
-      throw new Error('Encargado no encontrado');
+      throw new ErrorNoEncontrado('Encargado no encontrado');
     }
 
     for (const linea of detalle) {
@@ -137,10 +139,10 @@ export class PagoActividadService implements PagoActividadServiceInterface {
     const motivoLimpio = validarMotivoAnulacion(motivo);
     const pagoExistente = await this.pagoActividadRepository.obtenerPagoPorId(id);
     if (!pagoExistente) {
-      throw new Error('Pago no encontrado');
+      throw new ErrorNoEncontrado('Pago no encontrado');
     }
     if (pagoExistente.estado !== 'activo') {
-      throw new Error('Este pago ya fue anulado.');
+      throw new ErrorConflicto('Este pago ya fue anulado.');
     }
     await this.pagoActividadRepository.anularPago(id, infoAutor, motivoLimpio);
   }
@@ -151,7 +153,7 @@ export class PagoActividadService implements PagoActividadServiceInterface {
     }
     const pagoExistente = await this.pagoActividadRepository.obtenerPagoPorId(id);
     if (!pagoExistente) {
-      throw new Error('Pago no encontrado');
+      throw new ErrorNoEncontrado('Pago no encontrado');
     }
     return await this.pagoActividadRepository.obtenerHistorialAnulacion(id);
   }
@@ -176,7 +178,7 @@ export class PagoActividadService implements PagoActividadServiceInterface {
 
     const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
     if (!ciclo) {
-      throw new Error('Ciclo escolar no encontrado');
+      throw new ErrorNoEncontrado('Ciclo escolar no encontrado');
     }
 
     const pagos = await this.pagoActividadRepository.obtenerPagosParaReporte(

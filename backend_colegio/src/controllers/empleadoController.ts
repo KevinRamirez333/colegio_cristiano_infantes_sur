@@ -4,9 +4,9 @@ import { EmpleadoServiceInterface } from '../services/interfaces/empleado.servic
 import { Empleado } from '../services/repositories/domain/empleado';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { PersonalReporte } from '../services/reportes/reportesAdministrativos/reportesPersonal/personal/personal.reporte';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 import { fechaEmision } from '../common/utils/fechaEmision';
+import { responderError } from '../common/errores/responderError';
 
 @route('/empleados')
 export class EmpleadoController {
@@ -21,7 +21,7 @@ export class EmpleadoController {
       const empleados = await this.empleadoService.obtenerEmpleados();
       res.status(200).send(empleados);
     } catch (error) {
-      res.status(500).send('Error al obtener los empleados');
+      responderError(res, error, 'Error al obtener los empleados');
     }
   }
   // Ruta literal antes de "/:id" para que Express no la confunda con un id.
@@ -35,7 +35,7 @@ export class EmpleadoController {
       const empleados = await this.empleadoService.obtenerEmpleadosSelector();
       res.status(200).send(empleados);
     } catch (error) {
-      res.status(500).send('Error al obtener los empleados');
+      responderError(res, error, 'Error al obtener los empleados');
     }
   }
   @route('/:id')
@@ -47,11 +47,11 @@ export class EmpleadoController {
       const empleado = await this.empleadoService.obtenerEmpleadoPorId(id);
       if (empleado) {
         res.status(200).send(empleado);
-      } else if (empleado === null) {
+      } else {
         res.status(404).send({ message: 'Empleado no encontrado' });
       }
     } catch (error) {
-      res.status(500).send('Error al obtener el empleado');
+      responderError(res, error, 'Error al obtener el empleado');
     }
   }
   @POST()
@@ -87,8 +87,7 @@ export class EmpleadoController {
       );
       res.status(201).send({ id_empleado: id, message: 'Empleado creado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(500).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -129,8 +128,7 @@ export class EmpleadoController {
       );
       res.status(200).send({ message: 'Empleado actualizado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(500).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/estado')
@@ -148,7 +146,7 @@ export class EmpleadoController {
         res.status(200).send({ message: 'Empleado desactivado exitosamente' });
       }
     } catch (error) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el estado del empleado') });
+      responderError(res, error, 'Error al actualizar el estado del empleado');
     }
   }
 
@@ -169,8 +167,7 @@ export class EmpleadoController {
       doc.pipe(res);
       doc.end();
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

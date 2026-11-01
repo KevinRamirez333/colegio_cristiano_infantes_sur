@@ -3,9 +3,9 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { PagoInscripcionServiceInterface } from '../services/interfaces/pagoInscripcion.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { IngresoInscripcionReporte } from '../services/reportes/reportesFinancieros/reportesPagoInscripcion/ingresoInscripcion/ingresoInscripcion.reporte';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { fechaEmision } from '../common/utils/fechaEmision';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/pagos-inscripciones')
 export class PagoInscripcionController {
@@ -20,7 +20,7 @@ export class PagoInscripcionController {
       const pagos = await this.pagoInscripcionService.obtenerPagos();
       res.status(200).send(pagos);
     } catch (error) {
-      res.status(500).send({ message: 'Error al obtener los pagos de inscripción' });
+      responderError(res, error, 'Error al obtener los pagos de inscripción');
     }
   }
   @route('/reportes/ingresos')
@@ -42,8 +42,7 @@ export class PagoInscripcionController {
       doc.pipe(res);
       doc.end();
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -55,12 +54,11 @@ export class PagoInscripcionController {
       const pago = await this.pagoInscripcionService.obtenerPagoConDetalle(id);
       if (pago) {
         res.status(200).send(pago);
-      } else if (pago === null) {
+      } else {
         res.status(404).send({ message: 'Pago no encontrado' });
       }
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @POST()
@@ -78,8 +76,7 @@ export class PagoInscripcionController {
       );
       res.status(201).send({ id_pago: id, message: 'Pago de inscripción registrado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/anular')
@@ -92,8 +89,7 @@ export class PagoInscripcionController {
       await this.pagoInscripcionService.anularPago(id, obtenerInfoAutorBitacora(req), motivo);
       res.status(200).send({ message: 'Pago anulado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/historial-anulacion')
@@ -105,8 +101,7 @@ export class PagoInscripcionController {
       const historial = await this.pagoInscripcionService.obtenerHistorialAnulacion(id);
       res.status(200).send(historial);
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

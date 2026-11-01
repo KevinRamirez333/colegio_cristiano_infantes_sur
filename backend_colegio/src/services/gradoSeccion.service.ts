@@ -7,6 +7,8 @@ import { Inscripcion } from './repositories/domain/inscripcion';
 import { GradoSeccion } from './repositories/domain/gradoSeccion';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { validarMotivo } from '../common/utils/validarMotivo';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class GradoSeccionService implements GradoSeccionServiceInterface {
   constructor(
@@ -25,11 +27,11 @@ export class GradoSeccionService implements GradoSeccionServiceInterface {
     }
     const gradoExistente = await this.gradoRepository.obtenerGradoPorId(gradoSeccion.id_grado);
     if (!gradoExistente) {
-      throw new Error('Grado no encontrado');
+      throw new ErrorNoEncontrado('Grado no encontrado');
     }
     const seccionExistente = await this.seccionRepository.obtenerSeccionPorId(gradoSeccion.id_seccion);
     if (!seccionExistente) {
-      throw new Error('Sección no encontrada');
+      throw new ErrorNoEncontrado('Sección no encontrada');
     }
     const yaExiste = await this.gradoSeccionRepository.obtenerPorGradoSeccionYCiclo(
       gradoSeccion.id_grado,
@@ -37,7 +39,7 @@ export class GradoSeccionService implements GradoSeccionServiceInterface {
       gradoSeccion.id_ciclo,
     );
     if (yaExiste) {
-      throw new Error('Ya existe esa sección para este grado en este ciclo');
+      throw new ErrorConflicto('Ya existe esa sección para este grado en este ciclo');
     }
     return await this.gradoSeccionRepository.crear(gradoSeccion, infoAutor);
   }
@@ -62,7 +64,7 @@ export class GradoSeccionService implements GradoSeccionServiceInterface {
     }
     const existente = await this.gradoSeccionRepository.obtenerPorId(id);
     if (!existente) {
-      throw new Error('Registro no encontrado');
+      throw new ErrorNoEncontrado('Registro no encontrado');
     }
     return await this.inscripcionRepository.obtenerInscripcionesDeGradoSeccion(id);
   }
@@ -82,7 +84,7 @@ export class GradoSeccionService implements GradoSeccionServiceInterface {
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para cambiar la capacidad');
     const existente = await this.gradoSeccionRepository.obtenerPorId(id);
     if (!existente) {
-      throw new Error('Registro no encontrado');
+      throw new ErrorNoEncontrado('Registro no encontrado');
     }
     await this.gradoSeccionRepository.actualizarCapacidad(id, capacidad, infoAutor, motivoLimpio);
   }
@@ -93,7 +95,7 @@ export class GradoSeccionService implements GradoSeccionServiceInterface {
     }
     const existente = await this.gradoSeccionRepository.obtenerPorId(id);
     if (!existente) {
-      throw new Error('Registro no encontrado');
+      throw new ErrorNoEncontrado('Registro no encontrado');
     }
     await this.gradoSeccionRepository.activar(id, infoAutor);
   }
@@ -105,7 +107,7 @@ export class GradoSeccionService implements GradoSeccionServiceInterface {
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar la sección');
     const existente = await this.gradoSeccionRepository.obtenerPorId(id);
     if (!existente) {
-      throw new Error('Registro no encontrado');
+      throw new ErrorNoEncontrado('Registro no encontrado');
     }
     await this.gradoSeccionRepository.desactivar(id, infoAutor, motivoLimpio);
   }

@@ -6,6 +6,7 @@ import connector from '../../../../common/persistence/persistence.mysql';
 import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 interface CargoParaBitacora {
   nombre: string;
@@ -17,7 +18,7 @@ interface CargoParaBitacora {
 async function leerCargoParaBitacora(conexion: PoolConnection, id: number): Promise<CargoParaBitacora> {
   const [filas]: any = await conexion.query('select nombre, estado from cargos where id_cargo = ? for update', [id]);
   if (filas.length === 0) {
-    throw new Error('Cargo no encontrado');
+    throw new ErrorNoEncontrado('Cargo no encontrado');
   }
   return filas[0] as CargoParaBitacora;
 }

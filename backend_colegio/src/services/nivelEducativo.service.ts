@@ -3,6 +3,8 @@ import { NivelEducativoRepository } from './repositories/nivelEducativo.reposito
 import { NivelEducativo } from './repositories/domain/nivelEducativo';
 import { HistorialPrecioMensualidad } from './repositories/domain/historialPrecioMensualidad';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class NivelEducativoService implements NivelEducativoServiceInterface {
   constructor(private nivelEducativoRepository: NivelEducativoRepository) {}
@@ -17,7 +19,7 @@ export class NivelEducativoService implements NivelEducativoServiceInterface {
     }
     const nivelExistente = await this.nivelEducativoRepository.obtenerNivelPorNombre(nombre);
     if (nivelExistente) {
-      throw new Error('Ya existe un nivel educativo con ese nombre');
+      throw new ErrorConflicto('Ya existe un nivel educativo con ese nombre');
     }
     return await this.nivelEducativoRepository.crearNivel({ ...nivel, nombre }, infoAutor);
   }
@@ -45,11 +47,11 @@ export class NivelEducativoService implements NivelEducativoServiceInterface {
     }
     const nivelExistente = await this.nivelEducativoRepository.obtenerNivelPorId(id);
     if (!nivelExistente) {
-      throw new Error('Nivel educativo no encontrado');
+      throw new ErrorNoEncontrado('Nivel educativo no encontrado');
     }
     const nivelConMismoNombre = await this.nivelEducativoRepository.obtenerNivelPorNombre(nombre);
     if (nivelConMismoNombre && nivelConMismoNombre.id_nivel !== id) {
-      throw new Error('Ya existe un nivel educativo con ese nombre');
+      throw new ErrorConflicto('Ya existe un nivel educativo con ese nombre');
     }
     await this.nivelEducativoRepository.actualizarNivel(id, { ...nivel, nombre }, infoAutor, motivo);
   }
@@ -59,7 +61,7 @@ export class NivelEducativoService implements NivelEducativoServiceInterface {
     }
     const nivelExistente = await this.nivelEducativoRepository.obtenerNivelPorId(id);
     if (!nivelExistente) {
-      throw new Error('Nivel educativo no encontrado');
+      throw new ErrorNoEncontrado('Nivel educativo no encontrado');
     }
     await this.nivelEducativoRepository.activarNivel(id, infoAutor);
   }
@@ -69,7 +71,7 @@ export class NivelEducativoService implements NivelEducativoServiceInterface {
     }
     const nivelExistente = await this.nivelEducativoRepository.obtenerNivelPorId(id);
     if (!nivelExistente) {
-      throw new Error('Nivel educativo no encontrado');
+      throw new ErrorNoEncontrado('Nivel educativo no encontrado');
     }
     await this.nivelEducativoRepository.desactivarNivel(id, infoAutor);
   }

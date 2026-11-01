@@ -4,9 +4,9 @@ import { PaqueteServiceInterface } from '../services/interfaces/paquete.service.
 import { Paquete } from '../services/repositories/domain/paquete';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { CatalogoPaquetesReporte } from '../services/reportes/reportesAdministrativos/reportesPaquetes/catalogoPaquetes/catalogoPaquetes.reporte';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 import { fechaEmision } from '../common/utils/fechaEmision';
+import { responderError } from '../common/errores/responderError';
 
 @route('/paquetes')
 export class PaqueteController {
@@ -23,7 +23,7 @@ export class PaqueteController {
       const paquetes = await this.paqueteService.obtenerPaquetes();
       res.status(200).send(paquetes);
     } catch (error) {
-      res.status(500).send('Error al obtener los paquetes');
+      responderError(res, error, 'Error al obtener los paquetes');
     }
   }
   @route('/:id')
@@ -35,11 +35,11 @@ export class PaqueteController {
       const paquete = await this.paqueteService.obtenerPaquetePorId(id);
       if (paquete) {
         res.status(200).send(paquete);
-      } else if (paquete === null) {
+      } else {
         res.status(404).send({ message: 'Paquete no encontrado' });
       }
     } catch (error) {
-      res.status(500).send('Error al obtener el paquete');
+      responderError(res, error, 'Error al obtener el paquete');
     }
   }
   @POST()
@@ -53,8 +53,7 @@ export class PaqueteController {
       );
       res.status(201).send({ id_paquete: id, message: 'Paquete creado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -71,8 +70,7 @@ export class PaqueteController {
       );
       res.status(200).send({ message: 'Paquete actualizado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/estado')
@@ -90,7 +88,7 @@ export class PaqueteController {
         res.status(200).send({ message: 'Paquete desactivado exitosamente' });
       }
     } catch (error) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el estado del paquete') });
+      responderError(res, error, 'Error al actualizar el estado del paquete');
     }
   }
   @route('/:id/libros')
@@ -102,7 +100,7 @@ export class PaqueteController {
       const libros = await this.paqueteService.obtenerLibrosDePaquete(id);
       res.status(200).send(libros);
     } catch (error) {
-      res.status(500).send('Error al obtener los libros del paquete');
+      responderError(res, error, 'Error al obtener los libros del paquete');
     }
   }
   @route('/:id/libros/:idLibro')
@@ -115,8 +113,7 @@ export class PaqueteController {
       await this.paqueteService.asignarLibroAPaquete(id, idLibro, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Libro asignado correctamente al paquete' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/libros/:idLibro/estado')
@@ -129,7 +126,7 @@ export class PaqueteController {
       await this.paqueteService.desactivarLibroDePaquete(id, idLibro, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Libro desactivado correctamente del paquete' });
     } catch (error) {
-      res.status(500).send({ message: mensajeSeguro(error, 'Error al desactivar el libro del paquete') });
+      responderError(res, error, 'Error al desactivar el libro del paquete');
     }
   }
   @route('/reportes/catalogo')
@@ -143,8 +140,7 @@ export class PaqueteController {
       doc.pipe(res);
       doc.end();
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

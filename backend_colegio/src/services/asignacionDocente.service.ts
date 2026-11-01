@@ -7,6 +7,7 @@ import { GradoSeccionRepository } from './repositories/gradoSeccion.repository';
 import { AsignacionDocente } from './repositories/domain/asignacionDocente';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { validarMotivo } from '../common/utils/validarMotivo';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class AsignacionDocenteService implements AsignacionDocenteServiceInterface {
   constructor(
@@ -103,7 +104,7 @@ export class AsignacionDocenteService implements AsignacionDocenteServiceInterfa
     }
     const asignacionExistente = await this.asignacionDocenteRepository.obtenerAsignacionPorId(id);
     if (!asignacionExistente) {
-      throw new Error('Asignación no encontrada');
+      throw new ErrorNoEncontrado('Asignación no encontrada');
     }
     await this.verificarCatedraticoActivo(asignacion.id_empleado);
     const gradoSeccion = await this.obtenerGradoSeccionValidado(asignacion.id_grado_seccion);
@@ -121,7 +122,7 @@ export class AsignacionDocenteService implements AsignacionDocenteServiceInterfa
     }
     const asignacionExistente = await this.asignacionDocenteRepository.obtenerAsignacionPorId(id);
     if (!asignacionExistente) {
-      throw new Error('Asignación no encontrada');
+      throw new ErrorNoEncontrado('Asignación no encontrada');
     }
     await this.verificarClaseLibre(
       asignacionExistente.id_materia,
@@ -139,7 +140,7 @@ export class AsignacionDocenteService implements AsignacionDocenteServiceInterfa
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar la asignación');
     const asignacionExistente = await this.asignacionDocenteRepository.obtenerAsignacionPorId(id);
     if (!asignacionExistente) {
-      throw new Error('Asignación no encontrada');
+      throw new ErrorNoEncontrado('Asignación no encontrada');
     }
     await this.asignacionDocenteRepository.desactivarAsignacion(id, infoAutor, motivoLimpio);
   }

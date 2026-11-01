@@ -4,6 +4,7 @@ import { Permiso } from './repositories/domain/permiso';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { RolRepository, RolSelector } from './repositories/rol.repository';
 import { validarMotivo } from '../common/utils/validarMotivo';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class RolService implements RolServiceInterface {
   constructor(private rolRepository: RolRepository) {}
@@ -24,7 +25,7 @@ export class RolService implements RolServiceInterface {
     }
     const rol = await this.rolRepository.obtenerRolPorId(id);
     if (!rol) {
-      throw new Error('Rol no encontrado');
+      throw new ErrorNoEncontrado('Rol no encontrado');
     }
     return rol;
   }
@@ -40,7 +41,7 @@ export class RolService implements RolServiceInterface {
     }
     const rolExistente = await this.rolRepository.obtenerRolPorId(id);
     if (!rolExistente) {
-      throw new Error('Rol no encontrado');
+      throw new ErrorNoEncontrado('Rol no encontrado');
     }
     await this.rolRepository.actualizarRol(id, rol, infoAutor);
   }
@@ -51,7 +52,7 @@ export class RolService implements RolServiceInterface {
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar el rol');
     const rolExistente = await this.rolRepository.obtenerRolPorId(id);
     if (!rolExistente) {
-      throw new Error('No existe ningun rol asociado a ese id');
+      throw new ErrorNoEncontrado('No existe ningun rol asociado a ese id');
     }
     await this.rolRepository.desactivarRol(id, infoAutor, motivoLimpio);
   }
@@ -61,7 +62,7 @@ export class RolService implements RolServiceInterface {
     }
     const rolExistente = await this.rolRepository.obtenerRolPorId(id);
     if (!rolExistente) {
-      throw new Error('No existe ningun rol asociado a ese id');
+      throw new ErrorNoEncontrado('No existe ningun rol asociado a ese id');
     }
     await this.rolRepository.activarRol(id, infoAutor);
   }
@@ -71,7 +72,7 @@ export class RolService implements RolServiceInterface {
     }
     const rolExistente = await this.rolRepository.obtenerRolPorId(id);
     if (!rolExistente) {
-      throw new Error('Rol no encontrado');
+      throw new ErrorNoEncontrado('Rol no encontrado');
     }
     return await this.rolRepository.obtenerPermisosDeRol(id);
   }
@@ -85,7 +86,7 @@ export class RolService implements RolServiceInterface {
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para modificar los permisos del rol');
     const rolExistente = await this.rolRepository.obtenerRolPorId(id);
     if (!rolExistente) {
-      throw new Error('Rol no encontrado');
+      throw new ErrorNoEncontrado('Rol no encontrado');
     }
     await this.rolRepository.asignarPermisos(id, idsPermiso, infoAutor, motivoLimpio);
   }

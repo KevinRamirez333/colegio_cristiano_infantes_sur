@@ -3,8 +3,8 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { TallaServiceInterface } from '../services/interfaces/talla.service.interface';
 import { Talla } from '../services/repositories/domain/talla';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/tallas')
 export class TallaController {
@@ -18,7 +18,7 @@ export class TallaController {
       const tallas = await this.tallaService.obtenerTallas();
       res.status(200).send(tallas);
     } catch (error) {
-      res.status(500).send('Error al obtener las tallas');
+      responderError(res, error, 'Error al obtener las tallas');
     }
   }
   @route('/:id')
@@ -30,11 +30,11 @@ export class TallaController {
       const talla = await this.tallaService.obtenerTallaPorId(id);
       if (talla) {
         res.status(200).send(talla);
-      } else if (talla === null) {
+      } else {
         res.status(404).send({ message: 'Talla no encontrada' });
       }
     } catch (error) {
-      res.status(500).send('Error al obtener la talla');
+      responderError(res, error, 'Error al obtener la talla');
     }
   }
   @POST()
@@ -45,8 +45,7 @@ export class TallaController {
       const id = await this.tallaService.crearTalla({ nombre } as Talla, obtenerInfoAutorBitacora(req));
       res.status(201).send({ id_talla: id, message: 'Talla creada exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -59,8 +58,7 @@ export class TallaController {
       await this.tallaService.actualizarTalla(id, { nombre } as Talla, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Talla actualizada exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/estado')
@@ -78,8 +76,7 @@ export class TallaController {
         res.status(200).send({ message: 'Talla desactivada exitosamente' });
       }
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

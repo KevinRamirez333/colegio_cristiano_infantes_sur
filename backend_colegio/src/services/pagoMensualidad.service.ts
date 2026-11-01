@@ -17,6 +17,8 @@ import { validarFechaConAtraso } from '../common/utils/validarFechaConAtraso';
 import { validarMotivoAnulacion } from '../common/utils/validarMotivoAnulacion';
 import { mesesDelCiclo } from '../common/utils/mesesDelCiclo';
 import { aTextoFecha } from '../common/utils/aTextoFecha';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class PagoMensualidadService implements PagoMensualidadServiceInterface {
   constructor(
@@ -59,7 +61,7 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
 
     const encargado = await this.encargadoRepository.obtenerEncargadoPorId(idEncargado);
     if (!encargado) {
-      throw new Error('Encargado no encontrado');
+      throw new ErrorNoEncontrado('Encargado no encontrado');
     }
 
     for (const linea of detalle) {
@@ -96,7 +98,7 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
       cicloActivo.id_ciclo as number,
     );
     if (comprobanteYaUsado) {
-      throw new Error(`El número de comprobante ${numeroComprobante} ya fue utilizado en este ciclo escolar`);
+      throw new ErrorConflicto(`El número de comprobante ${numeroComprobante} ya fue utilizado en este ciclo escolar`);
     }
 
     for (const linea of detalle) {
@@ -148,10 +150,10 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
     const motivoLimpio = validarMotivoAnulacion(motivo);
     const pagoExistente = await this.pagoMensualidadRepository.obtenerPagoPorId(id);
     if (!pagoExistente) {
-      throw new Error('Pago no encontrado');
+      throw new ErrorNoEncontrado('Pago no encontrado');
     }
     if (pagoExistente.estado !== 'activo') {
-      throw new Error('Este pago ya fue anulado.');
+      throw new ErrorConflicto('Este pago ya fue anulado.');
     }
     await this.pagoMensualidadRepository.anularPago(id, infoAutor, motivoLimpio);
   }
@@ -162,7 +164,7 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
     }
     const pagoExistente = await this.pagoMensualidadRepository.obtenerPagoPorId(id);
     if (!pagoExistente) {
-      throw new Error('Pago no encontrado');
+      throw new ErrorNoEncontrado('Pago no encontrado');
     }
     return await this.pagoMensualidadRepository.obtenerHistorialAnulacion(id);
   }
@@ -173,7 +175,7 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
     }
     const inscripcion = await this.inscripcionRepository.obtenerInscripcionPorId(idInscripcion);
     if (!inscripcion) {
-      throw new Error('Inscripción no encontrada');
+      throw new ErrorNoEncontrado('Inscripción no encontrada');
     }
     if (inscripcion.estado !== 'activo') {
       throw new Error('La inscripción del alumno está inactiva');
@@ -222,7 +224,7 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
 
     const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
     if (!ciclo) {
-      throw new Error('Ciclo escolar no encontrado');
+      throw new ErrorNoEncontrado('Ciclo escolar no encontrado');
     }
 
     const pagos = await this.pagoMensualidadRepository.obtenerPagosParaReporte(
@@ -266,7 +268,7 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
 
     const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
     if (!ciclo) {
-      throw new Error('Ciclo escolar no encontrado');
+      throw new ErrorNoEncontrado('Ciclo escolar no encontrado');
     }
 
     const inscripcion = await this.inscripcionRepository.obtenerInscripcionActivaDeAlumnoEnCiclo(idAlumno, idCiclo);

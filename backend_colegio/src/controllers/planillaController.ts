@@ -4,9 +4,9 @@ import { PlanillaServiceInterface } from '../services/interfaces/planilla.servic
 import { Planilla } from '../services/repositories/domain/planilla';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { SalariosReporte } from '../services/reportes/reportesFinancieros/reportesSalarios/salarios/salarios.reporte';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { fechaEmision } from '../common/utils/fechaEmision';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/planillas')
 export class PlanillaController {
@@ -21,7 +21,7 @@ export class PlanillaController {
       const planillas = await this.planillaService.obtenerPlanillas();
       res.status(200).send(planillas);
     } catch (error) {
-      res.status(500).send('Error al obtener las planillas');
+      responderError(res, error, 'Error al obtener las planillas');
     }
   }
   // Ruta literal antes de "/:id" para que Express no la confunda con un id.
@@ -47,8 +47,7 @@ export class PlanillaController {
       doc.pipe(res);
       doc.end();
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/historial-anulacion')
@@ -59,8 +58,8 @@ export class PlanillaController {
       const id = parseInt(String(req.params.id));
       const historial = await this.planillaService.obtenerHistorialAnulacion(id);
       res.status(200).send(historial);
-    } catch (error: any) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al obtener el motivo de anulación') });
+    } catch (error) {
+      responderError(res, error, 'Error al obtener el motivo de anulación');
     }
   }
   @route('/:id')
@@ -72,11 +71,11 @@ export class PlanillaController {
       const planilla = await this.planillaService.obtenerPlanillaConDetalle(id);
       if (planilla) {
         res.status(200).send(planilla);
-      } else if (planilla === null) {
+      } else {
         res.status(404).send({ message: 'Planilla no encontrada' });
       }
     } catch (error) {
-      res.status(500).send('Error al obtener la planilla');
+      responderError(res, error, 'Error al obtener la planilla');
     }
   }
   @POST()
@@ -89,8 +88,8 @@ export class PlanillaController {
         obtenerInfoAutorBitacora(req),
       );
       res.status(201).send({ id_planilla: id, message: 'Planilla generada exitosamente' });
-    } catch (error: any) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al generar la planilla') });
+    } catch (error) {
+      responderError(res, error, 'Error al generar la planilla');
     }
   }
   // Anular es definitivo: no existe una ruta para reactivar una planilla.
@@ -104,7 +103,7 @@ export class PlanillaController {
       await this.planillaService.anularPlanilla(id, obtenerInfoAutorBitacora(req), motivo);
       res.status(200).send({ message: 'Planilla anulada exitosamente' });
     } catch (error) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al anular la planilla') });
+      responderError(res, error, 'Error al anular la planilla');
     }
   }
 }

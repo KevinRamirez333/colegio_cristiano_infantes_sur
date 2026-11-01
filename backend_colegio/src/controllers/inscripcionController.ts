@@ -3,9 +3,9 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { InscripcionServiceInterface } from '../services/interfaces/inscripcion.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { AlumnosInscritosReporte } from '../services/reportes/reportesAcademicos/reportesInscripciones/alumnosInscritos/alumnosInscritos.reporte';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { fechaEmision } from '../common/utils/fechaEmision';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/inscripciones')
 export class InscripcionController {
@@ -20,8 +20,7 @@ export class InscripcionController {
       const inscripciones = await this.inscripcionService.obtenerInscripciones();
       res.status(200).send(inscripciones);
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   // Ruta literal antes de "/:id" para que Express no la confunda con un id (mismo
@@ -34,8 +33,7 @@ export class InscripcionController {
       const gradoPagado = await this.inscripcionService.obtenerGradoPagadoDeAlumno(String(req.params.idAlumno));
       res.status(200).send(gradoPagado);
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @POST()
@@ -51,8 +49,7 @@ export class InscripcionController {
       );
       res.status(201).send({ id_inscripcion: id, message: 'Inscripción registrada exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -71,8 +68,7 @@ export class InscripcionController {
       );
       res.status(200).send({ message: 'Sección actualizada exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/traslados')
@@ -84,8 +80,7 @@ export class InscripcionController {
       const traslados = await this.inscripcionService.obtenerHistorialTraslados(id);
       res.status(200).send(traslados);
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/estado')
@@ -103,8 +98,7 @@ export class InscripcionController {
         res.status(200).send({ message: 'Inscripción desactivada exitosamente' });
       }
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 
@@ -125,8 +119,7 @@ export class InscripcionController {
       doc.pipe(res);
       doc.end();
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

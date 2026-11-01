@@ -6,6 +6,7 @@ import connector from '../../../../common/persistence/persistence.mysql';
 import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 interface PermisoParaBitacora {
   codigo: string;
@@ -22,7 +23,7 @@ async function leerPermisoParaBitacora(conexion: PoolConnection, id: number): Pr
     [id],
   );
   if (filas.length === 0) {
-    throw new Error('Permiso no encontrado');
+    throw new ErrorNoEncontrado('Permiso no encontrado');
   }
   return filas[0] as PermisoParaBitacora;
 }

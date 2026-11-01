@@ -21,6 +21,7 @@ import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { TOTAL_BIMESTRES } from '../common/utils/totalBimestres';
 import { capitalizarTexto } from '../common/utils/capitalizarTexto';
 import { DatosReporteBoletaAlumno } from './interfaces/reportes/reportesAcademicos/reportesCalificaciones/boletaAlumno/datosReporteBoletaAlumno';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 import {
   AlumnoReporteGrado,
   DatosReporteCalificacionesGrado,
@@ -54,7 +55,7 @@ export class CalificacionService implements CalificacionServiceInterface {
   private async obtenerInscripcionExistente(idInscripcion: number): Promise<Inscripcion> {
     const inscripcion = await this.inscripcionRepository.obtenerInscripcionPorId(idInscripcion);
     if (!inscripcion) {
-      throw new Error('Inscripción no encontrada');
+      throw new ErrorNoEncontrado('Inscripción no encontrada');
     }
     return inscripcion;
   }
@@ -446,7 +447,7 @@ export class CalificacionService implements CalificacionServiceInterface {
 
     const gradoSeccion = await this.gradoSeccionRepository.obtenerPorId(idGradoSeccion);
     if (!gradoSeccion) {
-      throw new Error('Sección no encontrada');
+      throw new ErrorNoEncontrado('Sección no encontrada');
     }
 
     const materiasDelGrado = await this.obtenerMateriasActivasDeGrado(gradoSeccion.id_grado);

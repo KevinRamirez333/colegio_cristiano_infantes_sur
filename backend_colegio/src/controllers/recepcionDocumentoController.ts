@@ -4,9 +4,9 @@ import { RecepcionDocumentoServiceInterface } from '../services/interfaces/recep
 import { RecepcionDocumento } from '../services/repositories/domain/recepcionDocumento';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { DocumentacionAlumnosReporte } from '../services/reportes/reportesAcademicos/reportesRecepcionDocumentos/documentacionAlumnos/documentacionAlumnos.reporte';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { fechaEmision } from '../common/utils/fechaEmision';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/recepcion-documentos')
 export class RecepcionDocumentoController {
@@ -25,7 +25,7 @@ export class RecepcionDocumentoController {
       });
       res.status(200).send(recepciones);
     } catch (error) {
-      res.status(500).send('Error al obtener las recepciones de documentos');
+      responderError(res, error, 'Error al obtener las recepciones de documentos');
     }
   }
   @route('/:id')
@@ -37,11 +37,11 @@ export class RecepcionDocumentoController {
       const recepcion = await this.recepcionDocumentoService.obtenerRecepcionPorId(id);
       if (recepcion) {
         res.status(200).send(recepcion);
-      } else if (recepcion === null) {
+      } else {
         res.status(404).send({ message: 'Recepción no encontrada' });
       }
     } catch (error) {
-      res.status(500).send('Error al obtener la recepción de documento');
+      responderError(res, error, 'Error al obtener la recepción de documento');
     }
   }
   @POST()
@@ -62,8 +62,7 @@ export class RecepcionDocumentoController {
       );
       res.status(201).send({ id_recepcion: id, message: 'Recepción de documento creada exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -80,8 +79,7 @@ export class RecepcionDocumentoController {
       );
       res.status(200).send({ message: 'Recepción de documento actualizada exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/anular')
@@ -94,8 +92,7 @@ export class RecepcionDocumentoController {
       await this.recepcionDocumentoService.anularRecepcion(id, obtenerInfoAutorBitacora(req), motivo);
       res.status(200).send({ message: 'Recepción anulada exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/historial-anulacion')
@@ -107,7 +104,7 @@ export class RecepcionDocumentoController {
       const historial = await this.recepcionDocumentoService.obtenerHistorialAnulacion(id);
       res.status(200).send(historial);
     } catch (error) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al obtener el motivo de anulación') });
+      responderError(res, error, 'Error al obtener el motivo de anulación');
     }
   }
 
@@ -128,8 +125,7 @@ export class RecepcionDocumentoController {
       doc.pipe(res);
       doc.end();
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

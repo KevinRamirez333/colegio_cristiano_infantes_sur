@@ -5,6 +5,8 @@ import { InfoAutorBitacora, PROCESOS_BITACORA, TABLAS_BITACORA } from '../../dom
 import connector from '../../../../common/persistence/persistence.mysql';
 import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
+import { ErrorConflicto } from '../../../../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 interface InscripcionParaBitacora {
   id_alumno: string;
@@ -19,7 +21,7 @@ async function leerInscripcionParaBitacora(conexion: PoolConnection, id: number)
     [id],
   );
   if (filas.length === 0) {
-    throw new Error('Inscripción no encontrada');
+    throw new ErrorNoEncontrado('Inscripción no encontrada');
   }
   return filas[0] as InscripcionParaBitacora;
 }
@@ -301,7 +303,7 @@ export class InscripcionRepositoryMySQL implements InscripcionRepository {
       const inscripcion = await leerInscripcionParaBitacora(conexion, id);
       const idGradoSeccionOrigen = inscripcion.id_grado_seccion;
       if (idGradoSeccionOrigen === idGradoSeccionDestino) {
-        throw new Error('El alumno ya está en esa sección');
+        throw new ErrorConflicto('El alumno ya está en esa sección');
       }
       await validarCupoDeSeccion(conexion, idGradoSeccionDestino);
       await conexion.query('update inscripciones set id_grado_seccion = ? where id_inscripcion = ?', [

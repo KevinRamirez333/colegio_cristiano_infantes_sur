@@ -3,8 +3,8 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { ExistenciaUniformeServiceInterface } from '../services/interfaces/existenciaUniforme.service.interface';
 import { ExistenciaUniforme } from '../services/repositories/domain/existenciaUniforme';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/existencias-uniformes')
 export class ExistenciaUniformeController {
@@ -18,7 +18,7 @@ export class ExistenciaUniformeController {
       const existencias = await this.existenciaUniformeService.obtenerExistencias();
       res.status(200).send(existencias);
     } catch (error) {
-      res.status(500).send('Error al obtener las existencias de uniformes');
+      responderError(res, error, 'Error al obtener las existencias de uniformes');
     }
   }
   @route('/:id')
@@ -30,11 +30,11 @@ export class ExistenciaUniformeController {
       const existencia = await this.existenciaUniformeService.obtenerExistenciaPorId(id);
       if (existencia) {
         res.status(200).send(existencia);
-      } else if (existencia === null) {
+      } else {
         res.status(404).send({ message: 'Existencia no encontrada' });
       }
     } catch (error) {
-      res.status(500).send('Error al obtener la existencia');
+      responderError(res, error, 'Error al obtener la existencia');
     }
   }
   @POST()
@@ -48,8 +48,7 @@ export class ExistenciaUniformeController {
       );
       res.status(201).send({ id_uniforme_talla: id, message: 'Existencia registrada exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/movimiento')
@@ -68,8 +67,7 @@ export class ExistenciaUniformeController {
       );
       res.status(200).send({ message: 'Movimiento de existencias registrado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/estado')
@@ -87,8 +85,7 @@ export class ExistenciaUniformeController {
         res.status(200).send({ message: 'Existencia desactivada exitosamente' });
       }
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

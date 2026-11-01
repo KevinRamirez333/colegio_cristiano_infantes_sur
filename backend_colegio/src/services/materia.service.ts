@@ -6,6 +6,8 @@ import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { validarMotivo } from '../common/utils/validarMotivo';
 import { DatosReporteMateriasDisponibles, TablaGradoReporteMaterias } from './interfaces/reportes/reportesAcademicos/reportesMateriasDisponibles/materiasDisponibles/datosReporteMateriasDisponibles';
 import { ordenarGrados } from '../common/utils/ordenGrados';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class MateriaService implements MateriaServiceInterface {
   constructor(
@@ -23,7 +25,7 @@ export class MateriaService implements MateriaServiceInterface {
     }
     const materiaExistente = await this.materiaRepository.obtenerMateriaPorNombre(nombre);
     if (materiaExistente) {
-      throw new Error('Ya existe una materia con ese nombre');
+      throw new ErrorConflicto('Ya existe una materia con ese nombre');
     }
     return await this.materiaRepository.crearMateria({ ...materia, nombre }, infoAutor);
   }
@@ -49,11 +51,11 @@ export class MateriaService implements MateriaServiceInterface {
     }
     const materiaExistente = await this.materiaRepository.obtenerMateriaPorId(id);
     if (!materiaExistente) {
-      throw new Error('Materia no encontrada');
+      throw new ErrorNoEncontrado('Materia no encontrada');
     }
     const materiaConMismoNombre = await this.materiaRepository.obtenerMateriaPorNombre(nombre);
     if (materiaConMismoNombre && materiaConMismoNombre.id_materia !== id) {
-      throw new Error('Ya existe una materia con ese nombre');
+      throw new ErrorConflicto('Ya existe una materia con ese nombre');
     }
     await this.materiaRepository.actualizarMateria(id, { ...materia, nombre }, infoAutor);
   }
@@ -63,7 +65,7 @@ export class MateriaService implements MateriaServiceInterface {
     }
     const materiaExistente = await this.materiaRepository.obtenerMateriaPorId(id);
     if (!materiaExistente) {
-      throw new Error('Materia no encontrada');
+      throw new ErrorNoEncontrado('Materia no encontrada');
     }
     await this.materiaRepository.activarMateria(id, infoAutor);
   }
@@ -74,7 +76,7 @@ export class MateriaService implements MateriaServiceInterface {
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar la materia');
     const materiaExistente = await this.materiaRepository.obtenerMateriaPorId(id);
     if (!materiaExistente) {
-      throw new Error('Materia no encontrada');
+      throw new ErrorNoEncontrado('Materia no encontrada');
     }
     await this.materiaRepository.desactivarMateria(id, infoAutor, motivoLimpio);
   }
@@ -84,7 +86,7 @@ export class MateriaService implements MateriaServiceInterface {
     if (idGrado) {
       gradoValidado = await this.gradoRepository.obtenerGradoPorId(idGrado);
       if (!gradoValidado) {
-        throw new Error('Grado no encontrado');
+        throw new ErrorNoEncontrado('Grado no encontrado');
       }
     }
 

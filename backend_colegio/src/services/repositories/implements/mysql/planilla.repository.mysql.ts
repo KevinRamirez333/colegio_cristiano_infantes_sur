@@ -8,6 +8,8 @@ import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/b
 import { obtenerHistorialDeAnulacion } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
 import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
 import { NOMBRES_MESES } from '../../../../common/utils/nombresMeses';
+import { ErrorConflicto } from '../../../../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 // El año no se guarda en planillas (sería redundante con id_ciclo): se obtiene
 // con JOIN a ciclo_escolar, mismo patrón que egresos/pagos_actividades/etc.
@@ -40,7 +42,7 @@ export class PlanillaRepositoryMySQL implements PlanillaRepository {
         );
         const mesSiguiente = Number(ultima[0].ultimo_mes ?? 0) + 1;
         if (mesSiguiente > 12) {
-          throw new Error('Ya se generaron las planillas de todos los meses de este ciclo');
+          throw new ErrorConflicto('Ya se generaron las planillas de todos los meses de este ciclo');
         }
         if (Number(planilla.mes) !== mesSiguiente) {
           throw new Error(
@@ -143,7 +145,7 @@ export class PlanillaRepositoryMySQL implements PlanillaRepository {
       });
     } catch (error: any) {
       if (error?.code === 'ER_DUP_ENTRY') {
-        throw new Error('Ya existe una planilla activa para ese mes y ciclo');
+        throw new ErrorConflicto('Ya existe una planilla activa para ese mes y ciclo');
       }
       throw error;
     }
@@ -188,11 +190,11 @@ export class PlanillaRepositoryMySQL implements PlanillaRepository {
         [id],
       );
       if (filas.length === 0) {
-        throw new Error('Planilla no encontrada');
+        throw new ErrorNoEncontrado('Planilla no encontrada');
       }
       const planilla = filas[0];
       if (!planilla.estado) {
-        throw new Error('La planilla ya está anulada');
+        throw new ErrorConflicto('La planilla ya está anulada');
       }
 
       const [posteriores]: any = await conexion.query(

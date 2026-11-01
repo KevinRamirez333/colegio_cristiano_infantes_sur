@@ -4,9 +4,9 @@ import { SuspensionServiceInterface } from '../services/interfaces/suspension.se
 import { Suspension } from '../services/repositories/domain/suspension';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { SuspensionesPeriodoReporte } from '../services/reportes/reportesAcademicos/reportesSuspensiones/suspensionesPeriodo/suspensionesPeriodo.reporte';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { fechaEmision } from '../common/utils/fechaEmision';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/suspensiones')
 export class SuspensionController {
@@ -21,7 +21,7 @@ export class SuspensionController {
       const suspensiones = await this.suspensionService.obtenerSuspensiones();
       res.status(200).send(suspensiones);
     } catch (error) {
-      res.status(500).send('Error al obtener las suspensiones');
+      responderError(res, error, 'Error al obtener las suspensiones');
     }
   }
   @route('/:id')
@@ -33,11 +33,11 @@ export class SuspensionController {
       const suspension = await this.suspensionService.obtenerSuspensionPorId(id);
       if (suspension) {
         res.status(200).send(suspension);
-      } else if (suspension === null) {
+      } else {
         res.status(404).send({ message: 'Suspensión no encontrada' });
       }
     } catch (error) {
-      res.status(500).send('Error al obtener la suspensión');
+      responderError(res, error, 'Error al obtener la suspensión');
     }
   }
   @POST()
@@ -57,8 +57,7 @@ export class SuspensionController {
       );
       res.status(201).send({ id_suspension: id, message: 'Suspensión creada exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -75,8 +74,7 @@ export class SuspensionController {
       );
       res.status(200).send({ message: 'Suspensión actualizada exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/anular')
@@ -90,7 +88,7 @@ export class SuspensionController {
       await this.suspensionService.anularSuspension(id, obtenerInfoAutorBitacora(req), motivo_bitacora);
       res.status(200).send({ message: 'Suspensión anulada exitosamente' });
     } catch (error) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al anular la suspensión') });
+      responderError(res, error, 'Error al anular la suspensión');
     }
   }
   @route('/:id/historial-anulacion')
@@ -102,7 +100,7 @@ export class SuspensionController {
       const historial = await this.suspensionService.obtenerHistorialAnulacion(id);
       res.status(200).send(historial);
     } catch (error) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al obtener el motivo de anulación') });
+      responderError(res, error, 'Error al obtener el motivo de anulación');
     }
   }
 
@@ -122,8 +120,7 @@ export class SuspensionController {
       doc.pipe(res);
       doc.end();
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

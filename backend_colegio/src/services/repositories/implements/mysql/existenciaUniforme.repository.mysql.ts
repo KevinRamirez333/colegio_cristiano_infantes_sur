@@ -7,6 +7,8 @@ import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEn
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { capitalizarTexto } from '../../../../common/utils/capitalizarTexto';
 import { TipoMovimientoExistencia } from '../../domain/movimientoExistencia';
+import { ErrorConflicto } from '../../../../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 interface ExistenciaParaBitacora {
   id_uniforme: number;
@@ -23,7 +25,7 @@ async function leerExistenciaParaBitacora(conexion: PoolConnection, id: number):
     [id],
   );
   if (filas.length === 0) {
-    throw new Error('Existencia no encontrada');
+    throw new ErrorNoEncontrado('Existencia no encontrada');
   }
   return filas[0] as ExistenciaParaBitacora;
 }
@@ -106,7 +108,7 @@ export class ExistenciaUniformeRepositoryMySQL implements ExistenciaUniformeRepo
       const existenciaAnterior = Number(actual.existencias);
       const existenciaNueva = tipo === 'entrada' ? existenciaAnterior + cantidad : existenciaAnterior - cantidad;
       if (existenciaNueva < 0) {
-        throw new Error(`No se puede sacar ${cantidad}: solo hay ${existenciaAnterior} en existencia`);
+        throw new ErrorConflicto(`No se puede sacar ${cantidad}: solo hay ${existenciaAnterior} en existencia`);
       }
       await conexion.query('update uniforme_talla set existencias = ? where id_uniforme_talla = ?', [
         existenciaNueva,

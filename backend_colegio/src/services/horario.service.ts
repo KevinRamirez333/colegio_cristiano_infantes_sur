@@ -9,6 +9,7 @@ import { Horario } from './repositories/domain/horario';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { validarMotivo } from '../common/utils/validarMotivo';
 import { capitalizarTexto } from '../common/utils/capitalizarTexto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 import {
   CeldaHorarioReporte,
   DatosReporteHorarios,
@@ -87,7 +88,7 @@ export class HorarioService implements HorarioServiceInterface {
       horario.id_asignacion,
     );
     if (!asignacion) {
-      throw new Error('Asignación no encontrada');
+      throw new ErrorNoEncontrado('Asignación no encontrada');
     }
     await this.verificarSinChoque(
       asignacion.id_empleado,
@@ -121,13 +122,13 @@ export class HorarioService implements HorarioServiceInterface {
     this.validarRangoHoras(horario.hora_inicio, horario.hora_fin);
     const horarioExistente = await this.horarioRepository.obtenerHorarioPorId(id);
     if (!horarioExistente) {
-      throw new Error('Horario no encontrado');
+      throw new ErrorNoEncontrado('Horario no encontrado');
     }
     const asignacion = await this.asignacionDocenteRepository.obtenerAsignacionPorId(
       horarioExistente.id_asignacion,
     );
     if (!asignacion) {
-      throw new Error('Asignación no encontrada');
+      throw new ErrorNoEncontrado('Asignación no encontrada');
     }
     await this.verificarSinChoque(
       asignacion.id_empleado,
@@ -153,13 +154,13 @@ export class HorarioService implements HorarioServiceInterface {
     }
     const horarioExistente = await this.horarioRepository.obtenerHorarioPorId(id);
     if (!horarioExistente) {
-      throw new Error('Horario no encontrado');
+      throw new ErrorNoEncontrado('Horario no encontrado');
     }
     const asignacion = await this.asignacionDocenteRepository.obtenerAsignacionPorId(
       horarioExistente.id_asignacion,
     );
     if (!asignacion) {
-      throw new Error('Asignación no encontrada');
+      throw new ErrorNoEncontrado('Asignación no encontrada');
     }
     if (asignacion.estado !== 'activo') {
       throw new Error('Primero reactiva la asignación docente de este horario');
@@ -190,7 +191,7 @@ export class HorarioService implements HorarioServiceInterface {
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar el horario');
     const horarioExistente = await this.horarioRepository.obtenerHorarioPorId(id);
     if (!horarioExistente) {
-      throw new Error('Horario no encontrado');
+      throw new ErrorNoEncontrado('Horario no encontrado');
     }
     await this.horarioRepository.desactivarHorario(id, infoAutor, motivoLimpio);
   }
@@ -255,7 +256,7 @@ export class HorarioService implements HorarioServiceInterface {
       }
       const catedratico = await this.catedraticoRepository.obtenerCatedraticoPorEmpleado(filtro.idDocente);
       if (!catedratico) {
-        throw new Error('Docente no encontrado');
+        throw new ErrorNoEncontrado('Docente no encontrado');
       }
       const filas = await this.horarioRepository.obtenerHorariosParaReporte({
         idCiclo,
@@ -275,13 +276,13 @@ export class HorarioService implements HorarioServiceInterface {
     }
     const grado = await this.gradoRepository.obtenerGradoPorId(filtro.idGrado);
     if (!grado) {
-      throw new Error('Grado no encontrado');
+      throw new ErrorNoEncontrado('Grado no encontrado');
     }
 
     if (filtro.idGradoSeccion) {
       const gradoSeccion = await this.gradoSeccionRepository.obtenerPorId(filtro.idGradoSeccion);
       if (!gradoSeccion) {
-        throw new Error('Sección no encontrada');
+        throw new ErrorNoEncontrado('Sección no encontrada');
       }
       const filas = await this.horarioRepository.obtenerHorariosParaReporte({
         idCiclo,

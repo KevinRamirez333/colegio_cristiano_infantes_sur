@@ -7,6 +7,7 @@ import connector from '../../../../common/persistence/persistence.mysql';
 import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 interface MateriaParaBitacora {
   nombre: string;
@@ -20,7 +21,7 @@ async function leerMateriaParaBitacora(conexion: PoolConnection, id: number): Pr
     id,
   ]);
   if (filas.length === 0) {
-    throw new Error('Materia no encontrada');
+    throw new ErrorNoEncontrado('Materia no encontrada');
   }
   return filas[0] as MateriaParaBitacora;
 }

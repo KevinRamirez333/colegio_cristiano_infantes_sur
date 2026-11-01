@@ -2,6 +2,7 @@ import { BalanceFinancieroServiceInterface } from './interfaces/balanceFinancier
 import { DatosReporteBalance } from './interfaces/reportes/reportesFinancieros/balanceFinanciero/datosReporteBalance';
 import { BalanceFinancieroRepository } from './repositories/balanceFinanciero.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class BalanceFinancieroService implements BalanceFinancieroServiceInterface {
   constructor(
@@ -29,7 +30,7 @@ export class BalanceFinancieroService implements BalanceFinancieroServiceInterfa
 
     const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
     if (!ciclo) {
-      throw new Error('Ciclo escolar no encontrado');
+      throw new ErrorNoEncontrado('Ciclo escolar no encontrado');
     }
 
     const [desgloseIngresos, desgloseEgresos] = await Promise.all([

@@ -9,6 +9,7 @@ import connector from '../../../../common/persistence/persistence.mysql';
 import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 interface AsignacionParaBitacora {
   id_empleado: number;
@@ -31,7 +32,7 @@ async function leerAsignacionParaBitacora(conexion: PoolConnection, id: number):
     [id],
   );
   if (filas.length === 0) {
-    throw new Error('Asignación no encontrada');
+    throw new ErrorNoEncontrado('Asignación no encontrada');
   }
   return filas[0] as AsignacionParaBitacora;
 }
@@ -52,7 +53,7 @@ async function leerTextosAsignacion(
     [idEmpleado, idMateria, idGradoSeccion],
   );
   if (filas.length === 0) {
-    throw new Error('Catedrático, materia o sección no encontrado');
+    throw new ErrorNoEncontrado('Catedrático, materia o sección no encontrado');
   }
   return filas[0] as TextosAsignacion;
 }

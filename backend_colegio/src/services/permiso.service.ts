@@ -3,16 +3,13 @@ import { Permiso } from './repositories/domain/permiso';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { DatosEditablesPermiso, PermisoRepository, PermisoSelector } from './repositories/permiso.repository';
 import { validarMotivo } from '../common/utils/validarMotivo';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class PermisoService implements PermisoServiceInterface {
   constructor(private permisoRepository: PermisoRepository) {}
 
   async obtenerTodosPermisos(): Promise<Permiso[]> {
-    const permisos = await this.permisoRepository.obtenerTodosPermisos();
-    if (permisos.length === 0) {
-      throw new Error('No se encontraron permisos');
-    }
-    return permisos;
+    return await this.permisoRepository.obtenerTodosPermisos();
   }
   async obtenerPermisosSelector(): Promise<PermisoSelector[]> {
     return await this.permisoRepository.obtenerPermisosSelector();
@@ -23,7 +20,7 @@ export class PermisoService implements PermisoServiceInterface {
     }
     const permiso = await this.permisoRepository.obtenerPermisoPorId(id);
     if (!permiso) {
-      throw new Error('Permiso no encontrado');
+      throw new ErrorNoEncontrado('Permiso no encontrado');
     }
     return permiso;
   }
@@ -33,7 +30,7 @@ export class PermisoService implements PermisoServiceInterface {
     }
     const permisoExistente = await this.permisoRepository.obtenerPermisoPorId(id);
     if (!permisoExistente) {
-      throw new Error('Permiso no encontrado');
+      throw new ErrorNoEncontrado('Permiso no encontrado');
     }
     await this.permisoRepository.actualizarPermiso(id, datos, infoAutor);
   }
@@ -44,7 +41,7 @@ export class PermisoService implements PermisoServiceInterface {
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar el permiso');
     const permisoExistente = await this.permisoRepository.obtenerPermisoPorId(id);
     if (!permisoExistente) {
-      throw new Error('No existe ningún permiso asociado a ese id');
+      throw new ErrorNoEncontrado('No existe ningún permiso asociado a ese id');
     }
     await this.permisoRepository.desactivarPermiso(id, infoAutor, motivoLimpio);
   }
@@ -54,7 +51,7 @@ export class PermisoService implements PermisoServiceInterface {
     }
     const permisoExistente = await this.permisoRepository.obtenerPermisoPorId(id);
     if (!permisoExistente) {
-      throw new Error('No existe ningún permiso asociado a ese id');
+      throw new ErrorNoEncontrado('No existe ningún permiso asociado a ese id');
     }
     await this.permisoRepository.activarPermiso(id, infoAutor);
   }

@@ -10,6 +10,8 @@ import { DatosEditablesAdelanto } from './repositories/adelanto.repository';
 import { fechaHoy } from '../common/utils/fechaHoy';
 import { validarMotivo } from '../common/utils/validarMotivo';
 import { validarFechaConAtraso } from '../common/utils/validarFechaConAtraso';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class AdelantoService implements AdelantoServiceInterface {
   constructor(
@@ -35,7 +37,7 @@ export class AdelantoService implements AdelantoServiceInterface {
     const motivoDeLaFecha = validarFechaConAtraso(fecha, motivoBitacora, 'adelanto');
     const empleado = await this.empleadoRepository.obtenerEmpleadoPorId(adelanto.id_empleado);
     if (!empleado) {
-      throw new Error('Empleado no encontrado');
+      throw new ErrorNoEncontrado('Empleado no encontrado');
     }
 
     const cicloActivo = await this.obtenerCicloActivo();
@@ -85,18 +87,18 @@ export class AdelantoService implements AdelantoServiceInterface {
     const motivoLimpio = validarMotivo(motivoBitacora, 'Debes indicar el motivo del cambio del adelanto');
     const existente = await this.adelantoRepository.obtenerAdelantoPorId(id);
     if (!existente) {
-      throw new Error('Adelanto no encontrado');
+      throw new ErrorNoEncontrado('Adelanto no encontrado');
     }
     if (existente.estado === 'anulado') {
-      throw new Error('No se puede editar un adelanto anulado');
+      throw new ErrorConflicto('No se puede editar un adelanto anulado');
     }
     if (Number(existente.saldo_pendiente) !== Number(existente.monto_total)) {
-      throw new Error('No se puede editar un adelanto que ya tiene abonos aplicados');
+      throw new ErrorConflicto('No se puede editar un adelanto que ya tiene abonos aplicados');
     }
 
     const empleado = await this.empleadoRepository.obtenerEmpleadoPorId(existente.id_empleado);
     if (!empleado) {
-      throw new Error('Empleado no encontrado');
+      throw new ErrorNoEncontrado('Empleado no encontrado');
     }
 
     await this.validarTopeSalario(
@@ -123,10 +125,10 @@ export class AdelantoService implements AdelantoServiceInterface {
     }
     const existente = await this.adelantoRepository.obtenerAdelantoPorId(id);
     if (!existente) {
-      throw new Error('Adelanto no encontrado');
+      throw new ErrorNoEncontrado('Adelanto no encontrado');
     }
     if (existente.estado === 'anulado') {
-      throw new Error('Este adelanto ya está anulado');
+      throw new ErrorConflicto('Este adelanto ya está anulado');
     }
     await this.adelantoRepository.anular(id, infoAutor, motivo.trim());
   }
@@ -137,7 +139,7 @@ export class AdelantoService implements AdelantoServiceInterface {
     }
     const existente = await this.adelantoRepository.obtenerAdelantoPorId(id);
     if (!existente) {
-      throw new Error('Adelanto no encontrado');
+      throw new ErrorNoEncontrado('Adelanto no encontrado');
     }
     return await this.adelantoRepository.obtenerHistorialAnulacion(id);
   }
@@ -162,7 +164,7 @@ export class AdelantoService implements AdelantoServiceInterface {
 
     const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
     if (!ciclo) {
-      throw new Error('Ciclo escolar no encontrado');
+      throw new ErrorNoEncontrado('Ciclo escolar no encontrado');
     }
 
     const adelantos = await this.adelantoRepository.obtenerAdelantosParaReporte(

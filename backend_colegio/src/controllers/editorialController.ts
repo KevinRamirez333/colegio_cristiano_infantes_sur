@@ -3,8 +3,8 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { EditorialServiceInterface } from '../services/interfaces/editorial.service.interface';
 import { Editorial } from '../services/repositories/domain/editorial';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/editoriales')
 export class EditorialController {
@@ -18,7 +18,7 @@ export class EditorialController {
       const editoriales = await this.editorialService.obtenerEditoriales();
       res.status(200).send(editoriales);
     } catch (error) {
-      res.status(500).send('Error al obtener las editoriales');
+      responderError(res, error, 'Error al obtener las editoriales');
     }
   }
   @route('/:id')
@@ -30,11 +30,11 @@ export class EditorialController {
       const editorial = await this.editorialService.obtenerEditorialPorId(id);
       if (editorial) {
         res.status(200).send(editorial);
-      } else if (editorial === null) {
+      } else {
         res.status(404).send({ message: 'Editorial no encontrada' });
       }
     } catch (error) {
-      res.status(500).send('Error al obtener la editorial');
+      responderError(res, error, 'Error al obtener la editorial');
     }
   }
   @POST()
@@ -45,8 +45,7 @@ export class EditorialController {
       const id = await this.editorialService.crearEditorial({ nombre } as Editorial, obtenerInfoAutorBitacora(req));
       res.status(201).send({ id_editorial: id, message: 'Editorial creada exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -59,8 +58,7 @@ export class EditorialController {
       await this.editorialService.actualizarEditorial(id, { nombre } as Editorial, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Editorial actualizada exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/estado')
@@ -78,8 +76,7 @@ export class EditorialController {
         res.status(200).send({ message: 'Editorial desactivada exitosamente' });
       }
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

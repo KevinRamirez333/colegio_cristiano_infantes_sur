@@ -11,6 +11,7 @@ import { AsignacionDocente } from './repositories/domain/asignacionDocente';
 import { ResultadoAsignacionMasiva } from './repositories/domain/resultadoAsignacionMasiva';
 import { CatedraticoSelector } from './repositories/catedratico.repository';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class CatedraticoService implements CatedraticoServiceInterface {
   constructor(
@@ -171,7 +172,7 @@ export class CatedraticoService implements CatedraticoServiceInterface {
     }
     const empleadoExistente = await this.empleadoRepository.obtenerEmpleadoPorId(idEmpleado);
     if (!empleadoExistente) {
-      throw new Error('Empleado no encontrado');
+      throw new ErrorNoEncontrado('Empleado no encontrado');
     }
     await this.catedraticoRepository.marcarCatedratico(idEmpleado, infoAutor);
   }
@@ -181,7 +182,7 @@ export class CatedraticoService implements CatedraticoServiceInterface {
     }
     const empleadoExistente = await this.empleadoRepository.obtenerEmpleadoPorId(idEmpleado);
     if (!empleadoExistente) {
-      throw new Error('Empleado no encontrado');
+      throw new ErrorNoEncontrado('Empleado no encontrado');
     }
     await this.catedraticoRepository.desmarcarCatedratico(idEmpleado, infoAutor);
   }

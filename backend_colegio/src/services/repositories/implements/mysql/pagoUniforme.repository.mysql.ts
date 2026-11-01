@@ -8,6 +8,7 @@ import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/b
 import { obtenerHistorialDeAnulacion } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
 import { leerEncargadoYCiclo } from '../../../../common/persistence/bitacora/leerEncargadoYCiclo.mysql';
 import { describirPagoParaBitacora } from '../../../../common/utils/bitacora/describirPago';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 const QUERY_CABECERA = `SELECT p.id_pago, p.id_encargado, p.id_ciclo, p.fecha, p.total,
   CASE WHEN p.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
@@ -40,7 +41,7 @@ export class PagoUniformeRepositoryMySQL implements PagoUniformeRepository {
           [linea.id_uniforme_talla],
         );
         if (rows.length === 0) {
-          throw new Error('Uniforme no encontrado');
+          throw new ErrorNoEncontrado('Uniforme no encontrado');
         }
         const precioUnitario = Number(rows[0].monto);
         const existencias = Number(rows[0].existencias);

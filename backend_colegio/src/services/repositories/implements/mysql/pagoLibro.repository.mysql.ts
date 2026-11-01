@@ -10,6 +10,7 @@ import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/b
 import { obtenerHistorialDeAnulacion } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
 import { leerEncargadoYCiclo } from '../../../../common/persistence/bitacora/leerEncargadoYCiclo.mysql';
 import { describirPagoParaBitacora } from '../../../../common/utils/bitacora/describirPago';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 // alumnos: mismo patrón de subconsulta GROUP_CONCAT que ya usa pagoInscripcion.
 const QUERY_CABECERA = `SELECT p.id_pago_libro, p.id_encargado, p.id_ciclo, p.fecha, p.total,
@@ -44,7 +45,7 @@ export class PagoLibroRepositoryMySQL implements PagoLibroRepository {
             [linea.id_libro],
           );
           if (rows.length === 0) {
-            throw new Error('Libro no encontrado');
+            throw new ErrorNoEncontrado('Libro no encontrado');
           }
           if (Number(rows[0].existencias) < 1) {
             throw new Error('No hay existencias suficientes del libro seleccionado');

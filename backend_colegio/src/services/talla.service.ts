@@ -3,6 +3,8 @@ import { TallaRepository } from './repositories/talla.repository';
 import { Talla } from './repositories/domain/talla';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { validarMotivo } from '../common/utils/validarMotivo';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 const LONGITUD_MAXIMA_TALLA = 8;
 
@@ -22,7 +24,7 @@ export class TallaService implements TallaServiceInterface {
     }
     const tallaExistente = await this.tallaRepository.obtenerTallaPorNombre(nombre);
     if (tallaExistente) {
-      throw new Error('Ya existe una talla con ese nombre');
+      throw new ErrorConflicto('Ya existe una talla con ese nombre');
     }
     return await this.tallaRepository.crearTalla({ ...talla, nombre }, infoAutor);
   }
@@ -45,15 +47,15 @@ export class TallaService implements TallaServiceInterface {
     }
     const tallaExistente = await this.tallaRepository.obtenerTallaPorId(id);
     if (!tallaExistente) {
-      throw new Error('Talla no encontrada');
+      throw new ErrorNoEncontrado('Talla no encontrada');
     }
     const tallaConMismoNombre = await this.tallaRepository.obtenerTallaPorNombre(nombre);
     if (tallaConMismoNombre && tallaConMismoNombre.id_talla !== id) {
-      throw new Error('Ya existe una talla con ese nombre');
+      throw new ErrorConflicto('Ya existe una talla con ese nombre');
     }
     // Renombrar una talla con ventas cambiaría lo que dicen los pagos históricos.
     if (tallaExistente.nombre !== nombre && (await this.tallaRepository.tallaTuvoVentas(id))) {
-      throw new Error('No se puede renombrar una talla que ya tuvo ventas');
+      throw new ErrorConflicto('No se puede renombrar una talla que ya tuvo ventas');
     }
     await this.tallaRepository.actualizarTalla(id, { ...talla, nombre }, infoAutor);
   }
@@ -63,7 +65,7 @@ export class TallaService implements TallaServiceInterface {
     }
     const tallaExistente = await this.tallaRepository.obtenerTallaPorId(id);
     if (!tallaExistente) {
-      throw new Error('Talla no encontrada');
+      throw new ErrorNoEncontrado('Talla no encontrada');
     }
     await this.tallaRepository.activarTalla(id, infoAutor);
   }
@@ -74,10 +76,10 @@ export class TallaService implements TallaServiceInterface {
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar la talla');
     const tallaExistente = await this.tallaRepository.obtenerTallaPorId(id);
     if (!tallaExistente) {
-      throw new Error('Talla no encontrada');
+      throw new ErrorNoEncontrado('Talla no encontrada');
     }
     if (await this.tallaRepository.tallaTuvoVentas(id)) {
-      throw new Error('No se puede desactivar una talla que ya tuvo ventas');
+      throw new ErrorConflicto('No se puede desactivar una talla que ya tuvo ventas');
     }
     await this.tallaRepository.desactivarTalla(id, infoAutor, motivoLimpio);
   }

@@ -8,6 +8,8 @@ import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/b
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
 import { obtenerHistorialDeAnulacion } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
 import { HistorialAnulacion } from '../../domain/historialAnulacion';
+import { ErrorConflicto } from '../../../../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 interface SuspensionParaBitacora {
   id_alumno: string;
@@ -28,7 +30,7 @@ async function leerSuspensionParaBitacora(conexion: PoolConnection, id: number):
     [id],
   );
   if (filas.length === 0) {
-    throw new Error('Suspensión no encontrada');
+    throw new ErrorNoEncontrado('Suspensión no encontrada');
   }
   return filas[0] as SuspensionParaBitacora;
 }
@@ -164,7 +166,7 @@ export class SuspensionRepositoryMySQL implements SuspensionRepository {
       const suspension = await leerSuspensionParaBitacora(conexion, id);
       // Se revisa con la fila bloqueada para que dos anulaciones simultáneas no pasen las dos.
       if (suspension.estado === 'anulada') {
-        throw new Error('La suspensión ya está anulada');
+        throw new ErrorConflicto('La suspensión ya está anulada');
       }
       await conexion.query(`update suspensiones set estado = 'anulada' where id_suspension = ?`, [id]);
       await registrarBitacoraEnTransaccion(conexion, {

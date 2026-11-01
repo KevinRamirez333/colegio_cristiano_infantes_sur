@@ -7,6 +7,7 @@ import connector from '../../../../common/persistence/persistence.mysql';
 import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 interface TipoEmpleadoParaBitacora {
   nombre: string;
@@ -23,7 +24,7 @@ async function leerTipoEmpleadoParaBitacora(
     id,
   ]);
   if (filas.length === 0) {
-    throw new Error('Tipo de empleado no encontrado');
+    throw new ErrorNoEncontrado('Tipo de empleado no encontrado');
   }
   return filas[0] as TipoEmpleadoParaBitacora;
 }

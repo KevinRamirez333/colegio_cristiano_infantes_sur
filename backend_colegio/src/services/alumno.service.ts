@@ -4,6 +4,8 @@ import { Alumno } from './repositories/domain/alumno';
 import { EncargadoDeAlumno } from './repositories/domain/encargadoDeAlumno';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { validarMotivo } from '../common/utils/validarMotivo';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class AlumnoService implements AlumnoServiceInterface {
   constructor(private alumnoRepository: AlumnoRepository) {}
@@ -29,10 +31,10 @@ export class AlumnoService implements AlumnoServiceInterface {
     } catch (error: any) {
       if (error.code === 'ER_DUP_ENTRY') {
         if (error.sqlMessage?.includes('PRIMARY')) {
-          throw new Error('Ya existe un estudiante con ese código personal.');
+          throw new ErrorConflicto('Ya existe un estudiante con ese código personal.');
         }
         if (error.sqlMessage?.includes('cui')) {
-          throw new Error('Ya existe un estudiante registrado con ese CUI.');
+          throw new ErrorConflicto('Ya existe un estudiante registrado con ese CUI.');
         }
       }
       throw error;
@@ -57,7 +59,7 @@ export class AlumnoService implements AlumnoServiceInterface {
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar al estudiante');
     const alumnoExistente = await this.alumnoRepository.obtenerAlumnoPorId(id);
     if (!alumnoExistente) {
-      throw new Error('Estudiante no encontrado');
+      throw new ErrorNoEncontrado('Estudiante no encontrado');
     }
     await this.alumnoRepository.desactivarAlumno(id, infoAutor, motivoLimpio);
   }
@@ -68,7 +70,7 @@ export class AlumnoService implements AlumnoServiceInterface {
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para reactivar al estudiante');
     const alumnoExistente = await this.alumnoRepository.obtenerAlumnoPorId(id);
     if (!alumnoExistente) {
-      throw new Error('Estudiante no encontrado');
+      throw new ErrorNoEncontrado('Estudiante no encontrado');
     }
     return await this.alumnoRepository.activarAlumno(id, infoAutor, motivoLimpio);
   }
@@ -82,14 +84,14 @@ export class AlumnoService implements AlumnoServiceInterface {
     }
     const alumnoExistente = await this.alumnoRepository.obtenerAlumnoPorId(id);
     if (!alumnoExistente) {
-      throw new Error('Estudiante no encontrado');
+      throw new ErrorNoEncontrado('Estudiante no encontrado');
     }
     try {
       await this.alumnoRepository.actualizarAlumno(id, alumno, infoAutor);
     } catch (error: any) {
       if (error.code === 'ER_DUP_ENTRY') {
         if (error.sqlMessage?.includes('cui')) {
-          throw new Error('Ya existe un estudiante registrado con ese CUI.');
+          throw new ErrorConflicto('Ya existe un estudiante registrado con ese CUI.');
         }
       }
       throw error;
@@ -101,7 +103,7 @@ export class AlumnoService implements AlumnoServiceInterface {
     }
     const alumnoExistente = await this.alumnoRepository.obtenerAlumnoPorId(idAlumno);
     if (!alumnoExistente) {
-      throw new Error('Estudiante no encontrado');
+      throw new ErrorNoEncontrado('Estudiante no encontrado');
     }
     return await this.alumnoRepository.obtenerEncargadosDeAlumno(idAlumno);
   }
@@ -111,7 +113,7 @@ export class AlumnoService implements AlumnoServiceInterface {
     }
     const alumnoExistente = await this.alumnoRepository.obtenerAlumnoPorId(idAlumno);
     if (!alumnoExistente) {
-      throw new Error('Estudiante no encontrado');
+      throw new ErrorNoEncontrado('Estudiante no encontrado');
     }
     await this.alumnoRepository.vincularEncargadoAAlumno(idAlumno, idEncargado, infoAutor);
   }
@@ -127,7 +129,7 @@ export class AlumnoService implements AlumnoServiceInterface {
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desvincular al encargado');
     const alumnoExistente = await this.alumnoRepository.obtenerAlumnoPorId(idAlumno);
     if (!alumnoExistente) {
-      throw new Error('Estudiante no encontrado');
+      throw new ErrorNoEncontrado('Estudiante no encontrado');
     }
     await this.alumnoRepository.desvincularEncargadoDeAlumno(idAlumno, idEncargado, infoAutor, motivoLimpio);
   }

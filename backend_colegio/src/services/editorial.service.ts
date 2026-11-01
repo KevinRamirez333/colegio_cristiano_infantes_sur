@@ -3,6 +3,8 @@ import { EditorialRepository } from './repositories/editorial.repository';
 import { Editorial } from './repositories/domain/editorial';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { validarMotivo } from '../common/utils/validarMotivo';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 const LONGITUD_MAXIMA_EDITORIAL = 100;
 
@@ -19,7 +21,7 @@ export class EditorialService implements EditorialServiceInterface {
     }
     const editorialExistente = await this.editorialRepository.obtenerEditorialPorNombre(nombre);
     if (editorialExistente) {
-      throw new Error('Ya existe una editorial con ese nombre');
+      throw new ErrorConflicto('Ya existe una editorial con ese nombre');
     }
     return await this.editorialRepository.crearEditorial({ ...editorial, nombre }, infoAutor);
   }
@@ -42,11 +44,11 @@ export class EditorialService implements EditorialServiceInterface {
     }
     const editorialExistente = await this.editorialRepository.obtenerEditorialPorId(id);
     if (!editorialExistente) {
-      throw new Error('Editorial no encontrada');
+      throw new ErrorNoEncontrado('Editorial no encontrada');
     }
     const editorialConMismoNombre = await this.editorialRepository.obtenerEditorialPorNombre(nombre);
     if (editorialConMismoNombre && editorialConMismoNombre.id_editorial !== id) {
-      throw new Error('Ya existe una editorial con ese nombre');
+      throw new ErrorConflicto('Ya existe una editorial con ese nombre');
     }
     await this.editorialRepository.actualizarEditorial(id, { ...editorial, nombre }, infoAutor);
   }
@@ -56,7 +58,7 @@ export class EditorialService implements EditorialServiceInterface {
     }
     const editorialExistente = await this.editorialRepository.obtenerEditorialPorId(id);
     if (!editorialExistente) {
-      throw new Error('Editorial no encontrada');
+      throw new ErrorNoEncontrado('Editorial no encontrada');
     }
     await this.editorialRepository.activarEditorial(id, infoAutor);
   }
@@ -69,7 +71,7 @@ export class EditorialService implements EditorialServiceInterface {
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar la editorial');
     const editorialExistente = await this.editorialRepository.obtenerEditorialPorId(id);
     if (!editorialExistente) {
-      throw new Error('Editorial no encontrada');
+      throw new ErrorNoEncontrado('Editorial no encontrada');
     }
     await this.editorialRepository.desactivarEditorial(id, infoAutor, motivoLimpio);
   }

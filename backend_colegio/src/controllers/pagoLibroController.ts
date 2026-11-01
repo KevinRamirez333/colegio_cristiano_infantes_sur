@@ -3,9 +3,9 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { PagoLibroServiceInterface } from '../services/interfaces/pagoLibro.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { IngresoVentaLibroReporte } from '../services/reportes/reportesFinancieros/reportesPagoLibro/ingresoVentaLibro/ingresoVentaLibro.reporte';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { fechaEmision } from '../common/utils/fechaEmision';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/pagos-libros')
 export class PagoLibroController {
@@ -20,7 +20,7 @@ export class PagoLibroController {
       const pagos = await this.pagoLibroService.obtenerPagos();
       res.status(200).send(pagos);
     } catch (error) {
-      res.status(500).send({ message: 'Error al obtener los pagos de libros' });
+      responderError(res, error, 'Error al obtener los pagos de libros');
     }
   }
   @route('/reportes/ingresos')
@@ -42,8 +42,7 @@ export class PagoLibroController {
       doc.pipe(res);
       doc.end();
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -55,12 +54,11 @@ export class PagoLibroController {
       const pago = await this.pagoLibroService.obtenerPagoConDetalle(id);
       if (pago) {
         res.status(200).send(pago);
-      } else if (pago === null) {
+      } else {
         res.status(404).send({ message: 'Pago no encontrado' });
       }
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @POST()
@@ -78,8 +76,7 @@ export class PagoLibroController {
       );
       res.status(201).send({ id_pago_libro: id, message: 'Pago de libros registrado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/anular')
@@ -92,8 +89,7 @@ export class PagoLibroController {
       await this.pagoLibroService.anularPago(id, obtenerInfoAutorBitacora(req), motivo);
       res.status(200).send({ message: 'Pago anulado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/historial-anulacion')
@@ -105,8 +101,7 @@ export class PagoLibroController {
       const historial = await this.pagoLibroService.obtenerHistorialAnulacion(id);
       res.status(200).send(historial);
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

@@ -6,6 +6,7 @@ import connector from '../../../../common/persistence/persistence.mysql';
 import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 interface HorarioParaBitacora {
   id_asignacion: number;
@@ -25,7 +26,7 @@ async function leerHorarioParaBitacora(conexion: PoolConnection, id: number): Pr
     [id],
   );
   if (filas.length === 0) {
-    throw new Error('Horario no encontrado');
+    throw new ErrorNoEncontrado('Horario no encontrado');
   }
   return filas[0] as HorarioParaBitacora;
 }
@@ -46,7 +47,7 @@ async function describirHorario(conexion: PoolConnection, idAsignacion: number):
     [idAsignacion],
   );
   if (filas.length === 0) {
-    throw new Error('Asignación no encontrada');
+    throw new ErrorNoEncontrado('Asignación no encontrada');
   }
   const fila = filas[0];
   return `${fila.catedratico} - ${fila.materia} - ${fila.grado} ${fila.seccion} (${fila.nivel})`;

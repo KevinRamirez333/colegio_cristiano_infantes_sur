@@ -5,6 +5,8 @@ import { LibroDeGrado } from './repositories/domain/libroDeGrado';
 import { MateriaDeGrado } from './repositories/domain/materiaDeGrado';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { validarMotivo } from '../common/utils/validarMotivo';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class GradoService implements GradoServiceInterface {
   constructor(private gradoRepository: GradoRepository) {}
@@ -22,7 +24,7 @@ export class GradoService implements GradoServiceInterface {
       grado.id_nivel,
     );
     if (gradoExistente) {
-      throw new Error('Ya existe un grado con ese nombre en este nivel educativo');
+      throw new ErrorConflicto('Ya existe un grado con ese nombre en este nivel educativo');
     }
     return await this.gradoRepository.crearGrado({ ...grado, nombre }, infoAutor);
   }
@@ -48,14 +50,14 @@ export class GradoService implements GradoServiceInterface {
     }
     const gradoExistente = await this.gradoRepository.obtenerGradoPorId(id);
     if (!gradoExistente) {
-      throw new Error('Grado no encontrado');
+      throw new ErrorNoEncontrado('Grado no encontrado');
     }
     const gradoConMismoNombre = await this.gradoRepository.obtenerGradoPorNombreYNivel(
       nombre,
       grado.id_nivel,
     );
     if (gradoConMismoNombre && gradoConMismoNombre.id_grado !== id) {
-      throw new Error('Ya existe un grado con ese nombre en este nivel educativo');
+      throw new ErrorConflicto('Ya existe un grado con ese nombre en este nivel educativo');
     }
     await this.gradoRepository.actualizarGrado(id, { ...grado, nombre }, infoAutor);
   }
@@ -65,7 +67,7 @@ export class GradoService implements GradoServiceInterface {
     }
     const gradoExistente = await this.gradoRepository.obtenerGradoPorId(id);
     if (!gradoExistente) {
-      throw new Error('Grado no encontrado');
+      throw new ErrorNoEncontrado('Grado no encontrado');
     }
     await this.gradoRepository.activarGrado(id, infoAutor);
   }
@@ -76,7 +78,7 @@ export class GradoService implements GradoServiceInterface {
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar el grado');
     const gradoExistente = await this.gradoRepository.obtenerGradoPorId(id);
     if (!gradoExistente) {
-      throw new Error('Grado no encontrado');
+      throw new ErrorNoEncontrado('Grado no encontrado');
     }
     await this.gradoRepository.desactivarGrado(id, infoAutor, motivoLimpio);
   }
@@ -86,7 +88,7 @@ export class GradoService implements GradoServiceInterface {
     }
     const gradoExistente = await this.gradoRepository.obtenerGradoPorId(idGrado);
     if (!gradoExistente) {
-      throw new Error('Grado no encontrado');
+      throw new ErrorNoEncontrado('Grado no encontrado');
     }
     return await this.gradoRepository.obtenerLibrosDeGrado(idGrado);
   }
@@ -96,7 +98,7 @@ export class GradoService implements GradoServiceInterface {
     }
     const gradoExistente = await this.gradoRepository.obtenerGradoPorId(idGrado);
     if (!gradoExistente) {
-      throw new Error('Grado no encontrado');
+      throw new ErrorNoEncontrado('Grado no encontrado');
     }
     return await this.gradoRepository.obtenerMateriasDeGrado(idGrado);
   }
@@ -106,7 +108,7 @@ export class GradoService implements GradoServiceInterface {
     }
     const gradoExistente = await this.gradoRepository.obtenerGradoPorId(idGrado);
     if (!gradoExistente) {
-      throw new Error('Grado no encontrado');
+      throw new ErrorNoEncontrado('Grado no encontrado');
     }
     await this.gradoRepository.asignarMateriaAGrado(idGrado, idMateria, infoAutor);
   }
@@ -116,7 +118,7 @@ export class GradoService implements GradoServiceInterface {
     }
     const gradoExistente = await this.gradoRepository.obtenerGradoPorId(idGrado);
     if (!gradoExistente) {
-      throw new Error('Grado no encontrado');
+      throw new ErrorNoEncontrado('Grado no encontrado');
     }
     await this.gradoRepository.desactivarMateriaDeGrado(idGrado, idMateria, infoAutor);
   }

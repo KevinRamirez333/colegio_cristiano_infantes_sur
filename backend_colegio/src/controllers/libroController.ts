@@ -5,8 +5,8 @@ import { Libro } from '../services/repositories/domain/libro';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { fechaEmision } from '../common/utils/fechaEmision';
 import { InventarioLibrosReporte } from '../services/reportes/reportesAdministrativos/reportesLibros/inventarioLibros/inventarioLibros.reporte';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/libros')
 export class LibroController {
@@ -23,7 +23,7 @@ export class LibroController {
       const libros = await this.libroService.obtenerLibros();
       res.status(200).send(libros);
     } catch (error) {
-      res.status(500).send('Error al obtener los libros');
+      responderError(res, error, 'Error al obtener los libros');
     }
   }
   @route('/:id')
@@ -35,11 +35,11 @@ export class LibroController {
       const libro = await this.libroService.obtenerLibroPorId(id);
       if (libro) {
         res.status(200).send(libro);
-      } else if (libro === null) {
+      } else {
         res.status(404).send({ message: 'Libro no encontrado' });
       }
     } catch (error) {
-      res.status(500).send('Error al obtener el libro');
+      responderError(res, error, 'Error al obtener el libro');
     }
   }
   @POST()
@@ -53,8 +53,7 @@ export class LibroController {
       );
       res.status(201).send({ id_libro: id, message: 'Libro creado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -72,8 +71,7 @@ export class LibroController {
       );
       res.status(200).send({ message: 'Libro actualizado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/movimiento')
@@ -92,7 +90,7 @@ export class LibroController {
       );
       res.status(200).send({ message: 'Movimiento de existencias registrado exitosamente' });
     } catch (error) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al registrar el movimiento de existencias') });
+      responderError(res, error, 'Error al registrar el movimiento de existencias');
     }
   }
   @route('/:id/estado')
@@ -110,7 +108,7 @@ export class LibroController {
         res.status(200).send({ message: 'Libro desactivado exitosamente' });
       }
     } catch (error) {
-      res.status(500).send('Error al actualizar el estado del libro');
+      responderError(res, error, 'Error al actualizar el estado del libro');
     }
   }
   @route('/:id/grados')
@@ -122,7 +120,7 @@ export class LibroController {
       const grados = await this.libroService.obtenerGradosDeLibro(id);
       res.status(200).send(grados);
     } catch (error) {
-      res.status(500).send('Error al obtener los grados del libro');
+      responderError(res, error, 'Error al obtener los grados del libro');
     }
   }
   @route('/:id/grados/:idGrado')
@@ -135,8 +133,7 @@ export class LibroController {
       await this.libroService.asignarGradoALibro(id, idGrado, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Grado asignado correctamente al libro' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/grados/:idGrado/estado')
@@ -149,7 +146,7 @@ export class LibroController {
       await this.libroService.desactivarGradoDeLibro(id, idGrado, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Grado desactivado correctamente del libro' });
     } catch (error) {
-      res.status(500).send('Error al desactivar el grado del libro');
+      responderError(res, error, 'Error al desactivar el grado del libro');
     }
   }
   @route('/:id/historial')
@@ -161,7 +158,7 @@ export class LibroController {
       const historial = await this.libroService.obtenerHistorialPrecio(id);
       res.status(200).send(historial);
     } catch (error) {
-      res.status(500).send({ message: 'Error al obtener el historial del libro' });
+      responderError(res, error, 'Error al obtener el historial del libro');
     }
   }
   @route('/reportes/inventario')
@@ -175,8 +172,7 @@ export class LibroController {
       doc.pipe(res);
       doc.end();
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

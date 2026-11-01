@@ -5,6 +5,8 @@ import { TipoEmpleadoRepository } from './repositories/tipoEmpleado.repository';
 import { Empleado } from './repositories/domain/empleado';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { validarMotivo } from '../common/utils/validarMotivo';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 import {
   DatosReportePersonal,
   FiltroReportePersonal,
@@ -50,10 +52,10 @@ export class EmpleadoService implements EmpleadoServiceInterface {
     } catch (error: any) {
       if (error.code === 'ER_DUP_ENTRY') {
         if (error.sqlMessage?.includes('dpi')) {
-          throw new Error('Ya existe un empleado registrado con ese DPI.');
+          throw new ErrorConflicto('Ya existe un empleado registrado con ese DPI.');
         }
         if (error.sqlMessage?.includes('nit') || error.sqlMessage?.includes('uq_empleado_nit')) {
-          throw new Error('Ya existe un empleado registrado con ese NIT.');
+          throw new ErrorConflicto('Ya existe un empleado registrado con ese NIT.');
         }
       }
       throw error;
@@ -78,7 +80,7 @@ export class EmpleadoService implements EmpleadoServiceInterface {
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar al empleado');
     const empleadoExistente = await this.empleadoRepository.obtenerEmpleadoPorId(id);
     if (!empleadoExistente) {
-      throw new Error('Empleado no encontrado');
+      throw new ErrorNoEncontrado('Empleado no encontrado');
     }
     // Cascada: si era catedrático, el repositorio lo desmarca en la misma transacción.
     await this.empleadoRepository.desactivarEmpleado(id, infoAutor, motivoLimpio);
@@ -89,7 +91,7 @@ export class EmpleadoService implements EmpleadoServiceInterface {
     }
     const empleadoExistente = await this.empleadoRepository.obtenerEmpleadoPorId(id);
     if (!empleadoExistente) {
-      throw new Error('Empleado no encontrado');
+      throw new ErrorNoEncontrado('Empleado no encontrado');
     }
     await this.empleadoRepository.activarEmpleado(id, infoAutor);
   }
@@ -127,7 +129,7 @@ export class EmpleadoService implements EmpleadoServiceInterface {
     }
     const empleadoExistente = await this.empleadoRepository.obtenerEmpleadoPorId(id);
     if (!empleadoExistente) {
-      throw new Error('Empleado no encontrado');
+      throw new ErrorNoEncontrado('Empleado no encontrado');
     }
     // El motivo es opcional aquí: solo es obligatorio si cambia el salario base, y eso lo decide el
     // repositorio dentro de la transacción. Si viene, se valida su largo.
@@ -137,10 +139,10 @@ export class EmpleadoService implements EmpleadoServiceInterface {
     } catch (error: any) {
       if (error.code === 'ER_DUP_ENTRY') {
         if (error.sqlMessage?.includes('dpi')) {
-          throw new Error('Ya existe un empleado registrado con ese DPI.');
+          throw new ErrorConflicto('Ya existe un empleado registrado con ese DPI.');
         }
         if (error.sqlMessage?.includes('nit') || error.sqlMessage?.includes('uq_empleado_nit')) {
-          throw new Error('Ya existe un empleado registrado con ese NIT.');
+          throw new ErrorConflicto('Ya existe un empleado registrado con ese NIT.');
         }
       }
       throw error;
@@ -169,7 +171,7 @@ export class EmpleadoService implements EmpleadoServiceInterface {
       if (filtro.idCargo) {
         const cargo = await this.cargoRepository.obtenerCargoPorId(filtro.idCargo);
         if (!cargo) {
-          throw new Error('Cargo no encontrado');
+          throw new ErrorNoEncontrado('Cargo no encontrado');
         }
         const filas = await this.empleadoRepository.obtenerEmpleadosParaReporte({ idCargo: filtro.idCargo });
         return {
@@ -194,7 +196,7 @@ export class EmpleadoService implements EmpleadoServiceInterface {
     if (filtro.idTipo) {
       const tipo = await this.tipoEmpleadoRepository.obtenerTipoEmpleadoPorId(filtro.idTipo);
       if (!tipo) {
-        throw new Error('Tipo de empleado no encontrado');
+        throw new ErrorNoEncontrado('Tipo de empleado no encontrado');
       }
       const filas = await this.empleadoRepository.obtenerEmpleadosParaReporte({ idTipo: filtro.idTipo });
       return {

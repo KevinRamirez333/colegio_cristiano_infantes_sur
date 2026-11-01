@@ -8,6 +8,8 @@ import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
 import { validarFechaConAtraso } from '../common/utils/validarFechaConAtraso';
 import { validarMotivoAnulacion } from '../common/utils/validarMotivoAnulacion';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class PagoLibroService implements PagoLibroServiceInterface {
   constructor(
@@ -40,10 +42,10 @@ export class PagoLibroService implements PagoLibroServiceInterface {
     if (!Array.isArray(detalle) || detalle.length === 0) throw new Error('Debe incluir al menos una línea de detalle');
 
     const encargado = await this.encargadoRepository.obtenerEncargadoPorId(idEncargado);
-    if (!encargado) throw new Error('Encargado no encontrado');
+    if (!encargado) throw new ErrorNoEncontrado('Encargado no encontrado');
 
     const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
-    if (!ciclo) throw new Error('Ciclo escolar no encontrado');
+    if (!ciclo) throw new ErrorNoEncontrado('Ciclo escolar no encontrado');
 
     for (const linea of detalle) {
       if (!linea.id_alumno) throw new Error('Cada línea debe indicar el alumno');
@@ -104,15 +106,15 @@ export class PagoLibroService implements PagoLibroServiceInterface {
     if (!id) throw new Error('El id del pago es requerido');
     const motivoLimpio = validarMotivoAnulacion(motivo);
     const pagoExistente = await this.pagoLibroRepository.obtenerPagoPorId(id);
-    if (!pagoExistente) throw new Error('Pago no encontrado');
-    if (pagoExistente.estado !== 'activo') throw new Error('Este pago ya fue anulado.');
+    if (!pagoExistente) throw new ErrorNoEncontrado('Pago no encontrado');
+    if (pagoExistente.estado !== 'activo') throw new ErrorConflicto('Este pago ya fue anulado.');
     await this.pagoLibroRepository.anularPago(id, infoAutor, motivoLimpio);
   }
 
   async obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacion[]> {
     if (!id) throw new Error('El id del pago es requerido');
     const pagoExistente = await this.pagoLibroRepository.obtenerPagoPorId(id);
-    if (!pagoExistente) throw new Error('Pago no encontrado');
+    if (!pagoExistente) throw new ErrorNoEncontrado('Pago no encontrado');
     return await this.pagoLibroRepository.obtenerHistorialAnulacion(id);
   }
 
@@ -136,7 +138,7 @@ export class PagoLibroService implements PagoLibroServiceInterface {
 
     const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
     if (!ciclo) {
-      throw new Error('Ciclo escolar no encontrado');
+      throw new ErrorNoEncontrado('Ciclo escolar no encontrado');
     }
 
     const [pagos, resumenLibros, resumenPaquetes] = await Promise.all([

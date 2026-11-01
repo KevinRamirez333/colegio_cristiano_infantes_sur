@@ -4,9 +4,9 @@ import { PagoMensualidadServiceInterface } from '../services/interfaces/pagoMens
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { IngresoMensualidadReporte } from '../services/reportes/reportesFinancieros/reportesPagoMensualidad/ingresoMensualidad/ingresoMensualidad.reporte';
 import { SolvenciaMensualidadAlumnoReporte } from '../services/reportes/reportesFinancieros/reportesPagoMensualidad/solvenciaMensualidadAlumno/solvenciaMensualidadAlumno.reporte';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { fechaEmision } from '../common/utils/fechaEmision';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/pagos-mensualidades')
 export class PagoMensualidadController {
@@ -23,7 +23,7 @@ export class PagoMensualidadController {
       const pagos = await this.pagoMensualidadService.obtenerPagos();
       res.status(200).send(pagos);
     } catch (error) {
-      res.status(500).send({ message: 'Error al obtener los pagos de mensualidades' });
+      responderError(res, error, 'Error al obtener los pagos de mensualidades');
     }
   }
 
@@ -47,8 +47,7 @@ export class PagoMensualidadController {
       doc.pipe(res);
       doc.end();
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 
@@ -70,8 +69,7 @@ export class PagoMensualidadController {
       doc.pipe(res);
       doc.end();
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 
@@ -90,8 +88,7 @@ export class PagoMensualidadController {
       const control = await this.pagoMensualidadService.obtenerControlMensualidades(mes, idGrado, idGradoSeccion);
       res.status(200).send(control);
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 
@@ -104,8 +101,7 @@ export class PagoMensualidadController {
       const meses = await this.pagoMensualidadService.obtenerMesesPendientes(idInscripcion);
       res.status(200).send(meses);
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 
@@ -118,12 +114,11 @@ export class PagoMensualidadController {
       const pago = await this.pagoMensualidadService.obtenerPagoConDetalle(id);
       if (pago) {
         res.status(200).send(pago);
-      } else if (pago === null) {
+      } else {
         res.status(404).send({ message: 'Pago no encontrado' });
       }
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 
@@ -142,8 +137,7 @@ export class PagoMensualidadController {
       );
       res.status(201).send({ id_pago_mensualidad: id, message: 'Pago de mensualidad registrado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 
@@ -157,8 +151,7 @@ export class PagoMensualidadController {
       await this.pagoMensualidadService.anularPago(id, obtenerInfoAutorBitacora(req), motivo);
       res.status(200).send({ message: 'Pago anulado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 
@@ -171,8 +164,7 @@ export class PagoMensualidadController {
       const historial = await this.pagoMensualidadService.obtenerHistorialAnulacion(id);
       res.status(200).send(historial);
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

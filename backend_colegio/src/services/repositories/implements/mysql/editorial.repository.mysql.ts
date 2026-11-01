@@ -6,6 +6,7 @@ import connector from '../../../../common/persistence/persistence.mysql';
 import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 interface EditorialParaBitacora {
   nombre: string;
@@ -20,7 +21,7 @@ async function leerEditorialParaBitacora(conexion: PoolConnection, id: number): 
     [id],
   );
   if (filas.length === 0) {
-    throw new Error('Editorial no encontrada');
+    throw new ErrorNoEncontrado('Editorial no encontrada');
   }
   return filas[0] as EditorialParaBitacora;
 }

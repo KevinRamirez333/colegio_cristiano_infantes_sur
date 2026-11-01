@@ -8,6 +8,8 @@ import { Egreso } from './repositories/domain/egreso';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
 import { validarMotivoAnulacion } from '../common/utils/validarMotivoAnulacion';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class EgresoService implements EgresoServiceInterface {
   constructor(
@@ -74,10 +76,10 @@ export class EgresoService implements EgresoServiceInterface {
     const motivoLimpio = validarMotivoAnulacion(motivo);
     const egresoExistente = await this.egresoRepository.obtenerEgresoPorId(id);
     if (!egresoExistente) {
-      throw new Error('Egreso no encontrado');
+      throw new ErrorNoEncontrado('Egreso no encontrado');
     }
     if (egresoExistente.estado !== 'activo') {
-      throw new Error('Este egreso ya fue anulado.');
+      throw new ErrorConflicto('Este egreso ya fue anulado.');
     }
     await this.egresoRepository.anularEgreso(id, infoAutor, motivoLimpio);
   }
@@ -88,7 +90,7 @@ export class EgresoService implements EgresoServiceInterface {
     }
     const egresoExistente = await this.egresoRepository.obtenerEgresoPorId(id);
     if (!egresoExistente) {
-      throw new Error('Egreso no encontrado');
+      throw new ErrorNoEncontrado('Egreso no encontrado');
     }
     return await this.egresoRepository.obtenerHistorialAnulacion(id);
   }
@@ -113,7 +115,7 @@ export class EgresoService implements EgresoServiceInterface {
 
     const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
     if (!ciclo) {
-      throw new Error('Ciclo escolar no encontrado');
+      throw new ErrorNoEncontrado('Ciclo escolar no encontrado');
     }
 
     const egresos = await this.egresoRepository.obtenerEgresosParaReporte(fechaInicio, fechaFin, idCiclo);

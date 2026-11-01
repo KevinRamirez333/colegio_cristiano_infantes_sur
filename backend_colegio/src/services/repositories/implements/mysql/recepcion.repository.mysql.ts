@@ -9,6 +9,8 @@ import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEn
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { obtenerHistorialDeAnulacion } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+import { ErrorConflicto } from '../../../../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 // Datos de la semana con las fechas ya formateadas, para describirla en la bitácora y comparar
 // sin generar cambios falsos. Bloquea la fila hasta que termine la transacción.
@@ -25,7 +27,7 @@ async function leerSemanaParaBitacora(conexion: PoolConnection, id: number): Pro
     [id],
   );
   if (filas.length === 0) {
-    throw new Error('Semana de recepcion no encontrada');
+    throw new ErrorNoEncontrado('Semana de recepcion no encontrada');
   }
   return filas[0];
 }
@@ -158,10 +160,10 @@ export class RecepcionRepositoryMySQL implements RecepcionRepository {
     await ejecutarEnTransaccion(async (conexion) => {
       const semana = await leerSemanaParaBitacora(conexion, id);
       if (semana.estado === 'anulado') {
-        throw new Error('La semana de recepción ya está anulada');
+        throw new ErrorConflicto('La semana de recepción ya está anulada');
       }
       if (semana.estado === 'finalizado') {
-        throw new Error('No se puede anular una semana de recepción finalizada');
+        throw new ErrorConflicto('No se puede anular una semana de recepción finalizada');
       }
       await conexion.query(`update recepcion_semanal set estado = 'anulado' where id_recepcion = ?`, [id]);
       await registrarBitacoraEnTransaccion(conexion, {

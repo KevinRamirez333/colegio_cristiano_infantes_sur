@@ -3,8 +3,8 @@ import { GET, PATCH, POST, PUT, before, route } from 'awilix-express';
 import { GradoServiceInterface } from '../services/interfaces/grado.service.interface';
 import { Grado } from '../services/repositories/domain/grado';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/grados')
 export class GradoController {
@@ -16,7 +16,7 @@ export class GradoController {
       const grados = await this.gradoService.obtenerGrados();
       res.status(200).send(grados);
     } catch (error) {
-      res.status(500).send('Error al obtener los grados');
+      responderError(res, error, 'Error al obtener los grados');
     }
   }
   // Ruta literal antes de "/:id" para que Express no la confunda con un id. La usan los
@@ -49,7 +49,7 @@ export class GradoController {
       const grados = await this.gradoService.obtenerGradosSelector();
       res.status(200).send(grados);
     } catch (error) {
-      res.status(500).send('Error al obtener los grados');
+      responderError(res, error, 'Error al obtener los grados');
     }
   }
   @route('/:id')
@@ -61,11 +61,11 @@ export class GradoController {
       const grado = await this.gradoService.obtenerGradoPorId(id);
       if (grado) {
         res.status(200).send(grado);
-      } else if (grado === null) {
+      } else {
         res.status(404).send({ message: 'Grado no encontrado' });
       }
     } catch (error) {
-      res.status(500).send('Error al obtener el grado');
+      responderError(res, error, 'Error al obtener el grado');
     }
   }
   @POST()
@@ -76,8 +76,7 @@ export class GradoController {
       const id = await this.gradoService.crearGrado({ id_nivel, nombre } as Grado, obtenerInfoAutorBitacora(req));
       res.status(201).send({ id_grado: id, message: 'Grado creado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -90,8 +89,7 @@ export class GradoController {
       await this.gradoService.actualizarGrado(id, { id_nivel, nombre } as Grado, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Grado actualizado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/estado')
@@ -109,7 +107,7 @@ export class GradoController {
         res.status(200).send({ message: 'Grado desactivado exitosamente' });
       }
     } catch (error) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el estado del grado') });
+      responderError(res, error, 'Error al actualizar el estado del grado');
     }
   }
   // Ruta literal, no de selector, pero con el mismo motivo: la usan pago-libros (al
@@ -125,7 +123,7 @@ export class GradoController {
       const libros = await this.gradoService.obtenerLibrosDeGrado(id);
       res.status(200).send(libros);
     } catch (error) {
-      res.status(500).send('Error al obtener los libros del grado');
+      responderError(res, error, 'Error al obtener los libros del grado');
     }
   }
   // La usan la gestión de grados (botón "gestionar materias") y la asignación de
@@ -140,7 +138,7 @@ export class GradoController {
       const materias = await this.gradoService.obtenerMateriasDeGrado(id);
       res.status(200).send(materias);
     } catch (error) {
-      res.status(500).send('Error al obtener las materias del grado');
+      responderError(res, error, 'Error al obtener las materias del grado');
     }
   }
   @route('/:id/materias/:idMateria')
@@ -153,8 +151,7 @@ export class GradoController {
       await this.gradoService.asignarMateriaAGrado(id, idMateria, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Materia asignada correctamente al grado' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/materias/:idMateria/estado')
@@ -167,7 +164,7 @@ export class GradoController {
       await this.gradoService.desactivarMateriaDeGrado(id, idMateria, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Materia desactivada correctamente del grado' });
     } catch (error) {
-      res.status(500).send({ message: mensajeSeguro(error, 'Error al desactivar la materia del grado') });
+      responderError(res, error, 'Error al desactivar la materia del grado');
     }
   }
 }

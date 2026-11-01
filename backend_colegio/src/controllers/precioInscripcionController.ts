@@ -2,8 +2,8 @@ import { Request, Response } from 'express';
 import { GET, PATCH, PUT, before, route } from 'awilix-express';
 import { PrecioInscripcionServiceInterface } from '../services/interfaces/precioInscripcion.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/precios-inscripcion')
 export class PrecioInscripcionController {
@@ -17,8 +17,7 @@ export class PrecioInscripcionController {
       const precios = await this.precioInscripcionService.obtenerPrecios(idCiclo);
       res.status(200).send(precios);
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 
@@ -39,8 +38,7 @@ export class PrecioInscripcionController {
       );
       res.status(200).send({ message: 'Precio de inscripción guardado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 
@@ -53,8 +51,7 @@ export class PrecioInscripcionController {
       const historial = await this.precioInscripcionService.obtenerHistorialPrecio(id);
       res.status(200).send(historial);
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 
@@ -68,8 +65,7 @@ export class PrecioInscripcionController {
       await this.precioInscripcionService.cambiarEstado(id, activo, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: activo ? 'Precio activado exitosamente' : 'Precio desactivado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

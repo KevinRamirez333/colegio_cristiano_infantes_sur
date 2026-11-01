@@ -3,6 +3,8 @@ import { SeccionRepository, SeccionSelector } from './repositories/seccion.repos
 import { Seccion } from './repositories/domain/seccion';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { validarMotivo } from '../common/utils/validarMotivo';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class SeccionService implements SeccionServiceInterface {
   constructor(private seccionRepository: SeccionRepository) {}
@@ -17,7 +19,7 @@ export class SeccionService implements SeccionServiceInterface {
     }
     const seccionExistente = await this.seccionRepository.obtenerSeccionPorNombre(nombre);
     if (seccionExistente) {
-      throw new Error('Ya existe una sección con ese nombre');
+      throw new ErrorConflicto('Ya existe una sección con ese nombre');
     }
     return await this.seccionRepository.crearSeccion({ ...seccion, nombre }, infoAutor);
   }
@@ -43,11 +45,11 @@ export class SeccionService implements SeccionServiceInterface {
     }
     const seccionExistente = await this.seccionRepository.obtenerSeccionPorId(id);
     if (!seccionExistente) {
-      throw new Error('Sección no encontrada');
+      throw new ErrorNoEncontrado('Sección no encontrada');
     }
     const seccionConMismoNombre = await this.seccionRepository.obtenerSeccionPorNombre(nombre);
     if (seccionConMismoNombre && seccionConMismoNombre.id_seccion !== id) {
-      throw new Error('Ya existe una sección con ese nombre');
+      throw new ErrorConflicto('Ya existe una sección con ese nombre');
     }
     await this.seccionRepository.actualizarSeccion(id, { ...seccion, nombre }, infoAutor);
   }
@@ -57,7 +59,7 @@ export class SeccionService implements SeccionServiceInterface {
     }
     const seccionExistente = await this.seccionRepository.obtenerSeccionPorId(id);
     if (!seccionExistente) {
-      throw new Error('Sección no encontrada');
+      throw new ErrorNoEncontrado('Sección no encontrada');
     }
     await this.seccionRepository.activarSeccion(id, infoAutor);
   }
@@ -68,7 +70,7 @@ export class SeccionService implements SeccionServiceInterface {
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar la sección');
     const seccionExistente = await this.seccionRepository.obtenerSeccionPorId(id);
     if (!seccionExistente) {
-      throw new Error('Sección no encontrada');
+      throw new ErrorNoEncontrado('Sección no encontrada');
     }
     await this.seccionRepository.desactivarSeccion(id, infoAutor, motivoLimpio);
   }

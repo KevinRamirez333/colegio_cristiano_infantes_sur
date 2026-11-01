@@ -3,10 +3,10 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { ActividadServiceInterface } from '../services/interfaces/actividad.service.interface';
 import { Actividad } from '../services/repositories/domain/actividad';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { ActividadesProgramadasReporte } from '../services/reportes/reportesAcademicos/reportesActividades/actividadesProgramadas/actividadesProgramadas.reporte';
 import { fechaEmision } from '../common/utils/fechaEmision';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/actividades')
 export class ActividadController {
@@ -25,7 +25,7 @@ export class ActividadController {
       const actividades = await this.actividadService.obtenerActividades();
       res.status(200).send(actividades);
     } catch (error) {
-      res.status(500).send('Error al obtener las actividades');
+      responderError(res, error, 'Error al obtener las actividades');
     }
   }
   @route('/:id')
@@ -37,11 +37,11 @@ export class ActividadController {
       const actividad = await this.actividadService.obtenerActividadPorId(id);
       if (actividad) {
         res.status(200).send(actividad);
-      } else if (actividad === null) {
+      } else {
         res.status(404).send({ message: 'Actividad no encontrada' });
       }
     } catch (error) {
-      res.status(500).send('Error al obtener la actividad');
+      responderError(res, error, 'Error al obtener la actividad');
     }
   }
   @POST()
@@ -62,8 +62,7 @@ export class ActividadController {
       );
       res.status(201).send({ id_actividad: id, message: 'Actividad creada exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -88,8 +87,7 @@ export class ActividadController {
       );
       res.status(200).send({ message: 'Actividad actualizada exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/estado')
@@ -107,7 +105,7 @@ export class ActividadController {
         res.status(200).send({ message: 'Actividad anulada exitosamente' });
       }
     } catch (error) {
-      res.status(500).send('Error al actualizar el estado de la actividad');
+      responderError(res, error, 'Error al actualizar el estado de la actividad');
     }
   }
   @route('/:id/historial')
@@ -119,7 +117,7 @@ export class ActividadController {
       const historial = await this.actividadService.obtenerHistorialPrecio(id);
       res.status(200).send(historial);
     } catch (error) {
-      res.status(500).send({ message: 'Error al obtener el historial de la actividad' });
+      responderError(res, error, 'Error al obtener el historial de la actividad');
     }
   }
 
@@ -140,8 +138,7 @@ export class ActividadController {
       doc.pipe(res);
       doc.end();
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

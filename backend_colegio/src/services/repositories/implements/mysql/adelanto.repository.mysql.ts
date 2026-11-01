@@ -7,6 +7,7 @@ import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/b
 import { obtenerHistorialDeAnulacion } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
 import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 // Una sola definición del texto de la bitácora para que la creación, la edición y la
 // anulación del mismo adelanto se lean igual. Ej.: "Adelanto de Juan Pérez - Q500.00".
@@ -111,7 +112,7 @@ export class AdelantoRepositoryMySQL implements AdelantoRepository {
         [id],
       );
       if (filas.length === 0) {
-        throw new Error('Adelanto no encontrado');
+        throw new ErrorNoEncontrado('Adelanto no encontrado');
       }
       const actual = filas[0];
 

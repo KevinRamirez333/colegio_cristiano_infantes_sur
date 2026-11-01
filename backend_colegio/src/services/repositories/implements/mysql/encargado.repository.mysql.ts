@@ -7,6 +7,7 @@ import connector from '../../../../common/persistence/persistence.mysql';
 import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 interface EncargadoParaBitacora {
   nombre: string;
@@ -25,7 +26,7 @@ async function leerEncargadoParaBitacora(conexion: PoolConnection, id: number): 
     [id],
   );
   if (filas.length === 0) {
-    throw new Error('Encargado no encontrado');
+    throw new ErrorNoEncontrado('Encargado no encontrado');
   }
   return filas[0] as EncargadoParaBitacora;
 }

@@ -3,6 +3,8 @@ import { TipoEgresoRepository } from './repositories/tipoEgreso.repository';
 import { TipoEgreso } from './repositories/domain/tipoEgreso';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { validarMotivo } from '../common/utils/validarMotivo';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class TipoEgresoService implements TipoEgresoServiceInterface {
   constructor(private tipoEgresoRepository: TipoEgresoRepository) {}
@@ -17,7 +19,7 @@ export class TipoEgresoService implements TipoEgresoServiceInterface {
     }
     const tipoExistente = await this.tipoEgresoRepository.obtenerTipoEgresoPorNombre(nombre);
     if (tipoExistente) {
-      throw new Error('Ya existe un tipo de egreso con ese nombre');
+      throw new ErrorConflicto('Ya existe un tipo de egreso con ese nombre');
     }
     return await this.tipoEgresoRepository.crearTipoEgreso({ ...tipo, nombre }, infoAutor);
   }
@@ -40,11 +42,11 @@ export class TipoEgresoService implements TipoEgresoServiceInterface {
     }
     const tipoExistente = await this.tipoEgresoRepository.obtenerTipoEgresoPorId(id);
     if (!tipoExistente) {
-      throw new Error('Tipo de egreso no encontrado');
+      throw new ErrorNoEncontrado('Tipo de egreso no encontrado');
     }
     const tipoConMismoNombre = await this.tipoEgresoRepository.obtenerTipoEgresoPorNombre(nombre);
     if (tipoConMismoNombre && tipoConMismoNombre.id_tipo_egreso !== id) {
-      throw new Error('Ya existe un tipo de egreso con ese nombre');
+      throw new ErrorConflicto('Ya existe un tipo de egreso con ese nombre');
     }
     await this.tipoEgresoRepository.actualizarTipoEgreso(id, { ...tipo, nombre }, infoAutor);
   }
@@ -54,7 +56,7 @@ export class TipoEgresoService implements TipoEgresoServiceInterface {
     }
     const tipoExistente = await this.tipoEgresoRepository.obtenerTipoEgresoPorId(id);
     if (!tipoExistente) {
-      throw new Error('Tipo de egreso no encontrado');
+      throw new ErrorNoEncontrado('Tipo de egreso no encontrado');
     }
     await this.tipoEgresoRepository.activarTipoEgreso(id, infoAutor);
   }
@@ -65,7 +67,7 @@ export class TipoEgresoService implements TipoEgresoServiceInterface {
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar el tipo de egreso');
     const tipoExistente = await this.tipoEgresoRepository.obtenerTipoEgresoPorId(id);
     if (!tipoExistente) {
-      throw new Error('Tipo de egreso no encontrado');
+      throw new ErrorNoEncontrado('Tipo de egreso no encontrado');
     }
     await this.tipoEgresoRepository.desactivarTipoEgreso(id, infoAutor, motivoLimpio);
   }

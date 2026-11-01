@@ -4,9 +4,9 @@ import { RecepcionServiceInterface } from '../services/interfaces/recepcion.serv
 import { RecepcionSemanal } from '../services/repositories/domain/recepcionSemanal';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { TurnosRecepcionReporte } from '../services/reportes/reportesAdministrativos/reportesRecepcion/turnosRecepcion/turnosRecepcion.reporte';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 import { fechaEmision } from '../common/utils/fechaEmision';
+import { responderError } from '../common/errores/responderError';
 
 @route('/recepciones')
 export class RecepcionController {
@@ -21,7 +21,7 @@ export class RecepcionController {
       const recepciones = await this.recepcionService.obtenerRecepciones();
       res.status(200).send(recepciones);
     } catch (error) {
-      res.status(500).send('Error al obtener las semanas de recepcion');
+      responderError(res, error, 'Error al obtener las semanas de recepcion');
     }
   }
   @route('/:id')
@@ -33,11 +33,11 @@ export class RecepcionController {
       const recepcion = await this.recepcionService.obtenerRecepcionPorId(id);
       if (recepcion) {
         res.status(200).send(recepcion);
-      } else if (recepcion === null) {
+      } else {
         res.status(404).send({ message: 'Semana de recepcion no encontrada' });
       }
     } catch (error) {
-      res.status(500).send('Error al obtener la semana de recepcion');
+      responderError(res, error, 'Error al obtener la semana de recepcion');
     }
   }
   @POST()
@@ -51,8 +51,7 @@ export class RecepcionController {
       );
       res.status(201).send({ id_recepcion: id, message: 'Semana de recepcion creada exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -69,8 +68,7 @@ export class RecepcionController {
       );
       res.status(200).send({ message: 'Semana de recepcion actualizada exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/anular')
@@ -83,8 +81,7 @@ export class RecepcionController {
       await this.recepcionService.anularRecepcion(id, obtenerInfoAutorBitacora(req), motivo);
       res.status(200).send({ message: 'Semana de recepcion anulada exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/historial-anulacion')
@@ -96,7 +93,7 @@ export class RecepcionController {
       const historial = await this.recepcionService.obtenerHistorialAnulacion(id);
       res.status(200).send(historial);
     } catch (error) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al obtener el motivo de anulación') });
+      responderError(res, error, 'Error al obtener el motivo de anulación');
     }
   }
   @route('/:id/catedraticos')
@@ -108,7 +105,7 @@ export class RecepcionController {
       const catedraticos = await this.recepcionService.obtenerCatedraticosDeRecepcion(id);
       res.status(200).send(catedraticos);
     } catch (error) {
-      res.status(500).send('Error al obtener los catedraticos de la semana de recepcion');
+      responderError(res, error, 'Error al obtener los catedraticos de la semana de recepcion');
     }
   }
   @route('/:id/catedraticos/:idEmpleado')
@@ -122,8 +119,7 @@ export class RecepcionController {
       await this.recepcionService.asignarCatedraticoARecepcion(id, idEmpleado, turno, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Catedratico asignado correctamente a la semana de recepcion' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/catedraticos/:idEmpleado/estado')
@@ -136,8 +132,7 @@ export class RecepcionController {
       await this.recepcionService.desvincularCatedraticoDeRecepcion(id, idEmpleado, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Catedratico desvinculado correctamente de la semana de recepcion' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/reportes/turnos')
@@ -156,8 +151,7 @@ export class RecepcionController {
       doc.pipe(res);
       doc.end();
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

@@ -3,6 +3,7 @@ import { CargoCatedraticoRepository } from './repositories/cargoCatedratico.repo
 import { CargoRepository } from './repositories/cargo.repository';
 import { CargoCatedratico } from './repositories/domain/cargoCatedratico';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class CargoCatedraticoService implements CargoCatedraticoServiceInterface {
   constructor(
@@ -19,7 +20,7 @@ export class CargoCatedraticoService implements CargoCatedraticoServiceInterface
     }
     const cargo = await this.cargoRepository.obtenerCargoPorId(idCargo);
     if (!cargo) {
-      throw new Error('Cargo no encontrado');
+      throw new ErrorNoEncontrado('Cargo no encontrado');
     }
     await this.cargoCatedraticoRepository.vincularCargo(idCargo, infoAutor);
   }
@@ -29,7 +30,7 @@ export class CargoCatedraticoService implements CargoCatedraticoServiceInterface
     }
     const cargo = await this.cargoRepository.obtenerCargoPorId(idCargo);
     if (!cargo) {
-      throw new Error('Cargo no encontrado');
+      throw new ErrorNoEncontrado('Cargo no encontrado');
     }
     await this.cargoCatedraticoRepository.desvincularCargo(idCargo, infoAutor);
   }

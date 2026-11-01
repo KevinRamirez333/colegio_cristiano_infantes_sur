@@ -5,6 +5,8 @@ import { Suspension } from './repositories/domain/suspension';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
 import { validarMotivo } from '../common/utils/validarMotivo';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 import {
   DatosReporteSuspensiones,
   ResumenSuspensionesReporte,
@@ -62,10 +64,10 @@ export class SuspensionService implements SuspensionServiceInterface {
     }
     const suspensionExistente = await this.suspensionRepository.obtenerSuspensionPorId(id);
     if (!suspensionExistente) {
-      throw new Error('Suspensión no encontrada');
+      throw new ErrorNoEncontrado('Suspensión no encontrada');
     }
     if (suspensionExistente.estado !== 'activa') {
-      throw new Error('No se puede editar una suspensión anulada o finalizada');
+      throw new ErrorConflicto('No se puede editar una suspensión anulada o finalizada');
     }
     await this.suspensionRepository.editarSuspension(id, suspension, infoAutor);
   }
@@ -76,13 +78,13 @@ export class SuspensionService implements SuspensionServiceInterface {
     const motivoLimpio = validarMotivo(motivoAnulacion, 'Debes indicar el motivo para anular la suspensión');
     const suspensionExistente = await this.suspensionRepository.obtenerSuspensionPorId(id);
     if (!suspensionExistente) {
-      throw new Error('Suspensión no encontrada');
+      throw new ErrorNoEncontrado('Suspensión no encontrada');
     }
     if (suspensionExistente.estado === 'finalizada') {
-      throw new Error('No se puede anular una suspensión finalizada');
+      throw new ErrorConflicto('No se puede anular una suspensión finalizada');
     }
     if (suspensionExistente.estado === 'anulada') {
-      throw new Error('La suspensión ya está anulada');
+      throw new ErrorConflicto('La suspensión ya está anulada');
     }
     await this.suspensionRepository.anularSuspension(id, infoAutor, motivoLimpio);
   }
@@ -92,7 +94,7 @@ export class SuspensionService implements SuspensionServiceInterface {
     }
     const suspensionExistente = await this.suspensionRepository.obtenerSuspensionPorId(id);
     if (!suspensionExistente) {
-      throw new Error('Suspensión no encontrada');
+      throw new ErrorNoEncontrado('Suspensión no encontrada');
     }
     return await this.suspensionRepository.obtenerHistorialAnulacion(id);
   }

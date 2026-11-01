@@ -2,8 +2,8 @@ import { Request, Response } from 'express';
 import { GET, before, route } from 'awilix-express';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { BalanceFinancieroReporte } from '../services/reportes/reportesFinancieros/balanceFinanciero/balanceFinanciero.reporte';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { fechaEmision } from '../common/utils/fechaEmision';
+import { responderError } from '../common/errores/responderError';
 
 @route('/finanzas')
 export class BalanceFinancieroController {
@@ -28,8 +28,7 @@ export class BalanceFinancieroController {
       doc.pipe(res);
       doc.end();
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

@@ -15,6 +15,7 @@ import {
   marcarCatedraticoEnTransaccion,
 } from '../../../../common/persistence/catedratico/cambiarCatedraticoEnTransaccion.mysql';
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 function describirEmpleado(nombre: string, apellido: string): string {
   return `Empleado ${nombre} ${apellido}`;
@@ -50,7 +51,7 @@ async function leerEmpleadoParaBitacora(conexion: PoolConnection, id: number): P
     [id],
   );
   if (filas.length === 0) {
-    throw new Error('Empleado no encontrado');
+    throw new ErrorNoEncontrado('Empleado no encontrado');
   }
   return filas[0];
 }

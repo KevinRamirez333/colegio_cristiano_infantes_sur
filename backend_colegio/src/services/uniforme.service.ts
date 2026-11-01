@@ -3,6 +3,8 @@ import { UniformeRepository } from './repositories/uniforme.repository';
 import { Uniforme } from './repositories/domain/uniforme';
 import { HistorialPrecioUniforme } from './repositories/domain/historialPrecioUniforme';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class UniformeService implements UniformeServiceInterface {
   constructor(private uniformeRepository: UniformeRepository) {}
@@ -23,7 +25,7 @@ export class UniformeService implements UniformeServiceInterface {
     }
     const uniformeExistente = await this.uniformeRepository.obtenerUniformePorNombre(nombre);
     if (uniformeExistente) {
-      throw new Error('Ya existe un uniforme con ese nombre');
+      throw new ErrorConflicto('Ya existe un uniforme con ese nombre');
     }
     return await this.uniformeRepository.crearUniforme({ ...uniforme, nombre }, infoAutor);
   }
@@ -57,11 +59,11 @@ export class UniformeService implements UniformeServiceInterface {
     }
     const uniformeExistente = await this.uniformeRepository.obtenerUniformePorId(id);
     if (!uniformeExistente) {
-      throw new Error('Uniforme no encontrado');
+      throw new ErrorNoEncontrado('Uniforme no encontrado');
     }
     const uniformeConMismoNombre = await this.uniformeRepository.obtenerUniformePorNombre(nombre);
     if (uniformeConMismoNombre && uniformeConMismoNombre.id_uniforme !== id) {
-      throw new Error('Ya existe un uniforme con ese nombre');
+      throw new ErrorConflicto('Ya existe un uniforme con ese nombre');
     }
     await this.uniformeRepository.actualizarUniforme(id, { ...uniforme, nombre }, infoAutor, motivo);
   }
@@ -71,7 +73,7 @@ export class UniformeService implements UniformeServiceInterface {
     }
     const uniformeExistente = await this.uniformeRepository.obtenerUniformePorId(id);
     if (!uniformeExistente) {
-      throw new Error('Uniforme no encontrado');
+      throw new ErrorNoEncontrado('Uniforme no encontrado');
     }
     await this.uniformeRepository.activarUniforme(id, infoAutor);
   }
@@ -81,7 +83,7 @@ export class UniformeService implements UniformeServiceInterface {
     }
     const uniformeExistente = await this.uniformeRepository.obtenerUniformePorId(id);
     if (!uniformeExistente) {
-      throw new Error('Uniforme no encontrado');
+      throw new ErrorNoEncontrado('Uniforme no encontrado');
     }
     await this.uniformeRepository.desactivarUniforme(id, infoAutor);
   }
@@ -91,7 +93,7 @@ export class UniformeService implements UniformeServiceInterface {
     }
     const uniformeExistente = await this.uniformeRepository.obtenerUniformePorId(idUniforme);
     if (!uniformeExistente) {
-      throw new Error('Uniforme no encontrado');
+      throw new ErrorNoEncontrado('Uniforme no encontrado');
     }
     return await this.uniformeRepository.obtenerHistorialPrecio(idUniforme);
   }

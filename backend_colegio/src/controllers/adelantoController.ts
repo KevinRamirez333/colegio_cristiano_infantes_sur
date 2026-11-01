@@ -3,10 +3,10 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { AdelantoServiceInterface } from '../services/interfaces/adelanto.service.interface';
 import { Adelanto } from '../services/repositories/domain/adelanto';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { AdelantosReporte } from '../services/reportes/reportesFinancieros/reportesAdelantos/adelantos/adelantos.reporte';
 import { fechaEmision } from '../common/utils/fechaEmision';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/adelantos')
 export class AdelantoController {
@@ -21,7 +21,7 @@ export class AdelantoController {
       const adelantos = await this.adelantoService.obtenerAdelantos();
       res.status(200).send(adelantos);
     } catch (error) {
-      res.status(500).send('Error al obtener los adelantos');
+      responderError(res, error, 'Error al obtener los adelantos');
     }
   }
   // Ruta literal antes de "/:id" para que Express no la confunda con un id.
@@ -44,8 +44,7 @@ export class AdelantoController {
       doc.pipe(res);
       doc.end();
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -57,11 +56,11 @@ export class AdelantoController {
       const adelanto = await this.adelantoService.obtenerAdelantoPorId(id);
       if (adelanto) {
         res.status(200).send(adelanto);
-      } else if (adelanto === null) {
+      } else {
         res.status(404).send({ message: 'Adelanto no encontrado' });
       }
     } catch (error) {
-      res.status(500).send('Error al obtener el adelanto');
+      responderError(res, error, 'Error al obtener el adelanto');
     }
   }
   @POST()
@@ -80,8 +79,8 @@ export class AdelantoController {
         motivo_bitacora,
       );
       res.status(201).send({ id_adelanto: id, message: 'Adelanto creado exitosamente' });
-    } catch (error: any) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al crear el adelanto') });
+    } catch (error) {
+      responderError(res, error, 'Error al crear el adelanto');
     }
   }
   @route('/:id')
@@ -99,8 +98,8 @@ export class AdelantoController {
         motivo_bitacora,
       );
       res.status(200).send({ message: 'Adelanto actualizado exitosamente' });
-    } catch (error: any) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el adelanto') });
+    } catch (error) {
+      responderError(res, error, 'Error al actualizar el adelanto');
     }
   }
   @route('/:id/estado')
@@ -116,8 +115,8 @@ export class AdelantoController {
       }
       await this.adelantoService.anularAdelanto(id, obtenerInfoAutorBitacora(req), motivo);
       res.status(200).send({ message: 'Adelanto anulado exitosamente' });
-    } catch (error: any) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al anular el adelanto') });
+    } catch (error) {
+      responderError(res, error, 'Error al anular el adelanto');
     }
   }
   @route('/:id/historial-anulacion')
@@ -128,8 +127,8 @@ export class AdelantoController {
       const id = parseInt(String(req.params.id));
       const historial = await this.adelantoService.obtenerHistorialAnulacion(id);
       res.status(200).send(historial);
-    } catch (error: any) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al obtener el historial de anulación') });
+    } catch (error) {
+      responderError(res, error, 'Error al obtener el historial de anulación');
     }
   }
 }

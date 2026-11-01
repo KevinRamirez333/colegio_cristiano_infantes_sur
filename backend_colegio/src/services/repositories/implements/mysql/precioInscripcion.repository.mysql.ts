@@ -4,6 +4,7 @@ import { InfoAutorBitacora, PROCESOS_BITACORA, TABLAS_BITACORA } from '../../dom
 import connector from '../../../../common/persistence/persistence.mysql';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { obtenerHistorialDeCampoNumerico } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 export class PrecioInscripcionRepositoryMySQL implements PrecioInscripcionRepository {
   async obtenerPreciosPorCiclo(idCiclo: number): Promise<PrecioInscripcionGrado[]> {
@@ -142,7 +143,7 @@ export class PrecioInscripcionRepositoryMySQL implements PrecioInscripcionReposi
         [idPrecioInscripcion],
       );
       if (filas.length === 0) {
-        throw new Error('Precio de inscripción no encontrado');
+        throw new ErrorNoEncontrado('Precio de inscripción no encontrado');
       }
       await conexion.query('update precios_inscripcion set estado = ? where id_precio_inscripcion = ?', [
         activo,

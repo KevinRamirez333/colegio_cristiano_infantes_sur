@@ -7,6 +7,8 @@ import { validarMotivo } from '../common/utils/validarMotivo';
 import { GradoRepository } from './repositories/grado.repository';
 import { GradoSeccionRepository } from './repositories/gradoSeccion.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 import {
   DatosReporteEncargadosGrado,
   EncargadoConAlumnosReporte,
@@ -65,7 +67,7 @@ export class EncargadoService implements EncargadoServiceInterface {
 
   private traducirErrorDpiDuplicado(error: any) {
     if (error.code === 'ER_DUP_ENTRY' && error.sqlMessage?.includes('dpi')) {
-      throw new Error('Ya existe un encargado registrado con ese DPI.');
+      throw new ErrorConflicto('Ya existe un encargado registrado con ese DPI.');
     }
   }
   async obtenerEncargados(): Promise<Encargado[]> {
@@ -88,7 +90,7 @@ export class EncargadoService implements EncargadoServiceInterface {
     this.validarTelefono(encargado.telefono);
     const encargadoExistente = await this.encargadoRepository.obtenerEncargadoPorId(id);
     if (!encargadoExistente) {
-      throw new Error('Encargado no encontrado');
+      throw new ErrorNoEncontrado('Encargado no encontrado');
     }
     try {
       await this.encargadoRepository.actualizarEncargado(id, encargado, infoAutor);
@@ -103,7 +105,7 @@ export class EncargadoService implements EncargadoServiceInterface {
     }
     const encargadoExistente = await this.encargadoRepository.obtenerEncargadoPorId(id);
     if (!encargadoExistente) {
-      throw new Error('Encargado no encontrado');
+      throw new ErrorNoEncontrado('Encargado no encontrado');
     }
     await this.encargadoRepository.activarEncargado(id, infoAutor);
   }
@@ -114,7 +116,7 @@ export class EncargadoService implements EncargadoServiceInterface {
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar al encargado');
     const encargadoExistente = await this.encargadoRepository.obtenerEncargadoPorId(id);
     if (!encargadoExistente) {
-      throw new Error('Encargado no encontrado');
+      throw new ErrorNoEncontrado('Encargado no encontrado');
     }
     await this.encargadoRepository.desactivarEncargado(id, infoAutor, motivoLimpio);
   }
@@ -124,7 +126,7 @@ export class EncargadoService implements EncargadoServiceInterface {
     }
     const encargadoExistente = await this.encargadoRepository.obtenerEncargadoPorId(idEncargado);
     if (!encargadoExistente) {
-      throw new Error('Encargado no encontrado');
+      throw new ErrorNoEncontrado('Encargado no encontrado');
     }
     return await this.encargadoRepository.obtenerAlumnosDeEncargado(idEncargado);
   }
@@ -138,7 +140,7 @@ export class EncargadoService implements EncargadoServiceInterface {
     }
     const grado = await this.gradoRepository.obtenerGradoPorId(idGrado);
     if (!grado) {
-      throw new Error('Grado no encontrado');
+      throw new ErrorNoEncontrado('Grado no encontrado');
     }
 
     const cicloActivo = await this.obtenerCicloActivo();
@@ -147,7 +149,7 @@ export class EncargadoService implements EncargadoServiceInterface {
     if (idGradoSeccion !== null) {
       const gradoSeccion = await this.gradoSeccionRepository.obtenerPorId(idGradoSeccion);
       if (!gradoSeccion) {
-        throw new Error('Sección no encontrada');
+        throw new ErrorNoEncontrado('Sección no encontrada');
       }
       if (gradoSeccion.id_grado !== idGrado) {
         throw new Error('La sección no pertenece al grado seleccionado');

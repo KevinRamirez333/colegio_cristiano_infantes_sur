@@ -3,6 +3,8 @@ import { TipoDocumentoRepository } from './repositories/tipoDocumento.repository
 import { TipoDocumento } from './repositories/domain/tipoDocumento';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { validarMotivo } from '../common/utils/validarMotivo';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class TipoDocumentoService implements TipoDocumentoServiceInterface {
   constructor(private tipoDocumentoRepository: TipoDocumentoRepository) {}
@@ -17,7 +19,7 @@ export class TipoDocumentoService implements TipoDocumentoServiceInterface {
     }
     const tipoDocumentoExistente = await this.tipoDocumentoRepository.obtenerTipoDocumentoPorNombre(nombre);
     if (tipoDocumentoExistente) {
-      throw new Error('Ya existe un tipo de documento con ese nombre');
+      throw new ErrorConflicto('Ya existe un tipo de documento con ese nombre');
     }
     return await this.tipoDocumentoRepository.crearTipoDocumento({ ...tipoDocumento, nombre }, infoAutor);
   }
@@ -44,11 +46,11 @@ export class TipoDocumentoService implements TipoDocumentoServiceInterface {
     }
     const tipoDocumentoExistente = await this.tipoDocumentoRepository.obtenerTipoDocumentoPorId(id);
     if (!tipoDocumentoExistente) {
-      throw new Error('Tipo de documento no encontrado');
+      throw new ErrorNoEncontrado('Tipo de documento no encontrado');
     }
     const tipoDocumentoConMismoNombre = await this.tipoDocumentoRepository.obtenerTipoDocumentoPorNombre(nombre);
     if (tipoDocumentoConMismoNombre && tipoDocumentoConMismoNombre.id_tipo_documento !== id) {
-      throw new Error('Ya existe un tipo de documento con ese nombre');
+      throw new ErrorConflicto('Ya existe un tipo de documento con ese nombre');
     }
     await this.tipoDocumentoRepository.actualizarTipoDocumento(id, { ...tipoDocumento, nombre }, infoAutor);
   }
@@ -58,7 +60,7 @@ export class TipoDocumentoService implements TipoDocumentoServiceInterface {
     }
     const tipoDocumentoExistente = await this.tipoDocumentoRepository.obtenerTipoDocumentoPorId(id);
     if (!tipoDocumentoExistente) {
-      throw new Error('Tipo de documento no encontrado');
+      throw new ErrorNoEncontrado('Tipo de documento no encontrado');
     }
     await this.tipoDocumentoRepository.activarTipoDocumento(id, infoAutor);
   }
@@ -69,7 +71,7 @@ export class TipoDocumentoService implements TipoDocumentoServiceInterface {
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar el tipo de documento');
     const tipoDocumentoExistente = await this.tipoDocumentoRepository.obtenerTipoDocumentoPorId(id);
     if (!tipoDocumentoExistente) {
-      throw new Error('Tipo de documento no encontrado');
+      throw new ErrorNoEncontrado('Tipo de documento no encontrado');
     }
     await this.tipoDocumentoRepository.desactivarTipoDocumento(id, infoAutor, motivoLimpio);
   }

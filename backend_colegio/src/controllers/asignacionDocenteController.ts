@@ -3,8 +3,8 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { AsignacionDocenteServiceInterface } from '../services/interfaces/asignacionDocente.service.interface';
 import { AsignacionDocente } from '../services/repositories/domain/asignacionDocente';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/asignaciones-docente')
 export class AsignacionDocenteController {
@@ -19,8 +19,7 @@ export class AsignacionDocenteController {
       const asignaciones = await this.asignacionDocenteService.obtenerAsignaciones();
       res.status(200).send(asignaciones);
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @POST()
@@ -38,8 +37,7 @@ export class AsignacionDocenteController {
       );
       res.status(201).send({ id_asignacion: id, message: 'Asignación creada exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -60,8 +58,7 @@ export class AsignacionDocenteController {
       );
       res.status(200).send({ message: 'Asignación actualizada exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/estado')
@@ -79,8 +76,7 @@ export class AsignacionDocenteController {
         res.status(200).send({ message: 'Asignación desactivada exitosamente' });
       }
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

@@ -6,6 +6,8 @@ import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
 import { validarMotivo } from '../common/utils/validarMotivo';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { EncargadoRepository } from './repositories/encargado.repository';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 import {
   DatosReporteEntregaAlumnos,
   ResumenEntregaReporte,
@@ -46,7 +48,7 @@ export class EntregaDocumentoService implements EntregaDocumentoServiceInterface
       entrega.id_ciclo,
     );
     if (entregaExistente) {
-      throw new Error('Ya existe un registro de entrega para este alumno, documento y ciclo. Edítalo en vez de crear uno nuevo.');
+      throw new ErrorConflicto('Ya existe un registro de entrega para este alumno, documento y ciclo. Edítalo en vez de crear uno nuevo.');
     }
     // Por defecto la entrega se registra como entregada (lo normal es registrarla cuando el
     // documento ya se entregó).
@@ -77,10 +79,10 @@ export class EntregaDocumentoService implements EntregaDocumentoServiceInterface
     }
     const entregaExistente = await this.entregaDocumentoRepository.obtenerEntregaPorId(id);
     if (!entregaExistente) {
-      throw new Error('Entrega no encontrada');
+      throw new ErrorNoEncontrado('Entrega no encontrada');
     }
     if (entregaExistente.estadoRegistro === 'inactivo') {
-      throw new Error('No se puede editar una entrega anulada');
+      throw new ErrorConflicto('No se puede editar una entrega anulada');
     }
     await this.entregaDocumentoRepository.editarEntrega(id, entrega, infoAutor);
   }
@@ -91,10 +93,10 @@ export class EntregaDocumentoService implements EntregaDocumentoServiceInterface
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para anular la entrega');
     const entregaExistente = await this.entregaDocumentoRepository.obtenerEntregaPorId(id);
     if (!entregaExistente) {
-      throw new Error('Entrega no encontrada');
+      throw new ErrorNoEncontrado('Entrega no encontrada');
     }
     if (entregaExistente.estadoRegistro === 'inactivo') {
-      throw new Error('La entrega ya está anulada');
+      throw new ErrorConflicto('La entrega ya está anulada');
     }
     await this.entregaDocumentoRepository.anularEntrega(id, infoAutor, motivoLimpio);
   }
@@ -104,7 +106,7 @@ export class EntregaDocumentoService implements EntregaDocumentoServiceInterface
     }
     const entregaExistente = await this.entregaDocumentoRepository.obtenerEntregaPorId(id);
     if (!entregaExistente) {
-      throw new Error('Entrega no encontrada');
+      throw new ErrorNoEncontrado('Entrega no encontrada');
     }
     return await this.entregaDocumentoRepository.obtenerHistorialAnulacion(id);
   }
@@ -125,7 +127,7 @@ export class EntregaDocumentoService implements EntregaDocumentoServiceInterface
     }
     const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
     if (!ciclo) {
-      throw new Error('Ciclo escolar no encontrado');
+      throw new ErrorNoEncontrado('Ciclo escolar no encontrado');
     }
 
     const filas = await this.entregaDocumentoRepository.obtenerEntregasParaReporte(fechaInicio, fechaFin, idCiclo);

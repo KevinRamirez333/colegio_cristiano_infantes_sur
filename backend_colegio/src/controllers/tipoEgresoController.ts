@@ -3,8 +3,8 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { TipoEgresoServiceInterface } from '../services/interfaces/tipoEgreso.service.interface';
 import { TipoEgreso } from '../services/repositories/domain/tipoEgreso';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/tipos-egreso')
 export class TipoEgresoController {
@@ -16,7 +16,7 @@ export class TipoEgresoController {
       const tipos = await this.tipoEgresoService.obtenerTiposEgreso();
       res.status(200).send(tipos);
     } catch (error) {
-      res.status(500).send('Error al obtener los tipos de egreso');
+      responderError(res, error, 'Error al obtener los tipos de egreso');
     }
   }
   @route('/:id')
@@ -28,11 +28,11 @@ export class TipoEgresoController {
       const tipo = await this.tipoEgresoService.obtenerTipoEgresoPorId(id);
       if (tipo) {
         res.status(200).send(tipo);
-      } else if (tipo === null) {
+      } else {
         res.status(404).send({ message: 'Tipo de egreso no encontrado' });
       }
     } catch (error) {
-      res.status(500).send('Error al obtener el tipo de egreso');
+      responderError(res, error, 'Error al obtener el tipo de egreso');
     }
   }
   @POST()
@@ -43,8 +43,7 @@ export class TipoEgresoController {
       const id = await this.tipoEgresoService.crearTipoEgreso({ nombre } as TipoEgreso, obtenerInfoAutorBitacora(req));
       res.status(201).send({ id_tipo_egreso: id, message: 'Tipo de egreso creado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -57,8 +56,7 @@ export class TipoEgresoController {
       await this.tipoEgresoService.actualizarTipoEgreso(id, { nombre } as TipoEgreso, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Tipo de egreso actualizado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/estado')
@@ -76,7 +74,7 @@ export class TipoEgresoController {
         res.status(200).send({ message: 'Tipo de egreso desactivado exitosamente' });
       }
     } catch (error) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el estado del tipo de egreso') });
+      responderError(res, error, 'Error al actualizar el estado del tipo de egreso');
     }
   }
 }

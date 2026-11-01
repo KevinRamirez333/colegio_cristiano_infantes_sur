@@ -6,6 +6,8 @@ import { ExistenciaUniforme } from './repositories/domain/existenciaUniforme';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { validarMotivo } from '../common/utils/validarMotivo';
 import { TIPOS_MOVIMIENTO_EXISTENCIA, TipoMovimientoExistencia } from './repositories/domain/movimientoExistencia';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class ExistenciaUniformeService implements ExistenciaUniformeServiceInterface {
   constructor(
@@ -91,7 +93,7 @@ export class ExistenciaUniformeService implements ExistenciaUniformeServiceInter
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo del movimiento de existencias');
     const existente = await this.existenciaUniformeRepository.obtenerExistenciaPorId(id);
     if (!existente) {
-      throw new Error('Existencia no encontrada');
+      throw new ErrorNoEncontrado('Existencia no encontrada');
     }
     await this.existenciaUniformeRepository.registrarMovimiento(id, tipo, cantidad, infoAutor, motivoLimpio);
   }
@@ -101,7 +103,7 @@ export class ExistenciaUniformeService implements ExistenciaUniformeServiceInter
     }
     const existente = await this.existenciaUniformeRepository.obtenerExistenciaPorId(id);
     if (!existente) {
-      throw new Error('Existencia no encontrada');
+      throw new ErrorNoEncontrado('Existencia no encontrada');
     }
     await this.existenciaUniformeRepository.activarExistencia(id, infoAutor);
   }
@@ -112,10 +114,10 @@ export class ExistenciaUniformeService implements ExistenciaUniformeServiceInter
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar la talla del uniforme');
     const existente = await this.existenciaUniformeRepository.obtenerExistenciaPorId(id);
     if (!existente) {
-      throw new Error('Existencia no encontrada');
+      throw new ErrorNoEncontrado('Existencia no encontrada');
     }
     if (await this.existenciaUniformeRepository.existenciaTuvoVentas(id)) {
-      throw new Error('No se puede desactivar una talla de un uniforme que ya tuvo ventas');
+      throw new ErrorConflicto('No se puede desactivar una talla de un uniforme que ya tuvo ventas');
     }
     await this.existenciaUniformeRepository.desactivarExistencia(id, infoAutor, motivoLimpio);
   }

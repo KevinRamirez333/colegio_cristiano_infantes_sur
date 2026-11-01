@@ -11,6 +11,8 @@ import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambi
 import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
 import { capitalizarTexto } from '../../../../common/utils/capitalizarTexto';
 import { TipoMovimientoExistencia } from '../../domain/movimientoExistencia';
+import { ErrorConflicto } from '../../../../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 export class LibroRepositoryMySQL implements LibroRepository {
   async crearLibro(libro: Libro, infoAutor: InfoAutorBitacora): Promise<number> {
@@ -149,12 +151,12 @@ export class LibroRepositoryMySQL implements LibroRepository {
         [id],
       );
       if (filas.length === 0) {
-        throw new Error('Libro no encontrado');
+        throw new ErrorNoEncontrado('Libro no encontrado');
       }
       const existenciaAnterior = Number(filas[0].existencias);
       const existenciaNueva = tipo === 'entrada' ? existenciaAnterior + cantidad : existenciaAnterior - cantidad;
       if (existenciaNueva < 0) {
-        throw new Error(`No se puede sacar ${cantidad}: solo hay ${existenciaAnterior} en existencia`);
+        throw new ErrorConflicto(`No se puede sacar ${cantidad}: solo hay ${existenciaAnterior} en existencia`);
       }
       await conexion.query('update libros set existencias = ? where id_libro = ?', [existenciaNueva, id]);
       await registrarBitacoraEnTransaccion(conexion, {

@@ -27,12 +27,17 @@ function esErrorDeProgramacion(error: unknown): boolean {
   );
 }
 
-export function mensajeSeguro(error: unknown, mensajePorDefecto = 'Ocurrió un error inesperado'): string {
+// Un error es interno cuando no es uno de negocio (ver arriba): lo lanzó MySQL, es un fallo de
+// programación o no es un Error. El cliente nunca debe ver su mensaje.
+export function esErrorInterno(error: unknown): boolean {
   const esErrorDeNegocio =
     error instanceof Error && error.message !== '' && !esErrorDeBaseDeDatos(error) && !esErrorDeProgramacion(error);
+  return !esErrorDeNegocio;
+}
 
-  if (esErrorDeNegocio) {
-    return error.message;
+export function mensajeSeguro(error: unknown, mensajePorDefecto = 'Ocurrió un error inesperado'): string {
+  if (!esErrorInterno(error)) {
+    return (error as Error).message;
   }
 
   logger.error({ evento: 'ERROR_INTERNO', err: error }, 'Error interno ocultado al cliente');

@@ -10,6 +10,7 @@ import { Planilla } from './repositories/domain/planilla';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
 import { validarMotivo } from '../common/utils/validarMotivo';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class PlanillaService implements PlanillaServiceInterface {
   constructor(
@@ -81,7 +82,7 @@ export class PlanillaService implements PlanillaServiceInterface {
     }
     const existente = await this.planillaRepository.obtenerPlanillaPorId(id);
     if (!existente) {
-      throw new Error('Planilla no encontrada');
+      throw new ErrorNoEncontrado('Planilla no encontrada');
     }
     return await this.planillaRepository.obtenerHistorialAnulacion(id);
   }
@@ -99,7 +100,7 @@ export class PlanillaService implements PlanillaServiceInterface {
 
     const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
     if (!ciclo) {
-      throw new Error('Ciclo escolar no encontrado');
+      throw new ErrorNoEncontrado('Ciclo escolar no encontrado');
     }
 
     const planillas = await this.planillaRepository.obtenerPlanillasParaReporte(meses, idCiclo);

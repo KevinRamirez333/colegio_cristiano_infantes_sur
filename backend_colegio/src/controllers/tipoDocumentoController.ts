@@ -3,8 +3,8 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { TipoDocumentoServiceInterface } from '../services/interfaces/tipoDocumento.service.interface';
 import { TipoDocumento } from '../services/repositories/domain/tipoDocumento';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/tipos-documento')
 export class TipoDocumentoController {
@@ -27,7 +27,7 @@ export class TipoDocumentoController {
       const tiposDocumento = await this.tipoDocumentoService.obtenerTiposDocumento();
       res.status(200).send(tiposDocumento);
     } catch (error) {
-      res.status(500).send('Error al obtener los tipos de documento');
+      responderError(res, error, 'Error al obtener los tipos de documento');
     }
   }
   @route('/:id')
@@ -39,11 +39,11 @@ export class TipoDocumentoController {
       const tipoDocumento = await this.tipoDocumentoService.obtenerTipoDocumentoPorId(id);
       if (tipoDocumento) {
         res.status(200).send(tipoDocumento);
-      } else if (tipoDocumento === null) {
+      } else {
         res.status(404).send({ message: 'Tipo de documento no encontrado' });
       }
     } catch (error) {
-      res.status(500).send('Error al obtener el tipo de documento');
+      responderError(res, error, 'Error al obtener el tipo de documento');
     }
   }
   @POST()
@@ -57,8 +57,7 @@ export class TipoDocumentoController {
       );
       res.status(201).send({ id_tipo_documento: id, message: 'Tipo de documento creado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -75,8 +74,7 @@ export class TipoDocumentoController {
       );
       res.status(200).send({ message: 'Tipo de documento actualizado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/estado')
@@ -94,7 +92,7 @@ export class TipoDocumentoController {
         res.status(200).send({ message: 'Tipo de documento desactivado exitosamente' });
       }
     } catch (error) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el estado del tipo de documento') });
+      responderError(res, error, 'Error al actualizar el estado del tipo de documento');
     }
   }
 }

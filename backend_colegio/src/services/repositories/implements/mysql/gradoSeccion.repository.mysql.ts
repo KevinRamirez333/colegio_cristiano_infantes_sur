@@ -5,6 +5,7 @@ import { InfoAutorBitacora, PROCESOS_BITACORA, TABLAS_BITACORA } from '../../dom
 import connector from '../../../../common/persistence/persistence.mysql';
 import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 interface GradoSeccionParaBitacora {
   capacidad: number;
@@ -21,7 +22,7 @@ async function leerGradoSeccionParaBitacora(conexion: PoolConnection, id: number
     [id],
   );
   if (filas.length === 0) {
-    throw new Error('Registro no encontrado');
+    throw new ErrorNoEncontrado('Registro no encontrado');
   }
   return {
     capacidad: filas[0].capacidad,
@@ -43,7 +44,7 @@ async function describirGradoSeccion(
     [idGrado, idSeccion, idCiclo],
   );
   if (filas.length === 0) {
-    throw new Error('Grado, sección o ciclo no encontrado');
+    throw new ErrorNoEncontrado('Grado, sección o ciclo no encontrado');
   }
   return `${filas[0].grado} ${filas[0].seccion} - Ciclo ${filas[0].anio}`;
 }

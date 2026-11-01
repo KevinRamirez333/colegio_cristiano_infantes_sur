@@ -4,6 +4,7 @@ import { TipoEmpleado } from './repositories/domain/tipoEmpleado';
 import { CargoTipoEmpleado } from './repositories/domain/cargoTipoEmpleado';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { validarMotivo } from '../common/utils/validarMotivo';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class TipoEmpleadoService implements TipoEmpleadoServiceInterface {
   constructor(private tipoEmpleadoRepository: TipoEmpleadoRepository) {}
@@ -29,7 +30,7 @@ export class TipoEmpleadoService implements TipoEmpleadoServiceInterface {
     }
     const tipoExistente = await this.tipoEmpleadoRepository.obtenerTipoEmpleadoPorId(id);
     if (!tipoExistente) {
-      throw new Error('Tipo de empleado no encontrado');
+      throw new ErrorNoEncontrado('Tipo de empleado no encontrado');
     }
     await this.tipoEmpleadoRepository.actualizarTipoEmpleado(id, tipo, infoAutor);
   }
@@ -39,7 +40,7 @@ export class TipoEmpleadoService implements TipoEmpleadoServiceInterface {
     }
     const tipoExistente = await this.tipoEmpleadoRepository.obtenerTipoEmpleadoPorId(id);
     if (!tipoExistente) {
-      throw new Error('Tipo de empleado no encontrado');
+      throw new ErrorNoEncontrado('Tipo de empleado no encontrado');
     }
     await this.tipoEmpleadoRepository.activarTipoEmpleado(id, infoAutor);
   }
@@ -50,7 +51,7 @@ export class TipoEmpleadoService implements TipoEmpleadoServiceInterface {
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar el tipo de empleado');
     const tipoExistente = await this.tipoEmpleadoRepository.obtenerTipoEmpleadoPorId(id);
     if (!tipoExistente) {
-      throw new Error('Tipo de empleado no encontrado');
+      throw new ErrorNoEncontrado('Tipo de empleado no encontrado');
     }
     await this.tipoEmpleadoRepository.desactivarTipoEmpleado(id, infoAutor, motivoLimpio);
   }
@@ -60,7 +61,7 @@ export class TipoEmpleadoService implements TipoEmpleadoServiceInterface {
     }
     const tipoExistente = await this.tipoEmpleadoRepository.obtenerTipoEmpleadoPorId(idTipo);
     if (!tipoExistente) {
-      throw new Error('Tipo de empleado no encontrado');
+      throw new ErrorNoEncontrado('Tipo de empleado no encontrado');
     }
     return await this.tipoEmpleadoRepository.obtenerCargosDeTipo(idTipo);
   }
@@ -70,7 +71,7 @@ export class TipoEmpleadoService implements TipoEmpleadoServiceInterface {
     }
     const tipoExistente = await this.tipoEmpleadoRepository.obtenerTipoEmpleadoPorId(idTipo);
     if (!tipoExistente) {
-      throw new Error('Tipo de empleado no encontrado');
+      throw new ErrorNoEncontrado('Tipo de empleado no encontrado');
     }
     // Un cargo solo puede pertenecer a un tipo de empleado a la vez: si ya está
     // vinculado activamente a otro tipo distinto, hay que desvincularlo ahí antes.
@@ -88,7 +89,7 @@ export class TipoEmpleadoService implements TipoEmpleadoServiceInterface {
     }
     const tipoExistente = await this.tipoEmpleadoRepository.obtenerTipoEmpleadoPorId(idTipo);
     if (!tipoExistente) {
-      throw new Error('Tipo de empleado no encontrado');
+      throw new ErrorNoEncontrado('Tipo de empleado no encontrado');
     }
     await this.tipoEmpleadoRepository.desactivarCargoDeTipo(idTipo, idCargo, infoAutor);
   }

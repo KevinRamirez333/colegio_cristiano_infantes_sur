@@ -8,6 +8,8 @@ import { RolService } from './rol.service';
 import { EmpleadoServiceInterface } from './interfaces/empleado.service.interface';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { validarMotivo } from '../common/utils/validarMotivo';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 // Formato mínimo pedido: algo@algo, sin espacios. No se usa una librería de
 // validación de correos completa a propósito, se mantiene simple.
@@ -52,15 +54,15 @@ export class UsuarioService implements UsuarioServiceInterface {
     }
     const usuarioDelEmpleado = await this.usuarioRepository.obtenerUsuarioPorEmpleado(id_empleado);
     if (usuarioDelEmpleado) {
-      throw new Error('Este empleado ya tiene un usuario asignado');
+      throw new ErrorConflicto('Este empleado ya tiene un usuario asignado');
     }
     const usuarioConMismoNombre = await this.usuarioRepository.obtenerUsuarioPorNombre(nombre_usuario);
     if (usuarioConMismoNombre) {
-      throw new Error('Ya existe un usuario con ese nombre de usuario');
+      throw new ErrorConflicto('Ya existe un usuario con ese nombre de usuario');
     }
     const usuarioConMismoEmail = await this.usuarioRepository.obtenerUsuarioPorEmail(emailNormalizado);
     if (usuarioConMismoEmail) {
-      throw new Error('Ya existe un usuario con ese correo electrónico');
+      throw new ErrorConflicto('Ya existe un usuario con ese correo electrónico');
     }
     const password_hash = await bcrypt.hash(password, 10);
 
@@ -95,7 +97,7 @@ export class UsuarioService implements UsuarioServiceInterface {
 
     const user = await this.usuarioRepository.obtenerUsuarioPorNombre(nombre_usuario);
     if (!user) {
-      throw new Error('Usuario no encontrado');
+      throw new ErrorNoEncontrado('Usuario no encontrado');
     }
     return user;
   }
@@ -106,7 +108,7 @@ export class UsuarioService implements UsuarioServiceInterface {
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar al usuario');
     const usuarioExistente = await this.usuarioRepository.obtenerUsuarioPorId(id);
     if (!usuarioExistente) {
-      throw new Error('Usuario no encontrado');
+      throw new ErrorNoEncontrado('Usuario no encontrado');
     }
     await this.usuarioRepository.desactivarUsuario(id, infoAutor, motivoLimpio);
   }
@@ -116,7 +118,7 @@ export class UsuarioService implements UsuarioServiceInterface {
     }
     const usuarioExistente = await this.usuarioRepository.obtenerUsuarioPorId(id);
     if (!usuarioExistente) {
-      throw new Error('Usuario no encontrado');
+      throw new ErrorNoEncontrado('Usuario no encontrado');
     }
     await this.usuarioRepository.activarUsuario(id, infoAutor);
   }
@@ -126,13 +128,13 @@ export class UsuarioService implements UsuarioServiceInterface {
     }
     const usuarioExistente = await this.usuarioRepository.obtenerUsuarioPorId(id);
     if (!usuarioExistente) {
-      throw new Error('Usuario no encontrado');
+      throw new ErrorNoEncontrado('Usuario no encontrado');
     }
     // Se busca por nombre y se descarta como duplicado si el registro encontrado
     // es el mismo usuario que se está editando (mismo patrón que materia.service.ts).
     const usuarioConMismoNombre = await this.usuarioRepository.obtenerUsuarioPorNombre(nombre);
     if (usuarioConMismoNombre && usuarioConMismoNombre.id_usuario !== id) {
-      throw new Error('Ya existe un usuario con ese nombre de usuario');
+      throw new ErrorConflicto('Ya existe un usuario con ese nombre de usuario');
     }
     await this.usuarioRepository.actualizarNombreUsuario(nombre, id, infoAutor);
   }
@@ -146,11 +148,11 @@ export class UsuarioService implements UsuarioServiceInterface {
     }
     const usuarioExistente = await this.usuarioRepository.obtenerUsuarioPorId(id);
     if (!usuarioExistente) {
-      throw new Error('Usuario no encontrado');
+      throw new ErrorNoEncontrado('Usuario no encontrado');
     }
     const usuarioConMismoEmail = await this.usuarioRepository.obtenerUsuarioPorEmail(emailNormalizado);
     if (usuarioConMismoEmail && usuarioConMismoEmail.id_usuario !== id) {
-      throw new Error('Ya existe un usuario con ese correo electrónico');
+      throw new ErrorConflicto('Ya existe un usuario con ese correo electrónico');
     }
     await this.usuarioRepository.actualizarEmailUsuario(emailNormalizado, id, infoAutor);
   }
@@ -160,7 +162,7 @@ export class UsuarioService implements UsuarioServiceInterface {
     }
     const usuarioExistente = await this.usuarioRepository.obtenerUsuarioPorId(id);
     if (!usuarioExistente) {
-      throw new Error('Usuario no encontrado');
+      throw new ErrorNoEncontrado('Usuario no encontrado');
     }
     // Si el rol no cambia no hay nada que justificar ni que guardar.
     if (usuarioExistente.id_rol === idRol) {
@@ -178,7 +180,7 @@ export class UsuarioService implements UsuarioServiceInterface {
 
     const usuarioexiste = await this.usuarioRepository.obtenerUsuarioPorId(id);
     if (!usuarioexiste) {
-      throw new Error('Usuario no encontrado');
+      throw new ErrorNoEncontrado('Usuario no encontrado');
     }
 
     const passwordHash = await bcrypt.hash(nuevaPassword, 10);
@@ -195,7 +197,7 @@ export class UsuarioService implements UsuarioServiceInterface {
     }
     const usuarioExistente = await this.usuarioRepository.obtenerUsuarioPorId(id);
     if (!usuarioExistente) {
-      throw new Error('Usuario no encontrado');
+      throw new ErrorNoEncontrado('Usuario no encontrado');
     }
     return this.usuarioRepository.obtenerPermisosEspecialesDeUsuario(id);
   }
@@ -214,7 +216,7 @@ export class UsuarioService implements UsuarioServiceInterface {
     }
     const usuarioExistente = await this.usuarioRepository.obtenerUsuarioPorId(id);
     if (!usuarioExistente) {
-      throw new Error('Usuario no encontrado');
+      throw new ErrorNoEncontrado('Usuario no encontrado');
     }
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para modificar los permisos del usuario');
     await this.usuarioRepository.asignarPermisoEspecial(id, idPermiso, permitido, infoAutor, motivoLimpio);
@@ -230,7 +232,7 @@ export class UsuarioService implements UsuarioServiceInterface {
     }
     const usuarioExistente = await this.usuarioRepository.obtenerUsuarioPorId(id);
     if (!usuarioExistente) {
-      throw new Error('Usuario no encontrado');
+      throw new ErrorNoEncontrado('Usuario no encontrado');
     }
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para modificar los permisos del usuario');
     await this.usuarioRepository.desactivarPermisoEspecial(id, idPermiso, infoAutor, motivoLimpio);
@@ -244,7 +246,7 @@ export class UsuarioService implements UsuarioServiceInterface {
     }
     const usuario = await this.usuarioRepository.obtenerUsuarioPorId(id);
     if (!usuario) {
-      throw new Error('Usuario no encontrado');
+      throw new ErrorNoEncontrado('Usuario no encontrado');
     }
 
     const permisosDelRol = usuario.id_rol
@@ -291,7 +293,7 @@ if(nuevaPassword.length < LONGITUD_MINIMA_PASSWORD){
 const passwordHashActual = await this.usuarioRepository.obtenerPasswordHashPorId(id)
 
 if(!passwordHashActual){
-  throw new Error("Usuario no encontrado")
+  throw new ErrorNoEncontrado("Usuario no encontrado")
 }
 
 const verificacion = await bcrypt.compare(

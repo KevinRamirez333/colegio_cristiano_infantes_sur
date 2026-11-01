@@ -4,9 +4,9 @@ import { EncargadoServiceInterface } from '../services/interfaces/encargado.serv
 import { Encargado } from '../services/repositories/domain/encargado';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { EncargadosGradoReporte } from '../services/reportes/reportesAdministrativos/reportesEncargados/encargadosGrado/encargadosGrado.reporte';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { fechaEmision } from '../common/utils/fechaEmision';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/encargados')
 export class EncargadoController {
@@ -24,7 +24,7 @@ export class EncargadoController {
       const encargados = await this.encargadoService.obtenerEncargados();
       res.status(200).send(encargados);
     } catch (error) {
-      res.status(500).send('Error al obtener los encargados');
+      responderError(res, error, 'Error al obtener los encargados');
     }
   }
   // Ruta literal antes de "/:id" para que Express no la confunda con un id.
@@ -51,7 +51,7 @@ export class EncargadoController {
       const encargados = await this.encargadoService.obtenerEncargadosSelector();
       res.status(200).send(encargados);
     } catch (error) {
-      res.status(500).send('Error al obtener los encargados');
+      responderError(res, error, 'Error al obtener los encargados');
     }
   }
   @route('/:id')
@@ -63,11 +63,11 @@ export class EncargadoController {
       const encargado = await this.encargadoService.obtenerEncargadoPorId(id);
       if (encargado) {
         res.status(200).send(encargado);
-      } else if (encargado === null) {
+      } else {
         res.status(404).send({ message: 'Encargado no encontrado' });
       }
     } catch (error) {
-      res.status(500).send('Error al obtener el encargado');
+      responderError(res, error, 'Error al obtener el encargado');
     }
   }
   @POST()
@@ -84,8 +84,7 @@ export class EncargadoController {
       } as Encargado, obtenerInfoAutorBitacora(req));
       res.status(201).send({ id_encargado: id, message: 'Encargado creado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -104,8 +103,7 @@ export class EncargadoController {
       } as Encargado, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Encargado actualizado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/estado')
@@ -123,7 +121,7 @@ export class EncargadoController {
         res.status(200).send({ message: 'Encargado desactivado exitosamente' });
       }
     } catch (error) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el estado del encargado') });
+      responderError(res, error, 'Error al actualizar el estado del encargado');
     }
   }
   @route('/:id/alumnos')
@@ -135,7 +133,7 @@ export class EncargadoController {
       const alumnos = await this.encargadoService.obtenerAlumnosDeEncargado(id);
       res.status(200).send(alumnos);
     } catch (error) {
-      res.status(500).send('Error al obtener los alumnos del encargado');
+      responderError(res, error, 'Error al obtener los alumnos del encargado');
     }
   }
   @route('/reportes/contactos')
@@ -155,8 +153,7 @@ export class EncargadoController {
       doc.pipe(res);
       doc.end();
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

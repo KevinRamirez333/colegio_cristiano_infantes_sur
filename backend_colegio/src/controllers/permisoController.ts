@@ -2,8 +2,8 @@ import { Request, Response } from 'express';
 import { GET, PATCH, before, route } from 'awilix-express';
 import { PermisoService } from '../services/permiso.service';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 @route('/permisos')
 export class PermisoController {
   constructor(private permisoService: PermisoService) {}
@@ -14,7 +14,7 @@ export class PermisoController {
       const permisos = await this.permisoService.obtenerTodosPermisos();
       res.status(200).send(permisos);
     } catch (error) {
-      res.status(500).send('Error al obtener los permisos');
+      responderError(res, error, 'Error al obtener los permisos');
     }
   }
   // Ruta literal antes de "/:id" para que Express no la confunda con un id.
@@ -29,7 +29,7 @@ export class PermisoController {
       const permisos = await this.permisoService.obtenerPermisosSelector();
       res.status(200).send(permisos);
     } catch (error) {
-      res.status(500).send('Error al obtener los permisos');
+      responderError(res, error, 'Error al obtener los permisos');
     }
   }
   @route('/:id')
@@ -41,7 +41,7 @@ export class PermisoController {
       const permiso = await this.permisoService.obtenerPermisoPorId(id);
       res.status(200).send(permiso);
     } catch (error) {
-      res.status(500).send('Error al obtener el permiso');
+      responderError(res, error, 'Error al obtener el permiso');
     }
   }
   // Los permisos no se crean desde la API: cada uno nace junto con la ruta que protege
@@ -57,7 +57,7 @@ export class PermisoController {
       await this.permisoService.actualizarPermiso(id, { nombre, descripcion }, obtenerInfoAutorBitacora(req));
       res.status(200).send('Permiso actualizado correctamente');
     } catch (error) {
-      res.status(500).send({ message: mensajeSeguro(error, 'Error al actualizar el permiso') });
+      responderError(res, error, 'Error al actualizar el permiso');
     }
   }
   @route('/:id/estado')
@@ -75,7 +75,7 @@ export class PermisoController {
         res.status(200).send('Permiso desactivado correctamente');
       }
     } catch (error) {
-      res.status(500).send({ message: mensajeSeguro(error, 'Error al actualizar el estado del permiso') });
+      responderError(res, error, 'Error al actualizar el estado del permiso');
     }
   }
 }

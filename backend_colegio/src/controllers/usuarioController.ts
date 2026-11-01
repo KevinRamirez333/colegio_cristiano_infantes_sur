@@ -20,8 +20,8 @@ import {
   validacionSoloMotivo,
 } from '../common/validaciones/usuario.validacion';
 import { registrarCambioDeAcceso } from '../common/utils/registrarCambioDeAcceso';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/usuarios')
 export class UsuarioController {
@@ -40,8 +40,8 @@ export class UsuarioController {
         obtenerInfoAutorBitacora(req),
       );
       res.status(201).send({ id_usuario: id, message: 'Usuario creado exitosamente' });
-    } catch (error: any) {
-      res.status(500).send({ message: mensajeSeguro(error, 'Error al crear el usuario') });
+    } catch (error) {
+      responderError(res, error, 'Error al crear el usuario');
     }
   }
   @GET()
@@ -50,8 +50,8 @@ export class UsuarioController {
     try {
       const usuarios = await this.usuarioService.obtenerUsuarios();
       res.status(200).send(usuarios);
-    } catch (error: any) {
-      res.status(500).send('Error al obtener los usuarios');
+    } catch (error) {
+      responderError(res, error, 'Error al obtener los usuarios');
     }
   }
   @GET()
@@ -63,11 +63,11 @@ export class UsuarioController {
       const usuario = await this.usuarioService.obtenerUsuarioPorId(id);
       if (usuario) {
         res.status(200).send(usuario);
-      } else if (usuario === null) {
+      } else {
         res.status(404).send({ message: 'Usuario no encontrado' });
       }
-    } catch (error: any) {
-      res.status(500).send('Error al obtener el usuario');
+    } catch (error) {
+      responderError(res, error, 'Error al obtener el usuario');
     }
   }
   @PATCH()
@@ -91,8 +91,8 @@ export class UsuarioController {
         registrarCambioDeAcceso(req, 'DESACTIVAR_USUARIO', { tipo: 'usuario', id });
         res.status(200).send({ message: 'Usuario desactivado exitosamente' });
       }
-    } catch (error: any) {
-      res.status(500).send({ message: mensajeSeguro(error, 'Error al actualizar el estado del usuario') });
+    } catch (error) {
+      responderError(res, error, 'Error al actualizar el estado del usuario');
     }
   }
   @PATCH()
@@ -108,8 +108,8 @@ export class UsuarioController {
       const { nombre } = req.body;
       await this.usuarioService.actualizarNombreUsuario(nombre, id, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Nombre del usuario actualizado exitosamente' });
-    } catch (error: any) {
-      res.status(500).send({ message: mensajeSeguro(error, 'Error al actualizar el nombre del usuario') });
+    } catch (error) {
+      responderError(res, error, 'Error al actualizar el nombre del usuario');
     }
   }
   @PATCH()
@@ -125,8 +125,8 @@ export class UsuarioController {
       const { email } = req.body;
       await this.usuarioService.actualizarEmailUsuario(email, id, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Correo electrónico actualizado exitosamente' });
-    } catch (error: any) {
-      res.status(500).send({ message: mensajeSeguro(error, 'Error al actualizar el correo del usuario') });
+    } catch (error) {
+      responderError(res, error, 'Error al actualizar el correo del usuario');
     }
   }
   @PATCH()
@@ -144,8 +144,8 @@ export class UsuarioController {
       await this.usuarioService.asignarRolUsuario(id, id_rol, obtenerInfoAutorBitacora(req), motivo);
       registrarCambioDeAcceso(req, 'ASIGNAR_ROL', { tipo: 'usuario', id }, { id_rol });
       res.status(200).send({ message: 'Rol del usuario actualizado exitosamente' });
-    } catch (error: any) {
-      res.status(500).send({ message: mensajeSeguro(error, 'Error al actualizar el rol del usuario') });
+    } catch (error) {
+      responderError(res, error, 'Error al actualizar el rol del usuario');
     }
   }
   @route('/:id/password')
@@ -171,8 +171,7 @@ export class UsuarioController {
 
       res.send(result);
     } catch (error) {
-      const err = error as Error;
-      res.status(500).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   // Sin permiso de módulo: se consulta justo después del login, antes de que el
@@ -187,7 +186,7 @@ export class UsuarioController {
       const permisos = await this.usuarioService.obtenerPermisosEfectivos(id);
       res.status(200).send(permisos);
     } catch (error) {
-      res.status(500).send('Error al obtener los permisos efectivos del usuario');
+      responderError(res, error, 'Error al obtener los permisos efectivos del usuario');
     }
   }
   @GET()
@@ -199,7 +198,7 @@ export class UsuarioController {
       const permisos = await this.usuarioService.obtenerPermisosEspecialesDeUsuario(id);
       res.status(200).send(permisos);
     } catch (error) {
-      res.status(500).send('Error al obtener los permisos especiales del usuario');
+      responderError(res, error, 'Error al obtener los permisos especiales del usuario');
     }
   }
   @PUT()
@@ -225,7 +224,7 @@ export class UsuarioController {
       registrarCambioDeAcceso(req, 'ASIGNAR_PERMISO_ESPECIAL', { tipo: 'usuario', id }, { idPermiso, permitido });
       res.status(200).send({ message: 'Permiso especial asignado correctamente' });
     } catch (error) {
-      res.status(500).send({ message: mensajeSeguro(error, 'Error al asignar el permiso especial') });
+      responderError(res, error, 'Error al asignar el permiso especial');
     }
   }
   @PATCH()
@@ -245,7 +244,7 @@ export class UsuarioController {
       registrarCambioDeAcceso(req, 'DESACTIVAR_PERMISO_ESPECIAL', { tipo: 'usuario', id }, { idPermiso });
       res.status(200).send({ message: 'Permiso especial desactivado correctamente' });
     } catch (error) {
-      res.status(500).send({ message: mensajeSeguro(error, 'Error al desactivar el permiso especial') });
+      responderError(res, error, 'Error al desactivar el permiso especial');
     }
   }
   // Sin permiso de módulo ni :id en la ruta: es el usuario cambiando su propia
@@ -276,8 +275,7 @@ export class UsuarioController {
 
       res.send(resultado);
     } catch (error) {
-      const err = error as Error;
-      res.status(500).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

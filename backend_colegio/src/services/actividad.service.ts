@@ -4,6 +4,7 @@ import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { Actividad } from './repositories/domain/actividad';
 import { HistorialPrecioActividad } from './repositories/domain/historialPrecioActividad';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 import {
   DatosReporteActividadesProgramadas,
   ResumenActividadesReporte,
@@ -76,7 +77,7 @@ export class ActividadService implements ActividadServiceInterface {
     }
     const actividadExistente = await this.actividadRepository.obtenerActividadPorId(id);
     if (!actividadExistente) {
-      throw new Error('Actividad no encontrada');
+      throw new ErrorNoEncontrado('Actividad no encontrada');
     }
     await this.actividadRepository.actualizarActividad(id, actividad, infoAutor, motivo);
   }
@@ -86,7 +87,7 @@ export class ActividadService implements ActividadServiceInterface {
     }
     const actividadExistente = await this.actividadRepository.obtenerActividadPorId(id);
     if (!actividadExistente) {
-      throw new Error('Actividad no encontrada');
+      throw new ErrorNoEncontrado('Actividad no encontrada');
     }
     await this.actividadRepository.activarActividad(id, infoAutor);
   }
@@ -96,7 +97,7 @@ export class ActividadService implements ActividadServiceInterface {
     }
     const actividadExistente = await this.actividadRepository.obtenerActividadPorId(id);
     if (!actividadExistente) {
-      throw new Error('Actividad no encontrada');
+      throw new ErrorNoEncontrado('Actividad no encontrada');
     }
     await this.actividadRepository.anularActividad(id, infoAutor);
   }
@@ -117,7 +118,7 @@ export class ActividadService implements ActividadServiceInterface {
     }
     const ciclo = await this.cicloEscolarRepository.obtenerCicloPorId(idCiclo);
     if (!ciclo) {
-      throw new Error('Ciclo escolar no encontrado');
+      throw new ErrorNoEncontrado('Ciclo escolar no encontrado');
     }
 
     const filas = await this.actividadRepository.obtenerActividadesParaReporte(fechaInicio, fechaFin, idCiclo);
@@ -149,7 +150,7 @@ export class ActividadService implements ActividadServiceInterface {
     }
     const actividadExistente = await this.actividadRepository.obtenerActividadPorId(idActividad);
     if (!actividadExistente) {
-      throw new Error('Actividad no encontrada');
+      throw new ErrorNoEncontrado('Actividad no encontrada');
     }
     return await this.actividadRepository.obtenerHistorialPrecio(idActividad);
   }

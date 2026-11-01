@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { GET, before, route } from 'awilix-express';
 import { DashboardServiceInterface } from '../services/interfaces/dashboard.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { responderError } from '../common/errores/responderError';
 
 @route('/dashboard')
 export class DashboardController {
@@ -14,8 +14,8 @@ export class DashboardController {
     try {
       const datos = await this.dashboardService.obtenerDatos();
       res.status(200).send(datos);
-    } catch (error: any) {
-      res.status(400).send({ message: mensajeSeguro(error, 'No se pudieron cargar los datos del dashboard') });
+    } catch (error) {
+      responderError(res, error, 'No se pudieron cargar los datos del dashboard');
     }
   }
 
@@ -32,8 +32,8 @@ export class DashboardController {
       }
       const resumen = await this.dashboardService.obtenerResumenMensual(mes, anio);
       res.status(200).send(resumen);
-    } catch (error: any) {
-      res.status(400).send({ message: mensajeSeguro(error, 'No se pudo cargar el resumen del mes') });
+    } catch (error) {
+      responderError(res, error, 'No se pudo cargar el resumen del mes');
     }
   }
 }

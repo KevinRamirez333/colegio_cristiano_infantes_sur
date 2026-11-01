@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { GET, before, route } from 'awilix-express';
 import { BitacoraServiceInterface } from '../services/interfaces/bitacora.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
+import { responderError } from '../common/errores/responderError';
 
 @route('/bitacora')
 export class BitacoraController {
@@ -24,7 +24,7 @@ export class BitacoraController {
       });
       res.status(200).send(resultado);
     } catch (error) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al obtener la bitácora') });
+      responderError(res, error, 'Error al obtener la bitácora');
     }
   }
   @route('/procesos')
@@ -35,7 +35,7 @@ export class BitacoraController {
       const procesos = await this.bitacoraService.obtenerProcesos();
       res.status(200).send(procesos);
     } catch (error) {
-      res.status(500).send({ message: 'Error al obtener los procesos de la bitácora' });
+      responderError(res, error, 'Error al obtener los procesos de la bitácora');
     }
   }
 }

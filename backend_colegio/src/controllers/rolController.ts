@@ -4,8 +4,8 @@ import { RolService } from '../services/rol.service';
 import { Rol } from '../services/repositories/domain/rol';
 import { noSobreSuPropioRol, requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { registrarCambioDeAcceso } from '../common/utils/registrarCambioDeAcceso';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 @route('/roles')
 export class RolController {
   constructor(private rolService: RolService) {}
@@ -16,7 +16,7 @@ export class RolController {
       const roles = await this.rolService.obtenerTodosRoles();
       res.status(200).send(roles);
     } catch (error) {
-      res.status(500).send('Error al obtener los roles');
+      responderError(res, error, 'Error al obtener los roles');
     }
   }
   // Ruta literal antes de "/:id" para que Express no la confunda con un id.
@@ -30,7 +30,7 @@ export class RolController {
       const roles = await this.rolService.obtenerRolesSelector();
       res.status(200).send(roles);
     } catch (error) {
-      res.status(500).send('Error al obtener los roles');
+      responderError(res, error, 'Error al obtener los roles');
     }
   }
   @route('/:id')
@@ -42,7 +42,7 @@ export class RolController {
       const rol = await this.rolService.obtenerRolPorId(id);
       res.status(200).send(rol);
     } catch (error) {
-      res.status(500).send('Error al obtener el rol');
+      responderError(res, error, 'Error al obtener el rol');
     }
   }
   @POST()
@@ -53,7 +53,7 @@ export class RolController {
       const id = await this.rolService.crearRol({ nombre, descripcion } as Rol, obtenerInfoAutorBitacora(req));
       res.status(201).send({ id });
     } catch (error) {
-      res.status(500).send({ message: mensajeSeguro(error, 'Error al crear el rol') });
+      responderError(res, error, 'Error al crear el rol');
     }
   }
   @route('/:id')
@@ -66,7 +66,7 @@ export class RolController {
       await this.rolService.actualizarRol(id, { nombre, descripcion } as Rol, obtenerInfoAutorBitacora(req));
       res.status(200).send('Rol actualizado correctamente');
     } catch (error) {
-      res.status(500).send({ message: mensajeSeguro(error, 'Error al actualizar el rol') });
+      responderError(res, error, 'Error al actualizar el rol');
     }
   }
   @route('/:id/estado')
@@ -86,7 +86,7 @@ export class RolController {
         res.status(200).send('Rol desactivado correctamente');
       }
     } catch (error) {
-      res.status(500).send({ message: mensajeSeguro(error, 'Error al actualizar el estado del rol') });
+      responderError(res, error, 'Error al actualizar el estado del rol');
     }
   }
   @route('/:id/permisos')
@@ -98,7 +98,7 @@ export class RolController {
       const permisos = await this.rolService.obtenerPermisosDeRol(id);
       res.status(200).send(permisos);
     } catch (error) {
-      res.status(500).send('Error al obtener los permisos del rol');
+      responderError(res, error, 'Error al obtener los permisos del rol');
     }
   }
   @route('/:id/permisos')
@@ -112,7 +112,7 @@ export class RolController {
       registrarCambioDeAcceso(req, 'ASIGNAR_PERMISOS_A_ROL', { tipo: 'rol', id }, { idsPermiso });
       res.status(200).send('Permisos asignados correctamente al rol');
     } catch (error) {
-      res.status(500).send({ message: mensajeSeguro(error, 'Error al asignar los permisos al rol') });
+      responderError(res, error, 'Error al asignar los permisos al rol');
     }
   }
 }

@@ -7,6 +7,8 @@ import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { validarMotivo } from '../common/utils/validarMotivo';
 import { DatosReporteTurnosRecepcion } from './interfaces/reportes/reportesAdministrativos/reportesRecepcion/turnosRecepcion/datosReporteTurnosRecepcion';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class RecepcionService implements RecepcionServiceInterface {
   constructor(
@@ -49,7 +51,7 @@ export class RecepcionService implements RecepcionServiceInterface {
         this.rangosSeTraslapan(semanaInicio, semanaFin, r.semana_inicio, r.semana_fin),
     );
     if (traslapada) {
-      throw new Error('Ya existe una semana de recepcion con fechas que se traslapan con las indicadas');
+      throw new ErrorConflicto('Ya existe una semana de recepcion con fechas que se traslapan con las indicadas');
     }
   }
 
@@ -82,10 +84,10 @@ export class RecepcionService implements RecepcionServiceInterface {
     }
     const recepcionExistente = await this.recepcionRepository.obtenerRecepcionPorId(id);
     if (!recepcionExistente) {
-      throw new Error('Semana de recepcion no encontrada');
+      throw new ErrorNoEncontrado('Semana de recepcion no encontrada');
     }
     if (recepcionExistente.estado === 'finalizado') {
-      throw new Error('No se puede editar una semana de recepción finalizada');
+      throw new ErrorConflicto('No se puede editar una semana de recepción finalizada');
     }
     await this.validarSinTraslape(recepcion.id_ciclo, recepcion.semana_inicio, recepcion.semana_fin, id);
     await this.recepcionRepository.actualizarRecepcion(id, recepcion, infoAutor);
@@ -97,10 +99,10 @@ export class RecepcionService implements RecepcionServiceInterface {
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo de la anulación');
     const recepcionExistente = await this.recepcionRepository.obtenerRecepcionPorId(id);
     if (!recepcionExistente) {
-      throw new Error('Semana de recepcion no encontrada');
+      throw new ErrorNoEncontrado('Semana de recepcion no encontrada');
     }
     if (recepcionExistente.estado === 'finalizado') {
-      throw new Error('No se puede anular una semana de recepción finalizada');
+      throw new ErrorConflicto('No se puede anular una semana de recepción finalizada');
     }
     await this.recepcionRepository.anularRecepcion(id, infoAutor, motivoLimpio);
   }
@@ -110,7 +112,7 @@ export class RecepcionService implements RecepcionServiceInterface {
     }
     const recepcionExistente = await this.recepcionRepository.obtenerRecepcionPorId(id);
     if (!recepcionExistente) {
-      throw new Error('Semana de recepcion no encontrada');
+      throw new ErrorNoEncontrado('Semana de recepcion no encontrada');
     }
     return await this.recepcionRepository.obtenerHistorialAnulacion(id);
   }
@@ -120,7 +122,7 @@ export class RecepcionService implements RecepcionServiceInterface {
     }
     const recepcionExistente = await this.recepcionRepository.obtenerRecepcionPorId(idRecepcion);
     if (!recepcionExistente) {
-      throw new Error('Semana de recepcion no encontrada');
+      throw new ErrorNoEncontrado('Semana de recepcion no encontrada');
     }
     return await this.recepcionRepository.obtenerCatedraticosDeRecepcion(idRecepcion);
   }
@@ -135,10 +137,10 @@ export class RecepcionService implements RecepcionServiceInterface {
     }
     const recepcionExistente = await this.recepcionRepository.obtenerRecepcionPorId(idRecepcion);
     if (!recepcionExistente) {
-      throw new Error('Semana de recepcion no encontrada');
+      throw new ErrorNoEncontrado('Semana de recepcion no encontrada');
     }
     if (recepcionExistente.estado === 'finalizado') {
-      throw new Error('No se pueden asignar catedráticos a una semana de recepción finalizada');
+      throw new ErrorConflicto('No se pueden asignar catedráticos a una semana de recepción finalizada');
     }
     await this.recepcionRepository.asignarCatedraticoARecepcion(idRecepcion, idEmpleado, turno || 'ambos', infoAutor);
   }
@@ -152,10 +154,10 @@ export class RecepcionService implements RecepcionServiceInterface {
     }
     const recepcionExistente = await this.recepcionRepository.obtenerRecepcionPorId(idRecepcion);
     if (!recepcionExistente) {
-      throw new Error('Semana de recepcion no encontrada');
+      throw new ErrorNoEncontrado('Semana de recepcion no encontrada');
     }
     if (recepcionExistente.estado === 'finalizado') {
-      throw new Error('No se pueden desvincular catedráticos de una semana de recepción finalizada');
+      throw new ErrorConflicto('No se pueden desvincular catedráticos de una semana de recepción finalizada');
     }
     await this.recepcionRepository.desvincularCatedraticoDeRecepcion(idRecepcion, idEmpleado, infoAutor);
   }

@@ -23,14 +23,8 @@ async function cargarPermisos() {
   try {
     const response = await api.get('/permisos');
     permisos.value = response.data;
-  } catch (err: any) {
-    // El backend responde 500 con texto plano cuando no hay permisos registrados:
-    // se trata como lista vacía en vez de mostrar un error al usuario.
-    if (err.response?.status === 500) {
-      permisos.value = [];
-    } else {
-      error.value = 'No se pudieron cargar los permisos';
-    }
+  } catch {
+    error.value = 'No se pudieron cargar los permisos';
   } finally {
     cargando.value = false;
   }

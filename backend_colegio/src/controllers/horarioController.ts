@@ -4,9 +4,9 @@ import { HorarioServiceInterface } from '../services/interfaces/horario.service.
 import { Horario } from '../services/repositories/domain/horario';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { HorariosReporte } from '../services/reportes/reportesAcademicos/reportesHorarios/horarios/horarios.reporte';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { fechaEmision } from '../common/utils/fechaEmision';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/horarios')
 export class HorarioController {
@@ -21,8 +21,7 @@ export class HorarioController {
       const horarios = await this.horarioService.obtenerHorarios();
       res.status(200).send(horarios);
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @POST()
@@ -41,8 +40,7 @@ export class HorarioController {
       );
       res.status(201).send({ id_horario: id, message: 'Horario creado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -59,8 +57,7 @@ export class HorarioController {
       );
       res.status(200).send({ message: 'Horario actualizado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/estado')
@@ -78,8 +75,7 @@ export class HorarioController {
         res.status(200).send({ message: 'Horario desactivado exitosamente' });
       }
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 
@@ -101,8 +97,7 @@ export class HorarioController {
       doc.pipe(res);
       doc.end();
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

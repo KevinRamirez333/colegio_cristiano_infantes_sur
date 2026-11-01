@@ -2,6 +2,7 @@ import { AutenticacionServiceInterface } from './interfaces/autenticacion.servic
 import { UsuarioServiceInterface } from './interfaces/usuario.service.interface';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class AutenticacionService implements AutenticacionServiceInterface {
   constructor(private usuarioService: UsuarioServiceInterface) {}
@@ -14,7 +15,7 @@ export class AutenticacionService implements AutenticacionServiceInterface {
     }
     const user = await this.usuarioService.obtenerUsuarioPorNombre(nombre_usuario);
     if (!user) {
-      throw new Error('Usuario no encontrado');
+      throw new ErrorNoEncontrado('Usuario no encontrado');
     }
     if (!user.estado) {
       throw new Error('Usuario inactivo');

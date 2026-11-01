@@ -7,6 +7,7 @@ import connector from '../../../../common/persistence/persistence.mysql';
 import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 const EXCEPCION_SIN_EXCEPCION = 'sin excepción';
 const EXCEPCION_OTORGADA = 'otorgado';
@@ -35,7 +36,7 @@ async function leerUsuarioParaBitacora(conexion: PoolConnection, id: number): Pr
     [id],
   );
   if (filas.length === 0) {
-    throw new Error('Usuario no encontrado');
+    throw new ErrorNoEncontrado('Usuario no encontrado');
   }
   return filas[0] as UsuarioParaBitacora;
 }
@@ -47,7 +48,7 @@ function describirUsuario(usuario: UsuarioParaBitacora): string {
 async function leerCodigoDePermiso(conexion: PoolConnection, idPermiso: number): Promise<string> {
   const [filas]: any = await conexion.query('select codigo from permisos where id_permiso = ?', [idPermiso]);
   if (filas.length === 0) {
-    throw new Error('Permiso no encontrado');
+    throw new ErrorNoEncontrado('Permiso no encontrado');
   }
   return filas[0].codigo as string;
 }
@@ -257,7 +258,7 @@ export class UsuarioRepositoryMySQL implements UsuarioRepository {
       }
       const [rolNuevo]: any = await conexion.query('select nombre from roles where id_rol = ?', [idRol]);
       if (rolNuevo.length === 0) {
-        throw new Error('Rol no encontrado');
+        throw new ErrorNoEncontrado('Rol no encontrado');
       }
 
       // El sistema trabaja con un solo rol por usuario: se elimina la asignación

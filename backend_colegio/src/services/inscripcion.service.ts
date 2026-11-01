@@ -9,6 +9,8 @@ import { Inscripcion } from './repositories/domain/inscripcion';
 import { GradoSeccion } from './repositories/domain/gradoSeccion';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { validarMotivo } from '../common/utils/validarMotivo';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 import {
   AlumnoInscritoReporte,
   DatosReporteAlumnosInscritos,
@@ -75,7 +77,7 @@ export class InscripcionService implements InscripcionServiceInterface {
 
     const alumno = await this.alumnoRepository.obtenerAlumnoPorId(idAlumno);
     if (!alumno) {
-      throw new Error('Alumno no encontrado');
+      throw new ErrorNoEncontrado('Alumno no encontrado');
     }
     if (alumno.estado !== 'activo') {
       throw new Error('El alumno está inactivo, actívalo primero');
@@ -105,7 +107,7 @@ export class InscripcionService implements InscripcionServiceInterface {
     );
     if (inscripcionActiva) {
       if (inscripcionActiva.id_grado_seccion === idGradoSeccion) {
-        throw new Error('Este alumno ya está inscrito en esta sección');
+        throw new ErrorConflicto('Este alumno ya está inscrito en esta sección');
       }
       throw new Error(
         `Este alumno ya está inscrito en ${inscripcionActiva.grado} ${inscripcionActiva.seccion} este ciclo. Usa "Cambiar de sección" para trasladarlo.`,
@@ -138,10 +140,10 @@ export class InscripcionService implements InscripcionServiceInterface {
     }
     const inscripcionExistente = await this.inscripcionRepository.obtenerInscripcionPorId(id);
     if (!inscripcionExistente) {
-      throw new Error('Inscripción no encontrada');
+      throw new ErrorNoEncontrado('Inscripción no encontrada');
     }
     if (inscripcionExistente.id_grado_seccion === idGradoSeccion) {
-      throw new Error('El alumno ya está en esa sección');
+      throw new ErrorConflicto('El alumno ya está en esa sección');
     }
     const gradoSeccion = await this.validarGradoSeccionActiva(idGradoSeccion);
     if (gradoSeccion.id_ciclo !== inscripcionExistente.id_ciclo) {
@@ -156,7 +158,7 @@ export class InscripcionService implements InscripcionServiceInterface {
     }
     const inscripcionExistente = await this.inscripcionRepository.obtenerInscripcionPorId(id);
     if (!inscripcionExistente) {
-      throw new Error('Inscripción no encontrada');
+      throw new ErrorNoEncontrado('Inscripción no encontrada');
     }
     await this.inscripcionRepository.activarInscripcion(id, infoAutor);
   }
@@ -168,7 +170,7 @@ export class InscripcionService implements InscripcionServiceInterface {
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar la inscripción');
     const inscripcionExistente = await this.inscripcionRepository.obtenerInscripcionPorId(id);
     if (!inscripcionExistente) {
-      throw new Error('Inscripción no encontrada');
+      throw new ErrorNoEncontrado('Inscripción no encontrada');
     }
     await this.inscripcionRepository.desactivarInscripcion(id, infoAutor, motivoLimpio);
   }
@@ -176,7 +178,7 @@ export class InscripcionService implements InscripcionServiceInterface {
   async obtenerHistorialTraslados(id: number): Promise<TrasladoInscripcion[]> {
     const inscripcion = await this.inscripcionRepository.obtenerInscripcionPorId(id);
     if (!inscripcion) {
-      throw new Error('Inscripción no encontrada');
+      throw new ErrorNoEncontrado('Inscripción no encontrada');
     }
     return await this.inscripcionRepository.obtenerTrasladosDeInscripcion(id);
   }
@@ -190,7 +192,7 @@ export class InscripcionService implements InscripcionServiceInterface {
     }
     const grado = await this.gradoRepository.obtenerGradoPorId(idGrado);
     if (!grado) {
-      throw new Error('Grado no encontrado');
+      throw new ErrorNoEncontrado('Grado no encontrado');
     }
 
     const cicloActivo = await this.obtenerCicloActivo();
@@ -199,7 +201,7 @@ export class InscripcionService implements InscripcionServiceInterface {
     if (idGradoSeccion !== null) {
       const gradoSeccion = await this.gradoSeccionRepository.obtenerPorId(idGradoSeccion);
       if (!gradoSeccion) {
-        throw new Error('Sección no encontrada');
+        throw new ErrorNoEncontrado('Sección no encontrada');
       }
       if (gradoSeccion.id_grado !== idGrado) {
         throw new Error('La sección no pertenece al grado seleccionado');

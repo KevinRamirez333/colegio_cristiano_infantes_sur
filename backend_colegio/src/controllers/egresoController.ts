@@ -4,9 +4,9 @@ import { EgresoServiceInterface } from '../services/interfaces/egreso.service.in
 import { Egreso } from '../services/repositories/domain/egreso';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { EgresosReporte } from '../services/reportes/reportesFinancieros/reportesEgresos/egresos/egresos.reporte';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { fechaEmision } from '../common/utils/fechaEmision';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/egresos')
 export class EgresoController {
@@ -21,7 +21,7 @@ export class EgresoController {
       const egresos = await this.egresoService.obtenerEgresos();
       res.status(200).send(egresos);
     } catch (error) {
-      res.status(500).send({ message: 'Error al obtener los egresos' });
+      responderError(res, error, 'Error al obtener los egresos');
     }
   }
   @route('/reportes/periodo')
@@ -43,8 +43,7 @@ export class EgresoController {
       doc.pipe(res);
       doc.end();
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -56,12 +55,11 @@ export class EgresoController {
       const egreso = await this.egresoService.obtenerEgresoPorId(id);
       if (egreso) {
         res.status(200).send(egreso);
-      } else if (egreso === null) {
+      } else {
         res.status(404).send({ message: 'Egreso no encontrado' });
       }
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @POST()
@@ -80,8 +78,7 @@ export class EgresoController {
       );
       res.status(201).send({ id_egreso: id, message: 'Egreso registrado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/anular')
@@ -94,8 +91,7 @@ export class EgresoController {
       await this.egresoService.anularEgreso(id, obtenerInfoAutorBitacora(req), motivo);
       res.status(200).send({ message: 'Egreso anulado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/historial-anulacion')
@@ -107,8 +103,7 @@ export class EgresoController {
       const historial = await this.egresoService.obtenerHistorialAnulacion(id);
       res.status(200).send(historial);
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

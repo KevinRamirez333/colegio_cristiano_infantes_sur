@@ -3,8 +3,8 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { UniformeServiceInterface } from '../services/interfaces/uniforme.service.interface';
 import { Uniforme } from '../services/repositories/domain/uniforme';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/uniformes')
 export class UniformeController {
@@ -18,7 +18,7 @@ export class UniformeController {
       const uniformes = await this.uniformeService.obtenerUniformes();
       res.status(200).send(uniformes);
     } catch (error) {
-      res.status(500).send('Error al obtener los uniformes');
+      responderError(res, error, 'Error al obtener los uniformes');
     }
   }
   @route('/:id')
@@ -30,11 +30,11 @@ export class UniformeController {
       const uniforme = await this.uniformeService.obtenerUniformePorId(id);
       if (uniforme) {
         res.status(200).send(uniforme);
-      } else if (uniforme === null) {
+      } else {
         res.status(404).send({ message: 'Uniforme no encontrado' });
       }
     } catch (error) {
-      res.status(500).send('Error al obtener el uniforme');
+      responderError(res, error, 'Error al obtener el uniforme');
     }
   }
   @POST()
@@ -48,8 +48,7 @@ export class UniformeController {
       );
       res.status(201).send({ id_uniforme: id, message: 'Uniforme creado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -67,8 +66,7 @@ export class UniformeController {
       );
       res.status(200).send({ message: 'Uniforme actualizado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/estado')
@@ -86,7 +84,7 @@ export class UniformeController {
         res.status(200).send({ message: 'Uniforme desactivado exitosamente' });
       }
     } catch (error) {
-      res.status(500).send('Error al actualizar el estado del uniforme');
+      responderError(res, error, 'Error al actualizar el estado del uniforme');
     }
   }
   @route('/:id/historial')
@@ -98,7 +96,7 @@ export class UniformeController {
       const historial = await this.uniformeService.obtenerHistorialPrecio(id);
       res.status(200).send(historial);
     } catch (error) {
-      res.status(500).send({ message: 'Error al obtener el historial del uniforme' });
+      responderError(res, error, 'Error al obtener el historial del uniforme');
     }
   }
 }

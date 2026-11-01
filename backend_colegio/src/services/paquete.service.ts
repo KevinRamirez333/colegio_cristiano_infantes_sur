@@ -5,6 +5,8 @@ import { Paquete } from './repositories/domain/paquete';
 import { PaqueteLibro } from './repositories/domain/paqueteLibro';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { validarMotivo } from '../common/utils/validarMotivo';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 import {
   DatosReporteCatalogoPaquetes,
   TablaCatalogoPaquete,
@@ -29,7 +31,7 @@ export class PaqueteService implements PaqueteServiceInterface {
       paquete.id_grado,
     );
     if (paqueteExistente) {
-      throw new Error('Ya existe un paquete con ese nombre en este grado');
+      throw new ErrorConflicto('Ya existe un paquete con ese nombre en este grado');
     }
     return await this.paqueteRepository.crearPaquete({ ...paquete, nombre }, infoAutor);
   }
@@ -52,14 +54,14 @@ export class PaqueteService implements PaqueteServiceInterface {
     }
     const paqueteExistente = await this.paqueteRepository.obtenerPaquetePorId(id);
     if (!paqueteExistente) {
-      throw new Error('Paquete no encontrado');
+      throw new ErrorNoEncontrado('Paquete no encontrado');
     }
     const paqueteConMismoNombre = await this.paqueteRepository.obtenerPaquetePorNombreYGrado(
       nombre,
       paquete.id_grado,
     );
     if (paqueteConMismoNombre && paqueteConMismoNombre.id_paquete !== id) {
-      throw new Error('Ya existe un paquete con ese nombre en este grado');
+      throw new ErrorConflicto('Ya existe un paquete con ese nombre en este grado');
     }
     await this.paqueteRepository.actualizarPaquete(id, { ...paquete, nombre }, infoAutor);
   }
@@ -69,7 +71,7 @@ export class PaqueteService implements PaqueteServiceInterface {
     }
     const paqueteExistente = await this.paqueteRepository.obtenerPaquetePorId(id);
     if (!paqueteExistente) {
-      throw new Error('Paquete no encontrado');
+      throw new ErrorNoEncontrado('Paquete no encontrado');
     }
     await this.paqueteRepository.activarPaquete(id, infoAutor);
   }
@@ -80,7 +82,7 @@ export class PaqueteService implements PaqueteServiceInterface {
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para desactivar el paquete');
     const paqueteExistente = await this.paqueteRepository.obtenerPaquetePorId(id);
     if (!paqueteExistente) {
-      throw new Error('Paquete no encontrado');
+      throw new ErrorNoEncontrado('Paquete no encontrado');
     }
     await this.paqueteRepository.desactivarPaquete(id, infoAutor, motivoLimpio);
   }
@@ -90,7 +92,7 @@ export class PaqueteService implements PaqueteServiceInterface {
     }
     const paqueteExistente = await this.paqueteRepository.obtenerPaquetePorId(idPaquete);
     if (!paqueteExistente) {
-      throw new Error('Paquete no encontrado');
+      throw new ErrorNoEncontrado('Paquete no encontrado');
     }
     return await this.paqueteRepository.obtenerLibrosDePaquete(idPaquete);
   }
@@ -100,7 +102,7 @@ export class PaqueteService implements PaqueteServiceInterface {
     }
     const paqueteExistente = await this.paqueteRepository.obtenerPaquetePorId(idPaquete);
     if (!paqueteExistente) {
-      throw new Error('Paquete no encontrado');
+      throw new ErrorNoEncontrado('Paquete no encontrado');
     }
     const gradosDelLibro = await this.libroRepository.obtenerGradosDeLibro(idLibro);
     const perteneceAlGrado = gradosDelLibro.some(
@@ -117,7 +119,7 @@ export class PaqueteService implements PaqueteServiceInterface {
     }
     const paqueteExistente = await this.paqueteRepository.obtenerPaquetePorId(idPaquete);
     if (!paqueteExistente) {
-      throw new Error('Paquete no encontrado');
+      throw new ErrorNoEncontrado('Paquete no encontrado');
     }
     await this.paqueteRepository.desactivarLibroDePaquete(idPaquete, idLibro, infoAutor);
   }

@@ -3,8 +3,8 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { NivelEducativoServiceInterface } from '../services/interfaces/nivelEducativo.service.interface';
 import { NivelEducativo } from '../services/repositories/domain/nivelEducativo';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/niveles-educativos')
 export class NivelEducativoController {
@@ -19,7 +19,7 @@ export class NivelEducativoController {
       const niveles = await this.nivelEducativoService.obtenerNiveles();
       res.status(200).send(niveles);
     } catch (error) {
-      res.status(500).send('Error al obtener los niveles educativos');
+      responderError(res, error, 'Error al obtener los niveles educativos');
     }
   }
   @route('/:id')
@@ -31,11 +31,11 @@ export class NivelEducativoController {
       const nivel = await this.nivelEducativoService.obtenerNivelPorId(id);
       if (nivel) {
         res.status(200).send(nivel);
-      } else if (nivel === null) {
+      } else {
         res.status(404).send({ message: 'Nivel educativo no encontrado' });
       }
     } catch (error) {
-      res.status(500).send('Error al obtener el nivel educativo');
+      responderError(res, error, 'Error al obtener el nivel educativo');
     }
   }
   @POST()
@@ -52,8 +52,7 @@ export class NivelEducativoController {
       );
       res.status(201).send({ id_nivel: id, message: 'Nivel educativo creado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -71,8 +70,7 @@ export class NivelEducativoController {
       );
       res.status(200).send({ message: 'Nivel educativo actualizado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 
@@ -85,8 +83,7 @@ export class NivelEducativoController {
       const historial = await this.nivelEducativoService.obtenerHistorialPrecio(id);
       res.status(200).send(historial);
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/estado')
@@ -104,7 +101,7 @@ export class NivelEducativoController {
         res.status(200).send({ message: 'Nivel educativo desactivado exitosamente' });
       }
     } catch (error) {
-      res.status(500).send('Error al actualizar el estado del nivel educativo');
+      responderError(res, error, 'Error al actualizar el estado del nivel educativo');
     }
   }
 }

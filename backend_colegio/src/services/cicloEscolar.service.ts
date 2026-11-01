@@ -6,6 +6,8 @@ import { HistorialFechaFinCiclo } from './repositories/domain/historialFechaFinC
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { validarMotivo } from '../common/utils/validarMotivo';
 import { aTextoFecha } from '../common/utils/aTextoFecha';
+import { ErrorConflicto } from '../common/errores/errorConflicto';
+import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 
 export class CicloEscolarService implements CicloEscolarServiceInterface {
   constructor(private cicloEscolarRepository: CicloEscolarRepository) {}
@@ -43,7 +45,7 @@ export class CicloEscolarService implements CicloEscolarServiceInterface {
     // La tabla ya no tiene UNIQUE(anio) (un año anulado debe poder volver a crearse):
     // se rechaza solo si ya existe un ciclo activo o cerrado de ese año.
     if (await this.cicloEscolarRepository.existeCicloNoAnuladoPorAnio(anio)) {
-      throw new Error(`Ya existe un ciclo escolar para el año ${anio}`);
+      throw new ErrorConflicto(`Ya existe un ciclo escolar para el año ${anio}`);
     }
 
     // El repositorio cierra el ciclo activo y crea el nuevo en una sola transacción.
@@ -83,10 +85,10 @@ export class CicloEscolarService implements CicloEscolarServiceInterface {
     }
     const cicloExistente = await this.cicloEscolarRepository.obtenerCicloPorId(id);
     if (!cicloExistente) {
-      throw new Error('Ciclo escolar no encontrado');
+      throw new ErrorNoEncontrado('Ciclo escolar no encontrado');
     }
     if (cicloExistente.estado === 'anulado') {
-      throw new Error('No se puede editar un ciclo escolar anulado');
+      throw new ErrorConflicto('No se puede editar un ciclo escolar anulado');
     }
     if (
       ciclo.anio !== undefined &&
@@ -144,10 +146,10 @@ export class CicloEscolarService implements CicloEscolarServiceInterface {
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para cerrar el ciclo escolar');
     const cicloExistente = await this.cicloEscolarRepository.obtenerCicloPorId(id);
     if (!cicloExistente) {
-      throw new Error('Ciclo escolar no encontrado');
+      throw new ErrorNoEncontrado('Ciclo escolar no encontrado');
     }
     if (cicloExistente.estado === 'anulado') {
-      throw new Error('Un ciclo escolar anulado no se puede cerrar');
+      throw new ErrorConflicto('Un ciclo escolar anulado no se puede cerrar');
     }
     await this.cicloEscolarRepository.cerrarCiclo(id, infoAutor, motivoLimpio);
   }
@@ -159,10 +161,10 @@ export class CicloEscolarService implements CicloEscolarServiceInterface {
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para reabrir el ciclo escolar');
     const cicloExistente = await this.cicloEscolarRepository.obtenerCicloPorId(id);
     if (!cicloExistente) {
-      throw new Error('Ciclo escolar no encontrado');
+      throw new ErrorNoEncontrado('Ciclo escolar no encontrado');
     }
     if (cicloExistente.estado === 'anulado') {
-      throw new Error('Un ciclo escolar anulado no se puede reabrir');
+      throw new ErrorConflicto('Un ciclo escolar anulado no se puede reabrir');
     }
     // El repositorio cierra el ciclo que estaba activo y reabre este en una sola transacción.
     await this.cicloEscolarRepository.reabrirCiclo(id, infoAutor, motivoLimpio);
@@ -177,16 +179,16 @@ export class CicloEscolarService implements CicloEscolarServiceInterface {
     }
     const cicloExistente = await this.cicloEscolarRepository.obtenerCicloPorId(id);
     if (!cicloExistente) {
-      throw new Error('Ciclo escolar no encontrado');
+      throw new ErrorNoEncontrado('Ciclo escolar no encontrado');
     }
     if (cicloExistente.estado === 'anulado') {
-      throw new Error('Este ciclo escolar ya está anulado');
+      throw new ErrorConflicto('Este ciclo escolar ya está anulado');
     }
     // Un ciclo con información vigente no se puede anular (impacto crítico): primero hay
     // que anular esos registros desde su módulo (ej. el pago registrado por error).
     const modulosConRegistros = await this.cicloEscolarRepository.obtenerModulosConRegistrosVigentes(id);
     if (modulosConRegistros.length > 0) {
-      throw new Error(
+      throw new ErrorConflicto(
         `No se puede anular el ciclo ${cicloExistente.anio} porque tiene registros vigentes en: ` +
           `${modulosConRegistros.join(', ')}. Revisa esos módulos y, si corresponde, anula los ` +
           'registros erróneos antes de anular el ciclo.',
@@ -201,7 +203,7 @@ export class CicloEscolarService implements CicloEscolarServiceInterface {
     }
     const cicloExistente = await this.cicloEscolarRepository.obtenerCicloPorId(id);
     if (!cicloExistente) {
-      throw new Error('Ciclo escolar no encontrado');
+      throw new ErrorNoEncontrado('Ciclo escolar no encontrado');
     }
     return await this.cicloEscolarRepository.obtenerHistorialAnulacion(id);
   }
@@ -212,7 +214,7 @@ export class CicloEscolarService implements CicloEscolarServiceInterface {
     }
     const cicloExistente = await this.cicloEscolarRepository.obtenerCicloPorId(id);
     if (!cicloExistente) {
-      throw new Error('Ciclo escolar no encontrado');
+      throw new ErrorNoEncontrado('Ciclo escolar no encontrado');
     }
     return await this.cicloEscolarRepository.obtenerHistorialFechaFin(id);
   }

@@ -4,9 +4,9 @@ import { MateriaServiceInterface } from '../services/interfaces/materia.service.
 import { Materia } from '../services/repositories/domain/materia';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { MateriasDisponiblesReporte } from '../services/reportes/reportesAcademicos/reportesMateriasDisponibles/materiasDisponibles/materiasDisponibles.reporte';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 import { fechaEmision } from '../common/utils/fechaEmision';
+import { responderError } from '../common/errores/responderError';
 
 @route('/materias')
 export class MateriaController {
@@ -21,7 +21,7 @@ export class MateriaController {
       const materias = await this.materiaService.obtenerMaterias();
       res.status(200).send(materias);
     } catch (error) {
-      res.status(500).send('Error al obtener las materias');
+      responderError(res, error, 'Error al obtener las materias');
     }
   }
   // Ruta literal antes de "/:id" para que Express no la confunda con un id.
@@ -35,7 +35,7 @@ export class MateriaController {
       const materias = await this.materiaService.obtenerMateriasSelector();
       res.status(200).send(materias);
     } catch (error) {
-      res.status(500).send('Error al obtener las materias');
+      responderError(res, error, 'Error al obtener las materias');
     }
   }
   @route('/:id')
@@ -47,11 +47,11 @@ export class MateriaController {
       const materia = await this.materiaService.obtenerMateriaPorId(id);
       if (materia) {
         res.status(200).send(materia);
-      } else if (materia === null) {
+      } else {
         res.status(404).send({ message: 'Materia no encontrada' });
       }
     } catch (error) {
-      res.status(500).send('Error al obtener la materia');
+      responderError(res, error, 'Error al obtener la materia');
     }
   }
   @POST()
@@ -62,8 +62,7 @@ export class MateriaController {
       const id = await this.materiaService.crearMateria({ nombre } as Materia, obtenerInfoAutorBitacora(req));
       res.status(201).send({ id_materia: id, message: 'Materia creada exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -76,8 +75,7 @@ export class MateriaController {
       await this.materiaService.actualizarMateria(id, { nombre } as Materia, obtenerInfoAutorBitacora(req));
       res.status(200).send({ message: 'Materia actualizada exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/estado')
@@ -95,7 +93,7 @@ export class MateriaController {
         res.status(200).send({ message: 'Materia desactivada exitosamente' });
       }
     } catch (error) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al actualizar el estado de la materia') });
+      responderError(res, error, 'Error al actualizar el estado de la materia');
     }
   }
 
@@ -114,8 +112,7 @@ export class MateriaController {
       doc.pipe(res);
       doc.end();
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

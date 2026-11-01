@@ -3,8 +3,8 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { GradoSeccionServiceInterface } from '../services/interfaces/gradoSeccion.service.interface';
 import { GradoSeccion } from '../services/repositories/domain/gradoSeccion';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/asignacion-secciones')
 export class GradoSeccionController {
@@ -37,8 +37,7 @@ export class GradoSeccionController {
       const filas = await this.gradoSeccionService.obtenerPorCiclo(idCiclo);
       res.status(200).send(filas);
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 
@@ -51,7 +50,7 @@ export class GradoSeccionController {
       const alumnos = await this.gradoSeccionService.obtenerAlumnosDeSeccion(id);
       res.status(200).send(alumnos);
     } catch (error) {
-      res.status(400).send({ message: mensajeSeguro(error, 'Error al obtener los alumnos de la sección') });
+      responderError(res, error, 'Error al obtener los alumnos de la sección');
     }
   }
 
@@ -71,8 +70,7 @@ export class GradoSeccionController {
       );
       res.status(201).send({ id_grado_seccion: id, message: 'Sección vinculada correctamente al grado' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 
@@ -91,8 +89,7 @@ export class GradoSeccionController {
       );
       res.status(200).send({ message: 'Capacidad actualizada exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 
@@ -111,8 +108,7 @@ export class GradoSeccionController {
         res.status(200).send({ message: 'Sección desactivada exitosamente' });
       }
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

@@ -3,9 +3,9 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { PagoUniformeServiceInterface } from '../services/interfaces/pagoUniforme.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { IngresoVentaUniformeReporte } from '../services/reportes/reportesFinancieros/reportesPagoUniforme/ingresoVentaUniforme/ingresoVentaUniforme.reporte';
-import { mensajeSeguro } from '../common/utils/mensajeSeguro';
 import { fechaEmision } from '../common/utils/fechaEmision';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
+import { responderError } from '../common/errores/responderError';
 
 @route('/pagos-uniformes')
 export class PagoUniformeController {
@@ -20,7 +20,7 @@ export class PagoUniformeController {
       const pagos = await this.pagoUniformeService.obtenerPagos();
       res.status(200).send(pagos);
     } catch (error) {
-      res.status(500).send({ message: 'Error al obtener los pagos de uniformes' });
+      responderError(res, error, 'Error al obtener los pagos de uniformes');
     }
   }
   @route('/reportes/ingresos')
@@ -42,8 +42,7 @@ export class PagoUniformeController {
       doc.pipe(res);
       doc.end();
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id')
@@ -55,12 +54,11 @@ export class PagoUniformeController {
       const pago = await this.pagoUniformeService.obtenerPagoConDetalle(id);
       if (pago) {
         res.status(200).send(pago);
-      } else if (pago === null) {
+      } else {
         res.status(404).send({ message: 'Pago no encontrado' });
       }
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @POST()
@@ -77,8 +75,7 @@ export class PagoUniformeController {
       );
       res.status(201).send({ id_pago: id, message: 'Pago de uniformes registrado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/anular')
@@ -91,8 +88,7 @@ export class PagoUniformeController {
       await this.pagoUniformeService.anularPago(id, obtenerInfoAutorBitacora(req), motivo);
       res.status(200).send({ message: 'Pago anulado exitosamente' });
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
   @route('/:id/historial-anulacion')
@@ -104,8 +100,7 @@ export class PagoUniformeController {
       const historial = await this.pagoUniformeService.obtenerHistorialAnulacion(id);
       res.status(200).send(historial);
     } catch (error) {
-      const err = error as Error;
-      res.status(400).send({ message: mensajeSeguro(err) });
+      responderError(res, error, 'Ocurrió un error inesperado');
     }
   }
 }

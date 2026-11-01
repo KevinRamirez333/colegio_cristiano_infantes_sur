@@ -11,6 +11,7 @@ import connector from '../../../../common/persistence/persistence.mysql';
 import { ejecutarEnTransaccion } from '../../../../common/persistence/ejecutarEnTransaccion';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { calcularCambios } from '../../../../common/utils/bitacora/calcularCambios';
+import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
 
 interface AlumnoParaBitacora {
   nombre: string;
@@ -32,7 +33,7 @@ async function leerAlumnoParaBitacora(conexion: PoolConnection, id: string): Pro
     [id],
   );
   if (filas.length === 0) {
-    throw new Error('Estudiante no encontrado');
+    throw new ErrorNoEncontrado('Estudiante no encontrado');
   }
   return filas[0] as AlumnoParaBitacora;
 }
@@ -226,7 +227,7 @@ export class AlumnoRepositoryMySQL implements AlumnoRepository {
         [idEncargado],
       );
       if (encargados.length === 0) {
-        throw new Error('Encargado no encontrado');
+        throw new ErrorNoEncontrado('Encargado no encontrado');
       }
       const [vinculos]: any = await conexion.query(
         'select estado from alumno_encargado where id_alumno = ? and id_encargado = ? for update',
