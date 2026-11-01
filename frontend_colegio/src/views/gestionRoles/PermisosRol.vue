@@ -2,6 +2,8 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
+import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
+import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
 import type { DatosPermisosRol, Permiso, Rol } from './tipos';
 import { abrirModal, cerrarModal } from '@/utils/modal';
 
@@ -29,6 +31,8 @@ const emit = defineEmits<{
 }>();
 
 const seleccionados = ref<Set<number>>(new Set());
+const busqueda = ref('');
+const moduloAbierto = ref<string | null>(null);
 
 // Cada vez que se cargan los permisos ya asignados de un rol (al abrir el modal), se
 // reinicia la selección con esos ids. El PUT manda el arreglo completo, así que la
@@ -37,6 +41,8 @@ watch(
   () => props.asignados,
   (nuevos) => {
     seleccionados.value = new Set(nuevos.map((permiso) => permiso.id_permiso));
+    busqueda.value = '';
+    moduloAbierto.value = null;
   },
 );
 
@@ -60,6 +66,44 @@ const grupos = computed(() => {
   }
   return Array.from(mapa.entries()).map(([modulo, permisos]) => ({ modulo, permisos }));
 });
+
+// Comparación sin mayúsculas ni tildes ("gestion" encuentra "Gestión").
+function normalizar(texto: string) {
+  return texto
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase();
+}
+
+const textoBusqueda = computed(() => normalizar(busqueda.value.trim()));
+
+// Con texto en el buscador solo quedan los módulos que coinciden y se muestran abiertos.
+// Si coincide el nombre del módulo se listan todos sus permisos; si no, solo los que
+// coinciden por acción o código. `permisos` conserva todos los del módulo para que
+// "Seleccionar todo en el módulo" no dependa de lo filtrado.
+const gruposVisibles = computed(() => {
+  const texto = textoBusqueda.value;
+  if (!texto) {
+    return grupos.value.map((g) => ({ ...g, visibles: g.permisos }));
+  }
+  return grupos.value
+    .map((g) => {
+      const visibles = normalizar(g.modulo).includes(texto)
+        ? g.permisos
+        : g.permisos.filter((p) => normalizar(`${p.accion} ${p.codigo}`).includes(texto));
+      return { ...g, visibles };
+    })
+    .filter((g) => g.visibles.length > 0);
+});
+
+function estaAbierto(modulo: string) {
+  return textoBusqueda.value !== '' || moduloAbierto.value === modulo;
+}
+
+function alternarModulo(modulo: string) {
+  if (textoBusqueda.value !== '') return;
+  moduloAbierto.value = moduloAbierto.value === modulo ? null : modulo;
+}
 
 function estaSeleccionado(idPermiso: number) {
   return seleccionados.value.has(idPermiso);
@@ -171,6 +215,8 @@ defineExpose({ cerrar });
     :deshabilitar-guardar="cargando || !hayCambios"
     @guardar="pedirMotivo"
   >
+    <EvitarAutoCompletado />
+
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Rol</label>
       <p class="form-control-plaintext fw-semibold text-dark mb-0">{{ rol?.nombre }}</p>
@@ -192,16 +238,27 @@ defineExpose({ cerrar });
         <label class="form-check-label fw-semibold" for="permiso-rol-todos">Seleccionar todos los permisos</label>
       </div>
 
+      <CampoBusquedaTabla
+        v-model="busqueda"
+        class="mb-3"
+        placeholder="Buscar permiso por módulo, acción o código…"
+        anchoMaximo="100%"
+      />
+
+      <div v-if="gruposVisibles.length === 0" class="text-center text-secondary py-4">
+        No hay permisos que coincidan con la búsqueda.
+      </div>
+
       <div id="acordeonPermisosRol" class="accordion accordion-flush">
-        <div v-for="(grupo, indice) in grupos" :key="grupo.modulo" class="accordion-item">
+        <div v-for="(grupo, indice) in gruposVisibles" :key="grupo.modulo" class="accordion-item">
           <h3 class="accordion-header">
             <button
-              class="accordion-button collapsed titulo-modulo"
+              class="accordion-button titulo-modulo"
+              :class="{ collapsed: !estaAbierto(grupo.modulo) }"
               type="button"
-              data-bs-toggle="collapse"
-              :data-bs-target="`#grupoPermisoRol-${indice}`"
-              aria-expanded="false"
+              :aria-expanded="estaAbierto(grupo.modulo)"
               :aria-controls="`grupoPermisoRol-${indice}`"
+              @click="alternarModulo(grupo.modulo)"
             >
               {{ grupo.modulo }}
             </button>
@@ -209,7 +266,7 @@ defineExpose({ cerrar });
           <div
             :id="`grupoPermisoRol-${indice}`"
             class="accordion-collapse collapse"
-            data-bs-parent="#acordeonPermisosRol"
+            :class="{ show: estaAbierto(grupo.modulo) }"
           >
             <div class="accordion-body">
               <div class="form-check mb-2 pb-2 border-bottom">
@@ -225,7 +282,7 @@ defineExpose({ cerrar });
                 </label>
               </div>
               <div class="row row-cols-1 row-cols-md-2 g-2">
-                <div class="col" v-for="permiso in grupo.permisos" :key="permiso.id_permiso">
+                <div class="col" v-for="permiso in grupo.visibles" :key="permiso.id_permiso">
                   <div class="form-check">
                     <input
                       :id="`permiso-rol-${permiso.id_permiso}`"

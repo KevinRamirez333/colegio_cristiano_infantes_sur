@@ -10,14 +10,9 @@ import ModalReporteSolvenciaMensualidad from './ModalReporteSolvenciaMensualidad
 import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
 import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
-import { NOMBRES_MESES } from '@/utils/meses';
+import { NOMBRES_MESES, mesesDeCiclo } from '@/utils/meses';
 import { etiquetaGrado, ordenarGrados } from '@/utils/ordenGrados';
 import { capitalizarTexto } from '@/utils/capitalizarTexto';
-
-// El colegio solo cobra mensualidad de enero a octubre (mismo rango que
-// MESES_SOLVENCIA_MENSUALIDAD en pagoMensualidad.service.ts): no tiene sentido
-// ofrecer noviembre/diciembre en este selector.
-const MESES_MENSUALIDAD = NOMBRES_MESES.slice(0, 10);
 import type {
   AlumnoOpcion,
   CicloOpcion,
@@ -92,10 +87,23 @@ async function cargarAlumnos() {
   }
 }
 
+// Los meses del selector son los que cubre el ciclo escolar activo (de fecha_inicio a
+// fecha_fin), la misma regla que usa el backend para cobrar y para la solvencia.
+const mesesDelCicloActivo = computed(() =>
+  cicloActivo.value ? mesesDeCiclo(cicloActivo.value.fecha_inicio, cicloActivo.value.fecha_fin) : [],
+);
+
 const hoy = new Date();
-// Si hoy es noviembre/diciembre (fuera del rango de mensualidad), cae en octubre
-// en vez de un mes que no existe en el selector.
-const mesElegido = ref<number>(Math.min(hoy.getMonth() + 1, MESES_MENSUALIDAD.length));
+const mesElegido = ref<number>(hoy.getMonth() + 1);
+
+// Si el mes de hoy queda fuera del ciclo, se elige el último mes del ciclo que ya haya
+// pasado (o el primero si el ciclo aún no empieza) en vez de uno que no existe en el selector.
+function ajustarMesElegido() {
+  const meses = mesesDelCicloActivo.value;
+  if (meses.length === 0 || meses.includes(mesElegido.value)) return;
+  const anteriores = meses.filter((mes) => mes <= hoy.getMonth() + 1);
+  mesElegido.value = anteriores.length > 0 ? anteriores[anteriores.length - 1]! : meses[0]!;
+}
 const idGradoElegido = ref<number | null>(null);
 const idSeccionElegida = ref<number | null>(null);
 
@@ -139,6 +147,7 @@ onMounted(async () => {
   if (!permisosService.puede(MODULO, 'ver')) return;
   // cargarSecciones depende de cicloActivo (ya resuelto), así que va después de cargarCiclos.
   await cargarCiclos();
+  ajustarMesElegido();
   await Promise.all([cargarGrados(), cargarSecciones()]);
   await cargarControl();
   if (permisosService.puede(MODULO_PAGO, 'Reporte-Solvencia')) {
@@ -230,8 +239,8 @@ const tarjetasEstadisticas = computed(() => [
             <div>
               <label class="etiqueta-campo form-label">Mes</label>
               <select v-model.number="mesElegido" class="form-select">
-                <option v-for="(nombreMes, indice) in MESES_MENSUALIDAD" :key="indice" :value="indice + 1">
-                  {{ nombreMes }}
+                <option v-for="mes in mesesDelCicloActivo" :key="mes" :value="mes">
+                  {{ NOMBRES_MESES[mes - 1] }}
                 </option>
               </select>
             </div>

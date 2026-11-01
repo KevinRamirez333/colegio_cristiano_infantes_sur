@@ -4,6 +4,7 @@ import api from '@/services/api';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
 import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
+import SelectorMultiple from '@/components/camposInformacion/SelectorMultiple.vue';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
 import { cerrarModal } from '@/utils/modal';
 import { fechaLocalHoy } from '@/utils/fechaLocal';
@@ -212,17 +213,11 @@ function claveMes(mp: { mes: number; anio: number }): string {
   return `${mp.mes}-${mp.anio}`;
 }
 
-function mesElegido(linea: LineaMensualidadFormulario, mp: { mes: number; anio: number }): boolean {
-  return linea.mesesElegidos.has(claveMes(mp));
-}
-
-function alternarMes(linea: LineaMensualidadFormulario, mp: { mes: number; anio: number }) {
-  const clave = claveMes(mp);
-  if (linea.mesesElegidos.has(clave)) {
-    linea.mesesElegidos.delete(clave);
-  } else {
-    linea.mesesElegidos.add(clave);
-  }
+function opcionesMeses(linea: LineaMensualidadFormulario) {
+  return linea.mesesDisponibles.map((mp) => ({
+    valor: claveMes(mp),
+    etiqueta: `${NOMBRES_MESES[mp.mes - 1]} ${mp.anio}`,
+  }));
 }
 
 function subtotalLinea(linea: LineaMensualidadFormulario): number {
@@ -477,22 +472,13 @@ defineExpose({ cerrar });
                 <span v-else-if="linea.mesesDisponibles.length === 0" class="text-success small">
                   No tiene mensualidades pendientes en este ciclo.
                 </span>
-                <div v-else class="d-flex flex-wrap gap-2">
-                  <label
-                    v-for="mp in linea.mesesDisponibles"
-                    :key="claveMes(mp)"
-                    class="form-check form-check-inline mensualidad-pill m-0"
-                    :class="{ elegido: mesElegido(linea, mp) }"
-                  >
-                    <input
-                      class="form-check-input"
-                      type="checkbox"
-                      :checked="mesElegido(linea, mp)"
-                      @change="alternarMes(linea, mp)"
-                    />
-                    <span class="form-check-label small">{{ NOMBRES_MESES[mp.mes - 1] }} {{ mp.anio }}</span>
-                  </label>
-                </div>
+                <SelectorMultiple
+                  v-else
+                  :model-value="Array.from(linea.mesesElegidos)"
+                  :opciones="opcionesMeses(linea)"
+                  placeholder="Selecciona los meses a pagar"
+                  @update:model-value="linea.mesesElegidos = new Set($event)"
+                />
               </td>
               <td class="text-end fw-semibold">Q{{ subtotalLinea(linea).toFixed(2) }}</td>
               <td class="text-center">
@@ -537,20 +523,5 @@ defineExpose({ cerrar });
 .form-select:focus {
   border-color: var(--bs-primary);
   box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.15);
-}
-
-.mensualidad-pill {
-  padding: 0.2rem 0.5rem;
-  border: 1px solid var(--bs-border-color);
-  border-radius: 999px;
-}
-
-.mensualidad-pill.elegido {
-  background: var(--bs-primary);
-  border-color: var(--bs-primary);
-}
-
-.mensualidad-pill.elegido .form-check-label {
-  color: #fff;
 }
 </style>

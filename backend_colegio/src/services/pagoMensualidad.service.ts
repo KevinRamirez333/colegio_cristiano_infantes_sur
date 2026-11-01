@@ -14,11 +14,8 @@ import { ControlMensualidadFila, MesPendiente, SolvenciaMesFila } from './reposi
 import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { validarMotivoAnulacion } from '../common/utils/validarMotivoAnulacion';
-
-// a solvencia de
-// mensualidad solo se evalúa de enero a octubre (10 meses), sin importar la fecha_fin
-// real del ciclo escolar seleccionado.
-const MESES_SOLVENCIA_MENSUALIDAD = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+import { mesesDelCiclo } from '../common/utils/mesesDelCiclo';
+import { aTextoFecha } from '../common/utils/aTextoFecha';
 
 export class PagoMensualidadService implements PagoMensualidadServiceInterface {
   constructor(
@@ -276,9 +273,13 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
     );
     const pagosPorMes = new Map(pagos.map((pago) => [pago.mes, pago]));
 
+    // Los meses a evaluar son los que cubre el ciclo escolar (fecha_inicio a fecha_fin),
+    // la misma regla que usan los meses pendientes del cobro.
+    const mesesDelPeriodo = mesesDelCiclo(aTextoFecha(ciclo.fecha_inicio), aTextoFecha(ciclo.fecha_fin));
+
     let mesesPagados = 0;
     let totalPagado = 0;
-    const filas: SolvenciaMesFila[] = MESES_SOLVENCIA_MENSUALIDAD.map((mes) => {
+    const filas: SolvenciaMesFila[] = mesesDelPeriodo.map(({ mes }) => {
       const pago = pagosPorMes.get(mes);
       if (!pago) {
         return { mes, anio: ciclo.anio, estado: 'pendiente', monto_pagado: null, fecha: null };
@@ -296,7 +297,7 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
       ciclo,
       filas,
       mesesPagados,
-      mesesPendientes: MESES_SOLVENCIA_MENSUALIDAD.length - mesesPagados,
+      mesesPendientes: filas.length - mesesPagados,
       totalPagado,
     };
   }

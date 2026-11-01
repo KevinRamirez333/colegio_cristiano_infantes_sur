@@ -241,6 +241,19 @@ export class PagoInscripcionRepositoryMySQL implements PagoInscripcionRepository
     return rows.length > 0;
   }
 
+  async tieneAlumnoAsignadoEnPago(idPago: number): Promise<boolean> {
+    const query = `SELECT i.id_inscripcion
+      FROM detalle_pago_inscripciones d
+      INNER JOIN pago_inscripciones p ON p.id_pago = d.id_pago
+      INNER JOIN inscripciones i ON i.id_alumno = d.id_alumno
+      INNER JOIN grado_seccion gs ON gs.id_grado_seccion = i.id_grado_seccion AND gs.id_ciclo = p.id_ciclo
+      INNER JOIN alumnos a ON a.id_alumno = d.id_alumno
+      WHERE d.id_pago = ? AND i.estado = 1 AND a.estado = 1
+      LIMIT 1`;
+    const [rows]: any = await connector.query(query, [idPago]);
+    return rows.length > 0;
+  }
+
   async obtenerGradoPagado(
     idAlumno: string,
     idCiclo: number,

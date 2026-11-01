@@ -116,6 +116,12 @@ export class PagoInscripcionService implements PagoInscripcionServiceInterface {
     const pagoExistente = await this.pagoInscripcionRepository.obtenerPagoPorId(id);
     if (!pagoExistente) throw new Error('Pago no encontrado');
     if (pagoExistente.estado !== 'activo') throw new Error('Este pago ya fue anulado.');
+    if (await this.pagoInscripcionRepository.tieneAlumnoAsignadoEnPago(id)) {
+      throw new Error(
+        'No se puede anular la inscripción porque el alumno ya se encuentra asignado a un grado y sección. ' +
+          "Si el alumno no continuará en el establecimiento, realice el retiro formal desde 'Gestión de Estudiantes'.",
+      );
+    }
     await this.pagoInscripcionRepository.anularPago(id, infoAutor, motivoLimpio);
   }
 
