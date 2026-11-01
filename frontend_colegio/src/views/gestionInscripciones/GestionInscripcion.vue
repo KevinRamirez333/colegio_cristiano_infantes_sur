@@ -170,7 +170,7 @@ const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
 const inscripcionesFiltradas = computed(() =>
   inscripciones.value.filter((i) => {
-    const texto = `${i.alumno} ${i.grado} ${i.seccion} ${i.ciclo}`.toLowerCase();
+    const texto = `${i.alumno} ${i.nivel} ${i.grado} ${i.seccion} ${i.ciclo}`.toLowerCase();
     const coincideTexto = texto.includes(busqueda.value.toLowerCase());
     const coincideEstado = !filtroEstado.value || i.estado === filtroEstado.value;
     return coincideTexto && coincideEstado;
@@ -396,7 +396,7 @@ async function confirmarDesactivacionInscripcion(datos: { motivo: string }) {
       <TablaListado
         :items="inscripcionesFiltradas"
         :cargando="cargando"
-        :cantidad-columnas="7"
+        :cantidad-columnas="8"
         nombre-entidad-plural="inscripciones"
         :total-sin-filtrar="inscripciones.length"
         :total-activos="totalActivos"
@@ -405,6 +405,7 @@ async function confirmarDesactivacionInscripcion(datos: { motivo: string }) {
         <template #encabezado>
           <tr>
             <th>Alumno</th>
+            <th>Nivel</th>
             <th>Grado</th>
             <th>Sección</th>
             <th>Fecha de Inscripción</th>
@@ -415,6 +416,7 @@ async function confirmarDesactivacionInscripcion(datos: { motivo: string }) {
         <template #fila="{ item: inscripcion }">
           <tr>
             <td class="fw-semibold text-dark">{{ inscripcion.alumno }}</td>
+            <td class="text-capitalize">{{ inscripcion.nivel }}</td>
             <td class="text-capitalize">{{ inscripcion.grado }}</td>
             <td>{{ inscripcion.seccion }}</td>
             <td>{{ formatearFecha(inscripcion.fecha_inscripcion) }}</td>

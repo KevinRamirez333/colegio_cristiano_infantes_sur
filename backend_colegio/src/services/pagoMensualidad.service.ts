@@ -171,6 +171,9 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
     if (!inscripcion) {
       throw new Error('Inscripción no encontrada');
     }
+    if (inscripcion.estado !== 'activo') {
+      throw new Error('La inscripción del alumno está inactiva');
+    }
     const cicloActivo = await this.obtenerCicloActivo();
     if (inscripcion.id_ciclo !== cicloActivo.id_ciclo) {
       throw new Error('La inscripción no pertenece al ciclo escolar activo');

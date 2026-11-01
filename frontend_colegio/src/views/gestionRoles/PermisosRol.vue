@@ -3,7 +3,6 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
-import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
 import type { DatosPermisosRol, Permiso, Rol } from './tipos';
 import { abrirModal, cerrarModal } from '@/utils/modal';
 
@@ -215,8 +214,6 @@ defineExpose({ cerrar });
     :deshabilitar-guardar="cargando || !hayCambios"
     @guardar="pedirMotivo"
   >
-    <EvitarAutoCompletado />
-
     <div class="mb-3">
       <label class="etiqueta-campo form-label">Rol</label>
       <p class="form-control-plaintext fw-semibold text-dark mb-0">{{ rol?.nombre }}</p>

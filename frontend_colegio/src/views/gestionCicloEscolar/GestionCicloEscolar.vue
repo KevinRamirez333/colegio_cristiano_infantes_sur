@@ -22,6 +22,7 @@ import type {
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { notificarCambioCicloActivo } from '@/utils/cicloActivoActualizado';
+import { formatearFecha } from '@/utils/formatearFecha';
 
 const ciclos = ref<CicloEscolar[]>([]);
 const cargando = ref(false);
@@ -330,8 +331,8 @@ async function abrirHistorialFechaFin(ciclo: CicloEscolar) {
           <tr>
             <td class="fw-semibold text-dark">{{ ciclo.anio }}</td>
             <td>{{ ciclo.descripcion || '—' }}</td>
-            <td>{{ String(ciclo.fecha_inicio).slice(0, 10) }}</td>
-            <td>{{ String(ciclo.fecha_fin).slice(0, 10) }}</td>
+            <td>{{ formatearFecha(ciclo.fecha_inicio) }}</td>
+            <td>{{ formatearFecha(ciclo.fecha_fin) }}</td>
             <td>
               <span
                 class="badge rounded-pill"

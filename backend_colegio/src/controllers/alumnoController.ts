@@ -113,8 +113,8 @@ export class AlumnoController {
       const id = String(req.params.id);
       const { activo, motivo } = req.body;
       if (activo) {
-        await this.alumnoService.activarAlumno(id, obtenerInfoAutorBitacora(req));
-        res.status(200).send({ message: 'Alumno activado exitosamente' });
+        const resultado = await this.alumnoService.activarAlumno(id, obtenerInfoAutorBitacora(req), motivo);
+        res.status(200).send({ message: 'Alumno activado exitosamente', ...resultado });
       } else {
         await this.alumnoService.desactivarAlumno(id, obtenerInfoAutorBitacora(req), motivo);
         res.status(200).send({ message: 'Alumno desactivado exitosamente' });

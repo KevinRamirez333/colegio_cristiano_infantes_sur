@@ -265,7 +265,7 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
     idGrado: number | null,
     idGradoSeccion: number | null,
   ): Promise<ControlMensualidadFila[]> {
-    const condiciones = ['gs.id_ciclo = ?', 'i.estado = 1'];
+    const condiciones = ['gs.id_ciclo = ?', 'i.estado = 1', 'a.estado = 1'];
     const parametros: any[] = [idCiclo];
     if (idGrado) {
       condiciones.push('g.id_grado = ?');

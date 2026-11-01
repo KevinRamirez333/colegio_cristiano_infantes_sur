@@ -7,6 +7,7 @@ export interface Inscripcion {
   id_grado_seccion: number;
   alumno: string;
   grado: string;
+  nivel: string;
   seccion: string;
   ciclo: string;
   fecha_inscripcion: string;

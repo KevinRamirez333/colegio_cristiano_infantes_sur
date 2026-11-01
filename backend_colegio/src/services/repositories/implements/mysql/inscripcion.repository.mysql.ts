@@ -56,6 +56,75 @@ async function describirInscripcion(
   return `${alumno} - ${gradoSeccion.texto} - Ciclo ${gradoSeccion.anio}`;
 }
 
+// Cambia el estado de una inscripción y registra la bitácora, dentro de una transacción ya
+// abierta. Lo usa este repositorio y también el de alumnos (al desactivar un alumno).
+export async function cambiarEstadoInscripcionEnTransaccion(
+  conexion: PoolConnection,
+  id: number,
+  activo: boolean,
+  infoAutor: InfoAutorBitacora,
+  motivo: string | null,
+): Promise<void> {
+  const inscripcion = await leerInscripcionParaBitacora(conexion, id);
+  // Si ya está en ese estado no hay nada que cambiar ni que registrar.
+  if (Boolean(inscripcion.estado) === activo) {
+    return;
+  }
+  await conexion.query('update inscripciones set estado = ? where id_inscripcion = ?', [activo ? 1 : 0, id]);
+  await registrarBitacoraEnTransaccion(conexion, {
+    ...infoAutor,
+    tabla_afectada: TABLAS_BITACORA.INSCRIPCIONES,
+    registro_id: id,
+    descripcion_resumen: await describirInscripcion(conexion, inscripcion.id_alumno, inscripcion.id_grado_seccion),
+    proceso: PROCESOS_BITACORA.INSCRIPCIONES,
+    accion: 'UPDATE',
+    motivo,
+    datos_anteriores: { estado: activo ? 'inactivo' : 'activo' },
+    datos_nuevos: { estado: activo ? 'activo' : 'inactivo' },
+  });
+}
+
+// Id de la inscripción del alumno en el ciclo activo con ese estado (null si no tiene).
+async function buscarInscripcionEnCicloActivo(
+  conexion: PoolConnection,
+  idAlumno: string,
+  activa: boolean,
+): Promise<number | null> {
+  const [filas]: any = await conexion.query(
+    `select i.id_inscripcion
+     from inscripciones i
+     inner join grado_seccion gs on gs.id_grado_seccion = i.id_grado_seccion
+     inner join ciclo_escolar c on c.id_ciclo = gs.id_ciclo and c.estado = 'activo'
+     where i.id_alumno = ? and i.estado = ?
+     limit 1`,
+    [idAlumno, activa ? 1 : 0],
+  );
+  return filas.length > 0 ? filas[0].id_inscripcion : null;
+}
+
+// Al desactivar a un alumno se da de baja su inscripción activa del ciclo activo, con el mismo
+// motivo. Los ciclos anteriores y los pagos de inscripción no se tocan.
+export async function desactivarInscripcionDeAlumnoEnCicloActivo(
+  conexion: PoolConnection,
+  idAlumno: string,
+  infoAutor: InfoAutorBitacora,
+  motivo: string | null,
+): Promise<void> {
+  const idInscripcion = await buscarInscripcionEnCicloActivo(conexion, idAlumno, true);
+  if (idInscripcion !== null) {
+    await cambiarEstadoInscripcionEnTransaccion(conexion, idInscripcion, false, infoAutor, motivo);
+  }
+}
+
+// true si el alumno tiene una inscripción inactiva en el ciclo activo (hay que activarla a mano
+// desde Gestión de Inscripciones).
+export async function tieneInscripcionInactivaEnCicloActivo(
+  conexion: PoolConnection,
+  idAlumno: string,
+): Promise<boolean> {
+  return (await buscarInscripcionEnCicloActivo(conexion, idAlumno, false)) !== null;
+}
+
 // Verifica que la sección tenga cupo. Bloquea la fila de grado_seccion hasta que termine la
 // transacción, así dos inscripciones o traslados simultáneos a la última plaza no pasan los dos:
 // el segundo espera, vuelve a contar y se encuentra la sección llena.
@@ -85,13 +154,14 @@ const SELECT_INSCRIPCION = `SELECT
   i.id_inscripcion, i.id_alumno, i.id_grado_seccion, i.fecha_inscripcion,
   CASE WHEN i.estado = 1 THEN 'activo' ELSE 'inactivo' END AS estado,
   CONCAT(a.nombre, ' ', a.apellido) AS alumno,
-  gs.id_grado, g.nombre AS grado, s.nombre AS seccion,
+  gs.id_grado, g.nombre AS grado, n.nombre AS nivel, s.nombre AS seccion,
   gs.id_ciclo, c.descripcion AS ciclo, c.anio AS anio_ciclo
   FROM inscripciones i
   INNER JOIN alumnos a ON i.id_alumno = a.id_alumno
   INNER JOIN grado_seccion gs ON i.id_grado_seccion = gs.id_grado_seccion
   INNER JOIN secciones s ON gs.id_seccion = s.id_seccion
   INNER JOIN grados g ON gs.id_grado = g.id_grado
+  INNER JOIN nivel_educativo n ON g.id_nivel = n.id_nivel
   INNER JOIN ciclo_escolar c ON gs.id_ciclo = c.id_ciclo`;
 
 export class InscripcionRepositoryMySQL implements InscripcionRepository {
@@ -215,29 +285,7 @@ export class InscripcionRepositoryMySQL implements InscripcionRepository {
     infoAutor: InfoAutorBitacora,
     motivo: string | null,
   ): Promise<void> {
-    await ejecutarEnTransaccion(async (conexion) => {
-      const inscripcion = await leerInscripcionParaBitacora(conexion, id);
-      // Si ya está en ese estado no hay nada que cambiar ni que registrar.
-      if (Boolean(inscripcion.estado) === activo) {
-        return;
-      }
-      await conexion.query('update inscripciones set estado = ? where id_inscripcion = ?', [activo ? 1 : 0, id]);
-      await registrarBitacoraEnTransaccion(conexion, {
-        ...infoAutor,
-        tabla_afectada: TABLAS_BITACORA.INSCRIPCIONES,
-        registro_id: id,
-        descripcion_resumen: await describirInscripcion(
-          conexion,
-          inscripcion.id_alumno,
-          inscripcion.id_grado_seccion,
-        ),
-        proceso: PROCESOS_BITACORA.INSCRIPCIONES,
-        accion: 'UPDATE',
-        motivo,
-        datos_anteriores: { estado: activo ? 'inactivo' : 'activo' },
-        datos_nuevos: { estado: activo ? 'activo' : 'inactivo' },
-      });
-    });
+    await ejecutarEnTransaccion((conexion) => cambiarEstadoInscripcionEnTransaccion(conexion, id, activo, infoAutor, motivo));
   }
   // El traslado es una sola operación: guarda el historial (traslados_inscripcion, que es lo que
   // muestra la pantalla), cambia la sección de la inscripción y registra la bitácora con el

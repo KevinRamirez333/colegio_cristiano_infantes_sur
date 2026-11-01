@@ -56,11 +56,14 @@ const guardandoCreacion = ref(false);
 const errorCreacion = ref<string | null>(null);
 const guardandoEdicion = ref(false);
 const errorEdicion = ref<string | null>(null);
-const idCambiandoEstado = ref<string | null>(null);
 const alumnoParaDesactivar = ref<Alumno | null>(null);
 const refConfirmarDesactivacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
 const confirmandoDesactivacion = ref(false);
 const errorDesactivacion = ref<string | null>(null);
+const alumnoParaReactivar = ref<Alumno | null>(null);
+const refConfirmarReactivacion = ref<InstanceType<typeof ModalAnularConMotivo> | null>(null);
+const confirmandoReactivacion = ref(false);
+const errorReactivacion = ref<string | null>(null);
 const alumnoParaEncargados = ref<Alumno | null>(null);
 const refEncargadosDeAlumno = ref<InstanceType<typeof EncargadosDeAlumno> | null>(null);
 const catalogoEncargados = ref<EncargadoDisponible[]>([]);
@@ -148,22 +151,7 @@ async function onEditarAlumno(datos: DatosEdicionAlumno) {
   }
 }
 
-async function activarAlumno(alumno: Alumno) {
-  idCambiandoEstado.value = alumno.id_alumno;
-  error.value = '';
-
-  try {
-    await api.patch(`/alumnos/${alumno.id_alumno}/estado`, { activo: true });
-    await cargarAlumnos();
-  } catch (err: any) {
-    error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado del estudiante';
-  } finally {
-    idCambiandoEstado.value = null;
-  }
-}
-
-// Reactivar un estudiante no pide confirmación ni motivo (acción de bajo riesgo);
-// desactivarlo sí, mismo criterio que gestionUsuarios.vue.
+// Tanto desactivar como reactivar piden motivo: el backend lo guarda en la bitácora.
 function solicitarCambioEstadoAlumno(alumno: Alumno) {
   if (alumno.estado === 'activo') {
     errorDesactivacion.value = null;
@@ -171,7 +159,39 @@ function solicitarCambioEstadoAlumno(alumno: Alumno) {
     abrirModal('modalConfirmarDesactivarAlumno');
     return;
   }
-  activarAlumno(alumno);
+  errorReactivacion.value = null;
+  alumnoParaReactivar.value = alumno;
+  abrirModal('modalConfirmarReactivarAlumno');
+}
+
+// Reactivar al estudiante NO reactiva su inscripción: si tiene una inactiva en el ciclo activo,
+// el backend lo avisa y se le indica que la active en Gestión de Inscripciones.
+async function confirmarReactivacionAlumno(datos: { motivo: string }) {
+  if (!alumnoParaReactivar.value) {
+    return;
+  }
+  confirmandoReactivacion.value = true;
+  errorReactivacion.value = null;
+  try {
+    const response = await api.patch(`/alumnos/${alumnoParaReactivar.value.id_alumno}/estado`, {
+      activo: true,
+      motivo: datos.motivo,
+    });
+    await cargarAlumnos();
+    refConfirmarReactivacion.value?.cerrar();
+    if (response.data?.inscripcion_inactiva) {
+      refAvisoExito.value?.mostrar(
+        'Estudiante reactivado. Tiene una inscripción inactiva en el ciclo activo: debes activarla en Gestión de Inscripciones.',
+        9000,
+      );
+    } else {
+      refAvisoExito.value?.mostrar('Estudiante reactivado correctamente');
+    }
+  } catch (err: any) {
+    errorReactivacion.value = err.response?.data?.message ?? 'No se pudo reactivar el estudiante';
+  } finally {
+    confirmandoReactivacion.value = false;
+  }
 }
 
 // El backend exige el motivo y lo guarda en la bitácora junto con el estudiante y la fecha.
@@ -347,7 +367,6 @@ async function onDesvincularEncargado(datos: DatosDesvincularEncargado) {
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   :title="alumno.estado === 'activo' ? 'Desactivar' : 'Activar'"
-                  :disabled="idCambiandoEstado === alumno.id_alumno"
                   @click="solicitarCambioEstadoAlumno(alumno)"
                 >
                   <i class="bi" :class="alumno.estado === 'activo' ? 'bi-slash-circle' : 'bi-check-circle'"></i>
@@ -414,7 +433,30 @@ async function onDesvincularEncargado(datos: DatosDesvincularEncargado) {
       <p v-if="alumnoParaDesactivar" class="mb-0">
         ¿Deseas desactivar al estudiante
         <strong>{{ alumnoParaDesactivar.nombre }} {{ alumnoParaDesactivar.apellido }}</strong
-        >? Podrás reactivarlo más adelante.
+        >? Podrás reactivarlo más adelante. Si tiene una inscripción en el ciclo activo, también se
+        desactivará.
+      </p>
+    </ModalAnularConMotivo>
+
+    <ModalAnularConMotivo
+      id="modalConfirmarReactivarAlumno"
+      ref="refConfirmarReactivacion"
+      icono="bi-arrow-counterclockwise"
+      titulo="Reactivar Estudiante"
+      texto-anular="Reactivar"
+      texto-procesando="Reactivando…"
+      etiqueta-motivo="Motivo de la reactivación"
+      placeholder-motivo="Ej. el estudiante regresó al colegio"
+      ayuda-motivo="Queda registro de este motivo y de quién reactivó al estudiante."
+      :guardando="confirmandoReactivacion"
+      :error="errorReactivacion"
+      @confirmar="confirmarReactivacionAlumno"
+    >
+      <p v-if="alumnoParaReactivar" class="mb-0">
+        ¿Deseas reactivar al estudiante
+        <strong>{{ alumnoParaReactivar.nombre }} {{ alumnoParaReactivar.apellido }}</strong
+        >? Su inscripción no se reactiva sola: si tiene una inactiva en el ciclo activo, deberás activarla en
+        Gestión de Inscripciones.
       </p>
     </ModalAnularConMotivo>
   </div>

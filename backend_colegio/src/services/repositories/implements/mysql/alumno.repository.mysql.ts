@@ -1,4 +1,8 @@
-import { AlumnoRepository, AlumnoSelector } from '../../alumno.repository';
+import { AlumnoRepository, AlumnoSelector, ResultadoActivacionAlumno } from '../../alumno.repository';
+import {
+  desactivarInscripcionDeAlumnoEnCicloActivo,
+  tieneInscripcionInactivaEnCicloActivo,
+} from './inscripcion.repository.mysql';
 import { Alumno } from '../../domain/alumno';
 import { EncargadoDeAlumno } from '../../domain/encargadoDeAlumno';
 import type { PoolConnection } from 'mysql2/promise';
@@ -118,20 +122,22 @@ export class AlumnoRepositoryMySQL implements AlumnoRepository {
   async desactivarAlumno(id: string, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     await this.cambiarEstado(id, false, infoAutor, motivo);
   }
-  async activarAlumno(id: string, infoAutor: InfoAutorBitacora): Promise<void> {
-    await this.cambiarEstado(id, true, infoAutor, null);
+  async activarAlumno(id: string, infoAutor: InfoAutorBitacora, motivo: string): Promise<ResultadoActivacionAlumno> {
+    return await this.cambiarEstado(id, true, infoAutor, motivo);
   }
+  // Al desactivar también se da de baja la inscripción del ciclo activo (mismo motivo). Al activar
+  // la inscripción NO se reactiva sola: solo se informa si el alumno tiene una inactiva.
   private async cambiarEstado(
     id: string,
     activo: boolean,
     infoAutor: InfoAutorBitacora,
     motivo: string | null,
-  ): Promise<void> {
-    await ejecutarEnTransaccion(async (conexion) => {
+  ): Promise<ResultadoActivacionAlumno> {
+    return await ejecutarEnTransaccion(async (conexion) => {
       const alumno = await leerAlumnoParaBitacora(conexion, id);
       // Si ya está en ese estado no hay nada que cambiar ni que registrar.
       if (Boolean(alumno.estado) === activo) {
-        return;
+        return { inscripcion_inactiva: false };
       }
       await conexion.query('update alumnos set estado = ? where id_alumno = ?', [activo ? 1 : 0, id]);
       await registrarBitacoraEnTransaccion(conexion, {
@@ -145,6 +151,11 @@ export class AlumnoRepositoryMySQL implements AlumnoRepository {
         datos_anteriores: { estado: activo ? 'inactivo' : 'activo' },
         datos_nuevos: { estado: activo ? 'activo' : 'inactivo' },
       });
+      if (activo) {
+        return { inscripcion_inactiva: await tieneInscripcionInactivaEnCicloActivo(conexion, id) };
+      }
+      await desactivarInscripcionDeAlumnoEnCicloActivo(conexion, id, infoAutor, motivo);
+      return { inscripcion_inactiva: false };
     });
   }
   async actualizarAlumno(id: string, alumno: Alumno, infoAutor: InfoAutorBitacora): Promise<void> {

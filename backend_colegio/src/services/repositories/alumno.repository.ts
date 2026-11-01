@@ -13,13 +13,19 @@ export interface AlumnoSelector {
   apellido: string;
 }
 
+// Resultado de reactivar un alumno. `inscripcion_inactiva` es true si tiene una inscripción
+// inactiva en el ciclo activo: no se reactiva sola, se activa en Gestión de Inscripciones.
+export interface ResultadoActivacionAlumno {
+  inscripcion_inactiva: boolean;
+}
+
 export interface AlumnoRepository {
   crearAlumno(alumno: Alumno, infoAutor: InfoAutorBitacora): Promise<string>;
   obtenerAlumnos(): Promise<Alumno[]>;
   obtenerAlumnosSelector(): Promise<AlumnoSelector[]>;
   obtenerAlumnoPorId(id: string): Promise<Alumno | null>;
   desactivarAlumno(id: string, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
-  activarAlumno(id: string, infoAutor: InfoAutorBitacora): Promise<void>;
+  activarAlumno(id: string, infoAutor: InfoAutorBitacora, motivo: string): Promise<ResultadoActivacionAlumno>;
   actualizarAlumno(id: string, alumno: Alumno, infoAutor: InfoAutorBitacora): Promise<void>;
   obtenerEncargadosDeAlumno(idAlumno: string): Promise<EncargadoDeAlumno[]>;
   vincularEncargadoAAlumno(idAlumno: string, idEncargado: number, infoAutor: InfoAutorBitacora): Promise<void>;

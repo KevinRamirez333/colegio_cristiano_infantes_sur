@@ -1,5 +1,5 @@
 import { AlumnoServiceInterface } from './interfaces/alumno.service.interface';
-import { AlumnoRepository, AlumnoSelector } from './repositories/alumno.repository';
+import { AlumnoRepository, AlumnoSelector, ResultadoActivacionAlumno } from './repositories/alumno.repository';
 import { Alumno } from './repositories/domain/alumno';
 import { EncargadoDeAlumno } from './repositories/domain/encargadoDeAlumno';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
@@ -61,15 +61,16 @@ export class AlumnoService implements AlumnoServiceInterface {
     }
     await this.alumnoRepository.desactivarAlumno(id, infoAutor, motivoLimpio);
   }
-  async activarAlumno(id: string, infoAutor: InfoAutorBitacora): Promise<void> {
+  async activarAlumno(id: string, infoAutor: InfoAutorBitacora, motivo: string): Promise<ResultadoActivacionAlumno> {
     if (!id) {
       throw new Error('El id del estudiante es requerido');
     }
+    const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para reactivar al estudiante');
     const alumnoExistente = await this.alumnoRepository.obtenerAlumnoPorId(id);
     if (!alumnoExistente) {
       throw new Error('Estudiante no encontrado');
     }
-    await this.alumnoRepository.activarAlumno(id, infoAutor);
+    return await this.alumnoRepository.activarAlumno(id, infoAutor, motivoLimpio);
   }
   async actualizarAlumno(id: string, alumno: Alumno, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id || !alumno.nombre || !alumno.apellido) {

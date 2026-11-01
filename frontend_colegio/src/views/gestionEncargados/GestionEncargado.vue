@@ -8,7 +8,6 @@ import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue
 import TablaListado from '@/components/tablas/TablaListado.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
-import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
 import CrearEncargado from './CrearEncargado.vue';
 import EditarEncargado from './EditarEncargado.vue';
 import AlumnosDeEncargado from './AlumnosDeEncargado.vue';
@@ -339,8 +338,6 @@ async function generarReporteEncargadosGrado(filtros: FiltrosReporteEncargadosGr
 
 <template>
   <div class="pagina-encargados min-vh-100 bg-light">
-    <!-- Campos señuelo: evitan que Chrome rellene el buscador con el usuario guardado del sistema. -->
-    <EvitarAutoCompletado />
     <AvisoExito ref="refAvisoExito" />
 
     <div class="container-fluid p-4">

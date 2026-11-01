@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
 
 withDefaults(
   defineProps<{
@@ -25,12 +26,17 @@ defineEmits<{
 // id/name único por instancia (en vez de uno fijo repetido en las 24 pantallas)
 // más las pistas de "esto es un buscador, no un login" (role, aria-autocomplete)
 // le quitan señales a Chrome para que lo asocie con el campo de usuario.
+// Además se incluye EvitarAutoCompletado justo antes del campo: un par usuario+contraseña
+// "señuelo" que Chrome prefiere para ofrecer credenciales, en vez de rellenar el buscador.
 const soloLectura = ref(true);
 const idCampo = `campo-busqueda-${Math.random().toString(36).slice(2)}`;
 </script>
 
 <template>
-  <div class="input-group" :style="{ maxWidth: anchoMaximo ?? '280px' }">
+  <!-- El señuelo va fuera del input-group: como primer hijo le quitaría el borde redondeado al ícono. -->
+  <div class="w-100" :style="{ maxWidth: anchoMaximo ?? '280px' }">
+    <EvitarAutoCompletado />
+    <div class="input-group">
     <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
     <input
       :id="idCampo"
@@ -54,5 +60,6 @@ const idCampo = `campo-busqueda-${Math.random().toString(36).slice(2)}`;
       data-lpignore="true"
       data-1p-ignore
     />
+    </div>
   </div>
 </template>
