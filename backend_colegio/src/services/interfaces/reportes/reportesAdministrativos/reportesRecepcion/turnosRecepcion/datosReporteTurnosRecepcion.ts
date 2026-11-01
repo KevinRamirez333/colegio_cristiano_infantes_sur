@@ -3,16 +3,11 @@ export interface CatedraticoTurnoReporte {
   turno: 'entrada' | 'salida' | 'ambos';
 }
 
-// Una tabla por cada semana real de recepcion_semanal que se traslape con el rango de
-// fechas elegido en el modal (no se corta el rango mecánicamente cada 7 días); las
-// semanas sin ningún catedrático vigente no generan tabla, mismo criterio que
-// TablaPersonalReporte con "todos".
-export interface SemanaTurnoReporte {
+// Una sola semana de recepción (elegida en el modal por su id): una única tabla con los
+// catedráticos vigentes esa semana. Si no tiene ninguno, `catedraticos` viene vacío y el
+// PDF lo indica.
+export interface DatosReporteTurnosRecepcion {
   semanaInicio: string | Date;
   semanaFin: string | Date;
   catedraticos: CatedraticoTurnoReporte[];
-}
-
-export interface DatosReporteTurnosRecepcion {
-  semanas: SemanaTurnoReporte[];
 }

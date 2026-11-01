@@ -268,16 +268,16 @@ export class RecepcionRepositoryMySQL implements RecepcionRepository {
       });
     });
   }
-  async obtenerTurnosParaReporte(fechaInicio: string, fechaFin: string): Promise<FilaTurnoRecepcionReporte[]> {
+  async obtenerTurnosParaReporte(idRecepcion: number): Promise<FilaTurnoRecepcionReporte[]> {
     await this.sincronizarFinalizadas();
     const query = `SELECT rs.id_recepcion, rs.semana_inicio, rs.semana_fin, e.nombre, e.apellido, dr.turno
       FROM recepcion_semanal rs
       INNER JOIN detalle_recepcion dr ON dr.id_recepcion = rs.id_recepcion AND dr.estado = 1
       INNER JOIN catedraticos c ON dr.id_empleado = c.id_empleado
       INNER JOIN empleados e ON c.id_empleado = e.id_empleado
-      WHERE rs.estado IN ('activo', 'finalizado') AND rs.semana_inicio <= ? AND rs.semana_fin >= ?
-      ORDER BY rs.semana_inicio, e.apellido, e.nombre`;
-    const [rows]: any = await connector.query(query, [fechaFin, fechaInicio]);
+      WHERE rs.id_recepcion = ? AND rs.estado IN ('activo', 'finalizado')
+      ORDER BY e.apellido, e.nombre`;
+    const [rows]: any = await connector.query(query, [idRecepcion]);
     return rows;
   }
 }

@@ -346,8 +346,7 @@ async function generarReporteTurnos(filtros: FiltrosReporteRecepcion) {
 
     const response = await api.get('/recepciones/reportes/turnos', {
       params: {
-        fechaInicio: filtros.fechaInicio,
-        fechaFin: filtros.fechaFin,
+        idRecepcion: filtros.idRecepcion,
         fechaGeneracion,
       },
       responseType: 'blob',
@@ -355,7 +354,7 @@ async function generarReporteTurnos(filtros: FiltrosReporteRecepcion) {
 
     const nombreArchivo =
       extraerNombreArchivo(response.headers['content-disposition']) ??
-      `turnos-recepcion-${filtros.fechaInicio}_a_${filtros.fechaFin}.pdf`;
+      `turnos-recepcion-${formatearFecha(filtros.semanaInicio).replace(/\//g, '-')}_a_${formatearFecha(filtros.semanaFin).replace(/\//g, '-')}.pdf`;
 
     descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
     refModalReporteRecepcion.value?.cerrar();
@@ -583,6 +582,7 @@ async function generarReporteTurnos(filtros: FiltrosReporteRecepcion) {
 
     <ModalReporteRecepcion
       ref="refModalReporteRecepcion"
+      :recepciones="recepciones"
       :guardando="generandoReporte"
       :error="errorReporte"
       @generar="generarReporteTurnos"

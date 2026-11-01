@@ -140,12 +140,8 @@ export class RecepcionController {
   @before(requierePermiso('recepcion', 'reporte-turnos'))
   public async generarReporteTurnos(req: Request, res: Response) {
     try {
-      const { fechaInicio, fechaFin } = req.query;
-      const { doc, nombreArchivo } = await this.turnosRecepcionReporte.generarReporte(
-        String(fechaInicio),
-        String(fechaFin),
-        fechaEmision(),
-      );
+      const idRecepcion = parseInt(String(req.query.idRecepcion));
+      const { doc, nombreArchivo } = await this.turnosRecepcionReporte.generarReporte(idRecepcion, fechaEmision());
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
       doc.pipe(res);

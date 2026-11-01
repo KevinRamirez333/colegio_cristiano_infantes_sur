@@ -6,7 +6,7 @@ import { InfoAutorBitacora } from './domain/bitacora';
 // Fila para el reporte "Turnos de Recepción": trae el nombre del catedrático ya
 // resuelto (JOIN con empleados) porque el PDF se arma en el servidor, mismo criterio
 // que FilaSuspensionParaReporte. Solo incluye detalle_recepcion.estado = 1 (catedráticos
-// vigentes esa semana); una semana sin ninguno simplemente no aparece en el resultado.
+// vigentes esa semana); una semana sin ninguno devuelve un resultado vacío.
 export interface FilaTurnoRecepcionReporte {
   id_recepcion: number;
   semana_inicio: string | Date;
@@ -35,5 +35,5 @@ export interface RecepcionRepository {
     idEmpleado: number,
     infoAutor: InfoAutorBitacora,
   ): Promise<void>;
-  obtenerTurnosParaReporte(fechaInicio: string, fechaFin: string): Promise<FilaTurnoRecepcionReporte[]>;
+  obtenerTurnosParaReporte(idRecepcion: number): Promise<FilaTurnoRecepcionReporte[]>;
 }

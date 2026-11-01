@@ -35,11 +35,10 @@ export class TurnosRecepcionReporte {
   constructor(private recepcionService: RecepcionServiceInterface) {}
 
   async generarReporte(
-    fechaInicio: string,
-    fechaFin: string,
+    idRecepcion: number,
     fechaGeneracionCliente: string,
   ): Promise<{ doc: PDFKit.PDFDocument; nombreArchivo: string }> {
-    const datos = await this.recepcionService.generarDatosReporteTurnos(fechaInicio, fechaFin);
+    const datos = await this.recepcionService.generarDatosReporteTurnos(idRecepcion);
 
     const doc = new PDFDocument({ margin: MARGEN_IZQ, size: 'LETTER' });
     registrarFuentesInstitucionales(doc);
@@ -88,29 +87,17 @@ export class TurnosRecepcionReporte {
     const xFecha = MARGEN_IZQ + anchoColumnaDatos;
 
     doc.fontSize(8).fillColor(COLOR_GRIS).font('Helvetica-Bold');
-    doc.text('PERÍODO', xPeriodo, 180, { width: anchoColumnaDatos, align: 'center' });
+    doc.text('SEMANA', xPeriodo, 180, { width: anchoColumnaDatos, align: 'center' });
     doc.text('FECHA DE GENERACIÓN', xFecha, 180, { width: anchoColumnaDatos, align: 'center' });
 
     doc.fontSize(10).fillColor(COLOR_TEXTO).font('Helvetica');
-    doc.text(`${formatearFecha(fechaInicio)} al ${formatearFecha(fechaFin)}`, xPeriodo, 198, {
+    doc.text(`${formatearFecha(datos.semanaInicio)} al ${formatearFecha(datos.semanaFin)}`, xPeriodo, 198, {
       width: anchoColumnaDatos,
       align: 'center',
     });
     doc.text(fechaGeneracionCliente, xFecha, 198, { width: anchoColumnaDatos, align: 'center' });
 
     let y = 228;
-
-    function dibujarSubtitulo(semana: { semanaInicio: string | Date; semanaFin: string | Date }) {
-      doc
-        .fontSize(11)
-        .fillColor(COLOR_TEXTO)
-        .font('Helvetica-Bold')
-        .text(`Semana: ${formatearFecha(semana.semanaInicio)} al ${formatearFecha(semana.semanaFin)}`, MARGEN_IZQ, y, {
-          width: ANCHO_CONTENIDO,
-          align: 'left',
-        });
-      y += 18;
-    }
 
     function dibujarEncabezadoTabla() {
       doc.rect(MARGEN_IZQ, y, ANCHO_CONTENIDO, 20).fill(COLOR_GRIS_CLARO);
@@ -122,22 +109,15 @@ export class TurnosRecepcionReporte {
       y += 28;
     }
 
-    if (datos.semanas.length === 0) {
+    if (datos.catedraticos.length === 0) {
       doc.fontSize(10).font('Helvetica').fillColor(COLOR_GRIS);
-      doc.text('No hay catedráticos de recepción registrados para el rango seleccionado', MARGEN_IZQ, y);
+      doc.text('No hay catedráticos de recepción registrados para la semana seleccionada', MARGEN_IZQ, y);
       y += 20;
-    }
-
-    datos.semanas.forEach((semana, indiceSemana) => {
-      if (indiceSemana > 0) {
-        y += 14;
-      }
-      y = asegurarEspacio(doc, y, 18 + 20 + 28 + 18);
-      dibujarSubtitulo(semana);
+    } else {
       dibujarEncabezadoTabla();
 
       doc.font('Helvetica');
-      for (const catedratico of semana.catedraticos) {
+      for (const catedratico of datos.catedraticos) {
         if (y + 18 > doc.page.height - doc.page.margins.bottom) {
           doc.addPage();
           y = doc.page.margins.top;
@@ -158,7 +138,7 @@ export class TurnosRecepcionReporte {
           .lineTo(MARGEN_DER, y - 4)
           .stroke();
       }
-    });
+    }
 
     // ===== FOOTER =====
     y = asegurarEspacio(doc, y, 40);
@@ -172,7 +152,9 @@ export class TurnosRecepcionReporte {
         align: 'center',
       });
 
-    const nombreArchivo = `turnos-recepcion-${sanearParaNombreArchivo(fechaInicio)}_a_${sanearParaNombreArchivo(fechaFin)}.pdf`;
+    const inicioArchivo = sanearParaNombreArchivo(formatearFecha(datos.semanaInicio).replace(/\//g, '-'));
+    const finArchivo = sanearParaNombreArchivo(formatearFecha(datos.semanaFin).replace(/\//g, '-'));
+    const nombreArchivo = `turnos-recepcion-${inicioArchivo}_a_${finArchivo}.pdf`;
 
     return { doc, nombreArchivo };
   }

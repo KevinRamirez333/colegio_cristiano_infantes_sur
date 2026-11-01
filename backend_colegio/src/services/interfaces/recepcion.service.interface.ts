@@ -23,5 +23,5 @@ export interface RecepcionServiceInterface {
     idEmpleado: number,
     infoAutor: InfoAutorBitacora,
   ): Promise<void>;
-  generarDatosReporteTurnos(fechaInicio: string, fechaFin: string): Promise<DatosReporteTurnosRecepcion>;
+  generarDatosReporteTurnos(idRecepcion: number): Promise<DatosReporteTurnosRecepcion>;
 }

@@ -1,16 +1,35 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import api from '@/services/api';
 import permisosService from '@/services/permisos.service';
 import { abrirModal } from '@/utils/modal';
+import { formatearFecha } from '@/utils/formatearFecha';
 import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 import ModalReporteRecepcion from '@/views/gestionRecepcion/ModalReporteRecepcion.vue';
-import type { FiltrosReporteRecepcion } from '@/views/gestionRecepcion/tipos';
+import type { FiltrosReporteRecepcion, RecepcionSemanal } from '@/views/gestionRecepcion/tipos';
 
 // Tarjeta autocontenida: no duplica el reporte de turnos de recepción, reutiliza el
 // mismo modal y el mismo permiso que ya existen en Gestión de Recepción, solo lo
 // expone también desde el apartado de Reportería > Reportes Administrativos.
 const MODULO = 'recepcion';
+
+// GET /recepciones ya devuelve solo las semanas del ciclo activo; sin ciclo activo
+// falla y el selector del modal queda vacío y deshabilitado.
+const recepciones = ref<RecepcionSemanal[]>([]);
+async function cargarRecepciones() {
+  try {
+    const response = await api.get('/recepciones');
+    recepciones.value = response.data;
+  } catch {
+    recepciones.value = [];
+  }
+}
+
+onMounted(() => {
+  if (permisosService.puede(MODULO, 'reporte-turnos')) {
+    cargarRecepciones();
+  }
+});
 
 const refModalReporteRecepcion = ref<InstanceType<typeof ModalReporteRecepcion> | null>(null);
 const generandoReporte = ref(false);
@@ -25,8 +44,7 @@ async function generarReporteTurnos(filtros: FiltrosReporteRecepcion) {
 
     const response = await api.get('/recepciones/reportes/turnos', {
       params: {
-        fechaInicio: filtros.fechaInicio,
-        fechaFin: filtros.fechaFin,
+        idRecepcion: filtros.idRecepcion,
         fechaGeneracion,
       },
       responseType: 'blob',
@@ -34,7 +52,7 @@ async function generarReporteTurnos(filtros: FiltrosReporteRecepcion) {
 
     const nombreArchivo =
       extraerNombreArchivo(response.headers['content-disposition']) ??
-      `turnos-recepcion-${filtros.fechaInicio}_a_${filtros.fechaFin}.pdf`;
+      `turnos-recepcion-${formatearFecha(filtros.semanaInicio).replace(/\//g, '-')}_a_${formatearFecha(filtros.semanaFin).replace(/\//g, '-')}.pdf`;
 
     descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
     refModalReporteRecepcion.value?.cerrar();
@@ -54,7 +72,7 @@ async function generarReporteTurnos(filtros: FiltrosReporteRecepcion) {
         <div>
           <h2 class="fs-6 fw-bold text-dark mb-1">Turnos de Recepción</h2>
           <p class="text-secondary small mb-0">
-            Catedráticos responsables de la recepción estudiantil por semana, en un rango de fechas.
+            Catedráticos responsables de la recepción estudiantil en una semana del ciclo activo.
           </p>
         </div>
       </div>
@@ -69,6 +87,7 @@ async function generarReporteTurnos(filtros: FiltrosReporteRecepcion) {
 
     <ModalReporteRecepcion
       ref="refModalReporteRecepcion"
+      :recepciones="recepciones"
       :guardando="generandoReporte"
       :error="errorReporte"
       @generar="generarReporteTurnos"

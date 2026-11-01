@@ -70,8 +70,9 @@ export interface DatosDesvincularCatedratico {
   id_empleado: number;
 }
 
-/** Datos que emite el modal del reporte de turnos (ModalReporteRecepcion.vue). */
+/** Datos que emite el modal del reporte de turnos (ModalReporteRecepcion.vue): la semana elegida. Las fechas sirven para el nombre de archivo de respaldo. */
 export interface FiltrosReporteRecepcion {
-  fechaInicio: string;
-  fechaFin: string;
+  idRecepcion: number;
+  semanaInicio: string;
+  semanaFin: string;
 }

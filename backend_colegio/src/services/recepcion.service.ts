@@ -161,34 +161,27 @@ export class RecepcionService implements RecepcionServiceInterface {
     }
     await this.recepcionRepository.desvincularCatedraticoDeRecepcion(idRecepcion, idEmpleado, infoAutor);
   }
-  async generarDatosReporteTurnos(fechaInicio: string, fechaFin: string): Promise<DatosReporteTurnosRecepcion> {
-    if (!fechaInicio || !fechaFin) {
-      throw new Error('Debes indicar el rango de fechas');
+  async generarDatosReporteTurnos(idRecepcion: number): Promise<DatosReporteTurnosRecepcion> {
+    if (!idRecepcion) {
+      throw new Error('Debes seleccionar una semana de recepción');
     }
-    if (fechaInicio > fechaFin) {
-      throw new Error('La fecha desde no puede ser mayor a la fecha hasta');
+    const recepcion = await this.recepcionRepository.obtenerRecepcionPorId(idRecepcion);
+    if (!recepcion) {
+      throw new ErrorNoEncontrado('Semana de recepcion no encontrada');
+    }
+    if (recepcion.estado === 'anulado') {
+      throw new ErrorConflicto('No se puede generar el reporte de una semana de recepción anulada');
     }
 
-    const filas = await this.recepcionRepository.obtenerTurnosParaReporte(fechaInicio, fechaFin);
+    const filas = await this.recepcionRepository.obtenerTurnosParaReporte(idRecepcion);
 
-    const mapaSemanas = new Map<
-      number,
-      { semanaInicio: string | Date; semanaFin: string | Date; catedraticos: { nombreCompleto: string; turno: 'entrada' | 'salida' | 'ambos' }[] }
-    >();
-    for (const fila of filas) {
-      if (!mapaSemanas.has(fila.id_recepcion)) {
-        mapaSemanas.set(fila.id_recepcion, {
-          semanaInicio: fila.semana_inicio,
-          semanaFin: fila.semana_fin,
-          catedraticos: [],
-        });
-      }
-      mapaSemanas.get(fila.id_recepcion)!.catedraticos.push({
+    return {
+      semanaInicio: recepcion.semana_inicio,
+      semanaFin: recepcion.semana_fin,
+      catedraticos: filas.map((fila) => ({
         nombreCompleto: `${fila.nombre} ${fila.apellido}`,
         turno: fila.turno,
-      });
-    }
-
-    return { semanas: Array.from(mapaSemanas.values()) };
+      })),
+    };
   }
 }

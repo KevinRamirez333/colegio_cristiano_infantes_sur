@@ -1,11 +1,17 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import ModalBase from '@/components/modales/ModalBase.vue';
+import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 import { cerrarModal } from '@/utils/modal';
-import type { FiltrosReporteRecepcion } from './tipos';
+import { crearBuscadorListado } from '@/utils/buscadorListado';
+import { formatearFecha } from '@/utils/formatearFecha';
+import type { FiltrosReporteRecepcion, RecepcionSemanal } from './tipos';
 
 const props = withDefaults(
   defineProps<{
+    // Semanas del ciclo activo (es lo que devuelve GET /recepciones). Las anuladas se
+    // descartan aquí: no tienen un reporte que generar.
+    recepciones: RecepcionSemanal[];
     guardando?: boolean;
     error?: string | null;
   }>(),
@@ -19,14 +25,23 @@ const emit = defineEmits<{
   generar: [filtros: FiltrosReporteRecepcion];
 }>();
 
-const fechaInicio = ref('');
-const fechaFin = ref('');
+const semanasDisponibles = computed(() => props.recepciones.filter((r) => r.estado !== 'anulado'));
+
+function textoSemana(semana: RecepcionSemanal) {
+  return `${formatearFecha(semana.semana_inicio)} - ${formatearFecha(semana.semana_fin)}`;
+}
+
+const {
+  textoBuscado: textoSemanaBuscado,
+  idElegido: idSemanaElegida,
+  opcionesFiltradas: semanasFiltradas,
+  limpiar: limpiarBusquedaSemana,
+} = crearBuscadorListado(semanasDisponibles, (s) => s.id_recepcion, textoSemana);
+
 const intentoGuardar = ref(false);
 
 const errorValidacion = computed(() => {
-  if (!fechaInicio.value) return 'La fecha desde es requerida';
-  if (!fechaFin.value) return 'La fecha hasta es requerida';
-  if (fechaInicio.value > fechaFin.value) return 'La fecha desde no puede ser mayor a la fecha hasta';
+  if (!idSemanaElegida.value) return 'Selecciona una semana de la lista';
   return null;
 });
 
@@ -36,9 +51,13 @@ function guardar() {
   intentoGuardar.value = true;
   if (errorValidacion.value) return;
 
+  const semana = semanasDisponibles.value.find((s) => s.id_recepcion === idSemanaElegida.value);
+  if (!semana) return;
+
   emit('generar', {
-    fechaInicio: fechaInicio.value,
-    fechaFin: fechaFin.value,
+    idRecepcion: semana.id_recepcion,
+    semanaInicio: semana.semana_inicio,
+    semanaFin: semana.semana_fin,
   });
 }
 
@@ -47,8 +66,7 @@ function cerrar() {
 }
 
 function limpiarFormulario() {
-  fechaInicio.value = '';
-  fechaFin.value = '';
+  limpiarBusquedaSemana();
   intentoGuardar.value = false;
 }
 
@@ -75,19 +93,23 @@ defineExpose({ cerrar });
     :guardando="guardando"
     @guardar="guardar"
   >
-    <div class="row">
-      <div class="col-12 col-md-6 mb-3">
-        <label class="etiqueta-campo form-label">Fecha Desde <span class="text-danger">*</span></label>
-        <input v-model="fechaInicio" type="date" class="form-control" />
-      </div>
-      <div class="col-12 col-md-6 mb-3">
-        <label class="etiqueta-campo form-label">Fecha Hasta <span class="text-danger">*</span></label>
-        <input v-model="fechaFin" type="date" class="form-control" />
+    <div class="mb-3">
+      <label class="etiqueta-campo form-label">Semana de Recepción <span class="text-danger">*</span></label>
+      <CampoAutocompletado
+        v-model="textoSemanaBuscado"
+        :opciones="semanasFiltradas"
+        :obtener-texto="textoSemana"
+        :disabled="semanasDisponibles.length === 0"
+        placeholder="Escribe o selecciona una semana…"
+        @seleccionar="textoSemanaBuscado = textoSemana($event)"
+      />
+      <div class="form-text">
+        <template v-if="semanasDisponibles.length === 0">
+          No hay semanas de recepción disponibles en el ciclo activo.
+        </template>
+        <template v-else>Solo se muestran las semanas del ciclo escolar activo.</template>
       </div>
     </div>
-    <p class="text-secondary small mb-0">
-      Se genera una tabla por cada semana de recepción ya creada que se traslape con el rango elegido.
-    </p>
   </ModalBase>
 </template>
 
