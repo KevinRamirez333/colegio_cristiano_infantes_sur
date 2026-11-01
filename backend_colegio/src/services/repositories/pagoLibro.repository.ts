@@ -6,7 +6,12 @@ import { ResumenLibroVendido } from '../interfaces/reportes/reportesFinancieros/
 import { ResumenPaqueteVendido } from '../interfaces/reportes/reportesFinancieros/reportesPagoLibro/ingresoVentaLibro/resumenPaqueteVendido';
 
 export interface PagoLibroRepository {
-  crearPagoConDetalle(pago: PagoLibro, lineas: DetallePagoLibro[], infoAutor: InfoAutorBitacora): Promise<number>;
+  crearPagoConDetalle(
+    pago: PagoLibro,
+    lineas: DetallePagoLibro[],
+    infoAutor: InfoAutorBitacora,
+    motivoBitacora: string | null,
+  ): Promise<number>;
   obtenerPagosPorCiclo(idCiclo: number): Promise<PagoLibro[]>;
   obtenerPagoPorId(id: number): Promise<PagoLibro | null>;
   obtenerPagoConDetalle(id: number): Promise<PagoLibroConDetalle | null>;

@@ -6,6 +6,7 @@ import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { PagoLibro, PagoLibroConDetalle } from './repositories/domain/pagoLibro';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
+import { validarFechaConAtraso } from '../common/utils/validarFechaConAtraso';
 import { validarMotivoAnulacion } from '../common/utils/validarMotivoAnulacion';
 
 export class PagoLibroService implements PagoLibroServiceInterface {
@@ -30,10 +31,12 @@ export class PagoLibroService implements PagoLibroServiceInterface {
     fecha: string,
     detalle: LineaPagoLibro[],
     infoAutor: InfoAutorBitacora,
+    motivoBitacora?: string,
   ): Promise<number> {
     if (!idEncargado) throw new Error('El encargado es requerido');
     if (!idCiclo) throw new Error('El ciclo escolar es requerido');
     if (!fecha) throw new Error('La fecha del pago es requerida');
+    const motivoDeLaFecha = validarFechaConAtraso(fecha, motivoBitacora, 'pago');
     if (!Array.isArray(detalle) || detalle.length === 0) throw new Error('Debe incluir al menos una línea de detalle');
 
     const encargado = await this.encargadoRepository.obtenerEncargadoPorId(idEncargado);
@@ -83,6 +86,7 @@ export class PagoLibroService implements PagoLibroServiceInterface {
         id_paquete: linea.tipo === 'paquete' ? linea.id_paquete : null,
       })),
       infoAutor,
+      motivoDeLaFecha,
     );
   }
 

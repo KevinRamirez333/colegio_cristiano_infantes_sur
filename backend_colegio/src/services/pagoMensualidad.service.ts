@@ -13,6 +13,7 @@ import { PagoMensualidad, PagoMensualidadConDetalle } from './repositories/domai
 import { ControlMensualidadFila, MesPendiente, SolvenciaMesFila } from './repositories/domain/controlMensualidad';
 import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
+import { validarFechaConAtraso } from '../common/utils/validarFechaConAtraso';
 import { validarMotivoAnulacion } from '../common/utils/validarMotivoAnulacion';
 import { mesesDelCiclo } from '../common/utils/mesesDelCiclo';
 import { aTextoFecha } from '../common/utils/aTextoFecha';
@@ -40,6 +41,7 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
     fecha: string,
     detalle: LineaPagoMensualidad[],
     infoAutor: InfoAutorBitacora,
+    motivoBitacora?: string,
   ): Promise<number> {
     if (!idEncargado) {
       throw new Error('El encargado es requerido');
@@ -50,6 +52,7 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
     if (!fecha) {
       throw new Error('La fecha del pago es requerida');
     }
+    const motivoDeLaFecha = validarFechaConAtraso(fecha, motivoBitacora, 'pago');
     if (!Array.isArray(detalle) || detalle.length === 0) {
       throw new Error('Debe incluir al menos una línea de detalle');
     }
@@ -122,6 +125,7 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
         mes: linea.mes,
       })),
       infoAutor,
+      motivoDeLaFecha,
     );
   }
 

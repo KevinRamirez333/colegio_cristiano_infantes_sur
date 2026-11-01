@@ -32,6 +32,7 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
     pago: PagoMensualidad,
     lineas: DetallePagoMensualidad[],
     infoAutor: InfoAutorBitacora,
+    motivoBitacora: string | null,
   ): Promise<number> {
     const conexion = await connector.getConnection();
     try {
@@ -118,6 +119,7 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
         descripcion_resumen: `Pago de mensualidad No. ${idPagoMensualidad} - Ciclo ${anio}`,
         proceso: PROCESOS_BITACORA.PAGOS_MENSUALIDADES,
         accion: 'INSERT',
+        motivo: motivoBitacora,
         datos_nuevos: {
           encargado,
           comprobante: pago.numero_comprobante,

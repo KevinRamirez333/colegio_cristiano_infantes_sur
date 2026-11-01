@@ -161,5 +161,7 @@ export interface DatosNuevoPagoLibro {
   id_encargado: number;
   id_ciclo: number;
   fecha: string;
+  /** Solo cuando la fecha no es hoy; queda en la bitácora. */
+  motivo_bitacora?: string;
   detalle: LineaDetalleNuevoPagoLibro[];
 }

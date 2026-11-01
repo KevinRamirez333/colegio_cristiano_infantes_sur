@@ -69,6 +69,8 @@ export interface LineaDetalleFormulario {
 export interface DatosNuevoPagoUniforme {
   id_encargado: number;
   fecha: string;
+  /** Solo cuando la fecha no es hoy; queda en la bitácora. */
+  motivo_bitacora?: string;
   detalle: { id_uniforme_talla: number; id_alumno: string; cantidad: number }[];
 }
 

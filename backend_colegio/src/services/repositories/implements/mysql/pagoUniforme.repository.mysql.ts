@@ -22,6 +22,7 @@ export class PagoUniformeRepositoryMySQL implements PagoUniformeRepository {
     pago: PagoUniforme,
     lineas: DetallePagoUniforme[],
     infoAutor: InfoAutorBitacora,
+    motivoBitacora: string | null,
   ): Promise<number> {
     const conexion = await connector.getConnection();
     try {
@@ -94,6 +95,7 @@ export class PagoUniformeRepositoryMySQL implements PagoUniformeRepository {
         descripcion_resumen: describirPagoParaBitacora('Pago de uniformes', idPago, encargado, total, anio),
         proceso: PROCESOS_BITACORA.PAGOS_UNIFORMES,
         accion: 'INSERT',
+        motivo: motivoBitacora,
         datos_nuevos: {
           encargado,
           fecha: pago.fecha,

@@ -12,6 +12,7 @@ import { PagoUniforme, PagoUniformeConDetalle } from './repositories/domain/pago
 import { ExistenciaUniforme } from './repositories/domain/existenciaUniforme';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
+import { validarFechaConAtraso } from '../common/utils/validarFechaConAtraso';
 import { validarMotivoAnulacion } from '../common/utils/validarMotivoAnulacion';
 
 export class PagoUniformeService implements PagoUniformeServiceInterface {
@@ -36,6 +37,7 @@ export class PagoUniformeService implements PagoUniformeServiceInterface {
     fecha: string,
     detalle: LineaPagoUniforme[],
     infoAutor: InfoAutorBitacora,
+    motivoBitacora?: string,
   ): Promise<number> {
     if (!idEncargado) {
       throw new Error('El encargado es requerido');
@@ -43,6 +45,7 @@ export class PagoUniformeService implements PagoUniformeServiceInterface {
     if (!fecha) {
       throw new Error('La fecha del pago es requerida');
     }
+    const motivoDeLaFecha = validarFechaConAtraso(fecha, motivoBitacora, 'pago');
     if (!Array.isArray(detalle) || detalle.length === 0) {
       throw new Error('Debe incluir al menos una línea de detalle');
     }
@@ -118,6 +121,7 @@ export class PagoUniformeService implements PagoUniformeServiceInterface {
         cantidad: linea.cantidad,
       })),
       infoAutor,
+      motivoDeLaFecha,
     );
   }
 

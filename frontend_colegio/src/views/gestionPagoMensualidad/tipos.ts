@@ -138,6 +138,8 @@ export interface DatosNuevoPagoMensualidad {
   id_encargado: number;
   numero_comprobante: string;
   fecha: string;
+  /** Solo cuando la fecha no es hoy; queda en la bitácora. */
+  motivo_bitacora?: string;
   detalle: {
     id_alumno: string;
     id_inscripcion: number;

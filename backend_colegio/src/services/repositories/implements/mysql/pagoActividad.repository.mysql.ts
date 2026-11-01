@@ -22,6 +22,7 @@ export class PagoActividadRepositoryMySQL implements PagoActividadRepository {
     pago: PagoActividad,
     lineas: DetallePagoActividad[],
     infoAutor: InfoAutorBitacora,
+    motivoBitacora: string | null,
   ): Promise<number> {
     const conexion = await connector.getConnection();
     try {
@@ -72,6 +73,7 @@ export class PagoActividadRepositoryMySQL implements PagoActividadRepository {
         descripcion_resumen: describirPagoParaBitacora('Pago de actividades', idPago, encargado, total, anio),
         proceso: PROCESOS_BITACORA.PAGOS_ACTIVIDADES,
         accion: 'INSERT',
+        motivo: motivoBitacora,
         datos_nuevos: {
           encargado,
           fecha: pago.fecha,

@@ -17,6 +17,7 @@ export interface PagoLibroServiceInterface {
     fecha: string,
     detalle: LineaPagoLibro[],
     infoAutor: InfoAutorBitacora,
+    motivoBitacora?: string,
   ): Promise<number>;
   obtenerPagos(): Promise<PagoLibro[]>;
   obtenerPagoConDetalle(id: number): Promise<PagoLibroConDetalle | null>;

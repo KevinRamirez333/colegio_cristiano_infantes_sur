@@ -15,6 +15,7 @@ export interface PagoUniformeServiceInterface {
     fecha: string,
     detalle: LineaPagoUniforme[],
     infoAutor: InfoAutorBitacora,
+    motivoBitacora?: string,
   ): Promise<number>;
   obtenerPagos(): Promise<PagoUniforme[]>;
   obtenerPagoConDetalle(id: number): Promise<PagoUniformeConDetalle | null>;

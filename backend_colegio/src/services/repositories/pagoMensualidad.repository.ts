@@ -11,6 +11,7 @@ export interface PagoMensualidadRepository {
     pago: PagoMensualidad,
     lineas: DetallePagoMensualidad[],
     infoAutor: InfoAutorBitacora,
+    motivoBitacora: string | null,
   ): Promise<number>;
   // Usado por el service para validar, antes de crear el pago, que el número
   // de comprobante no se haya usado ya en el mismo ciclo escolar.

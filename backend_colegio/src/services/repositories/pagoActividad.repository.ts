@@ -8,6 +8,7 @@ export interface PagoActividadRepository {
     pago: PagoActividad,
     lineas: DetallePagoActividad[],
     infoAutor: InfoAutorBitacora,
+    motivoBitacora: string | null,
   ): Promise<number>;
   obtenerPagosPorCiclo(idCiclo: number): Promise<PagoActividad[]>;
   obtenerPagoPorId(id: number): Promise<PagoActividad | null>;

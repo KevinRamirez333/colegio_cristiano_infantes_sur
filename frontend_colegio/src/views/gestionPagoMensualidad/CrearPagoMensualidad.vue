@@ -4,6 +4,7 @@ import api from '@/services/api';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import EvitarAutoCompletado from '@/components/camposInformacion/EvitarAutoCompletado.vue';
 import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
+import CampoFechaConAtraso from '@/components/camposInformacion/CampoFechaConAtraso.vue';
 import SelectorMultiple from '@/components/camposInformacion/SelectorMultiple.vue';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
 import { cerrarModal } from '@/utils/modal';
@@ -125,6 +126,7 @@ watch(idEncargadoElegido, (id) => {
 const alumnosDelEncargado = ref<AlumnoDeEncargado[]>([]);
 const cargandoAlumnos = ref(false);
 const fecha = ref(fechaLocalHoy());
+const motivoFecha = ref('');
 const numeroComprobante = ref('');
 
 function lineaVacia(): LineaMensualidadFormulario {
@@ -244,6 +246,7 @@ function alumnoYaUsado(idAlumno: string, indiceActual: number): boolean {
 
 const errorValidacion = computed(() => {
   if (!idEncargadoElegido.value) return 'Selecciona un encargado';
+  if (fecha.value !== fechaLocalHoy() && !motivoFecha.value.trim()) return 'Indica el motivo de la fecha';
 
   if (!numeroComprobante.value) return 'Ingresa el número de comprobante';
   if (!/^[0-9]{1,10}$/.test(numeroComprobante.value)) {
@@ -288,6 +291,8 @@ function guardar() {
     id_encargado: idEncargadoElegido.value as number,
     numero_comprobante: numeroComprobante.value,
     fecha: fecha.value,
+    // Solo se manda cuando la fecha no es hoy; con la fecha de hoy no hace falta.
+    motivo_bitacora: fecha.value !== fechaLocalHoy() ? motivoFecha.value.trim() : '',
     detalle,
   });
 }
@@ -297,8 +302,7 @@ function cerrar() {
 }
 
 // Limpia el formulario cada vez que se abre el modal. El ciclo siempre es el
-// activo y la fecha siempre es la de hoy (ninguno editable: el backend los
-// resuelve igual, mostrarlos fijos evita que parezca que se pueden cambiar).
+// activo (no editable: el backend lo resuelve igual) y la fecha vuelve a ser hoy.
 function limpiarFormulario() {
   limpiarBusquedaEncargado();
   buscarPorAlumno.value = false;
@@ -306,6 +310,7 @@ function limpiarFormulario() {
   encargadosDelAlumno.value = [];
   alumnosDelEncargado.value = [];
   fecha.value = fechaLocalHoy();
+  motivoFecha.value = '';
   numeroComprobante.value = '';
   lineas.value = [lineaVacia()];
   intentoGuardar.value = false;
@@ -406,10 +411,8 @@ defineExpose({ cerrar });
           placeholder="Ej. 0001234"
         />
       </div>
-      <div class="col-12 col-md-3 mb-3">
-        <label class="etiqueta-campo form-label">Fecha</label>
-        <input v-model="fecha" type="date" class="form-control" disabled />
-        <div class="form-text">Siempre es hoy.</div>
+      <div class="col-12 col-md-3">
+        <CampoFechaConAtraso v-model:fecha="fecha" v-model:motivo="motivoFecha" />
       </div>
     </div>
 

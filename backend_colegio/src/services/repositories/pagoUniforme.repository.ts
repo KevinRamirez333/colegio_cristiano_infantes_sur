@@ -8,6 +8,7 @@ export interface PagoUniformeRepository {
     pago: PagoUniforme,
     lineas: DetallePagoUniforme[],
     infoAutor: InfoAutorBitacora,
+    motivoBitacora: string | null,
   ): Promise<number>;
   obtenerPagosPorCiclo(idCiclo: number): Promise<PagoUniforme[]>;
   obtenerPagoPorId(id: number): Promise<PagoUniforme | null>;

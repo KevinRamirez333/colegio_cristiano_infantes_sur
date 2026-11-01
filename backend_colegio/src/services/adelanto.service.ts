@@ -9,17 +9,7 @@ import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
 import { DatosEditablesAdelanto } from './repositories/adelanto.repository';
 import { fechaHoy } from '../common/utils/fechaHoy';
 import { validarMotivo } from '../common/utils/validarMotivo';
-
-// Cuántos días hacia atrás se puede registrar un adelanto (para cubrir un registro tardío).
-// Nunca se admite una fecha futura.
-const DIAS_MAXIMOS_HACIA_ATRAS = 3;
-
-// Resta días a una fecha 'YYYY-MM-DD' sin depender de la zona horaria del servidor.
-function restarDias(fecha: string, dias: number): string {
-  const resultado = new Date(`${fecha}T00:00:00Z`);
-  resultado.setUTCDate(resultado.getUTCDate() - dias);
-  return resultado.toISOString().slice(0, 10);
-}
+import { validarFechaConAtraso } from '../common/utils/validarFechaConAtraso';
 
 export class AdelantoService implements AdelantoServiceInterface {
   constructor(
@@ -37,31 +27,12 @@ export class AdelantoService implements AdelantoServiceInterface {
     return cicloActivo;
   }
 
-  // La fecha del adelanto es hoy por defecto. Se puede registrar con hasta 3 días de atraso
-  // (nunca una fecha futura), y en ese caso el motivo es obligatorio y queda en la bitácora.
-  private validarFecha(fecha: string, motivoBitacora?: string): string | null {
-    const hoy = fechaHoy();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
-      throw new Error('La fecha del adelanto no es válida');
-    }
-    if (fecha > hoy) {
-      throw new Error('La fecha del adelanto no puede ser futura');
-    }
-    if (fecha < restarDias(hoy, DIAS_MAXIMOS_HACIA_ATRAS)) {
-      throw new Error(`La fecha del adelanto no puede ser anterior a ${DIAS_MAXIMOS_HACIA_ATRAS} días`);
-    }
-    if (fecha === hoy) {
-      return null;
-    }
-    return validarMotivo(motivoBitacora, 'Debes indicar el motivo para registrar el adelanto con una fecha distinta a hoy');
-  }
-
   async crearAdelanto(adelanto: Adelanto, infoAutor: InfoAutorBitacora, motivoBitacora?: string): Promise<number> {
     if (!adelanto.id_empleado || !adelanto.monto_total || !adelanto.motivo?.trim()) {
       throw new Error('Faltan datos para crear el adelanto');
     }
     const fecha = adelanto.fecha || fechaHoy();
-    const motivoDeLaFecha = this.validarFecha(fecha, motivoBitacora);
+    const motivoDeLaFecha = validarFechaConAtraso(fecha, motivoBitacora, 'adelanto');
     const empleado = await this.empleadoRepository.obtenerEmpleadoPorId(adelanto.id_empleado);
     if (!empleado) {
       throw new Error('Empleado no encontrado');

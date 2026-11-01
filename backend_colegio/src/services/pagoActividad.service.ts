@@ -12,6 +12,7 @@ import { PagoActividad, PagoActividadConDetalle } from './repositories/domain/pa
 import { Actividad } from './repositories/domain/actividad';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
+import { validarFechaConAtraso } from '../common/utils/validarFechaConAtraso';
 import { validarMotivoAnulacion } from '../common/utils/validarMotivoAnulacion';
 
 export class PagoActividadService implements PagoActividadServiceInterface {
@@ -36,6 +37,7 @@ export class PagoActividadService implements PagoActividadServiceInterface {
     fecha: string,
     detalle: LineaPagoActividad[],
     infoAutor: InfoAutorBitacora,
+    motivoBitacora?: string,
   ): Promise<number> {
     if (!idEncargado) {
       throw new Error('El encargado es requerido');
@@ -43,6 +45,7 @@ export class PagoActividadService implements PagoActividadServiceInterface {
     if (!fecha) {
       throw new Error('La fecha del pago es requerida');
     }
+    const motivoDeLaFecha = validarFechaConAtraso(fecha, motivoBitacora, 'pago');
     if (!Array.isArray(detalle) || detalle.length === 0) {
       throw new Error('Debe incluir al menos una línea de detalle');
     }
@@ -111,6 +114,7 @@ export class PagoActividadService implements PagoActividadServiceInterface {
         id_alumno: linea.id_alumno,
       })),
       infoAutor,
+      motivoDeLaFecha,
     );
   }
 

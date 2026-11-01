@@ -67,13 +67,14 @@ export class PagoLibroController {
   @before(requierePermiso('Pago-Libros', 'crear'))
   public async crearPago(req: Request, res: Response) {
     try {
-      const { id_encargado, id_ciclo, fecha, detalle } = req.body;
+      const { id_encargado, id_ciclo, fecha, detalle, motivo_bitacora } = req.body;
       const id = await this.pagoLibroService.crearPago(
         id_encargado,
         id_ciclo,
         fecha,
         detalle,
         obtenerInfoAutorBitacora(req),
+        motivo_bitacora,
       );
       res.status(201).send({ id_pago_libro: id, message: 'Pago de libros registrado exitosamente' });
     } catch (error) {

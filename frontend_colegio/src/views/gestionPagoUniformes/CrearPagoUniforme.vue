@@ -3,8 +3,10 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import api from '@/services/api';
 import ModalBase from '@/components/modales/ModalBase.vue';
 import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
+import CampoFechaConAtraso from '@/components/camposInformacion/CampoFechaConAtraso.vue';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
 import { cerrarModal } from '@/utils/modal';
+import { fechaLocalHoy } from '@/utils/fechaLocal';
 import type {
   AlumnoDeEncargado,
   DatosNuevoPagoUniforme,
@@ -49,7 +51,8 @@ function seleccionarEncargado(encargado: EncargadoOpcion) {
 
 const alumnosDelEncargado = ref<AlumnoDeEncargado[]>([]);
 const cargandoAlumnos = ref(false);
-const fecha = ref(new Date().toISOString().slice(0, 10));
+const fecha = ref(fechaLocalHoy());
+const motivoFecha = ref('');
 const lineas = ref<LineaDetalleFormulario[]>([{ id_alumno: '', id_uniforme_talla: null, cantidad: 1 }]);
 const intentoGuardar = ref(false);
 
@@ -140,6 +143,7 @@ const totalPago = computed(() => lineas.value.reduce((suma, l) => suma + subtota
 
 const errorValidacion = computed(() => {
   if (!idEncargadoElegido.value) return 'Selecciona un encargado';
+  if (fecha.value !== fechaLocalHoy() && !motivoFecha.value.trim()) return 'Indica el motivo de la fecha';
   if (!fecha.value) return 'La fecha es requerida';
 
   const lineasValidas = lineas.value.filter((l) => l.id_alumno && l.id_uniforme_talla && l.cantidad > 0);
@@ -182,6 +186,8 @@ function guardar() {
   emit('guardar', {
     id_encargado: idEncargadoElegido.value as number,
     fecha: fecha.value,
+    // Solo se manda cuando la fecha no es hoy; con la fecha de hoy no hace falta.
+    motivo_bitacora: fecha.value !== fechaLocalHoy() ? motivoFecha.value.trim() : '',
     detalle,
   });
 }
@@ -195,7 +201,8 @@ function cerrar() {
 function limpiarFormulario() {
   limpiarBusquedaEncargado();
   alumnosDelEncargado.value = [];
-  fecha.value = new Date().toISOString().slice(0, 10);
+  fecha.value = fechaLocalHoy();
+  motivoFecha.value = '';
   lineas.value = [{ id_alumno: '', id_uniforme_talla: null, cantidad: 1 }];
   intentoGuardar.value = false;
 }
@@ -238,9 +245,8 @@ defineExpose({ cerrar });
           @seleccionar="seleccionarEncargado"
         />
       </div>
-      <div class="col-12 col-md-5 mb-3">
-        <label class="etiqueta-campo form-label">Fecha <span class="text-danger">*</span></label>
-        <input v-model="fecha" type="date" class="form-control" />
+      <div class="col-12 col-md-5">
+        <CampoFechaConAtraso v-model:fecha="fecha" v-model:motivo="motivoFecha" />
       </div>
     </div>
 
