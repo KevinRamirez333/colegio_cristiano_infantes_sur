@@ -330,14 +330,16 @@ async function abrirMotivoAnulacion(pago: PagoMensualidad) {
         <p class="text-secondary mb-0">Registrar y anular los pagos de mensualidad realizados por los encargados.</p>
       </div>
 
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div v-if="permisosService.puede(MODULO, 'ver')" class="d-flex flex-wrap gap-2">
-          <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por encargado, alumno o comprobante…" />
-          <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
-            <option value="">Todos los estados</option>
-            <option value="activo">Activos</option>
-            <option value="inactivo">Anulados</option>
-          </select>
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+        <div v-if="permisosService.puede(MODULO, 'ver')" class="d-flex flex-column gap-2">
+          <div class="d-flex gap-2">
+            <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por encargado, alumno o comprobante…" />
+            <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
+              <option value="">Todos los estados</option>
+              <option value="activo">Activos</option>
+              <option value="inactivo">Anulados</option>
+            </select>
+          </div>
           <select v-model="filtroMes" class="form-select" style="max-width: 200px">
             <option value="">Todos los meses</option>
             <option v-for="m in mesesDelCiclo" :key="`${m.mes}-${m.anio}`" :value="m.mes">
@@ -345,7 +347,7 @@ async function abrirMotivoAnulacion(pago: PagoMensualidad) {
             </option>
           </select>
         </div>
-        <div class="d-flex gap-2">
+        <div class="d-flex flex-wrap gap-2">
           <button
             v-if="permisosService.puede(MODULO, 'Reporte-Ingresos')"
             type="button"
