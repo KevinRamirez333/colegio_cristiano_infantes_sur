@@ -22,3 +22,25 @@ export interface PagoMensualidad {
 export interface PagoMensualidadConDetalle extends PagoMensualidad {
   detalle: DetallePagoMensualidad[];
 }
+
+export interface FiltrosPagosMensualidad {
+  texto?: string;
+  estado?: 'activo' | 'inactivo';
+  // Número de mes (1-12) que debe aparecer en el detalle del pago.
+  mes?: number;
+  pagina: number;
+  por_pagina: number;
+}
+
+export interface TotalesPorEstado {
+  activo: number;
+  inactivo: number;
+}
+
+export interface PaginaPagosMensualidad {
+  pagos: PagoMensualidad[];
+  total: number;
+  totales_por_estado: TotalesPorEstado;
+  pagina: number;
+  por_pagina: number;
+}

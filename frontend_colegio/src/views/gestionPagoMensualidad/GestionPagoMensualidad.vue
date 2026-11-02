@@ -5,7 +5,7 @@ import permisosService from '@/services/permisos.service';
 import AvisoExito from '@/components/alertas/AvisoExito.vue';
 import AvisoError from '@/components/alertas/AvisoError.vue';
 import TarjetasEstadisticas from '@/components/tarjetas/TarjetasEstadisticas.vue';
-import TablaListado from '@/components/tablas/TablaListado.vue';
+import TablaListadoServidor from '@/components/tablas/TablaListadoServidor.vue';
 import CampoBusquedaTabla from '@/components/tablas/CampoBusquedaTabla.vue';
 import ModalAnularConMotivo from '@/components/modales/ModalAnularConMotivo.vue';
 import ModalMotivoAnulacion from '@/components/modales/ModalMotivoAnulacion.vue';
@@ -21,32 +21,65 @@ import type {
   FiltrosReportePagoMensualidad,
   GradoCatalogo,
   InscripcionActivaOpcion,
+  MesPendiente,
   NivelEducativoOpcion,
   PagoMensualidad,
   PagoMensualidadConDetalle,
+  PaginaPagosMensualidad,
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
 import { NOMBRES_MESES } from '@/utils/meses';
+import { crearListadoPaginado } from '@/utils/listadoPaginado';
 import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
 
 const MODULO = 'Pago-Mensualidades';
 
+const REGISTROS_POR_PAGINA = 25;
+
 const pagos = ref<PagoMensualidad[]>([]);
-const cargando = ref(false);
-const error = ref('');
+const total = ref(0);
+const totalActivos = ref(0);
+const totalInactivos = ref(0);
 
-async function cargarPagos() {
-  cargando.value = true;
-  error.value = '';
+const busqueda = ref('');
+const filtroEstado = ref('');
+const filtroMes = ref('');
 
+const { paginaActual, cargando, error, cargar: cargarPagos, aplicarFiltros, cambiarPagina } = crearListadoPaginado({
+  consultar: async (pagina) => {
+    const params: Record<string, string | number> = {
+      pagina,
+      por_pagina: REGISTROS_POR_PAGINA,
+    };
+    if (busqueda.value.trim()) params.texto = busqueda.value.trim();
+    if (filtroEstado.value) params.estado = filtroEstado.value;
+    if (filtroMes.value) params.mes = filtroMes.value;
+
+    const response = await api.get<PaginaPagosMensualidad>('/pagos-mensualidades', { params });
+    return response.data;
+  },
+  alRecibir: (pagina) => {
+    pagos.value = pagina.pagos;
+    total.value = pagina.total;
+    totalActivos.value = pagina.totales_por_estado.activo;
+    totalInactivos.value = pagina.totales_por_estado.inactivo;
+  },
+  mensajeError: 'No se pudieron cargar los pagos de mensualidad',
+  filtroTexto: () => busqueda.value,
+  filtrosInmediatos: () => [filtroEstado.value, filtroMes.value],
+});
+
+// Meses del ciclo activo para el filtro por mes (mismo origen que el modal de pago).
+const mesesDelCiclo = ref<MesPendiente[]>([]);
+
+async function cargarMesesDelCiclo() {
   try {
-    const response = await api.get('/pagos-mensualidades');
-    pagos.value = response.data;
-  } catch (err) {
-    error.value = 'No se pudieron cargar los pagos de mensualidad';
-  } finally {
-    cargando.value = false;
+    const response = await api.get<MesPendiente[]>('/pagos-mensualidades/meses-del-ciclo');
+    mesesDelCiclo.value = response.data;
+  } catch {
+    // El filtro por mes es opcional: si falla, el listado sigue siendo consultable.
+    mesesDelCiclo.value = [];
   }
 }
 
@@ -123,6 +156,7 @@ async function cargarCiclosReporte() {
 onMounted(() => {
   if (permisosService.puede(MODULO, 'ver')) {
     cargarPagos();
+    cargarMesesDelCiclo();
   }
   if (permisosService.puede(MODULO, 'crear')) {
     cargarEncargados();
@@ -136,9 +170,6 @@ onMounted(() => {
   }
 });
 
-const busqueda = ref('');
-const filtroEstado = ref('');
-
 // "1,2" -> "Enero, Febrero". El listado ya llega con el pago más reciente primero (el
 // backend ordena por fecha y id descendentes), así que aquí no se reordena.
 function nombresDeMeses(meses: string | null): string {
@@ -149,22 +180,10 @@ function nombresDeMeses(meses: string | null): string {
     .join(', ');
 }
 
-const pagosFiltrados = computed(() =>
-  pagos.value.filter((p) => {
-    const texto = `${p.encargado} ${p.alumnos ?? ''} ${nombresDeMeses(p.meses)}`.toLowerCase();
-    const coincideTexto = texto.includes(busqueda.value.toLowerCase());
-    const coincideEstado = !filtroEstado.value || p.estado === filtroEstado.value;
-    return coincideTexto && coincideEstado;
-  }),
-);
-
-const totalActivos = computed(() => pagos.value.filter((p) => p.estado === 'activo').length);
-const totalInactivos = computed(() => pagos.value.filter((p) => p.estado === 'inactivo').length);
-
 const tarjetasEstadisticas = computed(() => [
   { etiqueta: 'Pagos Activos', valor: totalActivos.value, icono: 'bi-check-circle', clase: 'bg-success-subtle text-success' },
   { etiqueta: 'Pagos Anulados', valor: totalInactivos.value, icono: 'bi-slash-circle', clase: 'bg-danger-subtle text-danger' },
-  { etiqueta: 'Total de Pagos', valor: pagos.value.length, icono: 'bi-calendar-check', clase: 'bg-warning-subtle text-warning-emphasis' },
+  { etiqueta: 'Total de Pagos', valor: totalActivos.value + totalInactivos.value, icono: 'bi-calendar-check', clase: 'bg-warning-subtle text-warning-emphasis' },
 ]);
 
 const refCrearPagoMensualidad = ref<InstanceType<typeof CrearPagoMensualidad> | null>(null);
@@ -179,7 +198,8 @@ async function onGuardarPago(datos: DatosNuevoPagoMensualidad) {
   try {
     await api.post('/pagos-mensualidades', datos);
     refCrearPagoMensualidad.value?.cerrar();
-    await cargarPagos();
+    // Vuelve a la primera página: el pago nuevo queda arriba (el listado va del más reciente al más antiguo).
+    aplicarFiltros();
     refAvisoExito.value?.mostrar('Pago de mensualidad registrado correctamente');
   } catch (err: any) {
     errorCreacion.value = err.response?.data?.message ?? 'No se pudo registrar el pago';
@@ -312,11 +332,17 @@ async function abrirMotivoAnulacion(pago: PagoMensualidad) {
 
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div v-if="permisosService.puede(MODULO, 'ver')" class="d-flex flex-wrap gap-2">
-          <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por encargado o alumno…" />
+          <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por encargado, alumno o comprobante…" />
           <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
             <option value="">Todos los estados</option>
             <option value="activo">Activos</option>
             <option value="inactivo">Anulados</option>
+          </select>
+          <select v-model="filtroMes" class="form-select" style="max-width: 200px">
+            <option value="">Todos los meses</option>
+            <option v-for="m in mesesDelCiclo" :key="`${m.mes}-${m.anio}`" :value="m.mes">
+              {{ NOMBRES_MESES[m.mes - 1] }} {{ m.anio }}
+            </option>
           </select>
         </div>
         <div class="d-flex gap-2">
@@ -348,15 +374,15 @@ async function abrirMotivoAnulacion(pago: PagoMensualidad) {
       <template v-else>
       <TarjetasEstadisticas :tarjetas="tarjetasEstadisticas" />
 
-      <TablaListado
-        :items="pagosFiltrados"
+      <TablaListadoServidor
+        :items="pagos"
         :cargando="cargando"
         :cantidad-columnas="8"
         nombre-entidad-plural="pagos"
-        :total-sin-filtrar="pagos.length"
-        :total-activos="totalActivos"
-        :total-inactivos="totalInactivos"
-        etiqueta-inactivos="Anulados"
+        :total="total"
+        :pagina-actual="paginaActual"
+        :por-pagina="REGISTROS_POR_PAGINA"
+        @cambiar-pagina="cambiarPagina"
       >
         <template #encabezado>
           <tr>
@@ -419,7 +445,7 @@ async function abrirMotivoAnulacion(pago: PagoMensualidad) {
             </td>
           </tr>
         </template>
-      </TablaListado>
+      </TablaListadoServidor>
       </template>
     </div>
 

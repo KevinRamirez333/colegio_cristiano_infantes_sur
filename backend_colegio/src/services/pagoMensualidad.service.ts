@@ -9,7 +9,12 @@ import { PagoMensualidadRepository } from './repositories/pagoMensualidad.reposi
 import { EncargadoRepository } from './repositories/encargado.repository';
 import { CicloEscolarRepository } from './repositories/cicloEscolar.repository';
 import { InscripcionRepository } from './repositories/inscripcion.repository';
-import { PagoMensualidad, PagoMensualidadConDetalle } from './repositories/domain/pagoMensualidad';
+import {
+  FiltrosPagosMensualidad,
+  PagoMensualidad,
+  PagoMensualidadConDetalle,
+  PaginaPagosMensualidad,
+} from './repositories/domain/pagoMensualidad';
 import { ControlMensualidadFila, MesPendiente, SolvenciaMesFila } from './repositories/domain/controlMensualidad';
 import { HistorialAnulacion } from './repositories/domain/historialAnulacion';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
@@ -19,6 +24,10 @@ import { mesesDelCiclo } from '../common/utils/mesesDelCiclo';
 import { aTextoFecha } from '../common/utils/aTextoFecha';
 import { ErrorConflicto } from '../common/errores/errorConflicto';
 import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
+
+const ESTADOS_VALIDOS = ['activo', 'inactivo'];
+const REGISTROS_POR_PAGINA_PREDETERMINADO = 25;
+const REGISTROS_POR_PAGINA_MAXIMO = 100;
 
 export class PagoMensualidadService implements PagoMensualidadServiceInterface {
   constructor(
@@ -131,9 +140,46 @@ export class PagoMensualidadService implements PagoMensualidadServiceInterface {
     );
   }
 
-  async obtenerPagos(): Promise<PagoMensualidad[]> {
+  async obtenerPagos(
+    filtros: Partial<Omit<FiltrosPagosMensualidad, 'estado'>> & { estado?: string },
+  ): Promise<PaginaPagosMensualidad> {
+    if (filtros.estado && !ESTADOS_VALIDOS.includes(filtros.estado)) {
+      throw new Error('El estado indicado no es válido');
+    }
+    if (filtros.mes !== undefined && (!Number.isInteger(filtros.mes) || filtros.mes < 1 || filtros.mes > 12)) {
+      throw new Error('El mes indicado no es válido');
+    }
+
+    const filtrosNormalizados: FiltrosPagosMensualidad = {
+      texto: filtros.texto?.trim() || undefined,
+      estado: (filtros.estado as FiltrosPagosMensualidad['estado']) || undefined,
+      mes: filtros.mes,
+      pagina: Math.max(1, Math.floor(filtros.pagina ?? 1)),
+      por_pagina: Math.min(
+        REGISTROS_POR_PAGINA_MAXIMO,
+        Math.max(1, Math.floor(filtros.por_pagina ?? REGISTROS_POR_PAGINA_PREDETERMINADO)),
+      ),
+    };
+
+    const idCiclo = (await this.obtenerCicloActivo()).id_ciclo as number;
+    const [pagos, total, totalesPorEstado] = await Promise.all([
+      this.pagoMensualidadRepository.obtenerPagosPaginados(idCiclo, filtrosNormalizados),
+      this.pagoMensualidadRepository.contarPagos(idCiclo, filtrosNormalizados),
+      this.pagoMensualidadRepository.contarPagosPorEstado(idCiclo, filtrosNormalizados),
+    ]);
+
+    return {
+      pagos,
+      total,
+      totales_por_estado: totalesPorEstado,
+      pagina: filtrosNormalizados.pagina,
+      por_pagina: filtrosNormalizados.por_pagina,
+    };
+  }
+
+  async obtenerMesesDelCicloActivo(): Promise<MesPendiente[]> {
     const cicloActivo = await this.obtenerCicloActivo();
-    return await this.pagoMensualidadRepository.obtenerPagosPorCiclo(cicloActivo.id_ciclo as number);
+    return await this.pagoMensualidadRepository.obtenerMesesDelCiclo(cicloActivo.id_ciclo as number);
   }
 
   async obtenerPagoConDetalle(id: number): Promise<PagoMensualidadConDetalle | null> {

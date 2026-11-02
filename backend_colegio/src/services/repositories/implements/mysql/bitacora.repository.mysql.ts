@@ -1,17 +1,11 @@
 import { BitacoraRepository } from '../../bitacora.repository';
 import { FiltrosBitacora, RegistroBitacora, TotalesPorAccion } from '../../domain/bitacora';
 import connector from '../../../../common/persistence/persistence.mysql';
+import { escaparCaracteresLike } from '../../../../common/utils/escaparCaracteresLike';
 
 const DESDE_BITACORA = `FROM bitacora b
   INNER JOIN usuarios u ON u.id_usuario = b.id_usuario
   LEFT JOIN empleados emp ON emp.id_empleado = u.id_empleado`;
-
-// Solo afecta a la búsqueda por texto (no es protección contra inyección SQL: eso lo hacen
-// los parámetros "?"). Hace que un % o _ escrito por el usuario se busque como texto normal
-// y no como comodín del LIKE.
-function escaparCaracteresLike(texto: string): string {
-  return texto.replace(/[\\%_]/g, '\\$&');
-}
 
 function armarCondiciones(filtros: FiltrosBitacora, incluirAccion: boolean) {
   const condiciones: string[] = [];

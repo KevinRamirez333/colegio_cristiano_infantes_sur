@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import api from '@/services/api';
 import permisosService from '@/services/permisos.service';
 import AvisoError from '@/components/alertas/AvisoError.vue';
@@ -11,18 +11,14 @@ import { CLASE_ACCION, ETIQUETA_ACCION } from './presentacion';
 import type { FiltrosBitacora, PaginaBitacora, RegistroBitacora, TotalesPorAccion } from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { formatearFechaHora } from '@/utils/formatearFecha';
+import { crearListadoPaginado } from '@/utils/listadoPaginado';
 
 const REGISTROS_POR_PAGINA = 25;
-// Espera tras la última tecla antes de consultar: evita una petición por cada letra.
-const MILISEGUNDOS_ESPERA_BUSQUEDA = 400;
 
 const registros = ref<RegistroBitacora[]>([]);
 const total = ref(0);
 const totalesPorAccion = ref<TotalesPorAccion>({ INSERT: 0, UPDATE: 0, DELETE: 0, ANULACION: 0 });
-const paginaActual = ref(1);
 const procesos = ref<string[]>([]);
-const cargando = ref(false);
-const error = ref('');
 
 const filtros = reactive<FiltrosBitacora>({
   texto: '',
@@ -32,18 +28,10 @@ const filtros = reactive<FiltrosBitacora>({
   fecha_hasta: '',
 });
 
-// Si la persona cambia filtros rápido, pueden terminar varias peticiones fuera de orden;
-// solo la última pedida puede escribir el resultado en pantalla.
-let ultimaPeticion = 0;
-
-async function cargarBitacora() {
-  const numeroPeticion = ++ultimaPeticion;
-  cargando.value = true;
-  error.value = '';
-
-  try {
+const { paginaActual, cargando, error, cargar: cargarBitacora, cambiarPagina } = crearListadoPaginado({
+  consultar: async (pagina) => {
     const params: Record<string, string | number> = {
-      pagina: paginaActual.value,
+      pagina,
       por_pagina: REGISTROS_POR_PAGINA,
     };
     if (filtros.texto.trim()) params.texto = filtros.texto.trim();
@@ -53,19 +41,17 @@ async function cargarBitacora() {
     if (filtros.fecha_hasta) params.fecha_hasta = filtros.fecha_hasta;
 
     const response = await api.get<PaginaBitacora>('/bitacora', { params });
-    if (numeroPeticion !== ultimaPeticion) return;
-    registros.value = response.data.registros;
-    total.value = response.data.total;
-    totalesPorAccion.value = response.data.totales_por_accion;
-  } catch (err: any) {
-    if (numeroPeticion !== ultimaPeticion) return;
-    error.value = err.response?.data?.message ?? 'No se pudo cargar la bitácora';
-  } finally {
-    if (numeroPeticion === ultimaPeticion) {
-      cargando.value = false;
-    }
-  }
-}
+    return response.data;
+  },
+  alRecibir: (pagina) => {
+    registros.value = pagina.registros;
+    total.value = pagina.total;
+    totalesPorAccion.value = pagina.totales_por_accion;
+  },
+  mensajeError: 'No se pudo cargar la bitácora',
+  filtroTexto: () => filtros.texto,
+  filtrosInmediatos: () => [filtros.proceso, filtros.accion, filtros.fecha_desde, filtros.fecha_hasta],
+});
 
 async function cargarProcesos() {
   try {
@@ -84,28 +70,6 @@ onMounted(() => {
   }
 });
 
-// Cualquier cambio de filtro vuelve a la primera página.
-function aplicarFiltros() {
-  paginaActual.value = 1;
-  cargarBitacora();
-}
-
-let temporizadorBusqueda: ReturnType<typeof setTimeout> | undefined;
-
-watch(
-  () => filtros.texto,
-  () => {
-    clearTimeout(temporizadorBusqueda);
-    temporizadorBusqueda = setTimeout(aplicarFiltros, MILISEGUNDOS_ESPERA_BUSQUEDA);
-  },
-);
-
-watch(() => [filtros.proceso, filtros.accion, filtros.fecha_desde, filtros.fecha_hasta], aplicarFiltros);
-
-onUnmounted(() => {
-  clearTimeout(temporizadorBusqueda);
-});
-
 const hayFiltros = computed(() =>
   Boolean(filtros.texto || filtros.proceso || filtros.accion || filtros.fecha_desde || filtros.fecha_hasta),
 );
@@ -116,11 +80,6 @@ function limpiarFiltros() {
   filtros.accion = '';
   filtros.fecha_desde = '';
   filtros.fecha_hasta = '';
-}
-
-function cambiarPagina(pagina: number) {
-  paginaActual.value = pagina;
-  cargarBitacora();
 }
 
 const tarjetasEstadisticas = computed(() => [

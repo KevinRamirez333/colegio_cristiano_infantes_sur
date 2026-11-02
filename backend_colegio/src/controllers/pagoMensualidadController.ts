@@ -20,14 +20,33 @@ export class PagoMensualidadController {
   @before(requierePermiso('Pago-Mensualidades', 'ver'))
   public async obtenerPagos(req: Request, res: Response) {
     try {
-      const pagos = await this.pagoMensualidadService.obtenerPagos();
-      res.status(200).send(pagos);
+      const { texto, estado, mes, pagina, por_pagina } = req.query;
+      const resultado = await this.pagoMensualidadService.obtenerPagos({
+        texto: texto ? String(texto) : undefined,
+        estado: estado ? String(estado) : undefined,
+        mes: mes ? parseInt(String(mes)) : undefined,
+        pagina: pagina ? parseInt(String(pagina)) : undefined,
+        por_pagina: por_pagina ? parseInt(String(por_pagina)) : undefined,
+      });
+      res.status(200).send(resultado);
     } catch (error) {
       responderError(res, error, 'Error al obtener los pagos de mensualidades');
     }
   }
 
   // Rutas literales antes de "/:id" para que Express no las confunda con un id.
+  @route('/meses-del-ciclo')
+  @GET()
+  @before(requierePermiso('Pago-Mensualidades', 'ver'))
+  public async obtenerMesesDelCiclo(req: Request, res: Response) {
+    try {
+      const meses = await this.pagoMensualidadService.obtenerMesesDelCicloActivo();
+      res.status(200).send(meses);
+    } catch (error) {
+      responderError(res, error, 'Error al obtener los meses del ciclo');
+    }
+  }
+
   @route('/reportes/ingresos')
   @GET()
   @before(requierePermiso('Pago-Mensualidades', 'Reporte-Ingresos'))

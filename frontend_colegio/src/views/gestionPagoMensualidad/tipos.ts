@@ -18,6 +18,15 @@ export interface PagoMensualidad {
   meses: string | null;
 }
 
+/** Respuesta de GET /pagos-mensualidades: una página de pagos más los totales con los filtros aplicados. */
+export interface PaginaPagosMensualidad {
+  pagos: PagoMensualidad[];
+  total: number;
+  totales_por_estado: { activo: number; inactivo: number };
+  pagina: number;
+  por_pagina: number;
+}
+
 /** Una línea del detalle de un pago ya guardado. */
 export interface DetallePagoMensualidad {
   id_detalle: number;

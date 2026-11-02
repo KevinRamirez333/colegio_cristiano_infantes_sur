@@ -1,5 +1,10 @@
 import { PagoMensualidadRepository } from '../../pagoMensualidad.repository';
-import { PagoMensualidad, PagoMensualidadConDetalle } from '../../domain/pagoMensualidad';
+import {
+  FiltrosPagosMensualidad,
+  PagoMensualidad,
+  PagoMensualidadConDetalle,
+  TotalesPorEstado,
+} from '../../domain/pagoMensualidad';
 import { DetallePagoMensualidad } from '../../domain/detallePagoMensualidad';
 import { ControlMensualidadFila, MesPendiente, PagoMensualidadDeMes } from '../../domain/controlMensualidad';
 import { HistorialAnulacion } from '../../domain/historialAnulacion';
@@ -8,6 +13,7 @@ import connector from '../../../../common/persistence/persistence.mysql';
 import { registrarBitacoraEnTransaccion } from '../../../../common/persistence/bitacora/registrarBitacora.mysql';
 import { leerEncargadoYCiclo } from '../../../../common/persistence/bitacora/leerEncargadoYCiclo.mysql';
 import { obtenerHistorialDeAnulacion } from '../../../../common/persistence/bitacora/consultarHistorialBitacora.mysql';
+import { escaparCaracteresLike } from '../../../../common/utils/escaparCaracteresLike';
 import { mesesDelCiclo } from '../../../../common/utils/mesesDelCiclo';
 import { ErrorConflicto } from '../../../../common/errores/errorConflicto';
 import { ErrorNoEncontrado } from '../../../../common/errores/errorNoEncontrado';
@@ -28,6 +34,35 @@ const QUERY_CABECERA = `SELECT p.id_pago_mensualidad, p.id_encargado, p.id_ciclo
   FROM pagos_mensualidades p
   INNER JOIN encargados e ON e.id_encargado = p.id_encargado
   INNER JOIN ciclo_escolar c ON c.id_ciclo = p.id_ciclo`;
+
+const DESDE_PAGOS = `FROM pagos_mensualidades p
+  INNER JOIN encargados e ON e.id_encargado = p.id_encargado`;
+
+function armarCondiciones(idCiclo: number, filtros: FiltrosPagosMensualidad, incluirEstado: boolean) {
+  const condiciones: string[] = ['p.id_ciclo = ?'];
+  const parametros: unknown[] = [idCiclo];
+
+  if (incluirEstado && filtros.estado) {
+    condiciones.push('p.estado = ?');
+    parametros.push(filtros.estado === 'activo' ? 1 : 0);
+  }
+  if (filtros.mes) {
+    condiciones.push(`EXISTS (SELECT 1 FROM detalle_pago_mensualidad dm
+      WHERE dm.id_pago_mensualidad = p.id_pago_mensualidad AND dm.mes = ?)`);
+    parametros.push(filtros.mes);
+  }
+  if (filtros.texto) {
+    const patron = `%${escaparCaracteresLike(filtros.texto)}%`;
+    condiciones.push(`(CONCAT(e.nombre, ' ', e.apellido) LIKE ? OR p.numero_comprobante LIKE ?
+      OR EXISTS (SELECT 1 FROM detalle_pago_mensualidad da
+        INNER JOIN alumnos aa ON aa.id_alumno = da.id_alumno
+        WHERE da.id_pago_mensualidad = p.id_pago_mensualidad
+          AND CONCAT(aa.nombre, ' ', aa.apellido) LIKE ?))`);
+    parametros.push(patron, patron, patron);
+  }
+
+  return { where: `WHERE ${condiciones.join(' AND ')}`, parametros };
+}
 
 export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository {
   async crearPagoConDetalle(
@@ -149,10 +184,46 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
     return rows.length > 0;
   }
 
-  async obtenerPagosPorCiclo(idCiclo: number): Promise<PagoMensualidad[]> {
-    const query = `${QUERY_CABECERA} WHERE p.id_ciclo = ? ORDER BY p.fecha DESC, p.id_pago_mensualidad DESC`;
-    const [rows]: any = await connector.query(query, [idCiclo]);
+  async obtenerPagosPaginados(idCiclo: number, filtros: FiltrosPagosMensualidad): Promise<PagoMensualidad[]> {
+    const { where, parametros } = armarCondiciones(idCiclo, filtros, true);
+    const query = `${QUERY_CABECERA} ${where}
+      ORDER BY p.fecha DESC, p.id_pago_mensualidad DESC
+      LIMIT ? OFFSET ?`;
+    const desplazamiento = (filtros.pagina - 1) * filtros.por_pagina;
+    const [rows]: any = await connector.query(query, [...parametros, filtros.por_pagina, desplazamiento]);
     return rows;
+  }
+
+  async contarPagos(idCiclo: number, filtros: FiltrosPagosMensualidad): Promise<number> {
+    const { where, parametros } = armarCondiciones(idCiclo, filtros, true);
+    const [rows]: any = await connector.query(`SELECT COUNT(*) AS total ${DESDE_PAGOS} ${where}`, parametros);
+    return Number(rows[0].total);
+  }
+
+  async contarPagosPorEstado(idCiclo: number, filtros: FiltrosPagosMensualidad): Promise<TotalesPorEstado> {
+    const { where, parametros } = armarCondiciones(idCiclo, filtros, false);
+    const [rows]: any = await connector.query(
+      `SELECT p.estado, COUNT(*) AS total ${DESDE_PAGOS} ${where} GROUP BY p.estado`,
+      parametros,
+    );
+    const totales: TotalesPorEstado = { activo: 0, inactivo: 0 };
+    for (const fila of rows) {
+      totales[fila.estado ? 'activo' : 'inactivo'] = Number(fila.total);
+    }
+    return totales;
+  }
+
+  async obtenerMesesDelCiclo(idCiclo: number): Promise<MesPendiente[]> {
+    const [filasCiclo]: any = await connector.query(
+      `SELECT DATE_FORMAT(fecha_inicio, '%Y-%m-%d') AS fecha_inicio,
+        DATE_FORMAT(fecha_fin, '%Y-%m-%d') AS fecha_fin
+       FROM ciclo_escolar WHERE id_ciclo = ?`,
+      [idCiclo],
+    );
+    if (filasCiclo.length === 0) {
+      throw new ErrorNoEncontrado('Ciclo escolar no encontrado');
+    }
+    return mesesDelCiclo(filasCiclo[0].fecha_inicio, filasCiclo[0].fecha_fin);
   }
 
   async obtenerPagoPorId(id: number): Promise<PagoMensualidad | null> {
@@ -240,16 +311,7 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
   }
 
   async obtenerMesesPendientes(idInscripcion: number, idCiclo: number): Promise<MesPendiente[]> {
-    const [filasCiclo]: any = await connector.query(
-      `SELECT DATE_FORMAT(fecha_inicio, '%Y-%m-%d') AS fecha_inicio,
-        DATE_FORMAT(fecha_fin, '%Y-%m-%d') AS fecha_fin
-       FROM ciclo_escolar WHERE id_ciclo = ?`,
-      [idCiclo],
-    );
-    if (filasCiclo.length === 0) {
-      throw new ErrorNoEncontrado('Ciclo escolar no encontrado');
-    }
-    const todosLosMeses = mesesDelCiclo(filasCiclo[0].fecha_inicio, filasCiclo[0].fecha_fin);
+    const todosLosMeses = await this.obtenerMesesDelCiclo(idCiclo);
 
     const [filasPagados]: any = await connector.query(
       `SELECT d.mes

@@ -1,4 +1,8 @@
-import { PagoMensualidad, PagoMensualidadConDetalle } from '../repositories/domain/pagoMensualidad';
+import {
+  FiltrosPagosMensualidad,
+  PagoMensualidadConDetalle,
+  PaginaPagosMensualidad,
+} from '../repositories/domain/pagoMensualidad';
 import { ControlMensualidadFila, MesPendiente } from '../repositories/domain/controlMensualidad';
 import { HistorialAnulacion } from '../repositories/domain/historialAnulacion';
 import { InfoAutorBitacora } from '../repositories/domain/bitacora';
@@ -20,7 +24,11 @@ export interface PagoMensualidadServiceInterface {
     infoAutor: InfoAutorBitacora,
     motivoBitacora?: string,
   ): Promise<number>;
-  obtenerPagos(): Promise<PagoMensualidad[]>;
+  // `estado` llega como texto libre desde la URL; el servicio lo valida y normaliza.
+  obtenerPagos(
+    filtros: Partial<Omit<FiltrosPagosMensualidad, 'estado'>> & { estado?: string },
+  ): Promise<PaginaPagosMensualidad>;
+  obtenerMesesDelCicloActivo(): Promise<MesPendiente[]>;
   obtenerPagoConDetalle(id: number): Promise<PagoMensualidadConDetalle | null>;
   anularPago(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void>;
   obtenerHistorialAnulacion(id: number): Promise<HistorialAnulacion[]>;
