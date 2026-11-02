@@ -5,6 +5,7 @@ import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { RolRepository, RolSelector } from './repositories/rol.repository';
 import { validarMotivo } from '../common/utils/validarMotivo';
 import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
+import { cacheSesion } from '../common/cache/cacheSesion';
 
 export class RolService implements RolServiceInterface {
   constructor(private rolRepository: RolRepository) {}
@@ -44,6 +45,7 @@ export class RolService implements RolServiceInterface {
       throw new ErrorNoEncontrado('Rol no encontrado');
     }
     await this.rolRepository.actualizarRol(id, rol, infoAutor);
+    cacheSesion.invalidarTodo();
   }
   async desactivarRol(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     if (!id) {
@@ -55,6 +57,7 @@ export class RolService implements RolServiceInterface {
       throw new ErrorNoEncontrado('No existe ningun rol asociado a ese id');
     }
     await this.rolRepository.desactivarRol(id, infoAutor, motivoLimpio);
+    cacheSesion.invalidarTodo();
   }
   async activarRol(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {
@@ -65,6 +68,7 @@ export class RolService implements RolServiceInterface {
       throw new ErrorNoEncontrado('No existe ningun rol asociado a ese id');
     }
     await this.rolRepository.activarRol(id, infoAutor);
+    cacheSesion.invalidarTodo();
   }
   async obtenerPermisosDeRol(id: number): Promise<Permiso[]> {
     if (!id) {
@@ -89,5 +93,6 @@ export class RolService implements RolServiceInterface {
       throw new ErrorNoEncontrado('Rol no encontrado');
     }
     await this.rolRepository.asignarPermisos(id, idsPermiso, infoAutor, motivoLimpio);
+    cacheSesion.invalidarTodo();
   }
 }

@@ -10,6 +10,7 @@ import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { validarMotivo } from '../common/utils/validarMotivo';
 import { ErrorConflicto } from '../common/errores/errorConflicto';
 import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
+import { cacheSesion } from '../common/cache/cacheSesion';
 
 // Formato mínimo pedido: algo@algo, sin espacios. No se usa una librería de
 // validación de correos completa a propósito, se mantiene simple.
@@ -111,6 +112,7 @@ export class UsuarioService implements UsuarioServiceInterface {
       throw new ErrorNoEncontrado('Usuario no encontrado');
     }
     await this.usuarioRepository.desactivarUsuario(id, infoAutor, motivoLimpio);
+    cacheSesion.invalidarTodo();
   }
   async activarUsuario(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {
@@ -121,6 +123,7 @@ export class UsuarioService implements UsuarioServiceInterface {
       throw new ErrorNoEncontrado('Usuario no encontrado');
     }
     await this.usuarioRepository.activarUsuario(id, infoAutor);
+    cacheSesion.invalidarTodo();
   }
   async actualizarNombreUsuario(nombre: string, id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!nombre || !id) {
@@ -170,6 +173,7 @@ export class UsuarioService implements UsuarioServiceInterface {
     }
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para cambiar el rol del usuario');
     await this.usuarioRepository.asignarRolUsuario(id, idRol, infoAutor, motivoLimpio);
+    cacheSesion.invalidarTodo();
   }
   //Reinicio de contraseña desde usuario admin
   async resetPassword(id: number, nuevaPassword: string, infoAutor: InfoAutorBitacora, motivo: string) {
@@ -220,6 +224,7 @@ export class UsuarioService implements UsuarioServiceInterface {
     }
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para modificar los permisos del usuario');
     await this.usuarioRepository.asignarPermisoEspecial(id, idPermiso, permitido, infoAutor, motivoLimpio);
+    cacheSesion.invalidarTodo();
   }
   async desactivarPermisoEspecial(
     id: number,
@@ -236,6 +241,7 @@ export class UsuarioService implements UsuarioServiceInterface {
     }
     const motivoLimpio = validarMotivo(motivo, 'Debes indicar el motivo para modificar los permisos del usuario');
     await this.usuarioRepository.desactivarPermisoEspecial(id, idPermiso, infoAutor, motivoLimpio);
+    cacheSesion.invalidarTodo();
   }
   // Permisos del rol del usuario, con las excepciones (usuario_permiso) aplicadas encima:
   // una excepción otorgada agrega el permiso aunque el rol no lo tenga, una revocada lo

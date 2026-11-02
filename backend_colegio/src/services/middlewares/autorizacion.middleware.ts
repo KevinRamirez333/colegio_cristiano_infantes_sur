@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import { UsuarioServiceInterface } from '../interfaces/usuario.service.interface';
 import { logger } from '../../logs/logger';
+import { cacheSesion } from '../../common/cache/cacheSesion';
 
 // Igual que en el frontend (permisos.service.ts): modulo/accion los escribe un
 // administrador a mano al crear el permiso, así que la comparación se normaliza
@@ -67,8 +68,14 @@ export function requierePermiso(...argumentos: any[]) {
         return;
       }
 
-      const usuarioService = req.container.resolve('usuarioService') as UsuarioServiceInterface;
-      const permisosEfectivos = await usuarioService.obtenerPermisosEfectivos(idUsuario);
+      // Los permisos efectivos (rol + excepciones) cuestan 4 consultas; se guardan unos
+      // segundos (ver cacheSesion.ts) y se borran al cambiar roles, permisos o usuarios.
+      let permisosEfectivos = cacheSesion.permisos(idUsuario);
+      if (!permisosEfectivos) {
+        const usuarioService = req.container.resolve('usuarioService') as UsuarioServiceInterface;
+        permisosEfectivos = await usuarioService.obtenerPermisosEfectivos(idUsuario);
+        cacheSesion.recordarPermisos(idUsuario, permisosEfectivos);
+      }
 
       const tieneAlgunPermisoAceptado = permisosAceptados.some(([modulo, accion]) => {
         const accionRequerida = typeof accion === 'function' ? accion(req) : accion;

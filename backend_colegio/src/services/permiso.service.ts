@@ -4,6 +4,7 @@ import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { DatosEditablesPermiso, PermisoRepository, PermisoSelector } from './repositories/permiso.repository';
 import { validarMotivo } from '../common/utils/validarMotivo';
 import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
+import { cacheSesion } from '../common/cache/cacheSesion';
 
 export class PermisoService implements PermisoServiceInterface {
   constructor(private permisoRepository: PermisoRepository) {}
@@ -33,6 +34,7 @@ export class PermisoService implements PermisoServiceInterface {
       throw new ErrorNoEncontrado('Permiso no encontrado');
     }
     await this.permisoRepository.actualizarPermiso(id, datos, infoAutor);
+    cacheSesion.invalidarTodo();
   }
   async desactivarPermiso(id: number, infoAutor: InfoAutorBitacora, motivo: string): Promise<void> {
     if (!id) {
@@ -44,6 +46,7 @@ export class PermisoService implements PermisoServiceInterface {
       throw new ErrorNoEncontrado('No existe ningún permiso asociado a ese id');
     }
     await this.permisoRepository.desactivarPermiso(id, infoAutor, motivoLimpio);
+    cacheSesion.invalidarTodo();
   }
   async activarPermiso(id: number, infoAutor: InfoAutorBitacora): Promise<void> {
     if (!id) {
@@ -54,5 +57,6 @@ export class PermisoService implements PermisoServiceInterface {
       throw new ErrorNoEncontrado('No existe ningún permiso asociado a ese id');
     }
     await this.permisoRepository.activarPermiso(id, infoAutor);
+    cacheSesion.invalidarTodo();
   }
 }
