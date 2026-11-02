@@ -37,6 +37,10 @@ export class PagoLibroRepositoryMySQL implements PagoLibroRepository {
       await conexion.beginTransaction();
 
       const lineasCalculadas: DetallePagoLibro[] = [];
+      // Paralelo a lineasCalculadas: ids de los libros que se descontaron en cada línea
+      // (vacío para libros sueltos). Se guardan en detalle_pago_libro_paquete para poder
+      // reponer exactamente lo mismo al anular, aunque el paquete cambie después.
+      const librosPorLinea: number[][] = [];
       let total = 0;
       for (const linea of lineas) {
         if (linea.tipo === 'libro') {
@@ -53,6 +57,7 @@ export class PagoLibroRepositoryMySQL implements PagoLibroRepository {
           const precioUnitario = Number(rows[0].monto);
           total += precioUnitario;
           lineasCalculadas.push({ ...linea, precio_unitario: precioUnitario, subtotal: precioUnitario });
+          librosPorLinea.push([]);
           await conexion.query('update libros set existencias = existencias - 1 where id_libro = ?', [linea.id_libro]);
         } else {
           const [librosPaquete]: any = await conexion.query(
@@ -73,6 +78,7 @@ export class PagoLibroRepositoryMySQL implements PagoLibroRepository {
           const precioUnitario = librosPaquete.reduce((suma: number, l: any) => suma + Number(l.monto), 0);
           total += precioUnitario;
           lineasCalculadas.push({ ...linea, precio_unitario: precioUnitario, subtotal: precioUnitario });
+          librosPorLinea.push(librosPaquete.map((l: any) => l.id_libro));
           for (const libro of librosPaquete) {
             await conexion.query('update libros set existencias = existencias - 1 where id_libro = ?', [libro.id_libro]);
           }
@@ -83,18 +89,27 @@ export class PagoLibroRepositoryMySQL implements PagoLibroRepository {
       const [resultPago]: any = await conexion.query(queryPago, [pago.id_encargado, pago.id_ciclo, pago.fecha, total]);
       const idPagoLibro = resultPago.insertId;
 
+      // Una por una: se necesita el id_detalle de cada línea de paquete para guardar sus libros.
       const queryDetalle = `insert into detalle_pago_libro
-        (id_pago_libro, id_alumno, tipo, id_libro, id_paquete, precio_unitario, subtotal) values ?`;
-      const values = lineasCalculadas.map((l) => [
-        idPagoLibro,
-        l.id_alumno,
-        l.tipo,
-        l.tipo === 'libro' ? l.id_libro : null,
-        l.tipo === 'paquete' ? l.id_paquete : null,
-        l.precio_unitario,
-        l.subtotal,
-      ]);
-      await conexion.query(queryDetalle, [values]);
+        (id_pago_libro, id_alumno, tipo, id_libro, id_paquete, precio_unitario, subtotal)
+        values (?, ?, ?, ?, ?, ?, ?)`;
+      for (const [indice, l] of lineasCalculadas.entries()) {
+        const [resultDetalle]: any = await conexion.query(queryDetalle, [
+          idPagoLibro,
+          l.id_alumno,
+          l.tipo,
+          l.tipo === 'libro' ? l.id_libro : null,
+          l.tipo === 'paquete' ? l.id_paquete : null,
+          l.precio_unitario,
+          l.subtotal,
+        ]);
+        const filasLibrosDelPaquete = (librosPorLinea[indice] ?? []).map((idLibro) => [resultDetalle.insertId, idLibro]);
+        if (filasLibrosDelPaquete.length > 0) {
+          await conexion.query('insert into detalle_pago_libro_paquete (id_detalle, id_libro) values ?', [
+            filasLibrosDelPaquete,
+          ]);
+        }
+      }
 
       const [nombresDetalle]: any = await conexion.query(
         `select concat(a.nombre, ' ', a.apellido) as alumno, coalesce(l.nombre, pq.nombre) as item
@@ -284,26 +299,33 @@ export class PagoLibroRepositoryMySQL implements PagoLibroRepository {
       );
 
       const [lineas]: any = await conexion.query(
-        'select tipo, id_libro, id_paquete from detalle_pago_libro where id_pago_libro = ?',
+        'select id_detalle, tipo, id_libro, id_paquete from detalle_pago_libro where id_pago_libro = ?',
         [id],
       );
       for (const linea of lineas) {
         if (linea.tipo === 'libro') {
           await conexion.query('update libros set existencias = existencias + 1 where id_libro = ?', [linea.id_libro]);
         } else {
-          // Limitación conocida: se repone existencias a los libros que HOY están vinculados
-          // y activos en el paquete, no a los que estaban vinculados en el momento del pago.
-          // Si la composición del paquete cambió desde entonces (se agregó o quitó un libro),
-          // la reposición no coincide exactamente con lo que se descontó al cobrar.
-          // detalle_pago_libro no guarda una "foto" de los libros del paquete al momento del
-          // pago (solo id_paquete), así que no hay forma de recuperar la lista original.
-          const [librosPaquete]: any = await conexion.query(
-            `select l.id_libro
-             from paquete_libros pl
-             inner join libros l on l.id_libro = pl.id_libro
-             where pl.id_paquete = ? and pl.estado = 1 and l.estado = 1`,
-            [linea.id_paquete],
+          // Se repone exactamente lo que se descontó al cobrar (detalle_pago_libro_paquete),
+          // aunque el paquete haya cambiado de composición desde entonces.
+          const [librosCobradosDelPaquete]: any = await conexion.query(
+            'select id_libro from detalle_pago_libro_paquete where id_detalle = ?',
+            [linea.id_detalle],
           );
+          // Pagos anteriores a esa tabla y sin relleno: no se guardó qué libros se descontaron,
+          // así que se usa la composición vigente del paquete (puede no coincidir si cambió).
+          const librosPaquete =
+            librosCobradosDelPaquete.length > 0
+              ? librosCobradosDelPaquete
+              : (
+                  await conexion.query(
+                    `select l.id_libro
+                     from paquete_libros pl
+                     inner join libros l on l.id_libro = pl.id_libro
+                     where pl.id_paquete = ? and pl.estado = 1 and l.estado = 1`,
+                    [linea.id_paquete],
+                  )
+                )[0];
           for (const libro of librosPaquete) {
             await conexion.query('update libros set existencias = existencias + 1 where id_libro = ?', [libro.id_libro]);
           }

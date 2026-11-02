@@ -106,7 +106,8 @@ const filtroEstado = ref('');
 
 const pagosFiltrados = computed(() =>
   pagos.value.filter((p) => {
-    const coincideTexto = p.encargado.toLowerCase().includes(busqueda.value.toLowerCase());
+    const texto = `${p.encargado} ${p.alumnos ?? ''}`.toLowerCase();
+    const coincideTexto = texto.includes(busqueda.value.toLowerCase());
     const coincideEstado = !filtroEstado.value || p.estado === filtroEstado.value;
     return coincideTexto && coincideEstado;
   }),
@@ -281,7 +282,7 @@ async function abrirMotivoAnulacion(pago: PagoUniforme) {
 
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div v-if="permisosService.puede(MODULO, 'ver')" class="d-flex flex-wrap gap-2">
-          <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por encargado…" />
+          <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por encargado o alumno…" />
           <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
             <option value="">Todos los estados</option>
             <option value="activo">Activos</option>
@@ -332,6 +333,7 @@ async function abrirMotivoAnulacion(pago: PagoUniforme) {
               <th class="text-center">ID Pago</th>
               <th>Fecha</th>
               <th>Encargado</th>
+              <th>Alumnos</th>
               <th class="text-end">Total</th>
               <th>Estado</th>
               <th class="text-center">Acciones</th>
@@ -342,6 +344,7 @@ async function abrirMotivoAnulacion(pago: PagoUniforme) {
               <td class="text-center">{{ pago.id_pago }}</td>
               <td>{{ formatearFecha(pago.fecha) }}</td>
               <td class="fw-semibold text-dark">{{ pago.encargado }}</td>
+              <td>{{ pago.alumnos || '—' }}</td>
               <td class="text-end">Q{{ Number(pago.total).toFixed(2) }}</td>
               <td>
                 <span

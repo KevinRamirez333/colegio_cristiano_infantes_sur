@@ -9,6 +9,8 @@ export interface PagoUniforme {
   encargado: string;
   ciclo_anio: number;
   ciclo_descripcion: string | null;
+  /** Nombres de los alumnos del pago, separados por coma. */
+  alumnos?: string | null;
 }
 
 /** Una línea del detalle de un pago ya guardado. */

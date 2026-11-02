@@ -3711,3 +3711,29 @@ LEFT JOIN rol_permiso rp ON rp.id_permiso = p.id_permiso
 LEFT JOIN roles r ON r.id_rol = rp.id_rol
 WHERE p.codigo = 'RECEPCION.REPORTE_TURNOS';
 
+
+
+-- ================================================
+-- Pago de libros (2026-11-01): foto de los libros de un paquete al cobrarlo
+-- ================================================
+-- Al anular un pago, la reposición de existencias de una línea de paquete se hacía con la
+-- composición VIGENTE del paquete, que puede haber cambiado desde el cobro (libro agregado,
+-- quitado o desactivado). Esta tabla guarda los libros que realmente se descontaron al
+-- cobrar cada línea de paquete; los libros sueltos no la necesitan (id_libro ya está en
+-- detalle_pago_libro). Los pagos activos existentes se rellenan con la composición actual
+-- (mejor aproximación: la original no se guardó).
+CREATE TABLE detalle_pago_libro_paquete (
+    id_detalle INT NOT NULL,
+    id_libro   INT NOT NULL,
+    CONSTRAINT pk_dplp PRIMARY KEY (id_detalle, id_libro),
+    CONSTRAINT fk_dplp_detalle FOREIGN KEY (id_detalle) REFERENCES detalle_pago_libro(id_detalle),
+    CONSTRAINT fk_dplp_libro   FOREIGN KEY (id_libro)   REFERENCES libros(id_libro)
+);
+
+INSERT INTO detalle_pago_libro_paquete (id_detalle, id_libro)
+SELECT d.id_detalle, pl.id_libro
+FROM detalle_pago_libro d
+INNER JOIN pagos_libros p ON p.id_pago_libro = d.id_pago_libro
+INNER JOIN paquete_libros pl ON pl.id_paquete = d.id_paquete AND pl.estado = 1
+INNER JOIN libros l ON l.id_libro = pl.id_libro AND l.estado = 1
+WHERE d.tipo = 'paquete' AND p.estado = 1;
