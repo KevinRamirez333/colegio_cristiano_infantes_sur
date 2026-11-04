@@ -33,7 +33,9 @@ const login = async () => {
       permisosService.guardar(permisosResponse.data);
     }
 
-    router.push({name:'menu'});
+    // Por ruta y no por nombre: navegar por el nombre 'menu' no ejecuta la redirección de la
+    // ruta hija vacía y deja la pantalla en blanco.
+    router.push('/menu');
   } catch (err: any) {
     // Solo el error 429 (límite de intentos) muestra el mensaje real: no da pistas sobre las
     // credenciales. Cualquier otro error se queda con el mensaje genérico a propósito.

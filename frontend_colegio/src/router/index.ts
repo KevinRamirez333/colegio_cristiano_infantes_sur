@@ -375,7 +375,7 @@ router.beforeEach((to, from, next) => {
   }
   // Si ya tiene token y quiere ir al login
   else if (token && to.path === '/') {
-    next({ name: 'menu' }); // lo manda al dashboard
+    next('/menu'); // lo manda a su pantalla de entrada (por ruta, no por nombre: ver Login.vue)
   }
   // Rutas con módulo requerido: basta con tener algún permiso de ese módulo para
   // entrar (evita entrar escribiendo la URL a mano si no tiene ninguno). Qué se

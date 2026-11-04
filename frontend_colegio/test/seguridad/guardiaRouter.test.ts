@@ -83,6 +83,24 @@ describe('Pantalla de entrada al iniciar sesión: nunca queda en blanco', () => 
     expect(router.currentRoute.value.path).toBe('/menu/gestion-alumnos');
   });
 
+  it('al entrar como lo hace el inicio de sesión (a /menu) llega a su pantalla y no queda en /menu', async () => {
+    iniciarSesion([{ modulo: 'Dashboard', accion: 'Ver' }]);
+
+    await router.push('/menu');
+
+    expect(router.currentRoute.value.fullPath).toBe('/menu/dashboard');
+  });
+
+  it('quien ya tiene sesión y abre el inicio de sesión llega a su pantalla, no a /menu en blanco', async () => {
+    iniciarSesion([{ modulo: 'alumnos', accion: 'ver' }]);
+    await router.push('/menu/gestion-alumnos');
+    await router.push('/menu/dashboard').catch(() => {});
+
+    await router.push('/');
+
+    expect(router.currentRoute.value.fullPath).toBe('/menu/gestion-alumnos');
+  });
+
   it('cierra la sesión y vuelve al inicio de sesión si no tiene permiso para ninguna pantalla', async () => {
     iniciarSesion([]);
 
