@@ -40,12 +40,13 @@ export class InscripcionController {
   @before(requierePermiso('inscripciones', 'crear'))
   public async crearInscripcion(req: Request, res: Response) {
     try {
-      const { id_alumno, id_grado_seccion, fecha_inscripcion } = req.body;
+      const { id_alumno, id_grado_seccion, fecha_inscripcion, motivo_bitacora } = req.body;
       const id = await this.inscripcionService.crearInscripcion(
         id_alumno,
         id_grado_seccion,
         fecha_inscripcion,
         obtenerInfoAutorBitacora(req),
+        motivo_bitacora,
       );
       res.status(201).send({ id_inscripcion: id, message: 'Inscripción registrada exitosamente' });
     } catch (error) {

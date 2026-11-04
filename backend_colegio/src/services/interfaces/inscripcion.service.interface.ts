@@ -9,6 +9,7 @@ export interface InscripcionServiceInterface {
     idGradoSeccion: number,
     fechaInscripcion: string,
     infoAutor: InfoAutorBitacora,
+    motivoBitacora?: string,
   ): Promise<number>;
   obtenerInscripciones(): Promise<Inscripcion[]>;
   // Grado pagado en el pago de inscripción activo del alumno para el ciclo activo (null

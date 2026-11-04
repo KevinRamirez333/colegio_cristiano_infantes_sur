@@ -176,6 +176,7 @@ export class InscripcionRepositoryMySQL implements InscripcionRepository {
     idCiclo: number,
     fechaInscripcion: string,
     infoAutor: InfoAutorBitacora,
+    motivoDeLaFecha: string | null,
   ): Promise<number> {
     return await ejecutarEnTransaccion(async (conexion) => {
       const [existentes]: any = await conexion.query(
@@ -207,6 +208,7 @@ export class InscripcionRepositoryMySQL implements InscripcionRepository {
           descripcion_resumen: descripcion,
           proceso: PROCESOS_BITACORA.INSCRIPCIONES,
           accion: 'UPDATE',
+          motivo: motivoDeLaFecha,
           datos_anteriores: datosAnteriores,
           datos_nuevos: datosNuevos,
         });
@@ -224,6 +226,7 @@ export class InscripcionRepositoryMySQL implements InscripcionRepository {
         descripcion_resumen: descripcion,
         proceso: PROCESOS_BITACORA.INSCRIPCIONES,
         accion: 'INSERT',
+        motivo: motivoDeLaFecha,
         datos_nuevos: {
           grado_seccion: (await leerGradoSeccion(conexion, idGradoSeccion)).texto,
           fecha_inscripcion: fechaInscripcion,

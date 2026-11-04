@@ -8,6 +8,7 @@ import { crearBuscadorListado } from '@/utils/buscadorListado';
 import { fechaLocalHoy } from '@/utils/fechaLocal';
 import { etiquetaGrado } from '@/utils/ordenGrados';
 import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
+import CampoFechaConAtraso from '@/components/camposInformacion/CampoFechaConAtraso.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -30,6 +31,7 @@ const emit = defineEmits<{
 
 const form = reactive({
   fechaInscripcion: fechaLocalHoy(),
+  motivoFecha: '',
 });
 
 function textoAlumno(alumno: AlumnoParaInscripcion) {
@@ -90,20 +92,26 @@ function cupoDisponible(seccion: SeccionParaInscripcion): number {
 
 function limpiarFormulario() {
   form.fechaInscripcion = fechaLocalHoy();
+  form.motivoFecha = '';
   limpiarBusquedaAlumno();
   idSeccionElegido.value = null;
   gradoPagado.value = null;
   errorGradoPagado.value = null;
 }
 
+// Si la fecha no es hoy hace falta el motivo (ver CampoFechaConAtraso.vue).
+const faltaMotivoFecha = computed(() => form.fechaInscripcion !== fechaLocalHoy() && !form.motivoFecha.trim());
+
 function guardar() {
-  if (!idAlumnoElegido.value || !idSeccionElegido.value || !form.fechaInscripcion) {
+  if (!idAlumnoElegido.value || !idSeccionElegido.value || !form.fechaInscripcion || faltaMotivoFecha.value) {
     return;
   }
   emit('guardar', {
     id_alumno: idAlumnoElegido.value,
     id_grado_seccion: idSeccionElegido.value,
     fecha_inscripcion: form.fechaInscripcion,
+    // Solo se manda cuando la fecha no es hoy; con la fecha de hoy no hace falta.
+    motivo_bitacora: form.fechaInscripcion !== fechaLocalHoy() ? form.motivoFecha.trim() : '',
   });
 }
 
@@ -133,7 +141,7 @@ defineExpose({ cerrar });
     texto-guardar="Guardar Asignación"
     :error="error"
     :guardando="guardando"
-    :deshabilitar-guardar="!idAlumnoElegido || !idSeccionElegido || !form.fechaInscripcion"
+    :deshabilitar-guardar="!idAlumnoElegido || !idSeccionElegido || !form.fechaInscripcion || faltaMotivoFecha"
     @guardar="guardar"
   >
     <div class="mb-3">
@@ -189,14 +197,11 @@ defineExpose({ cerrar });
       </div>
     </div>
 
-    <div class="mb-3">
-      <label class="etiqueta-campo form-label">Fecha de Asignación <span class="text-danger">*</span></label>
-      <input v-model="form.fechaInscripcion" type="date" class="form-control" />
-      <div class="form-text">
-        Se prellena con la fecha de hoy; cámbiala solo si estás registrando una asignación de un día
-        distinto.
-      </div>
-    </div>
+    <CampoFechaConAtraso
+      v-model:fecha="form.fechaInscripcion"
+      v-model:motivo="form.motivoFecha"
+      etiqueta="Fecha de Asignación"
+    />
   </ModalBase>
 </template>
 

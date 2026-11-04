@@ -9,6 +9,7 @@ import { Inscripcion } from './repositories/domain/inscripcion';
 import { GradoSeccion } from './repositories/domain/gradoSeccion';
 import { InfoAutorBitacora } from './repositories/domain/bitacora';
 import { validarMotivo } from '../common/utils/validarMotivo';
+import { validarFechaConAtraso } from '../common/utils/validarFechaConAtraso';
 import { ErrorConflicto } from '../common/errores/errorConflicto';
 import { ErrorNoEncontrado } from '../common/errores/errorNoEncontrado';
 import {
@@ -69,10 +70,13 @@ export class InscripcionService implements InscripcionServiceInterface {
     idGradoSeccion: number,
     fechaInscripcion: string,
     infoAutor: InfoAutorBitacora,
+    motivoBitacora?: string,
   ): Promise<number> {
     if (!idAlumno || !idGradoSeccion || !fechaInscripcion) {
       throw new Error('Faltan datos para crear la inscripción');
     }
+    // Hoy o hasta 3 días atrás; si no es hoy exige el motivo, que queda en la bitácora.
+    const motivoDeLaFecha = validarFechaConAtraso(fechaInscripcion, motivoBitacora, 'asignación', 'f');
     const cicloActivo = await this.obtenerCicloActivo();
 
     const alumno = await this.alumnoRepository.obtenerAlumnoPorId(idAlumno);
@@ -120,6 +124,7 @@ export class InscripcionService implements InscripcionServiceInterface {
       cicloActivo.id_ciclo as number,
       fechaInscripcion,
       infoAutor,
+      motivoDeLaFecha,
     );
   }
 

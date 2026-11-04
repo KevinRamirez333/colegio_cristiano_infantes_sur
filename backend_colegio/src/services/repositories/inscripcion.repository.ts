@@ -32,6 +32,7 @@ export interface InscripcionRepository {
     idCiclo: number,
     fechaInscripcion: string,
     infoAutor: InfoAutorBitacora,
+    motivoDeLaFecha: string | null,
   ): Promise<number>;
   obtenerInscripcionesPorCiclo(idCiclo: number): Promise<Inscripcion[]>;
   obtenerInscripcionPorId(id: number): Promise<Inscripcion | null>;

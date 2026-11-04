@@ -234,7 +234,8 @@ async function onGuardarInscripcion(datos: DatosNuevaInscripcion) {
   try {
     await api.post('/inscripciones', datos);
     refCrearInscripcion.value?.cerrar();
-    await cargarInscripciones();
+    // El cupo de las secciones cambió; se vuelven a pedir porque solo se cargaban al abrir la pantalla.
+    await Promise.all([cargarInscripciones(), cargarSeccionesDisponibles()]);
     refAvisoExito.value?.mostrar('Asignación registrada correctamente');
   } catch (err: any) {
     errorCreacion.value = err.response?.data?.message ?? 'No se pudo registrar la asignación';
@@ -254,7 +255,7 @@ async function onCambiarSeccion(datos: DatosCambioSeccion) {
       fecha_traslado: datos.fecha_traslado,
     });
     refEditarTrasladoInscripcion.value?.cerrar();
-    await cargarInscripciones();
+    await Promise.all([cargarInscripciones(), cargarSeccionesDisponibles()]);
     refAvisoExito.value?.mostrar('Sección actualizada correctamente');
   } catch (err: any) {
     errorEdicion.value = err.response?.data?.message ?? 'No se pudo cambiar la sección';
@@ -303,7 +304,7 @@ async function activarInscripcion(inscripcion: Inscripcion) {
 
   try {
     await api.patch(`/inscripciones/${inscripcion.id_inscripcion}/estado`, { activo: true });
-    await cargarInscripciones();
+    await Promise.all([cargarInscripciones(), cargarSeccionesDisponibles()]);
   } catch (err: any) {
     error.value = err.response?.data?.message ?? 'No se pudo cambiar el estado de la asignación';
   } finally {
@@ -335,7 +336,7 @@ async function confirmarDesactivacionInscripcion(datos: { motivo: string }) {
       activo: false,
       motivo: datos.motivo,
     });
-    await cargarInscripciones();
+    await Promise.all([cargarInscripciones(), cargarSeccionesDisponibles()]);
     refConfirmarDesactivacion.value?.cerrar();
   } catch (err: any) {
     errorDesactivacion.value = err.response?.data?.message ?? 'No se pudo desactivar la asignación';

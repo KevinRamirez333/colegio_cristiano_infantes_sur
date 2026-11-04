@@ -14,29 +14,33 @@ function restarDias(fecha: string, dias: number): string {
 
 // Valida la fecha de un registro: formato válido, no futura y con máximo
 // DIAS_MAXIMOS_HACIA_ATRAS días de atraso. `sujeto` es lo que se registra, en minúsculas y
-// sin artículo (ej. 'pago', 'adelanto'), y se usa en los mensajes de error. Devuelve null si
+// sin artículo (ej. 'pago', 'adelanto'), y se usa en los mensajes de error; `genero` ('f' para
+// sujetos femeninos como 'asignación') ajusta el artículo. Devuelve null si
 // la fecha es hoy; si no, exige el motivo y lo devuelve ya recortado, para guardarlo en la
 // bitácora.
 export function validarFechaConAtraso(
   fecha: string,
   motivoBitacora: string | undefined | null,
   sujeto: string,
+  genero: 'm' | 'f' = 'm',
 ): string | null {
   const hoy = fechaHoy();
+  const el = genero === 'f' ? 'la' : 'el';
+  const delSujeto = genero === 'f' ? 'de la' : 'del';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
-    throw new Error(`La fecha del ${sujeto} no es válida`);
+    throw new Error(`La fecha ${delSujeto} ${sujeto} no es válida`);
   }
   if (fecha > hoy) {
-    throw new Error(`La fecha del ${sujeto} no puede ser futura`);
+    throw new Error(`La fecha ${delSujeto} ${sujeto} no puede ser futura`);
   }
   if (fecha < restarDias(hoy, DIAS_MAXIMOS_HACIA_ATRAS)) {
-    throw new Error(`La fecha del ${sujeto} no puede ser anterior a ${DIAS_MAXIMOS_HACIA_ATRAS} días`);
+    throw new Error(`La fecha ${delSujeto} ${sujeto} no puede ser anterior a ${DIAS_MAXIMOS_HACIA_ATRAS} días`);
   }
   if (fecha === hoy) {
     return null;
   }
   return validarMotivo(
     motivoBitacora,
-    `Debes indicar el motivo para registrar el ${sujeto} con una fecha distinta a hoy`,
+    `Debes indicar el motivo para registrar ${el} ${sujeto} con una fecha distinta a hoy`,
   );
 }

@@ -51,6 +51,8 @@ export interface DatosNuevaInscripcion {
   id_alumno: string;
   id_grado_seccion: number;
   fecha_inscripcion: string;
+  /** Solo cuando la fecha no es hoy (hasta 3 días atrás); queda en la bitácora. */
+  motivo_bitacora: string;
 }
 
 /** Datos que emite el modal de edición (EditarTrasladoInscripcion.vue). fecha_traslado se calcula
