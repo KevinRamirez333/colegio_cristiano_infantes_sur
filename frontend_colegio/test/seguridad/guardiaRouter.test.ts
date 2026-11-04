@@ -49,3 +49,46 @@ describe('Navegación protegida: el sistema controla a qué pantallas se puede e
     expect(router.currentRoute.value.path.startsWith('/menu')).toBe(true);
   });
 });
+
+describe('Pantalla de entrada al iniciar sesión: nunca queda en blanco', () => {
+  afterEach(async () => {
+    cerrarSesion();
+    await router.push('/').catch(() => {});
+  });
+
+  it('lleva al Dashboard a quien tiene acceso a él', async () => {
+    iniciarSesion([{ modulo: 'Dashboard', accion: 'ver' }, { modulo: 'alumnos', accion: 'ver' }]);
+
+    await router.push('/menu');
+
+    expect(router.currentRoute.value.path).toBe('/menu/dashboard');
+  });
+
+  it('lleva a la primera pantalla permitida del menú a quien no tiene Dashboard', async () => {
+    iniciarSesion([{ modulo: 'alumnos', accion: 'ver' }]);
+
+    await router.push('/menu');
+
+    expect(router.currentRoute.value.path).toBe('/menu/gestion-alumnos');
+  });
+
+  it('respeta el orden del menú cuando tiene permisos en varias secciones', async () => {
+    iniciarSesion([
+      { modulo: 'bitacora', accion: 'ver' },
+      { modulo: 'alumnos', accion: 'ver' },
+    ]);
+
+    await router.push('/menu');
+
+    expect(router.currentRoute.value.path).toBe('/menu/gestion-alumnos');
+  });
+
+  it('cierra la sesión y vuelve al inicio de sesión si no tiene permiso para ninguna pantalla', async () => {
+    iniciarSesion([]);
+
+    await router.push('/menu');
+
+    expect(router.currentRoute.value.path).toBe('/');
+    expect(sessionStorage.getItem('token')).toBeNull();
+  });
+});

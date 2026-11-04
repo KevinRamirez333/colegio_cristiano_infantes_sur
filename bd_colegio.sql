@@ -3737,3 +3737,6 @@ INNER JOIN pagos_libros p ON p.id_pago_libro = d.id_pago_libro
 INNER JOIN paquete_libros pl ON pl.id_paquete = d.id_paquete AND pl.estado = 1
 INNER JOIN libros l ON l.id_libro = pl.id_libro AND l.estado = 1
 WHERE d.tipo = 'paquete' AND p.estado = 1;
+
+
+drop table traslados_inscripcion_backup_20260926;

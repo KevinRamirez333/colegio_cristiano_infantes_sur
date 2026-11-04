@@ -1,5 +1,7 @@
 import CryptoJS from 'crypto-js';
 
+// OJO: en el menú, "módulo" es la sección desplegable (Financiero…) y "proceso" cada opción
+// dentro de ella (Pago de libros…). Aquí `modulo` guarda el nombre del PROCESO.
 export interface PermisoEfectivo {
   modulo: string;
   accion: string;
@@ -69,7 +71,7 @@ class PermisosService {
   }
 
   // Para decidir acceso a la pantalla/menú: no exige "ver" en particular, solo que
-  // tenga algún permiso de ese módulo (p. ej. alguien con solo "crear" debe poder
+  // tenga algún permiso de ese módulo (en términos del menú, de ese proceso) (p. ej. alguien con solo "crear" debe poder
   // entrar a la pantalla aunque no vea el listado).
   puedeModulo(modulo: string): boolean {
     const prefijo = `${modulo.trim().toLowerCase()}.`;

@@ -1,6 +1,7 @@
-import { createRouter, createWebHistory } from 'vue-router';
+import { createRouter, createWebHistory, START_LOCATION } from 'vue-router';
 
 import permisosService from '@/services/permisos.service';
+import { primeraRutaPermitida } from '@/utils/rutaInicial';
 import Login from '@/views/login/Login.vue';
 import Menu from '@/views/menu/menu.vue';
 import Dashboard from '@/views/dashboard/Dashboard.vue';
@@ -50,6 +51,19 @@ import ReportesFinancieros from '@/views/gestionReportes/reportesFinancieros/Rep
 import ReportesAcademicos from '@/views/gestionReportes/reportesAcademicos/ReportesAcademicos.vue';
 import ReportesAdministrativos from '@/views/gestionReportes/reportesAdministrativos/ReportesAdministrativos.vue';
 
+// Destino de entrada: el Dashboard si tiene acceso, o si no la primera opción del menú
+// permitida. Sin ninguna, se cierra la sesión y se vuelve al login, para no dejar nunca
+// una pantalla en blanco.
+function rutaDeEntrada() {
+  const nombre = primeraRutaPermitida();
+  if (nombre) {
+    return { name: nombre };
+  }
+  sessionStorage.removeItem('token');
+  permisosService.limpiar();
+  return '/';
+}
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
@@ -65,7 +79,7 @@ const router = createRouter({
       children: [
         {
           path: '',
-          redirect: { name: 'dashboard' },
+          redirect: () => rutaDeEntrada(),
         },
         {
           path: 'dashboard',
@@ -367,10 +381,13 @@ router.beforeEach((to, from, next) => {
   // entrar (evita entrar escribiendo la URL a mano si no tiene ninguno). Qué se
   // muestra dentro de la pantalla (tabla, botones) ya lo decide cada permiso puntual.
   else if (to.meta.permisoModulo) {
-    if (!permisosService.puedeModulo(to.meta.permisoModulo as string)) {
-      next(false);
-    } else {
+    if (permisosService.puedeModulo(to.meta.permisoModulo as string)) {
       next();
+    } else if (from === START_LOCATION) {
+      // Primera navegación (recarga o URL pegada): no hay pantalla previa a la que volver.
+      next(rutaDeEntrada());
+    } else {
+      next(false);
     }
   } else {
     next(); // deja pasar normalmente
