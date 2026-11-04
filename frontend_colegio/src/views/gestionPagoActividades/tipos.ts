@@ -34,6 +34,7 @@ export interface EncargadoOpcion {
   id_encargado: number;
   nombre: string;
   apellido: string;
+  dpi: string;
 }
 
 /** Alumno de un encargado (GET /encargados/:id/alumnos). */

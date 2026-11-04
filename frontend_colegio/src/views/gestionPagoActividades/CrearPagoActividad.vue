@@ -5,6 +5,7 @@ import ModalBase from '@/components/modales/ModalBase.vue';
 import CampoAutocompletado from '@/components/camposInformacion/CampoAutocompletado.vue';
 import CampoFechaConAtraso from '@/components/camposInformacion/CampoFechaConAtraso.vue';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
+import { textoEncargadoConDpi } from '@/utils/textoOpciones';
 import { cerrarModal } from '@/utils/modal';
 import { fechaLocalHoy } from '@/utils/fechaLocal';
 import type {
@@ -42,7 +43,7 @@ const {
 } = crearBuscadorListado(
   encargadosRef,
   (e) => e.id_encargado,
-  (e) => `${e.nombre} ${e.apellido}`,
+  textoEncargadoConDpi,
 );
 
 function seleccionarEncargado(encargado: EncargadoOpcion) {

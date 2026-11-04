@@ -7,6 +7,7 @@ import CampoAutocompletado from '@/components/camposInformacion/CampoAutocomplet
 import CampoFechaConAtraso from '@/components/camposInformacion/CampoFechaConAtraso.vue';
 import SelectorMultiple from '@/components/camposInformacion/SelectorMultiple.vue';
 import { crearBuscadorListado } from '@/utils/buscadorListado';
+import { textoAlumnoConCodigo, textoEncargadoConDpi, textoEncargadoDeCatalogo } from '@/utils/textoOpciones';
 import { cerrarModal } from '@/utils/modal';
 import { fechaLocalHoy } from '@/utils/fechaLocal';
 import { NOMBRES_MESES } from '@/utils/meses';
@@ -52,7 +53,7 @@ const {
 } = crearBuscadorListado(
   encargadosRef,
   (e) => e.id_encargado,
-  (e) => `${e.nombre} ${e.apellido}`,
+  textoEncargadoConDpi,
 );
 
 function seleccionarEncargado(encargado: EncargadoOpcion) {
@@ -73,7 +74,7 @@ const {
 } = crearBuscadorListado(
   alumnosRef,
   (a) => a.id_alumno,
-  (a) => `${a.nombre} ${a.apellido}`,
+  textoAlumnoConCodigo,
 );
 
 function seleccionarAlumnoBuscado(alumno: AlumnoOpcion) {
@@ -113,14 +114,14 @@ watch(idAlumnoBuscadoElegido, async (idAlumno) => {
 });
 
 function resolverEncargado(encargado: EncargadoDeAlumno) {
-  textoEncargadoBuscado.value = `${encargado.nombre} ${encargado.apellido}`;
+  textoEncargadoBuscado.value = textoEncargadoDeCatalogo(props.encargados, encargado);
   idEncargadoElegido.value = encargado.id_encargado;
 }
 
 watch(idEncargadoElegido, (id) => {
   if (!buscarPorAlumno.value || encargadosDelAlumno.value.length <= 1) return;
   const encontrado = encargadosDelAlumno.value.find((e) => e.id_encargado === id);
-  if (encontrado) textoEncargadoBuscado.value = `${encontrado.nombre} ${encontrado.apellido}`;
+  if (encontrado) textoEncargadoBuscado.value = textoEncargadoDeCatalogo(props.encargados, encontrado);
 });
 
 const alumnosDelEncargado = ref<AlumnoDeEncargado[]>([]);

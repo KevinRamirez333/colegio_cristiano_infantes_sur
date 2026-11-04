@@ -28,6 +28,7 @@ export interface EncargadoSelector {
   id_encargado: number;
   nombre: string;
   apellido: string;
+  dpi: string;
   telefono: string | null;
 }
 

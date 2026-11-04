@@ -78,7 +78,7 @@ export class EncargadoRepositoryMySQL implements EncargadoRepository {
     return rows;
   }
   async obtenerEncargadosSelector(): Promise<EncargadoSelector[]> {
-    const query = `SELECT id_encargado, nombre, apellido, telefono
+    const query = `SELECT id_encargado, nombre, apellido, dpi, telefono
       FROM encargados
       WHERE estado = 1
       ORDER BY nombre, apellido`;
