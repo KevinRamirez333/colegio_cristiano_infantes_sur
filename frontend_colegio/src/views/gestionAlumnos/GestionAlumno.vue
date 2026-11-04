@@ -77,7 +77,10 @@ const refAvisoExito = ref<InstanceType<typeof AvisoExito> | null>(null);
 
 const alumnosFiltrados = computed(() =>
   alumnos.value.filter((a) => {
-    const texto = `${a.nombre} ${a.apellido} ${a.cui ?? ''} ${a.id_alumno}`.toLowerCase();
+    // La fecha se busca con el mismo formato que se ve en la tabla (DD/MM/YYYY), no con el
+    // valor ISO que llega del backend.
+    const fecha = a.fecha_nacimiento ? formatearFecha(String(a.fecha_nacimiento)) : '';
+    const texto = `${a.nombre} ${a.apellido} ${a.cui ?? ''} ${a.id_alumno} ${fecha}`.toLowerCase();
     const coincideTexto = texto.includes(busqueda.value.toLowerCase());
     const coincideEstado = !filtroEstado.value || a.estado === filtroEstado.value;
     return coincideTexto && coincideEstado;
@@ -286,7 +289,7 @@ async function onDesvincularEncargado(datos: DatosDesvincularEncargado) {
 
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div v-if="permisosService.puede('alumnos', 'ver')" class="d-flex flex-wrap gap-2">
-          <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por nombre, CUI o código…" />
+          <CampoBusquedaTabla v-model="busqueda" placeholder="Buscar por nombre, CUI, código o fecha…" />
           <select v-model="filtroEstado" class="form-select" style="max-width: 180px">
             <option value="">Todos los estados</option>
             <option value="activo">Activos</option>
