@@ -6,7 +6,10 @@ import { NOMBRES_MESES } from '../../../../../common/utils/nombresMeses';
 import { ErrorNoEncontrado } from '../../../../../common/errores/errorNoEncontrado';
 import { ErrorConflicto } from '../../../../../common/errores/errorConflicto';
 import { sanearParaNombreArchivo } from '../../../../../common/utils/reportePdfBase';
-import { construirComprobantePdf } from '../../../../../common/utils/comprobantePdfBase';
+import {
+  cabeceraEstandarComprobante,
+  construirComprobantePdf,
+} from '../../../../../common/utils/comprobantePdfBase';
 
 export class ComprobanteMensualidadReporte {
   constructor(private pagoMensualidadService: PagoMensualidadServiceInterface) {}
@@ -23,14 +26,12 @@ export class ComprobanteMensualidadReporte {
 
     const doc = construirComprobantePdf({
       titulo: 'COMPROBANTE DE PAGO DE MENSUALIDAD',
-      cabecera: [
-        [{ etiqueta: 'Encargado', valor: pago.encargado ?? '' }],
-        [
-          { etiqueta: 'No. de comprobante', valor: pago.numero_comprobante },
-          { etiqueta: 'Fecha', valor: formatearFecha(pago.fecha) },
-          { etiqueta: 'Ciclo escolar', valor: String(pago.ciclo_anio ?? '') },
-        ],
-      ],
+      cabecera: cabeceraEstandarComprobante({
+        encargado: pago.encargado ?? '',
+        numeroComprobante: pago.numero_comprobante,
+        fecha: formatearFecha(pago.fecha),
+        cicloAnio: String(pago.ciclo_anio ?? ''),
+      }),
       columnas: [
         { titulo: 'Alumno', ancho: 130 },
         { titulo: 'Grado', ancho: 100 },

@@ -26,6 +26,31 @@ import {
 export interface CampoCabeceraComprobante {
   etiqueta: string;
   valor: string;
+  // 'izquierda': etiqueta y valor pegados al inicio de su columna.
+  // 'bajoEtiqueta': etiqueta a la izquierda y el valor centrado justo debajo de ella.
+  // 'centro': etiqueta y valor centrados en su columna.
+  // Sin definir, la fila usa el comportamiento anterior (campos centrados en su columna si
+  // hay varios, o a la izquierda si es uno solo).
+  alinear?: 'izquierda' | 'bajoEtiqueta' | 'centro';
+}
+
+// Cabecera común de los 5 comprobantes: Encargado solo en la primera fila y, debajo,
+// No. de comprobante / Fecha / Ciclo escolar con la alineación acordada (el No. de
+// comprobante queda alineado con Encargado).
+export function cabeceraEstandarComprobante(datos: {
+  encargado: string;
+  numeroComprobante: string;
+  fecha: string;
+  cicloAnio: string;
+}): CampoCabeceraComprobante[][] {
+  return [
+    [{ etiqueta: 'Encargado', valor: datos.encargado, alinear: 'izquierda' }],
+    [
+      { etiqueta: 'No. de comprobante', valor: datos.numeroComprobante, alinear: 'bajoEtiqueta' },
+      { etiqueta: 'Fecha', valor: datos.fecha, alinear: 'centro' },
+      { etiqueta: 'Ciclo escolar', valor: datos.cicloAnio, alinear: 'bajoEtiqueta' },
+    ],
+  ];
 }
 
 export interface ColumnaComprobante {
@@ -93,13 +118,24 @@ function dibujarCabecera(doc: PDFKit.PDFDocument, filas: CampoCabeceraComprobant
     const alinear = fila.length > 1 ? 'center' : 'left';
     let altoFila = 0;
     fila.forEach((campo, i) => {
+      const alineacionCampo = campo.alinear === 'centro' ? 'center' : campo.alinear ? 'left' : alinear;
       const x = MARGEN_IZQ + anchoCampo * i;
+      const etiqueta = campo.etiqueta.toUpperCase();
       doc.fontSize(8).fillColor(COLOR_GRIS).font('Helvetica-Bold');
-      doc.text(campo.etiqueta.toUpperCase(), x, y, { width: anchoCampo, align: alinear });
+      const anchoEtiqueta = doc.widthOfString(etiqueta);
+      doc.text(etiqueta, x, y, { width: anchoCampo, align: alineacionCampo });
       doc.fontSize(10).fillColor(COLOR_TEXTO).font('Helvetica');
       const yValor = y + 14;
-      doc.text(campo.valor, x, yValor, { width: anchoCampo, align: alinear });
-      altoFila = Math.max(altoFila, 14 + doc.heightOfString(campo.valor, { width: anchoCampo }));
+      if (campo.alinear === 'bajoEtiqueta') {
+        // El valor se centra respecto al ancho de su etiqueta; si es más ancho que ella,
+        // se deja crecer hacia la derecha (queda alineado a la izquierda).
+        const anchoValor = Math.max(anchoEtiqueta, Math.ceil(doc.widthOfString(campo.valor)) + 2);
+        doc.text(campo.valor, x, yValor, { width: anchoValor, align: 'center' });
+        altoFila = Math.max(altoFila, 14 + doc.heightOfString(campo.valor, { width: anchoValor }));
+      } else {
+        doc.text(campo.valor, x, yValor, { width: anchoCampo, align: alineacionCampo });
+        altoFila = Math.max(altoFila, 14 + doc.heightOfString(campo.valor, { width: anchoCampo }));
+      }
     });
     y += altoFila + 12;
   }

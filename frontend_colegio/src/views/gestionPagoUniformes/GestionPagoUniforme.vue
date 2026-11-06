@@ -350,7 +350,7 @@ async function abrirMotivoAnulacion(pago: PagoUniforme) {
         >
           <template #encabezado>
             <tr>
-              <th class="text-center">ID Pago</th>
+              <th class="text-center">No. Comprobante</th>
               <th>Fecha</th>
               <th>Encargado</th>
               <th>Alumnos</th>
