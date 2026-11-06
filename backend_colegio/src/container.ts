@@ -92,9 +92,11 @@ import { PagoUniformeService } from './services/pagoUniforme.service';
 import { BitacoraRepositoryMySQL } from './services/repositories/implements/mysql/bitacora.repository.mysql';
 import { BitacoraService } from './services/bitacora.service';
 import { IngresoVentaUniformeReporte } from './services/reportes/reportesFinancieros/reportesPagoUniforme/ingresoVentaUniforme/ingresoVentaUniforme.reporte';
+import { ComprobanteUniformeReporte } from './services/reportes/reportesFinancieros/reportesPagoUniforme/comprobanteUniforme/comprobanteUniforme.reporte';
 import { PagoActividadRepositoryMySQL } from './services/repositories/implements/mysql/pagoActividad.repository.mysql';
 import { PagoActividadService } from './services/pagoActividad.service';
 import { IngresoActividadReporte } from './services/reportes/reportesFinancieros/reportesPagoActividad/ingresoActividad/ingresoActividad.reporte';
+import { ComprobanteActividadReporte } from './services/reportes/reportesFinancieros/reportesPagoActividad/comprobanteActividad/comprobanteActividad.reporte';
 import { PagoInscripcionRepositoryMySQL } from './services/repositories/implements/mysql/pagoInscripcion.repository.mysql';
 import { PagoInscripcionService } from './services/pagoInscripcion.service';
 import { IngresoInscripcionReporte } from './services/reportes/reportesFinancieros/reportesPagoInscripcion/ingresoInscripcion/ingresoInscripcion.reporte';
@@ -106,9 +108,11 @@ import { DescuentoInscripcionService } from './services/descuentoInscripcion.ser
 import { PagoLibroRepositoryMySQL } from './services/repositories/implements/mysql/pagoLibro.repository.mysql';
 import { PagoLibroService } from './services/pagoLibro.service';
 import { IngresoVentaLibroReporte } from './services/reportes/reportesFinancieros/reportesPagoLibro/ingresoVentaLibro/ingresoVentaLibro.reporte';
+import { ComprobanteLibroReporte } from './services/reportes/reportesFinancieros/reportesPagoLibro/comprobanteLibro/comprobanteLibro.reporte';
 import { PagoMensualidadRepositoryMySQL } from './services/repositories/implements/mysql/pagoMensualidad.repository.mysql';
 import { PagoMensualidadService } from './services/pagoMensualidad.service';
 import { IngresoMensualidadReporte } from './services/reportes/reportesFinancieros/reportesPagoMensualidad/ingresoMensualidad/ingresoMensualidad.reporte';
+import { ComprobanteMensualidadReporte } from './services/reportes/reportesFinancieros/reportesPagoMensualidad/comprobanteMensualidad/comprobanteMensualidad.reporte';
 import { SolvenciaMensualidadAlumnoReporte } from './services/reportes/reportesFinancieros/reportesPagoMensualidad/solvenciaMensualidadAlumno/solvenciaMensualidadAlumno.reporte';
 import { TipoEgresoRepositoryMySQL } from './services/repositories/implements/mysql/tipoEgreso.repository.mysql';
 import { TipoEgresoService } from './services/tipoEgreso.service';
@@ -227,8 +231,10 @@ export default (app: express.Application) => {
     existenciaUniformeService: asClass(ExistenciaUniformeService).scoped(),
     pagoUniformeService: asClass(PagoUniformeService).scoped(),
     ingresoVentaUniformeReporte: asClass(IngresoVentaUniformeReporte).scoped(),
+    comprobanteUniformeReporte: asClass(ComprobanteUniformeReporte).scoped(),
     pagoActividadService: asClass(PagoActividadService).scoped(),
     ingresoActividadReporte: asClass(IngresoActividadReporte).scoped(),
+    comprobanteActividadReporte: asClass(ComprobanteActividadReporte).scoped(),
     pagoInscripcionService: asClass(PagoInscripcionService).scoped(),
     ingresoInscripcionReporte: asClass(IngresoInscripcionReporte).scoped(),
     comprobanteInscripcionReporte: asClass(ComprobanteInscripcionReporte).scoped(),
@@ -236,8 +242,10 @@ export default (app: express.Application) => {
     descuentoInscripcionService: asClass(DescuentoInscripcionService).scoped(),
     pagoLibroService: asClass(PagoLibroService).scoped(),
     ingresoVentaLibroReporte: asClass(IngresoVentaLibroReporte).scoped(),
+    comprobanteLibroReporte: asClass(ComprobanteLibroReporte).scoped(),
     pagoMensualidadService: asClass(PagoMensualidadService).scoped(),
     ingresoMensualidadReporte: asClass(IngresoMensualidadReporte).scoped(),
+    comprobanteMensualidadReporte: asClass(ComprobanteMensualidadReporte).scoped(),
     solvenciaMensualidadAlumnoReporte: asClass(SolvenciaMensualidadAlumnoReporte).scoped(),
     tipoEgresoService: asClass(TipoEgresoService).scoped(),
     egresoService: asClass(EgresoService).scoped(),

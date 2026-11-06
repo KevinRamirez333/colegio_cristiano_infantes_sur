@@ -3,6 +3,7 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { PagoMensualidadServiceInterface } from '../services/interfaces/pagoMensualidad.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { IngresoMensualidadReporte } from '../services/reportes/reportesFinancieros/reportesPagoMensualidad/ingresoMensualidad/ingresoMensualidad.reporte';
+import { ComprobanteMensualidadReporte } from '../services/reportes/reportesFinancieros/reportesPagoMensualidad/comprobanteMensualidad/comprobanteMensualidad.reporte';
 import { SolvenciaMensualidadAlumnoReporte } from '../services/reportes/reportesFinancieros/reportesPagoMensualidad/solvenciaMensualidadAlumno/solvenciaMensualidadAlumno.reporte';
 import { fechaEmision } from '../common/utils/fechaEmision';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
@@ -13,6 +14,7 @@ export class PagoMensualidadController {
   constructor(
     private pagoMensualidadService: PagoMensualidadServiceInterface,
     private ingresoMensualidadReporte: IngresoMensualidadReporte,
+    private comprobanteMensualidadReporte: ComprobanteMensualidadReporte,
     private solvenciaMensualidadAlumnoReporte: SolvenciaMensualidadAlumnoReporte,
   ) {}
 
@@ -124,6 +126,23 @@ export class PagoMensualidadController {
     }
   }
 
+  @route('/:id/comprobante')
+  @GET()
+  @before(requierePermiso('Pago-Mensualidades', 'Comprobante-Pago'))
+  public async generarComprobante(req: Request, res: Response) {
+    try {
+      const id = parseInt(String(req.params.id));
+      const { doc, nombreArchivo } = await this.comprobanteMensualidadReporte.generarComprobante(id, fechaEmision());
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+
+      doc.pipe(res);
+      doc.end();
+    } catch (error) {
+      responderError(res, error, 'Ocurrió un error inesperado');
+    }
+  }
   @route('/:id')
   @GET()
   @before(requierePermiso('Pago-Mensualidades', 'ver'))

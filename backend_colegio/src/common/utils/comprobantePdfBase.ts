@@ -89,15 +89,17 @@ function dibujarCabecera(doc: PDFKit.PDFDocument, filas: CampoCabeceraComprobant
   let y = yInicial;
   for (const fila of filas) {
     const anchoCampo = ANCHO_CONTENIDO / fila.length;
+    // Con varios campos en la fila se centran en su columna; un campo solo (ej. Encargado) va a la izquierda.
+    const alinear = fila.length > 1 ? 'center' : 'left';
     let altoFila = 0;
     fila.forEach((campo, i) => {
       const x = MARGEN_IZQ + anchoCampo * i;
       doc.fontSize(8).fillColor(COLOR_GRIS).font('Helvetica-Bold');
-      doc.text(campo.etiqueta.toUpperCase(), x, y, { width: anchoCampo - 8 });
+      doc.text(campo.etiqueta.toUpperCase(), x, y, { width: anchoCampo, align: alinear });
       doc.fontSize(10).fillColor(COLOR_TEXTO).font('Helvetica');
       const yValor = y + 14;
-      doc.text(campo.valor, x, yValor, { width: anchoCampo - 8 });
-      altoFila = Math.max(altoFila, 14 + doc.heightOfString(campo.valor, { width: anchoCampo - 8 }));
+      doc.text(campo.valor, x, yValor, { width: anchoCampo, align: alinear });
+      altoFila = Math.max(altoFila, 14 + doc.heightOfString(campo.valor, { width: anchoCampo }));
     });
     y += altoFila + 12;
   }

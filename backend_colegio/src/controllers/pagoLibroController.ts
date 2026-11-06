@@ -3,6 +3,7 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { PagoLibroServiceInterface } from '../services/interfaces/pagoLibro.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { IngresoVentaLibroReporte } from '../services/reportes/reportesFinancieros/reportesPagoLibro/ingresoVentaLibro/ingresoVentaLibro.reporte';
+import { ComprobanteLibroReporte } from '../services/reportes/reportesFinancieros/reportesPagoLibro/comprobanteLibro/comprobanteLibro.reporte';
 import { fechaEmision } from '../common/utils/fechaEmision';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 import { responderError } from '../common/errores/responderError';
@@ -12,6 +13,7 @@ export class PagoLibroController {
   constructor(
     private pagoLibroService: PagoLibroServiceInterface,
     private ingresoVentaLibroReporte: IngresoVentaLibroReporte,
+    private comprobanteLibroReporte: ComprobanteLibroReporte,
   ) {}
   @GET()
   @before(requierePermiso('Pago-Libros', 'ver'))
@@ -35,6 +37,23 @@ export class PagoLibroController {
         Number(idCiclo),
         fechaEmision(),
       );
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+
+      doc.pipe(res);
+      doc.end();
+    } catch (error) {
+      responderError(res, error, 'Ocurrió un error inesperado');
+    }
+  }
+  @route('/:id/comprobante')
+  @GET()
+  @before(requierePermiso('Pago-Libros', 'Comprobante-Pago'))
+  public async generarComprobante(req: Request, res: Response) {
+    try {
+      const id = parseInt(String(req.params.id));
+      const { doc, nombreArchivo } = await this.comprobanteLibroReporte.generarComprobante(id, fechaEmision());
 
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);

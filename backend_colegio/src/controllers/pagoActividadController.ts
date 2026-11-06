@@ -3,6 +3,7 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { PagoActividadServiceInterface } from '../services/interfaces/pagoActividad.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { IngresoActividadReporte } from '../services/reportes/reportesFinancieros/reportesPagoActividad/ingresoActividad/ingresoActividad.reporte';
+import { ComprobanteActividadReporte } from '../services/reportes/reportesFinancieros/reportesPagoActividad/comprobanteActividad/comprobanteActividad.reporte';
 import { fechaEmision } from '../common/utils/fechaEmision';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 import { responderError } from '../common/errores/responderError';
@@ -12,6 +13,7 @@ export class PagoActividadController {
   constructor(
     private pagoActividadService: PagoActividadServiceInterface,
     private ingresoActividadReporte: IngresoActividadReporte,
+    private comprobanteActividadReporte: ComprobanteActividadReporte,
   ) {}
   @GET()
   @before(requierePermiso('Pago-Actividades', 'ver'))
@@ -35,6 +37,23 @@ export class PagoActividadController {
         Number(idCiclo),
         fechaEmision(),
       );
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+
+      doc.pipe(res);
+      doc.end();
+    } catch (error) {
+      responderError(res, error, 'Ocurrió un error inesperado');
+    }
+  }
+  @route('/:id/comprobante')
+  @GET()
+  @before(requierePermiso('Pago-Actividades', 'Comprobante-Pago'))
+  public async generarComprobante(req: Request, res: Response) {
+    try {
+      const id = parseInt(String(req.params.id));
+      const { doc, nombreArchivo } = await this.comprobanteActividadReporte.generarComprobante(id, fechaEmision());
 
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);

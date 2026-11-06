@@ -3,6 +3,7 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { PagoUniformeServiceInterface } from '../services/interfaces/pagoUniforme.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { IngresoVentaUniformeReporte } from '../services/reportes/reportesFinancieros/reportesPagoUniforme/ingresoVentaUniforme/ingresoVentaUniforme.reporte';
+import { ComprobanteUniformeReporte } from '../services/reportes/reportesFinancieros/reportesPagoUniforme/comprobanteUniforme/comprobanteUniforme.reporte';
 import { fechaEmision } from '../common/utils/fechaEmision';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 import { responderError } from '../common/errores/responderError';
@@ -12,6 +13,7 @@ export class PagoUniformeController {
   constructor(
     private pagoUniformeService: PagoUniformeServiceInterface,
     private ingresoVentaUniformeReporte: IngresoVentaUniformeReporte,
+    private comprobanteUniformeReporte: ComprobanteUniformeReporte,
   ) {}
   @GET()
   @before(requierePermiso('Pago-Uniformes', 'ver'))
@@ -35,6 +37,23 @@ export class PagoUniformeController {
         Number(idCiclo),
         fechaEmision(),
       );
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+
+      doc.pipe(res);
+      doc.end();
+    } catch (error) {
+      responderError(res, error, 'Ocurrió un error inesperado');
+    }
+  }
+  @route('/:id/comprobante')
+  @GET()
+  @before(requierePermiso('Pago-Uniformes', 'Comprobante-Pago'))
+  public async generarComprobante(req: Request, res: Response) {
+    try {
+      const id = parseInt(String(req.params.id));
+      const { doc, nombreArchivo } = await this.comprobanteUniformeReporte.generarComprobante(id, fechaEmision());
 
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);

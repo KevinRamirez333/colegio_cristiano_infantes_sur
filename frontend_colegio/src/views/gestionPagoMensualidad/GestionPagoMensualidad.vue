@@ -31,7 +31,12 @@ import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
 import { NOMBRES_MESES } from '@/utils/meses';
 import { crearListadoPaginado } from '@/utils/listadoPaginado';
-import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
+import {
+  descargarBlob,
+  extraerNombreArchivo,
+  obtenerMensajeErrorDeBlob,
+  sanearParteNombreArchivo,
+} from '@/utils/descargaBlob';
 
 const MODULO = 'Pago-Mensualidades';
 
@@ -264,6 +269,26 @@ async function verDetalle(pago: PagoMensualidad) {
   }
 }
 
+// Comprobante PDF de un pago activo (un solo pago, no el reporte por rango de fechas).
+const idDescargandoComprobante = ref<number | null>(null);
+
+async function descargarComprobante(pago: PagoMensualidad) {
+  error.value = '';
+  idDescargandoComprobante.value = pago.id_pago_mensualidad;
+
+  try {
+    const response = await api.get(`/pagos-mensualidades/${pago.id_pago_mensualidad}/comprobante`, { responseType: 'blob' });
+    const nombreArchivo =
+      extraerNombreArchivo(response.headers['content-disposition']) ??
+      `comprobante-mensualidad-${sanearParteNombreArchivo(pago.numero_comprobante)}.pdf`;
+    descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
+  } catch (err) {
+    error.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el comprobante');
+  } finally {
+    idDescargandoComprobante.value = null;
+  }
+}
+
 const pagoParaAnular = ref<PagoMensualidad | null>(null);
 const anulando = ref(false);
 const errorAnulacion = ref<string | null>(null);
@@ -424,6 +449,16 @@ async function abrirMotivoAnulacion(pago: PagoMensualidad) {
                   @click="verDetalle(pago)"
                 >
                   <i class="bi bi-eye"></i>
+                </button>
+                <button
+                  v-if="pago.estado === 'activo' && permisosService.puede(MODULO, 'Comprobante-Pago')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Descargar comprobante"
+                  :disabled="idDescargandoComprobante === pago.id_pago_mensualidad"
+                  @click="descargarComprobante(pago)"
+                >
+                  <i class="bi bi-file-earmark-pdf"></i>
                 </button>
                 <button
                   v-if="pago.estado === 'activo' && permisosService.puede(MODULO, 'anular')"
