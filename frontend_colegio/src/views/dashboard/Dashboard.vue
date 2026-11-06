@@ -119,7 +119,7 @@ const tarjetas = computed<TarjetaEstadistica[]>(() => {
   if (!datos.value) return [];
   return [
     {
-      etiqueta: 'Estudiantes Activos',
+      etiqueta: 'Estudiantes Asignados',
       valor: datos.value.estudiantesActivos,
       icono: 'bi-mortarboard',
       clase: 'bg-primary-subtle text-primary',

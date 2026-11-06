@@ -246,7 +246,7 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
     const queryDetalle = `SELECT d.id_detalle, d.id_pago_mensualidad, d.id_alumno, d.id_inscripcion,
       d.mes, c.anio AS anio, d.monto_pagado,
       CONCAT(a.nombre, ' ', a.apellido) AS alumno,
-      g.nombre AS grado, s.nombre AS seccion
+      CONCAT(g.nombre, ' ', n.nombre) AS grado, s.nombre AS seccion
       FROM detalle_pago_mensualidad d
       INNER JOIN pagos_mensualidades pm ON pm.id_pago_mensualidad = d.id_pago_mensualidad
       INNER JOIN ciclo_escolar c ON c.id_ciclo = pm.id_ciclo
@@ -255,6 +255,7 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
       INNER JOIN grado_seccion gs ON gs.id_grado_seccion = i.id_grado_seccion
       INNER JOIN secciones s ON s.id_seccion = gs.id_seccion
       INNER JOIN grados g ON g.id_grado = gs.id_grado
+      INNER JOIN nivel_educativo n ON n.id_nivel = g.id_nivel
       WHERE d.id_pago_mensualidad = ?
       ORDER BY d.mes, a.nombre, a.apellido`;
     const [detalle]: any = await connector.query(queryDetalle, [id]);
@@ -384,7 +385,7 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
     const queryDetalle = `SELECT d.id_detalle, d.id_pago_mensualidad, d.id_alumno, d.id_inscripcion,
       d.mes, c.anio AS anio, d.monto_pagado,
       CONCAT(a.nombre, ' ', a.apellido) AS alumno,
-      g.nombre AS grado, s.nombre AS seccion
+      CONCAT(g.nombre, ' ', n.nombre) AS grado, s.nombre AS seccion
       FROM detalle_pago_mensualidad d
       INNER JOIN pagos_mensualidades pm ON pm.id_pago_mensualidad = d.id_pago_mensualidad
       INNER JOIN ciclo_escolar c ON c.id_ciclo = pm.id_ciclo
@@ -393,6 +394,7 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
       INNER JOIN grado_seccion gs ON gs.id_grado_seccion = i.id_grado_seccion
       INNER JOIN secciones s ON s.id_seccion = gs.id_seccion
       INNER JOIN grados g ON g.id_grado = gs.id_grado
+      INNER JOIN nivel_educativo n ON n.id_nivel = g.id_nivel
       WHERE d.id_pago_mensualidad IN (?)`;
     const [detalle]: any = await connector.query(queryDetalle, [idsPago]);
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ModalBase from '@/components/modales/ModalBase.vue';
 import { formatearFecha } from '@/utils/formatearFecha';
+import { capitalizarTexto } from '@/utils/capitalizarTexto';
 import { NOMBRES_MESES } from '@/utils/meses';
 import type { PagoMensualidadConDetalle } from './tipos';
 
@@ -51,7 +52,7 @@ withDefaults(
         <tbody>
           <tr v-for="fila in pago.detalle" :key="fila.id_detalle">
             <td class="fw-semibold text-dark">{{ fila.alumno }}</td>
-            <td>{{ fila.grado }}</td>
+            <td>{{ capitalizarTexto(fila.grado) }}</td>
             <td>{{ fila.seccion }}</td>
             <td>{{ NOMBRES_MESES[fila.mes - 1] }} {{ fila.anio }}</td>
             <td class="text-end">Q{{ Number(fila.monto_pagado).toFixed(2) }}</td>

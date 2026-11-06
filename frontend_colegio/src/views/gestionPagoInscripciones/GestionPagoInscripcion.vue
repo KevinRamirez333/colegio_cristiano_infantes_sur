@@ -25,7 +25,12 @@ import type {
 } from './tipos';
 import { abrirModal } from '@/utils/modal';
 import { formatearFecha } from '@/utils/formatearFecha';
-import { descargarBlob, extraerNombreArchivo, obtenerMensajeErrorDeBlob } from '@/utils/descargaBlob';
+import {
+  descargarBlob,
+  extraerNombreArchivo,
+  obtenerMensajeErrorDeBlob,
+  sanearParteNombreArchivo,
+} from '@/utils/descargaBlob';
 
 const MODULO = 'Pago-Inscripciones';
 
@@ -223,6 +228,26 @@ async function verDetalle(pago: PagoInscripcion) {
   }
 }
 
+// Comprobante PDF de un pago activo (un solo pago, no el reporte por rango de fechas).
+const idDescargandoComprobante = ref<number | null>(null);
+
+async function descargarComprobante(pago: PagoInscripcion) {
+  error.value = '';
+  idDescargandoComprobante.value = pago.id_pago;
+
+  try {
+    const response = await api.get(`/pagos-inscripciones/${pago.id_pago}/comprobante`, { responseType: 'blob' });
+    const nombreArchivo =
+      extraerNombreArchivo(response.headers['content-disposition']) ??
+      `comprobante-inscripcion-${sanearParteNombreArchivo(pago.numero_comprobante)}.pdf`;
+    descargarBlob(new Blob([response.data], { type: 'application/pdf' }), nombreArchivo);
+  } catch (err) {
+    error.value = await obtenerMensajeErrorDeBlob(err, 'No se pudo generar el comprobante');
+  } finally {
+    idDescargandoComprobante.value = null;
+  }
+}
+
 const pagoParaAnular = ref<PagoInscripcion | null>(null);
 const anulando = ref(false);
 const errorAnulacion = ref<string | null>(null);
@@ -371,6 +396,16 @@ async function abrirMotivoAnulacion(pago: PagoInscripcion) {
                   @click="verDetalle(pago)"
                 >
                   <i class="bi bi-eye"></i>
+                </button>
+                <button
+                  v-if="pago.estado === 'activo' && permisosService.puede(MODULO, 'Comprobante-Pago')"
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  title="Descargar comprobante"
+                  :disabled="idDescargandoComprobante === pago.id_pago"
+                  @click="descargarComprobante(pago)"
+                >
+                  <i class="bi bi-file-earmark-pdf"></i>
                 </button>
                 <button
                   v-if="pago.estado === 'activo' && permisosService.puede(MODULO, 'anular')"

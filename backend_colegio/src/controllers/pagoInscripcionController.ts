@@ -3,6 +3,7 @@ import { GET, PATCH, POST, before, route } from 'awilix-express';
 import { PagoInscripcionServiceInterface } from '../services/interfaces/pagoInscripcion.service.interface';
 import { requierePermiso } from '../services/middlewares/autorizacion.middleware';
 import { IngresoInscripcionReporte } from '../services/reportes/reportesFinancieros/reportesPagoInscripcion/ingresoInscripcion/ingresoInscripcion.reporte';
+import { ComprobanteInscripcionReporte } from '../services/reportes/reportesFinancieros/reportesPagoInscripcion/comprobanteInscripcion/comprobanteInscripcion.reporte';
 import { fechaEmision } from '../common/utils/fechaEmision';
 import { obtenerInfoAutorBitacora } from '../common/utils/bitacora/obtenerInfoAutorBitacora';
 import { responderError } from '../common/errores/responderError';
@@ -12,6 +13,7 @@ export class PagoInscripcionController {
   constructor(
     private pagoInscripcionService: PagoInscripcionServiceInterface,
     private ingresoInscripcionReporte: IngresoInscripcionReporte,
+    private comprobanteInscripcionReporte: ComprobanteInscripcionReporte,
   ) {}
   @GET()
   @before(requierePermiso('Pago-Inscripciones', 'ver'))
@@ -33,6 +35,26 @@ export class PagoInscripcionController {
         String(fechaInicio),
         String(fechaFin),
         Number(idCiclo),
+        fechaEmision(),
+      );
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`);
+
+      doc.pipe(res);
+      doc.end();
+    } catch (error) {
+      responderError(res, error, 'Ocurrió un error inesperado');
+    }
+  }
+  @route('/:id/comprobante')
+  @GET()
+  @before(requierePermiso('Pago-Inscripciones', 'Comprobante-Pago'))
+  public async generarComprobante(req: Request, res: Response) {
+    try {
+      const id = parseInt(String(req.params.id));
+      const { doc, nombreArchivo } = await this.comprobanteInscripcionReporte.generarComprobante(
+        id,
         fechaEmision(),
       );
 

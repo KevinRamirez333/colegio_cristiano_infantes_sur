@@ -165,10 +165,11 @@ export class PagoInscripcionRepositoryMySQL implements PagoInscripcionRepository
     const queryDetalle = `SELECT d.id_detalle, d.id_pago, d.id_alumno, d.id_grado,
       d.monto_base, d.desc_pronto_pago, d.descuento_adicional, d.motivo_descuento, d.subtotal,
       CONCAT(a.nombre, ' ', a.apellido) AS alumno,
-      g.nombre AS grado
+      CONCAT(g.nombre, ' ', n.nombre) AS grado
       FROM detalle_pago_inscripciones d
       INNER JOIN alumnos a ON a.id_alumno = d.id_alumno
       INNER JOIN grados g ON g.id_grado = d.id_grado
+      INNER JOIN nivel_educativo n ON n.id_nivel = g.id_nivel
       WHERE d.id_pago = ?`;
     const [detalle]: any = await connector.query(queryDetalle, [id]);
     return { ...(filasCabecera[0] as PagoInscripcion), detalle };
@@ -287,10 +288,11 @@ export class PagoInscripcionRepositoryMySQL implements PagoInscripcionRepository
     const queryDetalle = `SELECT d.id_detalle, d.id_pago, d.id_alumno, d.id_grado,
       d.monto_base, d.desc_pronto_pago, d.descuento_adicional, d.motivo_descuento, d.subtotal,
       CONCAT(a.nombre, ' ', a.apellido) AS alumno,
-      g.nombre AS grado
+      CONCAT(g.nombre, ' ', n.nombre) AS grado
       FROM detalle_pago_inscripciones d
       INNER JOIN alumnos a ON a.id_alumno = d.id_alumno
       INNER JOIN grados g ON g.id_grado = d.id_grado
+      INNER JOIN nivel_educativo n ON n.id_nivel = g.id_nivel
       WHERE d.id_pago IN (?)`;
     const [detalle]: any = await connector.query(queryDetalle, [idsPago]);
 

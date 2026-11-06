@@ -3740,3 +3740,34 @@ WHERE d.tipo = 'paquete' AND p.estado = 1;
 
 
 drop table traslados_inscripcion_backup_20260926;
+
+-- ================================================
+-- Permisos (2026-11-05): comprobante de pago en PDF (módulos de pago de Financiero)
+-- ================================================
+-- Comprobante PDF de un solo pago, descargable desde la columna Acciones de cada listado
+-- (GET /pagos-xxx/:id/comprobante). Reutiliza los módulos de pago ya existentes y agrega la
+-- acción 'Comprobante-Pago', separada de 'Ver' y de 'Reporte-Ingresos': es una operación
+-- distinta (un solo pago, no el reporte agregado por rango de fechas). Egresos queda fuera.
+INSERT INTO permisos (codigo, modulo, accion, nombre, descripcion) VALUES
+('PAGO_INSCRIPCIONES.COMPROBANTE_PAGO', 'Pago-Inscripciones', 'Comprobante-Pago', 'Comprobante_PagoInscripciones',
+ 'Permite descargar el comprobante PDF de un pago de inscripción.'),
+('PAGO_MENSUALIDADES.COMPROBANTE_PAGO', 'Pago-Mensualidades', 'Comprobante-Pago', 'Comprobante_PagoMensualidades',
+ 'Permite descargar el comprobante PDF de un pago de mensualidad.'),
+('PAGO_LIBROS.COMPROBANTE_PAGO', 'Pago-Libros', 'Comprobante-Pago', 'Comprobante_PagoLibros',
+ 'Permite descargar el comprobante PDF de un pago de libros.'),
+('PAGO_UNIFORMES.COMPROBANTE_PAGO', 'Pago-Uniformes', 'Comprobante-Pago', 'Comprobante_PagoUniformes',
+ 'Permite descargar el comprobante PDF de un pago de uniformes.'),
+('PAGO_ACTIVIDADES.COMPROBANTE_PAGO', 'Pago-Actividades', 'Comprobante-Pago', 'Comprobante_PagoActividades',
+ 'Permite descargar el comprobante PDF de un pago de actividades.');
+
+-- Se otorgan al rol ADMINISTRADOR; los demás roles se activan desde la matriz de permisos.
+INSERT INTO rol_permiso (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso FROM roles r
+JOIN permisos p ON p.codigo IN (
+  'PAGO_INSCRIPCIONES.COMPROBANTE_PAGO',
+  'PAGO_MENSUALIDADES.COMPROBANTE_PAGO',
+  'PAGO_LIBROS.COMPROBANTE_PAGO',
+  'PAGO_UNIFORMES.COMPROBANTE_PAGO',
+  'PAGO_ACTIVIDADES.COMPROBANTE_PAGO'
+)
+WHERE r.nombre = 'ADMINISTRADOR';

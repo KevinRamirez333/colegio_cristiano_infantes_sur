@@ -30,7 +30,7 @@ withDefaults(
       <span class="fw-semibold text-dark">{{ pago.encargado }}</span>
       <span class="text-secondary">
         · Comprobante: {{ pago.numero_comprobante }} · Fecha: {{ formatearFecha(pago.fecha) }} · Ciclo:
-        {{ pago.ciclo_descripcion || pago.ciclo_anio }}
+        {{ pago.ciclo_anio }}
       </span>
     </div>
 

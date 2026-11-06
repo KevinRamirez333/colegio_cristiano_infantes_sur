@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ModalBase from '@/components/modales/ModalBase.vue';
 import { formatearFecha } from '@/utils/formatearFecha';
+import { capitalizarTexto } from '@/utils/capitalizarTexto';
 import type { PagoActividadConDetalle } from './tipos';
 
 withDefaults(
@@ -28,7 +29,7 @@ withDefaults(
     <div v-if="pago" class="mb-3">
       <span class="fw-semibold text-dark">{{ pago.encargado }}</span>
       <span class="text-secondary">
-        · Fecha: {{ formatearFecha(pago.fecha) }} · Ciclo: {{ pago.ciclo_descripcion || pago.ciclo_anio }}
+        · Fecha: {{ formatearFecha(pago.fecha) }} · Ciclo: {{ pago.ciclo_anio }}
       </span>
     </div>
 
@@ -49,7 +50,7 @@ withDefaults(
         <tbody>
           <tr v-for="fila in pago.detalle" :key="fila.id_detalle">
             <td class="fw-semibold text-dark">{{ fila.alumno }}</td>
-            <td>{{ fila.actividad }}</td>
+            <td>{{ capitalizarTexto(fila.actividad) }}</td>
             <td class="text-end">Q{{ Number(fila.precio_unitario).toFixed(2) }}</td>
             <td class="text-end">Q{{ Number(fila.subtotal).toFixed(2) }}</td>
           </tr>
