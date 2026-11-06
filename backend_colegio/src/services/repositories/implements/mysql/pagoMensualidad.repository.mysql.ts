@@ -345,7 +345,7 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
 
     const query = `SELECT i.id_inscripcion, i.id_alumno,
       CONCAT(a.nombre, ' ', a.apellido) AS alumno,
-      g.id_grado, g.nombre AS grado,
+      g.id_grado, CONCAT(g.nombre, ' ', n.nombre) AS grado,
       s.id_seccion, s.nombre AS seccion,
       CASE WHEN pm.id_pago_mensualidad IS NULL THEN 'pendiente' ELSE 'pagado' END AS estado,
       dm.monto_pagado,
@@ -358,6 +358,7 @@ export class PagoMensualidadRepositoryMySQL implements PagoMensualidadRepository
       INNER JOIN alumnos a ON a.id_alumno = i.id_alumno
       INNER JOIN grado_seccion gs ON gs.id_grado_seccion = i.id_grado_seccion
       INNER JOIN grados g ON g.id_grado = gs.id_grado
+      INNER JOIN nivel_educativo n ON n.id_nivel = g.id_nivel
       INNER JOIN secciones s ON s.id_seccion = gs.id_seccion
       LEFT JOIN detalle_pago_mensualidad dm ON dm.id_inscripcion = i.id_inscripcion AND dm.mes = ?
       LEFT JOIN pagos_mensualidades pm ON pm.id_pago_mensualidad = dm.id_pago_mensualidad AND pm.estado = 1
