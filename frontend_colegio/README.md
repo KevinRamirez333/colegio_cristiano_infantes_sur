@@ -1,42 +1,68 @@
-# frontend_colegio
+# Frontend - Sistema Administrativo y Académico del Colegio Cristiano Infantes del Sur
 
-This template should help get you started developing with Vue 3 in Vite.
+Aplicación web del sistema, desarrollada con Vue 3, TypeScript, Vite y Bootstrap. Consume la API del backend para gestionar el personal, los alumnos, los pagos, las calificaciones y los reportes del colegio.
 
-## Recommended IDE Setup
+## Requisitos previos
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+- Node.js 22.18 o superior (incluye npm).
+- El backend en ejecución. Su instalación se describe en el README de `backend_colegio`.
 
-## Recommended Browser Setup
+## 1. Instalar las dependencias
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+Desde la carpeta `frontend_colegio`:
 
-## Type Support for `.vue` Imports in TS
-
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
-
-```sh
+```bash
 npm install
 ```
 
-### Compile and Hot-Reload for Development
+## 2. Configurar las variables de entorno
 
-```sh
+La aplicación lee la dirección del backend del archivo `.env`, ubicado en la raíz de `frontend_colegio`:
+
+```env
+VITE_API_URL=http://localhost:3000
+```
+
+| Variable | Descripción |
+| -------- | ----------- |
+| `VITE_API_URL` | Dirección donde se ejecuta el backend. |
+
+Si el backend se ejecuta en otro puerto o servidor, este valor debe actualizarse. Al cambiarlo es necesario reiniciar la aplicación.
+
+## Comandos
+
+### Ejecución local (desarrollo)
+
+```bash
 npm run dev
 ```
 
-### Type-Check, Compile and Minify for Production
+La aplicación queda disponible en `http://localhost:5173`. Los cambios en el código se reflejan automáticamente en el navegador.
 
-```sh
+Para iniciar sesión se utiliza el usuario `admin` con la contraseña `Admin.Colegio2026`, creados por el script de base de datos descrito en el README del backend.
+
+### Compilación y ejecución del build (producción)
+
+```bash
 npm run build
+npm run preview
 ```
+
+- `npm run build` verifica los tipos de TypeScript y genera la versión optimizada en la carpeta `dist`.
+- `npm run preview` sirve esa versión compilada de forma local, en `http://localhost:4173`, para comprobarla antes de publicarla. Requiere haber ejecutado antes `npm run build`.
+
+### Otros comandos
+
+| Comando | Descripción |
+| ------- | ----------- |
+| `npm run type-check` | Verifica los tipos de TypeScript sin generar el build. |
+| `npm run build-only` | Genera el build sin verificar los tipos. |
+| `npm test` | Ejecuta las pruebas automatizadas. |
+| `npm run format` | Da formato al código de `src` con Prettier. |
+
+## Orden de ejecución
+
+1. Crear la base de datos con el script `bd_proyecto_colegio.sql`.
+2. Iniciar el backend (`npm run dev` en `backend_colegio`).
+3. Iniciar el frontend (`npm run dev` en `frontend_colegio`).
+4. Abrir `http://localhost:5173` en el navegador.
