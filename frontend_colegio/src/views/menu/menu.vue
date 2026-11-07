@@ -163,7 +163,7 @@ const logout = () => {
 
         <div class="texto-marca lh-sm fw-bold">
           Colegio Cristiano<br />Infantes del Sur
-          <span class="d-block fw-semibold">Sistema Administrativo</span>
+          <span class="d-block fw-semibold">Sistema Web</span>
         </div>
       </div>
 
@@ -183,7 +183,7 @@ const logout = () => {
           :aria-current="enlaceActivo === 'ciclo-escolar' ? 'page' : undefined"
           @click.prevent="seleccionarEnlace('ciclo-escolar')"
         >
-          <i class="bi icono-enlace flex-shrink-0 text-center bi-calendar-range" aria-hidden="true"></i>
+          <i class="bi icono-enlace shrink text-center bi-calendar-range" aria-hidden="true"></i>
           <span>Ciclo Escolar</span>
         </a>
         <a
